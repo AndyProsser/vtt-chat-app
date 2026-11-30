@@ -24,7 +24,7 @@ const TIP: Record<(typeof VOICES)[number], string> = {
   robot: 'Robot: metallic',
   demon: 'Demon: low and growling',
   dragon: 'Dragon: vast, rumbling, echoing',
-  god: 'God: booming and layered, in a great hall',
+  god: 'Voice of God: booming and layered, in a great hall',
   drunk: 'Drunk: swaying and slurred',
   authoritative: 'Authoritative: firm, lower, with a touch of room',
 };
