@@ -322,9 +322,9 @@ describe('who may do what', () => {
     const refused = await call('DELETE', `/api/campaigns/${campaign}/loot/${id}`, dm.token);
     expect(refused.status).toBe(409);
     expect((await lootOf(alice.token)).some((i: any) => i.id === id)).toBe(true);
-    expect((await call('DELETE', `/api/campaigns/${campaign}/loot/${other}`, dm.token)).status).toBe(
-      204,
-    );
+    expect(
+      (await call('DELETE', `/api/campaigns/${campaign}/loot/${other}`, dm.token)).status,
+    ).toBe(204);
   });
 
   it('is closed to non-members and the unauthenticated, and scoped to its own campaign', async () => {
