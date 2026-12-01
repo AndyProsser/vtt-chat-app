@@ -23,13 +23,6 @@ export function SoundDrawer() {
     <div className="vtt-deck">
       <div className="vtt-deck-head">
         <span className="vtt-deck-title">Sound</span>
-        <ToolButton
-          label="Reset: stop every sound and go back to your own voice"
-          danger
-          onClick={sb.reset}
-        >
-          <RotateCcw size={15} />
-        </ToolButton>
         <PanelPopover
           panel="soundboard"
           title="Soundboard"
@@ -78,6 +71,14 @@ export function SoundDrawer() {
             value={sb.levels.scenes}
             onChange={(v) => sb.setLevels({ scenes: v })}
           />
+          <ToolButton
+            label="Stop every sound and go back to your own voice"
+            danger
+            text="Stop Effects"
+            onClick={sb.reset}
+          >
+            <RotateCcw size={15} />
+          </ToolButton>
         </div>
         <DeckFx
           sounds={sb.sounds}
