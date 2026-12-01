@@ -32,7 +32,7 @@ export function ScenesManager({
   onStop,
   onChanged,
 }: {
-  allSounds: { id: string; name: string }[];
+  allSounds: { id: string; name: string; takes?: { id: string }[] }[];
   scenes: SoundScene[];
   activeScene: string | undefined;
   onStart: (sceneId: string) => void;

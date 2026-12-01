@@ -1,7 +1,7 @@
 import { Slider, TextField } from '@radix-ui/themes';
 import { Select } from '@vtt-chat-app/ui-kit';
-import { Check, Plus, Repeat, Shuffle, X } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Play, Plus, Repeat, Shuffle, Square, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   blankScene,
@@ -12,7 +12,13 @@ import {
   type SceneDraft,
 } from '../../lib/sceneDraft.js';
 import { soundsFor } from '../../lib/sceneSounds.js';
-import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
+import { createScenePreview } from '../../lib/scenePreview.js';
+import {
+  accountErrorMessage,
+  campaignApi,
+  soundboardPreviewPlay,
+  soundboardPreviewStop,
+} from '../../lib/tauriBridge.js';
 import type { SoundScene } from '../../types/index.js';
 import { ToolButton } from '../ToolButton.js';
 
@@ -25,7 +31,7 @@ export function SceneEditor({
   scene,
   onDone,
 }: {
-  sounds: { id: string; name: string }[];
+  sounds: { id: string; name: string; takes?: { id: string }[] }[];
   scene: SoundScene | undefined;
   onDone: (saved: boolean) => void;
 }) {
@@ -40,6 +46,30 @@ export function SceneEditor({
   );
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Test plays the draft on this computer's speakers only; closing the form or saving ends it.
+  const preview = useRef<ReturnType<typeof createScenePreview>>(undefined);
+  const [testing, setTesting] = useState(false);
+  useEffect(() => () => preview.current?.stop(), []);
+  function toggleTest() {
+    if (preview.current?.running) {
+      preview.current.stop();
+      setTesting(false);
+      return;
+    }
+    preview.current = createScenePreview(
+      draft.layers,
+      (soundId) => sounds.find((s) => s.id === soundId)?.takes?.map((t) => t.id) ?? [],
+      {
+        play: soundboardPreviewPlay,
+        stopAll: () => soundboardPreviewStop(),
+        setTimer: (fn, ms) => window.setTimeout(fn, ms),
+        clearTimer: (h) => window.clearTimeout(h as number),
+        random: Math.random,
+      },
+    );
+    preview.current.start();
+    setTesting(true);
+  }
 
   const setLayer = (i: number, change: Partial<SceneDraft['layers'][number]>) =>
     setDraft((d) => ({
@@ -71,6 +101,8 @@ export function SceneEditor({
     try {
       setBusy(true);
       setError(undefined);
+      preview.current?.stop();
+      setTesting(false);
       const body = sceneBody(draft);
       if (draft.id) await campaignApi('PUT', `soundboard/scenes/${draft.id}`, body);
       else await campaignApi('POST', 'soundboard/scenes', body);
@@ -185,6 +217,19 @@ export function SceneEditor({
         </div>
       )}
       <div className="vtt-set-foot">
+        <ToolButton
+          label={
+            testing
+              ? 'Stop the test'
+              : 'Test: hear this scene on your own speakers (the table does not hear it)'
+          }
+          text="Test"
+          pressed={testing}
+          disabled={draft.layers.length === 0}
+          onClick={toggleTest}
+        >
+          {testing ? <Square size={13} /> : <Play size={13} />}
+        </ToolButton>
         <ToolButton label="Save the scene" disabled={busy} onClick={() => void save()}>
           <Check size={14} />
         </ToolButton>

@@ -200,6 +200,8 @@ pub fn run() {
             clipboard::clipboard_picture,
             soundboard::soundboard_monitor_set,
             soundboard::soundboard_levels_set,
+            soundboard::soundboard_preview_play,
+            soundboard::soundboard_preview_stop,
             account_commands::campaign_file
         ])
         .setup(|app| {

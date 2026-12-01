@@ -417,3 +417,17 @@ export interface VersionCheck {
 /** Asks the saved server (or `server`, on the signed-out screen) for its version (`server_version_check`). */
 export const serverVersionCheck = (server?: string) =>
   invoke<VersionCheck>('server_version_check', { server: server ?? null });
+
+/**
+ * Plays one clip on this computer's speakers only (the scene editor's Test): nothing goes to the table or the
+ * server. `playId` must start with `preview-`.
+ */
+export const soundboardPreviewPlay = (
+  playId: string,
+  takeId: string,
+  looping: boolean,
+  volume: number,
+) => invoke<void>('soundboard_preview_play', { playId, takeId, looping, volume });
+/** Stops one preview sound, or every preview sound with no id. */
+export const soundboardPreviewStop = (playId?: string) =>
+  invoke<void>('soundboard_preview_stop', { playId: playId ?? null });

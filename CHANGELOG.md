@@ -34,6 +34,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
   now a thick rounded track with a rounded-square thumb. In the Soundboard window, Scenes are cards: the eye (or
   the name) opens one to show its layers, the pencil edits your own, **duplicate** and delete sit at the bottom
   right of an open card, **New** opens a card of its own above the list, and Save now comes before Cancel.
+- **Test a scene before you save it.** The scene form has a **Test** button that plays the scene as you have it
+  drafted (loops together, random layers dropping in at random gaps) on **your own speakers only**: the table does
+  not hear it, nothing is sent to the server and it is not recorded. Press it again to stop; saving or closing the
+  form stops it too.
 - **Stingers are now called FX** (the label only). The old cog popover is replaced by the Soundboard window.
 
 - **A Campaign window.** The old GM notes window is now **Campaign**, a button after Session history that everyone

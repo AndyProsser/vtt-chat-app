@@ -6,6 +6,10 @@
 //!   is not heard saying it back, which a separate local player never allowed (docs/architecture/TABLE-FEATURES.md);
 //! - the **monitor**: the local speakers/headphones, so the DM hears it too (it can be turned off).
 //!
+//! A **preview** (the scene editor's Test) is a second, separate mix that goes to the monitor only: it never
+//! reaches the sink, so the table does not hear it and the recording does not carry it, and it plays even when
+//! the monitor is turned off for live effects, since the DM asked to hear it.
+//!
 //! One background thread owns the clock and the output stream (cpal streams must stay on the thread
 //! that made them). It sleeps on a channel when nothing plays, and the output device is opened only
 //! while something plays: "quiet when idle".
@@ -100,6 +104,13 @@ enum Command {
     Master(f32),
     Sink(Option<SoundSink>),
     Monitor(bool),
+    PreviewPlay {
+        id: String,
+        clip: Arc<Vec<f32>>,
+        looping: bool,
+        gain: f32,
+    },
+    PreviewStop(Option<String>),
 }
 
 /// A handle to the sound thread; cheap to clone and share.
@@ -127,6 +138,21 @@ impl SoundEngine {
             gain,
             scene,
         });
+    }
+
+    /// Plays `clip` on this machine's speakers only (a preview): not to the sink, so not to the table.
+    pub fn preview_play(&self, id: &str, clip: Arc<Vec<f32>>, looping: bool, gain: f32) {
+        let _ = self.tx.send(Command::PreviewPlay {
+            id: id.to_string(),
+            clip,
+            looping,
+            gain,
+        });
+    }
+
+    /// Stops one preview sound, or all of them for `None`.
+    pub fn preview_stop(&self, id: Option<&str>) {
+        let _ = self.tx.send(Command::PreviewStop(id.map(str::to_string)));
     }
 
     /// The DM's levels for stingers and for scenes (0 to 1 each), live: sounds already playing follow them.
@@ -159,6 +185,8 @@ impl SoundEngine {
 
 fn run(rx: mpsc::Receiver<Command>) {
     let mut mixer = Mixer::new();
+    let mut preview = Mixer::new();
+    let mut preview_block = vec![0.0f32; BLOCK];
     let ring = Arc::new(Mutex::new(MonitorRing::default()));
     let mut sink: Option<SoundSink> = None;
     let mut monitor = true;
@@ -170,7 +198,7 @@ fn run(rx: mpsc::Receiver<Command>) {
 
     loop {
         // Asleep on the channel when nothing plays and no stream is open; ticking otherwise.
-        let command = if let (false, Some(t0)) = (mixer.is_idle(), started) {
+        let command = if let (false, Some(t0)) = (mixer.is_idle() && preview.is_idle(), started) {
             let next = BLOCK_TIME * (produced as u32 + 1);
             let wait = next
                 .saturating_sub(t0.elapsed())
@@ -201,7 +229,18 @@ fn run(rx: mpsc::Receiver<Command>) {
                 gain,
                 scene,
             }) => mixer.play_in(&id, clip, looping, gain, scene),
-            Some(Command::Levels(s, sc)) => mixer.set_levels(s, sc),
+            Some(Command::PreviewPlay {
+                id,
+                clip,
+                looping,
+                gain,
+            }) => preview.play_in(&id, clip, looping, gain, true),
+            Some(Command::PreviewStop(Some(id))) => preview.stop(&id),
+            Some(Command::PreviewStop(None)) => preview.stop_all(),
+            Some(Command::Levels(s, sc)) => {
+                mixer.set_levels(s, sc);
+                preview.set_levels(s, sc);
+            }
             Some(Command::Stop(id)) => mixer.stop(&id),
             Some(Command::StopAll) => mixer.stop_all(),
             Some(Command::Master(v)) => mixer.set_master(v),
@@ -216,7 +255,7 @@ fn run(rx: mpsc::Receiver<Command>) {
             None => {}
         }
 
-        if mixer.is_idle() {
+        if mixer.is_idle() && preview.is_idle() {
             started = None;
             produced = 0;
             if stream.is_some() {
@@ -233,10 +272,18 @@ fn run(rx: mpsc::Receiver<Command>) {
         let t0 = *started.get_or_insert_with(Instant::now);
         for _ in 0..due_blocks(t0.elapsed(), produced) {
             mixer.fill(&mut block);
-            if let Some(sink) = &sink {
-                sink(&block);
+            if !mixer.is_idle() {
+                if let Some(sink) = &sink {
+                    sink(&block);
+                }
             }
-            if monitor {
+            // The preview is added after the sink has its copy, so the table never hears it.
+            let previewing = !preview.is_idle();
+            if previewing {
+                preview.fill(&mut preview_block);
+                add_clamped(&mut block, &preview_block);
+            }
+            if monitor || previewing {
                 // With the mixer engine running, the monitor plays through it (so the echo canceller
                 // knows about it); otherwise through a stream of our own.
                 if let Some(playout) = crate::engine::local::current() {
@@ -252,7 +299,10 @@ fn run(rx: mpsc::Receiver<Command>) {
             }
             produced += 1;
         }
-        if monitor && stream.is_none() && crate::engine::local::current().is_none() {
+        if (monitor || !preview.is_idle())
+            && stream.is_none()
+            && crate::engine::local::current().is_none()
+        {
             match open(Arc::clone(&ring)) {
                 Ok(s) => stream = Some(s),
                 Err(err) => {
@@ -261,6 +311,13 @@ fn run(rx: mpsc::Receiver<Command>) {
                 }
             }
         }
+    }
+}
+
+/// Adds `extra` into `block`, keeping each sample within -1 to 1.
+fn add_clamped(block: &mut [f32], extra: &[f32]) {
+    for (b, e) in block.iter_mut().zip(extra) {
+        *b = (*b + *e).clamp(-1.0, 1.0);
     }
 }
 
@@ -336,6 +393,34 @@ mod tests {
         assert_eq!(due_blocks(Duration::from_millis(10), 1), 1);
         assert_eq!(due_blocks(Duration::from_millis(35), 1), 3);
         assert_eq!(due_blocks(Duration::from_secs(30), 0), 5, "capped catch-up");
+    }
+
+    #[test]
+    fn a_preview_is_added_without_clipping() {
+        let mut block = [0.5, -0.9, 0.2];
+        add_clamped(&mut block, &[0.25, -0.5, 0.0]);
+        assert_eq!(block, [0.75, -1.0, 0.2]);
+    }
+
+    #[test]
+    fn a_preview_never_reaches_the_sink() {
+        let seen = Arc::new(Mutex::new(0usize));
+        let counter = Arc::clone(&seen);
+        let engine = SoundEngine::spawn();
+        engine.set_monitor(false);
+        engine.set_sink(Some(Arc::new(move |_: &[f32]| {
+            *counter.lock().unwrap() += 1
+        })));
+        // No output device is needed for this: the sound thread mixes either way; only the speakers would be silent.
+        engine.preview_play(
+            "p",
+            Arc::new(vec![0.1; SAMPLE_RATE as usize / 10]),
+            false,
+            1.0,
+        );
+        std::thread::sleep(Duration::from_millis(250));
+        assert_eq!(*seen.lock().unwrap(), 0, "the sink got preview blocks");
+        engine.preview_stop(None);
     }
 
     #[test]

@@ -247,7 +247,7 @@ pub async fn on_table(app: &AppHandle, t: &str, data: &Value) {
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {
                     if let Err(err) =
-                        load_and_play(&app, &play_id, &take_id, looping, gain, scene).await
+                        load_and_play(&app, &play_id, &take_id, looping, gain, scene, false).await
                     {
                         eprintln!("[src-tauri] soundboard: could not play {take_id}: {err}");
                     }
@@ -295,11 +295,61 @@ pub fn soundboard_levels_set(app: AppHandle, stingers: f32, scenes: f32) {
     board.engine.set_levels(stingers, scenes);
 }
 
+/// Plays one clip on this machine's speakers only, so the scene editor can test a scene as drafted. Nothing is
+/// sent to the table or the server. `play_id` must start with `preview-` so a preview can never be mistaken for, or
+/// stopped as, a live sound.
+#[tauri::command]
+pub async fn soundboard_preview_play(
+    app: AppHandle,
+    play_id: String,
+    take_id: String,
+    looping: bool,
+    volume: f32,
+) -> Result<(), String> {
+    if !plain_id(&play_id) || !play_id.starts_with("preview-") {
+        return Err("bad preview id".into());
+    }
+    let board = app.state::<Soundboard>();
+    board.wanted.lock().unwrap().insert(play_id.clone());
+    load_and_play(
+        &app,
+        &play_id,
+        &take_id,
+        looping,
+        volume.clamp(0.0, 1.0),
+        true,
+        true,
+    )
+    .await
+}
+
+/// Stops one preview sound, or every preview sound for `None`. Live sounds are never touched.
+#[tauri::command]
+pub fn soundboard_preview_stop(app: AppHandle, play_id: Option<String>) {
+    let board = app.state::<Soundboard>();
+    match play_id {
+        Some(id) if id.starts_with("preview-") => {
+            board.wanted.lock().unwrap().remove(&id);
+            board.engine.preview_stop(Some(&id));
+        }
+        Some(_) => {}
+        None => {
+            board
+                .wanted
+                .lock()
+                .unwrap()
+                .retain(|id| !id.starts_with("preview-"));
+            board.engine.preview_stop(None);
+        }
+    }
+}
+
 /// Everything stops when the session ends (sign-out, revoked, switching campaign).
 pub fn stop_all(app: &AppHandle) {
     let board = app.state::<Soundboard>();
     board.wanted.lock().unwrap().clear();
     board.engine.stop_all();
+    board.engine.preview_stop(None);
     board.forget_all(app);
 }
 
@@ -307,6 +357,8 @@ fn cache_dir(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_cache_dir().ok().map(|d| d.join("sounds"))
 }
 
+/// `preview` plays on this machine's speakers only (the scene editor's Test): never to the call, and not counted
+/// as a sound the DM has playing.
 async fn load_and_play(
     app: &AppHandle,
     play_id: &str,
@@ -314,6 +366,7 @@ async fn load_and_play(
     looping: bool,
     gain: f32,
     scene: bool,
+    preview: bool,
 ) -> Result<(), String> {
     if !plain_id(take_id) {
         return Err("bad take id".into());
@@ -343,6 +396,13 @@ async fn load_and_play(
     // A stop (or a session ending) while the clip was loading cancels the play.
     if board.wanted.lock().unwrap().contains(play_id) {
         let seconds = clip.len() as f64 / f64::from(SAMPLE_RATE);
+        if preview {
+            board.engine.preview_play(play_id, clip, looping, gain);
+            if !looping {
+                board.wanted.lock().unwrap().remove(play_id);
+            }
+            return Ok(());
+        }
         board.engine.play(play_id, clip, looping, gain, scene);
         board
             .sounding

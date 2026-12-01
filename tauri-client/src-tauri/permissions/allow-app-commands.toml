@@ -87,4 +87,6 @@ commands.allow = [
   "clipboard_picture",
   "soundboard_monitor_set",
   "soundboard_levels_set",
+  "soundboard_preview_play",
+  "soundboard_preview_stop",
 ]
