@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { recentSoundsKey } from '../consts/storage.js';
 import { parseRecent, pushRecent } from '../lib/recentSounds.js';
-
-const key = (campaignId: string) => `vtt.recent.${campaignId}`;
 
 function read(campaignId: string | null): string[] {
   try {
-    return campaignId ? parseRecent(localStorage.getItem(key(campaignId))) : [];
+    return campaignId ? parseRecent(localStorage.getItem(recentSoundsKey(campaignId))) : [];
   } catch {
     return [];
   }
@@ -21,7 +20,7 @@ export function useRecentSounds(campaignId: string | null) {
   useEffect(() => {
     setRecent(read(campaignId));
     const onStorage = (e: StorageEvent) => {
-      if (campaignId && e.key === key(campaignId)) setRecent(read(campaignId));
+      if (campaignId && e.key === recentSoundsKey(campaignId)) setRecent(read(campaignId));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -31,7 +30,7 @@ export function useRecentSounds(campaignId: string | null) {
       if (!campaignId) return;
       const next = pushRecent(read(campaignId), soundId);
       try {
-        localStorage.setItem(key(campaignId), JSON.stringify(next));
+        localStorage.setItem(recentSoundsKey(campaignId), JSON.stringify(next));
       } catch {
         /* remembering is a convenience */
       }

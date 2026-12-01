@@ -2,6 +2,7 @@ import { ChartLine, Hash, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Slider } from '@radix-ui/themes';
 
+import { STORAGE_KEYS } from '../consts/storage.js';
 import { PLAYER_VOLUME_MAX } from '../consts/volume.js';
 import { useAccount } from '../hooks/useAccount.js';
 import { useAudioEngine } from '../hooks/useAudioEngine.js';
@@ -13,12 +14,11 @@ import { useTableStore } from '../lib/tableStore.js';
 import { Sparkline } from './Sparkline.js';
 import { ToolButton } from './ToolButton.js';
 
-const VIEW_KEY = 'vtt.linkView';
 type View = 'graph' | 'numbers';
 
 function savedView(): View {
   try {
-    return localStorage.getItem(VIEW_KEY) === 'numbers' ? 'numbers' : 'graph';
+    return localStorage.getItem(STORAGE_KEYS.linkView) === 'numbers' ? 'numbers' : 'graph';
   } catch {
     return 'graph';
   }
@@ -41,7 +41,7 @@ export function PlayersPanel({ dm }: { dm: boolean }) {
   function choose(next: View) {
     setView(next);
     try {
-      localStorage.setItem(VIEW_KEY, next);
+      localStorage.setItem(STORAGE_KEYS.linkView, next);
     } catch {
       /* a remembered view is a convenience */
     }

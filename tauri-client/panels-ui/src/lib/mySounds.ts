@@ -1,4 +1,4 @@
-import { soundNameOf } from '@vtt-chat-app/shared';
+import { MAX_BOARD_BUTTONS, MAX_SOUND_BYTES, soundNameOf } from '@vtt-chat-app/shared';
 
 import type { SoundBoard, SoundButton, SoundRecord } from '../types/index.js';
 
@@ -7,10 +7,6 @@ type NewButton = Omit<SoundButton, 'id'> & { id?: string };
 
 /** The board every uploaded effect is added to, so it appears among the Stingers without any board editing. */
 export const MY_BOARD_NAME = 'My sounds';
-/** The server's limit on a board's buttons; the board stops growing there. */
-const MAX_BOARD_BUTTONS = 60;
-/** The server's limit on one clip (5 MB); the app checks first so a big file fails at once. */
-export const MAX_CLIP_BYTES = 5 * 1024 * 1024;
 
 export type ClipCategory = 'effect' | 'ambience' | 'music';
 export const CATEGORY_LABEL: Record<ClipCategory, string> = {
@@ -30,7 +26,8 @@ export const ownSounds = (sounds: SoundRecord[]): SoundRecord[] =>
 export function clipProblem(file: { name: string; size: number }): string | undefined {
   if (!/\.(ogg|wav|mp3|flac)$/i.test(file.name)) return 'Choose an OGG, WAV, MP3 or FLAC file.';
   if (file.size === 0) return 'That file is empty.';
-  if (file.size > MAX_CLIP_BYTES) return 'That clip is over 5 MB. Trim it or use a shorter one.';
+  if (file.size > MAX_SOUND_BYTES)
+    return `That clip is over ${MAX_SOUND_BYTES / (1024 * 1024)} MB. Trim it or use a shorter one.`;
   return undefined;
 }
 

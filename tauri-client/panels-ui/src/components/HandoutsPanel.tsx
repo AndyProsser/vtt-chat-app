@@ -14,7 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { newestFirst } from '@vtt-chat-app/shared';
+import { MAX_HANDOUT_IMAGES, newestFirst } from '@vtt-chat-app/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
@@ -27,7 +27,6 @@ import {
   fileToBase64,
   imageFromClipboard,
   isShared,
-  MAX_PICTURES,
   pastedTitle,
   type NewHandoutMode,
   removalWarning,
@@ -229,7 +228,7 @@ function NewHandout({ onDone, onError }: { onDone: () => void; onError: (m: stri
     const images = files.filter((f) => f.type.startsWith('image/'));
     if (images.length === 0) return;
     setMode('pictures');
-    setPictures((old) => [...old, ...images].slice(0, MAX_PICTURES));
+    setPictures((old) => [...old, ...images].slice(0, MAX_HANDOUT_IMAGES));
     setTitle((t) => t || pastedTitle(new Date()));
   }
 
@@ -411,21 +410,21 @@ function NewHandout({ onDone, onError }: { onDone: () => void; onError: (m: stri
             <ToolButton
               label="Paste a picture from the clipboard"
               text="Paste"
-              disabled={pictures.length >= MAX_PICTURES}
+              disabled={pictures.length >= MAX_HANDOUT_IMAGES}
               onClick={() => void pasteFromClipboard()}
             >
               <ClipboardPaste size={14} />
             </ToolButton>
             <ToolButton
               label="Choose files"
-              disabled={pictures.length >= MAX_PICTURES}
+              disabled={pictures.length >= MAX_HANDOUT_IMAGES}
               onClick={() => chooser.current?.click()}
             >
               <ImagePlus size={14} />
             </ToolButton>
             {pictures.length > 0 && (
               <span className="vtt-muted">
-                {pictures.length} of {MAX_PICTURES}
+                {pictures.length} of {MAX_HANDOUT_IMAGES}
               </span>
             )}
           </div>

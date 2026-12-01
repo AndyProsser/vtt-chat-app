@@ -22,7 +22,8 @@ import { ImageZoom } from './ImageZoom.js';
 import { MarkdownEditor } from './MarkdownEditor.js';
 import { MarkdownView } from './MarkdownView.js';
 import { PdfView } from './PdfView.js';
-import { fileToBase64, MAX_PICTURES } from '../lib/handoutTools.js';
+import { MAX_HANDOUT_IMAGES } from '@vtt-chat-app/shared';
+import { fileToBase64 } from '../lib/handoutTools.js';
 import { ToolButton } from './ToolButton.js';
 
 /** One picture of a set, with zoom; the zoom starts again for each picture. */
@@ -161,7 +162,7 @@ function PictureEditor({
       <ToolButton
         label="Add another picture"
         text="Add"
-        disabled={busy || handout.fileCount >= MAX_PICTURES}
+        disabled={busy || handout.fileCount >= MAX_HANDOUT_IMAGES}
         onClick={() => chooser.current?.click()}
       >
         <ImagePlus size={14} />

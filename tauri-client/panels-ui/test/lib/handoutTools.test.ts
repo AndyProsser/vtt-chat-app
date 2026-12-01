@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { MAX_HANDOUT_IMAGES } from '@vtt-chat-app/shared';
 import type { Handout } from '../../src/types/index.js';
 import {
   canCreateHandout,
   fileFromBase64,
   imageFromClipboard,
   isShared,
-  MAX_PICTURES,
   pastedTitle,
   plainPreview,
   removalWarning,
@@ -122,6 +122,6 @@ describe('canCreateHandout', () => {
   it('allows at most twelve pictures', () => {
     expect(canCreateHandout({ ...base, mode: 'pictures', pictures: 12 })).toBe(true);
     expect(canCreateHandout({ ...base, mode: 'pictures', pictures: 13 })).toBe(false);
-    expect(MAX_PICTURES).toBe(12);
+    expect(MAX_HANDOUT_IMAGES).toBe(12);
   });
 });

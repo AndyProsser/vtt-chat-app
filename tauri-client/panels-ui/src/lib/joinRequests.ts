@@ -1,3 +1,4 @@
+import { MAX_JOIN_MESSAGE } from '@vtt-chat-app/shared';
 import type {
   JoinInbox,
   JoinRequestRow,
@@ -5,9 +6,6 @@ import type {
   OpenCampaignCard,
   SyncEvent,
 } from '../types/index.js';
-
-/** The longest note a person may attach to a request (the server's own cap is the real gate). */
-export const JOIN_MESSAGE_MAX = 280;
 
 /** How an open table's card looks, from the person's own request on it. */
 export type CardState =
@@ -28,7 +26,7 @@ export function retryLabel(retryAfter: number | undefined, locale?: string): str
 
 /** The counter under the message box: characters left, never below zero. */
 export const messageCharsLeft = (message: string): number =>
-  Math.max(0, JOIN_MESSAGE_MAX - message.length);
+  Math.max(0, MAX_JOIN_MESSAGE - message.length);
 
 /** The relay rejects with `{ code, message }`; says what a person should read for each case. */
 export function joinErrorMessage(error: unknown): string {

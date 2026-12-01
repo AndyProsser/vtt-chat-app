@@ -2,12 +2,11 @@ import { create } from 'zustand';
 
 import { DEFAULT_THEME, resolveTheme } from './themes.js';
 import type { ThemeId } from '../types/theme.js';
-
-const KEY = 'vtt.theme';
+import { STORAGE_KEYS } from '../consts/storage.js';
 
 function read(): ThemeId {
   try {
-    return resolveTheme(localStorage.getItem(KEY));
+    return resolveTheme(localStorage.getItem(STORAGE_KEYS.theme));
   } catch {
     return DEFAULT_THEME; // storage blocked: a per-viewer convenience, never a failure
   }
@@ -28,7 +27,7 @@ export const useThemeStore = create<ThemeStore>((set) => ({
     const themeId = resolveTheme(id);
     apply(themeId);
     try {
-      localStorage.setItem(KEY, themeId);
+      localStorage.setItem(STORAGE_KEYS.theme, themeId);
     } catch {
       /* not persisted; still applied for this session */
     }
@@ -47,7 +46,7 @@ export function applyStoredTheme(): void {
  */
 export function followThemeChangesFromOtherWindows(): () => void {
   const on = (e: StorageEvent) => {
-    if (e.key !== KEY) return;
+    if (e.key !== STORAGE_KEYS.theme) return;
     const themeId = resolveTheme(e.newValue);
     apply(themeId);
     useThemeStore.setState({ themeId });

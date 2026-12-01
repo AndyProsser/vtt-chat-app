@@ -1,5 +1,15 @@
 import { DEFAULT_AI_SETTINGS } from '@vtt-chat-app/shared';
 
+// Limits the apps show too: defined once in `shared/src/consts/limits.ts`, re-exported so server code keeps one import.
+export {
+  MAX_BOARD_BUTTONS,
+  MAX_HANDOUT_IMAGES,
+  MAX_JOIN_MESSAGE,
+  MAX_SCENE_LAYERS,
+  MAX_SOUND_BYTES,
+  MAX_TEXT_HANDOUT_CHARS,
+} from '@vtt-chat-app/shared';
+
 import type { InstanceSettings } from '../types/index.js';
 
 export const DEFAULT_PORT = 4000;
@@ -45,15 +55,8 @@ export const MAX_PORTRAIT_DOWNLOAD_BYTES = 8 * 1024 * 1024;
 export const MAX_HANDOUT_BYTES = 10 * 1024 * 1024;
 /** A campaign's handout files together; a runaway upload loop cannot fill the media volume. */
 export const MAX_CAMPAIGN_HANDOUT_BYTES = 1024 * 1024 * 1024;
-/** One soundboard clip, and one account's whole sound library. */
-export const MAX_SOUND_BYTES = 5 * 1024 * 1024;
+/** One account's whole sound library (one clip's limit is shared with the apps: `MAX_SOUND_BYTES`). */
 export const MAX_LIBRARY_BYTES = 200 * 1024 * 1024;
-export const MAX_BOARD_BUTTONS = 60;
-export const MAX_SCENE_LAYERS = 12;
-
-export const MAX_TEXT_HANDOUT_CHARS = 20_000;
-/** Pictures in one picture handout (a PDF handout is one file). */
-export const MAX_HANDOUT_IMAGES = 12;
 
 /** A campaign's name, 1 to this many characters. */
 export const CAMPAIGN_NAME_MAX = 120;
@@ -116,7 +119,6 @@ export const STARTER_CAMPAIGN_NAMES: readonly string[] = [
 ];
 
 /** Asking to join a campaign (docs/architecture/CAMPAIGN-JOIN-REQUESTS.md). */
-export const MAX_JOIN_MESSAGE = 280;
 export const MAX_OPEN_JOIN_REQUESTS = 5;
 /** A declined request may be repeated after this long, so a "no" is not nagged. */
 export const JOIN_REPEAT_AFTER_MS = 7 * DAY_MS;

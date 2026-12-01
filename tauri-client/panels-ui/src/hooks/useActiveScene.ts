@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 
 import { parseActiveScene } from '../lib/activeScene.js';
 import { onSyncEvent } from '../lib/tauriBridge.js';
-
-const KEY = 'vtt.activeScene';
+import { STORAGE_KEYS } from '../consts/storage.js';
 
 function read(): string | undefined {
   try {
-    return parseActiveScene(localStorage.getItem(KEY), Date.now());
+    return parseActiveScene(localStorage.getItem(STORAGE_KEYS.activeScene), Date.now());
   } catch {
     return undefined;
   }
@@ -15,8 +14,9 @@ function read(): string | undefined {
 
 function write(sceneId: string | undefined) {
   try {
-    if (sceneId) localStorage.setItem(KEY, JSON.stringify({ sceneId, at: Date.now() }));
-    else localStorage.removeItem(KEY);
+    if (sceneId)
+      localStorage.setItem(STORAGE_KEYS.activeScene, JSON.stringify({ sceneId, at: Date.now() }));
+    else localStorage.removeItem(STORAGE_KEYS.activeScene);
   } catch {
     /* remembering is a convenience */
   }
@@ -42,7 +42,7 @@ export function useActiveScene(): string | undefined {
       }
     });
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY) setSceneId(read());
+      if (e.key === STORAGE_KEYS.activeScene) setSceneId(read());
     };
     window.addEventListener('storage', onStorage);
     return () => {

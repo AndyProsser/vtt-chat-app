@@ -1,10 +1,10 @@
 import { Button, Flex, Text, TextArea } from '@radix-ui/themes';
+import { MAX_JOIN_MESSAGE } from '@vtt-chat-app/shared';
 import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   cardState,
-  JOIN_MESSAGE_MAX,
   joinErrorMessage,
   markDeclined,
   messageCharsLeft,
@@ -185,7 +185,7 @@ function OpenCampaignRow({
             size="1"
             aria-label={`Message to the DM of ${card.name}`}
             placeholder="Say hello (optional)"
-            maxLength={JOIN_MESSAGE_MAX}
+            maxLength={MAX_JOIN_MESSAGE}
             rows={3}
             autoFocus
             value={message}

@@ -1,3 +1,5 @@
+import { MAX_HANDOUT_IMAGES } from '@vtt-chat-app/shared';
+
 import type { Handout } from '../types/index.js';
 
 /** Handouts whose title or text contains every word of `query` (case-insensitive); all of them for a blank query. */
@@ -75,9 +77,6 @@ export function fileFromBase64(base64: string, type: string, name: string): File
 // The plain-words preview of a note lives in `shared/` (the phone app uses it too).
 export { plainPreview } from '@vtt-chat-app/shared';
 
-/** Pictures in one handout; the server's limit, repeated so the form can say so before uploading. */
-export const MAX_PICTURES = 12;
-
 export type NewHandoutMode = 'note' | 'pictures' | 'pdf';
 
 /** Whether the "new handout" form has what the server needs: a title, and content that fits the kind. */
@@ -90,6 +89,6 @@ export function canCreateHandout(f: {
 }): boolean {
   if (f.title.trim() === '') return false;
   if (f.mode === 'note') return f.text.trim() !== '';
-  if (f.mode === 'pictures') return f.pictures >= 1 && f.pictures <= MAX_PICTURES;
+  if (f.mode === 'pictures') return f.pictures >= 1 && f.pictures <= MAX_HANDOUT_IMAGES;
   return f.hasPdf;
 }

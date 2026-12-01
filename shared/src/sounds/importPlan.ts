@@ -1,6 +1,8 @@
 // Turning a folder of sound files into a soundboard library: sounds with several takes, and boards of
 // buttons. Pure (no files, no network) so the grouping rules are tested; scripts/sounds/import.ts does the I/O.
 
+import { MAX_BOARD_BUTTONS } from '../consts/limits.js';
+
 const AUDIO = /\.(ogg|wav|mp3|flac)$/i;
 
 /** `impact_wood_medium_004.ogg` → `Impact wood medium` (separators to spaces, take number dropped). */
@@ -57,9 +59,7 @@ export interface PlannedBoard {
   buttons: { label: string; soundName: string }[];
 }
 
-const MAX_BUTTONS = 60;
-
-/** One board per first word of the name; single sounds share "Misc"; a crowded board is split in parts of 60. */
+/** One board per first word of the name; single sounds share "Misc"; a crowded board is split in parts of `MAX_BOARD_BUTTONS`. */
 export function planBoards(sounds: readonly { name: string }[]): PlannedBoard[] {
   const byWord = new Map<string, string[]>();
   for (const { name } of sounds) {
@@ -78,11 +78,11 @@ export function planBoards(sounds: readonly { name: string }[]): PlannedBoard[] 
 
 function addBoard(boards: PlannedBoard[], title: string, names: string[], trimWord: boolean): void {
   const sorted = [...names].sort((a, b) => a.localeCompare(b));
-  for (let i = 0; i < sorted.length; i += MAX_BUTTONS) {
-    const part = i / MAX_BUTTONS + 1;
+  for (let i = 0; i < sorted.length; i += MAX_BOARD_BUTTONS) {
+    const part = i / MAX_BOARD_BUTTONS + 1;
     boards.push({
       name: part === 1 ? title : `${title} ${part}`,
-      buttons: sorted.slice(i, i + MAX_BUTTONS).map((soundName) => {
+      buttons: sorted.slice(i, i + MAX_BOARD_BUTTONS).map((soundName) => {
         const rest = soundName.split(' ').slice(1).join(' ');
         return { label: trimWord && rest ? rest : soundName, soundName };
       }),

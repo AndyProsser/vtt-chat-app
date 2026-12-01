@@ -1,4 +1,5 @@
 import { TextArea } from '@radix-ui/themes';
+import { MAX_TEXT_HANDOUT_CHARS } from '@vtt-chat-app/shared';
 import { Bold, Eye, Heading2, Italic, List, Minus, Pencil, Quote } from 'lucide-react';
 import { useRef, useState } from 'react';
 
@@ -19,7 +20,7 @@ const TOOLS: { kind: FormatKind; label: string; icon: typeof Bold }[] = [
 export function MarkdownEditor({
   value,
   onChange,
-  maxLength = 20000,
+  maxLength = MAX_TEXT_HANDOUT_CHARS,
   label = 'Handout text',
   placeholder = 'Write the handout in Markdown…',
   previewLabel = 'Preview what players will read',

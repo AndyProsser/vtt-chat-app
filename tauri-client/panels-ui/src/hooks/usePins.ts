@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { pinsKey } from '../consts/storage.js';
 import { MAX_PINS, togglePin } from '../lib/stingers.js';
-
-const key = (kind: string, campaignId: string) => `vtt.${kind}.${campaignId}`;
 
 function read(kind: string, campaignId: string): string[] | undefined {
   try {
-    const raw = localStorage.getItem(key(kind, campaignId));
+    const raw = localStorage.getItem(pinsKey(kind, campaignId));
     const parsed: unknown = raw ? JSON.parse(raw) : undefined;
     return Array.isArray(parsed) && parsed.every((p) => typeof p === 'string')
       ? (parsed as string[]).slice(0, MAX_PINS)
@@ -27,7 +26,7 @@ export function usePins(campaignId: string | null, fallback: string[], kind = 's
       setPins((current) => {
         const next = togglePin(current ?? fallback, soundId);
         try {
-          if (campaignId) localStorage.setItem(key(kind, campaignId), JSON.stringify(next));
+          if (campaignId) localStorage.setItem(pinsKey(kind, campaignId), JSON.stringify(next));
         } catch {
           /* not remembering is acceptable */
         }
