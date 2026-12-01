@@ -3,7 +3,7 @@
 **Status:** approved and built (2026-11-26); see the implementation plan and
 [BUILD-STATUS.md](../../BUILD-STATUS.md#ai-summary-pipeline-reliability-interim-2026-11-26).
 **Scope:** an interim reliability fix for the records/summary pipeline (`ai/`). Not the Campaign
-Graph (0.7+) — this only stops a local-CPU job from grinding for hours and *still* failing
+Graph (0.7+) — this only stops a local-CPU job from grinding for hours and _still_ failing
 anyway; running for hours and succeeding is fine and expected.
 
 ## 1. Why
@@ -14,13 +14,13 @@ concrete bugs, not infrastructure flakiness:
 
 1. **The recurring "fetch failed" at almost exactly the 1-hour mark, three times across this job's
    attempts**, is `ai/src/lib/longFetch.ts`'s hardcoded `AI_REQUEST_TIMEOUT_MS = 60 * 60_000` —
-   the *only* timeout that actually applies to a local Ollama call (`ollama.ts`'s
+   the _only_ timeout that actually applies to a local Ollama call (`ollama.ts`'s
    `createOllamaGenerate` calls `longFetch` directly, with no `AbortSignal` of its own). When one
    note-taking chunk needs longer than an hour to generate on CPU, this timeout kills the
    connection. It is not a Docker/keep-alive bug — it is "this chunk is too slow for CPU," with no
    policy anywhere that asks whether CPU can realistically finish before relying on it.
 2. **"Token repeat limit reached" is misclassified.** Ollama returns that abort as an HTTP 5xx.
-   `ai/src/lib/providers/errors.ts`'s `isTransientStatus` treats *any* 5xx as "the backend is
+   `ai/src/lib/providers/errors.ts`'s `isTransientStatus` treats _any_ 5xx as "the backend is
    unreachable" (`ProviderUnavailableError`) — the same bucket as a genuinely dead server — so it
    silently triggers the same permanent remote→local fallback as an outage. There is already a
    good, narrow fix for this at the final condense step (`fitNotes.ts`'s `isRepeatAbort`), but the
@@ -28,18 +28,18 @@ concrete bugs, not infrastructure flakiness:
    problem is further upstream in `openaiCompat.ts`'s `post()`, before `takeNotes` ever sees it.
 
 Andy's direction (verbatim, condensed): local CPU should only be relied on when there's no remote
-*and* the job is small; a queue failure is preferable to burning hours on CPU with other options
+_and_ the job is small; a queue failure is preferable to burning hours on CPU with other options
 available; the repeat-limit issue is a remote/model problem that should get operator attention, not
 a silent fallback; long-running calls should be avoided by chunking smaller with review passes, not
 tolerated via a long timeout. For 0.6.5 specifically, "good enough" is the bar — a DM's 5-minute
 recap, not the full Campaign Graph (0.7+).
 
 **Refined after the first build and review, same day:** the "job is small" framing turned out to
-describe the wrong thing — recording length doesn't predict whether a job will get *stuck*, only
+describe the wrong thing — recording length doesn't predict whether a job will get _stuck_, only
 how long it legitimately takes. Andy's revised, final direction: uphold CLAUDE.md §5's "never
 lost" promise — a job should never be refused for being long; it should run for as long as it
 genuinely takes (explicitly: 8+ hours overnight is fine, nobody's waiting). What he actually wants
-caught is a job that's *stuck*, not merely slow, and ideally extended rather than failed if it's
+caught is a job that's _stuck_, not merely slow, and ideally extended rather than failed if it's
 still making progress. True mid-call progress-watching (streaming tokens from Ollama rather than
 waiting for the whole response) would need a bigger change than an interim fix warrants — flagged
 as a real 0.7+ possibility. What's buildable now, and what §5d/§5e below settle on: no upfront
@@ -52,14 +52,14 @@ retry from its already-completed chapters) without the architecture change real 
 
 - A job is never refused up front for being long; it runs for as long as it genuinely takes
   (including many hours), by default — CLAUDE.md §5's "never lost" promise, upheld, not narrowed.
-- A single call that is genuinely *stuck* (not merely slow) is caught and fails that attempt,
+- A single call that is genuinely _stuck_ (not merely slow) is caught and fails that attempt,
   rather than blocking the worker indefinitely; the job resumes from its already-completed
   chapters on retry, so a stuck call costs that one attempt, not the whole recording.
 - A remote model choking on content (repeat-limit / prediction-aborted) is distinguishable, in the
   logs and in `vtt-admin jobs list failed`, from a remote server that is actually unreachable.
 - No single model call can silently run for the full hour before anyone finds out it won't finish.
 - The existing job-retry machinery (5 attempts, resumable per-stage) is unchanged; this only changes
-  what happens *within* an attempt.
+  what happens _within_ an attempt.
 
 ## 3. Non-goals
 
@@ -74,12 +74,12 @@ retry from its already-completed chapters) without the architecture change real 
 
 ## 4. Root cause recap (for the plan's Review Focus)
 
-| Symptom | Mechanism | File |
-|---|---|---|
-| "fetch failed" at ~60 min | `longFetch`'s Agent `headersTimeout`/`bodyTimeout`, the only timeout on a local Ollama call | `ai/src/lib/longFetch.ts`, `ai/src/lib/ollama.ts` |
-| Remote "token repeat limit" → silent permanent fallback to local | any 5xx classified as `ProviderUnavailableError` | `ai/src/lib/providers/errors.ts`, `openaiCompat.ts` `post()` |
-| Local repeat-limit detail lost | `ollama.ts` discards the response body on a non-ok status | `ai/src/lib/ollama.ts` |
-| No size check before relying on local CPU | `createFailover`'s fallback has no concept of job size | `ai/src/lib/providers/fromSettings.ts`, `failover.ts` |
+| Symptom                                                          | Mechanism                                                                                   | File                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| "fetch failed" at ~60 min                                        | `longFetch`'s Agent `headersTimeout`/`bodyTimeout`, the only timeout on a local Ollama call | `ai/src/lib/longFetch.ts`, `ai/src/lib/ollama.ts`            |
+| Remote "token repeat limit" → silent permanent fallback to local | any 5xx classified as `ProviderUnavailableError`                                            | `ai/src/lib/providers/errors.ts`, `openaiCompat.ts` `post()` |
+| Local repeat-limit detail lost                                   | `ollama.ts` discards the response body on a non-ok status                                   | `ai/src/lib/ollama.ts`                                       |
+| No size check before relying on local CPU                        | `createFailover`'s fallback has no concept of job size                                      | `ai/src/lib/providers/fromSettings.ts`, `failover.ts`        |
 
 ## 5. Approach
 
@@ -125,7 +125,7 @@ New operator setting, alongside the existing `ai.fallback.*` group:
   Operator-tunable the same way every other `ai.*` setting is.
 - **Duration, not transcript size, and why**: the natural implementation would gate on the merged
   transcript's word count (closer to the real compute cost), but that number isn't known until
-  *after* transcription (step 1) finishes — and `buildJobProviders` builds the transcribe and
+  _after_ transcription (step 1) finishes — and `buildJobProviders` builds the transcribe and
   generate/story failovers together, in one call, before step 1 starts. Recording duration is
   known from the moment the job starts (`recording.startedAt`/`stoppedAt`, read immediately), so
   it avoids restructuring that call into two phases for an interim fix. It's a looser proxy (a
@@ -145,7 +145,7 @@ specifically wants queue-failure-over-CPU-grinding behaviour (0 = never fall bac
 all; a number = that many minutes; `null`/"none", the default = no limit). What actually protects
 against the original bug (a job silently grinding for nothing) is 5a–5c (classification and
 retry) and 5e (the per-call timeout) below, not an upfront duration guess — those catch a
-genuinely *stuck* call; a merely *slow* one is allowed to keep going for as long as it takes,
+genuinely _stuck_ call; a merely _slow_ one is allowed to keep going for as long as it takes,
 including Andy's explicit "8+ hours overnight is fine."
 
 Wiring: `processRecording.ts` computes `llmFallbackAllowed` from the recording's duration right
@@ -165,11 +165,11 @@ remote
 
 where `tooLarge` is a function that immediately throws the clear "too large for local" error.
 **`failover.ts` itself is untouched** — `fallbackAfterMs`'s existing wait-then-switch behaviour is
-reused as-is; only *what* it switches to changes. This also means the documented "wait forever
+reused as-is; only _what_ it switches to changes. This also means the documented "wait forever
 when `fallback.enabled` is false" behaviour (CLAUDE.md §5) is completely unaffected: that path
 never has a `fallback` function at all, gated or not.
 
-One wrinkle: `createFailover` fires its `onFallback` callback whenever it switches to *whichever*
+One wrinkle: `createFailover` fires its `onFallback` callback whenever it switches to _whichever_
 function is in the fallback slot, real or `tooLarge`. Left alone, that would make
 `processRecording.ts` log "llm fell back to local" (and record local as a model the job used)
 for a job that's actually about to fail without ever calling local. `role()` only wires
@@ -184,7 +184,7 @@ initial 20 after review — a single 6,000-char chunk (5f) was measured close to
 project's own no-AVX test VM, RECORDING-AND-SUMMARIES.md, leaving too little margin), via
 `AbortSignal.timeout`, rather than relying solely on `longFetch`'s blanket 60-minute Agent
 timeout. This is **not** "fail fast on a slow job": with 5d defaulting to no overall limit, a
-slow-but-working job is expected to run for hours, call after call. It is a bound on any *one*
+slow-but-working job is expected to run for hours, call after call. It is a bound on any _one_
 call's liveness — the worker processes one job at a time, so a genuinely hung call (a wedged
 model, an OOM stall) would otherwise block the worker indefinitely; 45 minutes catches that
 without being mistaken for "the job is too slow," which it is explicitly allowed to be.
@@ -193,7 +193,7 @@ without being mistaken for "the job is too slow," which it is explicitly allowed
 
 Halve `DEFAULT_CHUNK_CHARS` (`ai/src/consts/index.ts`), **12,000 → 6,000** characters. This is
 "lots of small jobs" (Andy's own framing) applied to the one lever that most directly bounds a
-single call's wall-clock risk: generation time is roughly proportional to *output* tokens, and the
+single call's wall-clock risk: generation time is roughly proportional to _output_ tokens, and the
 scribe's notes "can run nearly as long as the piece itself" (existing comment in
 `DEFAULT_CHUNK_CHARS`'s own doc comment) — so halving the input roughly halves the worst-case
 output, and thus the worst-case time, per call. It roughly doubles the number of chunks for a given
@@ -206,8 +206,8 @@ Andy asked whether making the scribe focus harder on interesting/impactful event
 everything, would compress pipeline work further. It would, directly: `buildNotesPrompt`
 (`prompts.ts`) currently instructs the scribe to "never drop a distinct event… keep the small
 things as well as the big ones" — deliberately exhaustive. (Stage 12 D's actual "decision 7" is a
-different thing: the retry ladder for *unreadable* notes, untouched by this — the fix below
-relaxes how exhaustive a *readable* answer must be, not that ladder.) That's *why* a chunk's notes
+different thing: the retry ladder for _unreadable_ notes, untouched by this — the fix below
+relaxes how exhaustive a _readable_ answer must be, not that ladder.) That's _why_ a chunk's notes
 can run as long as the chunk itself. Shortening what the scribe is asked to produce shortens
 generation time directly (output tokens are the dominant cost) and reduces how often `fitNotes`'s
 condense loop needs extra rounds afterward.

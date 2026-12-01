@@ -7,7 +7,7 @@ busy the instance actually is (presence first, CPU load as a backup clamp), so W
 waiting on a single serial track loop while players present on the instance are never meaningfully
 contended with for CPU.
 
-**Architecture:** A small concurrency pool (`dynamicPool.ts`) dispatches the *existing, unchanged*
+**Architecture:** A small concurrency pool (`dynamicPool.ts`) dispatches the _existing, unchanged_
 per-track transcription call (`transcribeAudioFile`/`transcribeTrackFile`) across several tracks at
 once instead of in a sequential loop; the same pool, fixed at limit 1, also serialises the actual
 Whisper HTTP call across those concurrent tracks, so Whisper itself still sees only one request at
@@ -36,7 +36,7 @@ singleton table), Vitest.
 - "A failing window fails its whole track" (existing `speechWindows.ts` behaviour) is preserved
   unchanged — this plan does not touch window-level transcription at all.
 - A track already in flight is never cancelled or preempted when concurrency drops; only the
-  *next* track's dispatch is held back.
+  _next_ track's dispatch is held back.
 - Concurrency while someone is online is a backup-clamped default, not pinned to 1: CPU load only
   pulls it down to 1, it is never the thing that raises it above the active default.
 
@@ -50,7 +50,7 @@ singleton table), Vitest.
   tracks' transcripts must still be saved (`saveTrackTranscript`) before the job's error surfaces,
   so a retry only has to redo the failed track.
 - The governor's answer changes (someone logs in) while several tracks are already dispatched —
-  the pool must stop *starting new* tracks at the old, higher count without touching tracks already
+  the pool must stop _starting new_ tracks at the old, higher count without touching tracks already
   running.
 - A retry of a partially-completed job (some tracks already have `transcribedAt` set) — the "tracks
   remaining" count the governor sizes against must exclude those, and exclude private tracks,
@@ -61,11 +61,14 @@ singleton table), Vitest.
 ### Task 1: `dynamicPool` — the shared concurrency primitive
 
 **Files:**
+
 - Create: `ai/src/lib/records/dynamicPool.ts`
 - Test: `ai/src/lib/records/dynamicPool.test.ts`
 
 **Interfaces:**
+
 - Produces: `createDynamicPool(options: DynamicPoolOptions): DynamicPool`, where
+
   ```ts
   export interface DynamicPoolOptions {
     /** Re-read before each dispatch; may return a different number each call. */
@@ -178,10 +181,12 @@ git commit -m "feat(ai): a dynamic concurrency pool, limit re-read on every disp
 ### Task 2: `ai.processing.*` settings
 
 **Files:**
+
 - Modify: `shared/src/lib/aiSettings.ts`
 - Test: `shared/src/lib/aiSettings.test.ts`
 
 **Interfaces:**
+
 - Consumes: nothing new.
 - Produces: `AiSettings['processing']` gains `activeConcurrency: number` (default **2**) and
   `cpuThresholdPercent: number` (default **70**), alongside the existing `pauseWhileRecording`.
@@ -197,9 +202,9 @@ it('sets ai.processing.active-concurrency', () => {
 });
 
 it('rejects ai.processing.active-concurrency below 1', () => {
-  expect(() =>
-    setAiSetting(DEFAULT_AI_SETTINGS, 'ai.processing.active-concurrency', '0'),
-  ).toThrow(SettingError);
+  expect(() => setAiSetting(DEFAULT_AI_SETTINGS, 'ai.processing.active-concurrency', '0')).toThrow(
+    SettingError,
+  );
 });
 
 it('sets ai.processing.cpu-threshold-percent within 1 to 100', () => {
@@ -252,6 +257,7 @@ git commit -m "feat(shared): ai.processing.active-concurrency and cpu-threshold-
 ### Task 3: The presence mirror (migration, store method, hub wiring)
 
 **Files:**
+
 - Create: `backend/migrations/0047_instance_runtime.sql`
 - Modify: `backend/src/lib/store/store.ts` (the `Store` interface), `backend/src/lib/store/postgresStore.ts`,
   `backend/src/lib/store/memoryStore.ts`, `backend/src/lib/realtime/hub.ts`
@@ -266,6 +272,7 @@ git commit -m "feat(shared): ai.processing.active-concurrency and cpu-threshold-
   reuse it, don't invent a new one)
 
 **Interfaces:**
+
 - Produces: `Store.recordOnlineCount(count: number, now: number): Promise<void>` (backend side,
   fire-and-forget from `hub.ts`); `RecordsStore.onlineUserCount(now: number): Promise<number>`
   (worker side, consumed by Task 4's governor) — throws on a genuine read failure, so the governor
@@ -310,7 +317,7 @@ style.
 updated_at = $2 WHERE id = 1`) in both `postgresStore.ts` and `memoryStore.ts` (the latter a plain
 in-memory field). `onlineUserCount` reads it (`SELECT online_users FROM instance_runtime WHERE id =
 1`), same query shape as `anyRecordingLive`, in both `postgresRecordsStore.ts` and
-`memoryRecordsStore.ts` (the latter again a plain field — note this is a *separate* class from
+`memoryRecordsStore.ts` (the latter again a plain field — note this is a _separate_ class from
 `memoryStore.ts` above; they share no code, both just need the same small addition).
 
 - [ ] **Step 5: Run tests to verify they pass**
@@ -363,28 +370,31 @@ git commit -m "feat: mirror the online-user count into Postgres for the worker t
 ### Task 4: The activity governor
 
 **Files:**
+
 - Create: `ai/src/lib/records/activityGovernor.ts`
 - Test: `ai/src/lib/records/activityGovernor.test.ts`
 
 **Interfaces:**
+
 - Consumes: `RecordsStore.onlineUserCount` (Task 3), `AiSettings['processing']` (Task 2),
-  `DynamicPoolOptions['currentLimit']`'s shape (Task 1) — this module is what *produces* a
+  `DynamicPoolOptions['currentLimit']`'s shape (Task 1) — this module is what _produces_ a
   `currentLimit` function for Task 5 to hand to a `dynamicPool`.
 - Produces:
+
   ```ts
   export interface ActivityGovernorOptions {
     records: Pick<RecordsStore, 'onlineUserCount'>;
     settings: () => Promise<Pick<AiSettings, 'processing'>>;
     now?: () => number;
     loadavg?: () => number[]; // default: os.loadavg
-    cpuCount?: () => number;  // default: os.availableParallelism
+    cpuCount?: () => number; // default: os.availableParallelism
     pollMs?: number;
     goodForMs?: number;
   }
   /** `tracksRemaining` is how many of the recording's tracks still need transcribing this run. */
-  export function createActivityGovernor(
-    options: ActivityGovernorOptions,
-  ): { trackConcurrency: (tracksRemaining: number) => Promise<number> };
+  export function createActivityGovernor(options: ActivityGovernorOptions): {
+    trackConcurrency: (tracksRemaining: number) => Promise<number>;
+  };
   ```
 
 - [ ] **Step 1: Write the failing test — presence 0 ignores CPU entirely**
@@ -504,15 +514,17 @@ git commit -m "feat(ai): a presence-first, CPU-backup concurrency governor for t
 ### Task 5: Concurrent track transcription in `processRecording.ts`
 
 **Files:**
+
 - Modify: `ai/src/lib/records/processRecording.ts`, `ai/src/cli/worker.ts`
 - Test: `ai/src/lib/records/processRecording.test.ts`
 
 **Interfaces:**
+
 - Consumes: `createDynamicPool` (Task 1), `createActivityGovernor` (Task 4) — both constructed in
   `worker.ts` and threaded into `ProcessRecordingDeps`, same way `createQuietGate`'s `gate` already
   is.
 - Produces: `ProcessRecordingDeps` gains `trackConcurrency: (tracksRemaining: number) =>
-  Promise<number>` (from the governor). `transcribeAudioFile`'s own signature is **unchanged** —
+Promise<number>` (from the governor). `transcribeAudioFile`'s own signature is **unchanged** —
   still `(file, transcribeWav) => Promise<Segment[]>` — so every existing fake in
   `processRecording.test.ts` using that shape keeps working.
 
@@ -620,7 +632,7 @@ Expected: PASS
 - [ ] **Step 7: Write and pass the retry/private-track test (Review Focus)**
 
 ```ts
-it('sizes trackConcurrency by tracks still needing work, not the recording\'s raw track count', async () => {
+it("sizes trackConcurrency by tracks still needing work, not the recording's raw track count", async () => {
   let seenRemaining: number | undefined;
   const handler = createProcessRecordingHandler({
     // 4 tracks total: 1 private (always skipped), 1 already transcribed (a prior partial attempt),

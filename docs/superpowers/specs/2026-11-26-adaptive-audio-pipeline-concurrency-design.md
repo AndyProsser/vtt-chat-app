@@ -6,7 +6,7 @@
 
 Found while checking a different request (2026-11-26): the records pipeline has no parallelism
 anywhere. The worker claims and finishes one job (one recording) end to end before claiming the
-next, and *within* a job, tracks are transcribed one at a time, and within a track, speech windows
+next, and _within_ a job, tracks are transcribed one at a time, and within a track, speech windows
 are transcribed one at a time (`ai/src/lib/jobs/worker.ts`, `ai/src/lib/records/processRecording.ts`,
 `ai/src/lib/speechWindows.ts`). `ROADMAP.md` already carries Andy's own 2026-11-25 measurement
 notes on this (Whisper on a GPU answers in well under a second; the VM's own ffmpeg slicing is what
@@ -39,9 +39,9 @@ out when genuinely nobody is around.
 ## Non-goals (this round)
 
 - Running more than one recording's `process-recording` job at once. Andy confirmed: tables stay a
-  strict, ordered, one-at-a-time queue. Only the work *inside* one job gets parallel.
+  strict, ordered, one-at-a-time queue. Only the work _inside_ one job gets parallel.
 - Multiple Whisper transcription requests in flight at once. The bottleneck Andy identified is
-  clip *preparation* (ffmpeg), not Whisper's own throughput — ROADMAP's own GPU measurement found
+  clip _preparation_ (ffmpeg), not Whisper's own throughput — ROADMAP's own GPU measurement found
   the server answers one request at a time anyway. One Whisper consumer, fed by a parallel
   producer side, is the whole idea.
 - Per-campaign presence granularity. A single, instance-wide "is anyone online" count is enough at
@@ -76,7 +76,7 @@ out when genuinely nobody is around.
 
 ## A gap this closes, found along the way
 
-`ai.pause-while-recording` (`quietGate.ts`) today only gates the Whisper and LLM *network calls*,
+`ai.pause-while-recording` (`quietGate.ts`) today only gates the Whisper and LLM _network calls_,
 not the ffmpeg clip-slicing step before them. That's harmless while slicing is single-threaded (at
 most one ffmpeg process fighting a live recording for CPU), but the whole point of this design is
 to run several ffmpeg processes at once — so the new parallel clip-prep producer must also sit
@@ -176,15 +176,15 @@ matter. None needed Andy's own judgment — each follows directly from a princip
 either by Andy or by the existing code — so they're settled here rather than held open:
 
 - **Fail-safe direction when the presence signal is unknown or stale** (a missing row, a write that
-  never landed, a DB hiccup right after someone joins mid-job). `quietGate` fails *open* on its own
+  never landed, a DB hiccup right after someone joins mid-job). `quietGate` fails _open_ on its own
   unreadable signal ("a worker that cannot tell is a worker that carries on") — but copying that
   here would mean "can't tell → assume nobody's online → run at max," which is exactly the outcome
   this design exists to prevent. Given Andy's own stated priority order ("player UX should have
-  priority"), this governor fails the *other* way: an unreadable or stale presence read is treated
+  priority"), this governor fails the _other_ way: an unreadable or stale presence read is treated
   as presence ≥ 1 (the conservative tier), never as presence 0. This is a deliberate departure from
   `quietGate`'s own convention, not an oversight — say so in a comment where it's implemented.
-- **Whether concurrency is fixed once per job or re-applied live.** Re-checked before *dispatching
-  each new track* — so it can ramp down (stop starting new tracks) or up (start more) between
+- **Whether concurrency is fixed once per job or re-applied live.** Re-checked before _dispatching
+  each new track_ — so it can ramp down (stop starting new tracks) or up (start more) between
   dispatches — but it never preempts or cancels a track already running. This matches the worker's
   own existing philosophy (`runWorker`: "finishes the job in hand first, so a restart never abandons
   work mid-write") rather than introducing a new one. (Revised during planning: concurrency is
@@ -197,7 +197,7 @@ either by Andy or by the existing code — so they're settled here rather than h
   redo the track(s) that actually failed, exactly like a retry already skips any track with
   `transcribedAt` set.
 - **What `trackCount` means in `concurrency = min(cpuCoreCount, trackCount)` at presence 0.** The
-  tracks still needing clip-prep *this run* — excluding private tracks (skipped entirely today) and
+  tracks still needing clip-prep _this run_ — excluding private tracks (skipped entirely today) and
   any track a previous partial attempt already transcribed — not the recording's raw track count.
   Otherwise a retry, or a session with several private tracks, quietly under-parallelises without
   ever looking like a bug.

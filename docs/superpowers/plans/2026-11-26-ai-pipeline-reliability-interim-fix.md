@@ -52,6 +52,7 @@ trims what the scribe is asked to produce, which directly shortens generation ti
 ## Task 1: A shared "the model aborted" detector, used where classification happens
 
 **Files:**
+
 - Create: `ai/src/lib/providers/errors.test.ts`
 - Modify: `ai/src/lib/providers/errors.ts`
 - Modify: `ai/src/lib/providers/openaiCompat.ts`
@@ -59,6 +60,7 @@ trims what the scribe is asked to produce, which directly shortens generation ti
 - Test: `ai/src/lib/providers/providers.test.ts`, `ai/src/lib/fitNotes.test.ts` (existing, must stay green)
 
 **Interfaces:**
+
 - Produces: `isModelAbortMessage(message: string): boolean`, exported from
   `ai/src/lib/providers/errors.ts`. True for text matching `/repeat limit|prediction aborted/i`
   (the exact pattern `fitNotes.ts` already uses as a local, unexported `isRepeatAbort`).
@@ -71,7 +73,7 @@ import { describe, expect, it } from 'vitest';
 import { isModelAbortMessage } from './errors.js';
 
 describe('isModelAbortMessage', () => {
-  it('recognises Ollama\'s own wording for a model that aborted on its own output', () => {
+  it("recognises Ollama's own wording for a model that aborted on its own output", () => {
     expect(isModelAbortMessage('prediction aborted, token repeat limit reached')).toBe(true);
     expect(isModelAbortMessage('model runner has unexpectedly stopped: repeat limit')).toBe(true);
   });
@@ -107,9 +109,19 @@ In `providers.test.ts`, inside `describe('createOpenAiGenerate', ...)`, add:
 ```ts
 it('treats a repeat-limit abort as the model\'s own problem, not "unreachable"', async () => {
   const fetchImpl = vi.fn(async () =>
-    json({ error: 'model runner has unexpectedly stopped: prediction aborted, token repeat limit reached' }, 500),
+    json(
+      {
+        error:
+          'model runner has unexpectedly stopped: prediction aborted, token repeat limit reached',
+      },
+      500,
+    ),
   );
-  const generate = createOpenAiGenerate({ baseUrl: 'http://x', model: 'm', fetchImpl: asFetch(fetchImpl) });
+  const generate = createOpenAiGenerate({
+    baseUrl: 'http://x',
+    model: 'm',
+    fetchImpl: asFetch(fetchImpl),
+  });
   const error = await generate('p').catch((e: unknown) => e);
   expect(error).toBeInstanceOf(Error);
   expect(error).not.toBeInstanceOf(ProviderUnavailableError);
@@ -166,11 +178,13 @@ git commit -m "fix(ai): stop classifying a model's own repeat-limit abort as 'un
 ## Task 2: Local Ollama calls keep their real failure detail, and get their own shorter timeout
 
 **Files:**
+
 - Modify: `ai/src/lib/ollama.ts`
 - Modify: `ai/src/consts/index.ts`
 - Test: `ai/src/lib/pipeline.test.ts` (`describe('createOllamaGenerate', ...)`)
 
 **Interfaces:**
+
 - Produces: `OllamaOptions.timeoutMs?: number` (default: new constant
   `LOCAL_GENERATE_TIMEOUT_MS` from `ai/src/consts/index.ts`); the error thrown on a non-ok
   response now includes the response body's detail text (previously discarded), so
@@ -184,9 +198,12 @@ In `pipeline.test.ts`'s `describe('createOllamaGenerate', ...)`:
 ```ts
 it('keeps the real reason in the error, not just the status', async () => {
   const bad = (async () =>
-    new Response('model runner has unexpectedly stopped: prediction aborted, token repeat limit reached', {
-      status: 500,
-    })) as unknown as typeof fetch;
+    new Response(
+      'model runner has unexpectedly stopped: prediction aborted, token repeat limit reached',
+      {
+        status: 500,
+      },
+    )) as unknown as typeof fetch;
   await expect(createOllamaGenerate({ model: 'm', fetchImpl: bad })('p')).rejects.toThrow(
     /repeat limit/,
   );
@@ -263,11 +280,13 @@ git commit -m "fix(ai): local Ollama calls keep their real error detail and get 
 ## Task 3: Retry a model-abort once in note-taking, then fail clearly; smaller default chunks
 
 **Files:**
+
 - Modify: `ai/src/lib/summarise.ts`
 - Modify: `ai/src/consts/index.ts`
 - Test: `ai/src/lib/pipeline.test.ts` (`describe('summarise', ...)`)
 
 **Interfaces:**
+
 - Consumes: `isModelAbortMessage` from Task 1 (`ai/src/lib/providers/errors.js`).
 - Produces: no new exports — `takeNotes`'s existing contract is unchanged; only its handling of a
   thrown abort error changes.
@@ -319,7 +338,7 @@ In `summarise.ts`'s `takeNotes`, wrap the per-chunk prompt call (the `read(promp
 inside the `for (const [index, chunk] of chunks.entries())` loop) so that: on
 `isModelAbortMessage` matching the thrown error's message, retry the identical `read(prompt)`
 call once; if it aborts again, throw
-`` new Error(`the scribe's notes for part ${index + 1} of ${chunks.length} could not be written: the model aborted generation (repeat limit) — check its context size or repeat-penalty settings`) ``
+``new Error(`the scribe's notes for part ${index + 1} of ${chunks.length} could not be written: the model aborted generation (repeat limit) — check its context size or repeat-penalty settings`)``
 instead of letting the raw error propagate. Any other thrown error (not matching
 `isModelAbortMessage`) is unaffected — it propagates immediately, exactly as today.
 
@@ -353,11 +372,13 @@ git commit -m "fix(ai): retry a model-abort once before failing clearly; halve t
 ## Task 4: New setting `ai.fallback.max-local-minutes`
 
 **Files:**
+
 - Modify: `shared/src/types/aiSettings.ts`
 - Modify: `shared/src/lib/aiSettings.ts`
 - Test: `shared/src/lib/aiSettings.test.ts`
 
 **Interfaces:**
+
 - Produces: `AiFallbackSetting.maxLocalMinutes: number` (default `20`), setting key
   `ai.fallback.max-local-minutes` in `AI_SETTING_KEYS`.
 - Consumed by: Task 6 (`processRecording.ts` reads `settings.fallback.maxLocalMinutes`).
@@ -432,10 +453,12 @@ git commit -m "feat(shared): add ai.fallback.max-local-minutes, the size gate fo
 ## Task 5: Size-gated LLM fallback in `buildJobProviders`
 
 **Files:**
+
 - Modify: `ai/src/lib/providers/fromSettings.ts`
 - Test: `ai/src/lib/providers/fromSettings.test.ts`
 
 **Interfaces:**
+
 - Consumes: new `ProviderDeps.llmFallbackAllowed?: boolean` (default `true` when omitted, so
   every existing caller and test that never sets it keeps today's behaviour exactly).
 - Produces: behaviour change only, inside `role()`.
@@ -502,17 +525,21 @@ const tooLarge = async (): Promise<string> => {
 };
 const role = (local: GenerateText, remote: GenerateText | undefined): Failover<string, string> =>
   remote
-    ? createFailover(remote, fallback.enabled ? (llmFallbackAllowed ? local : tooLarge) : undefined, {
-        ...timing,
-        ...(llmFallbackAllowed
-          ? { onFallback: (reason: string) => deps.onFallback?.('llm', reason) }
-          : {}),
-      })
+    ? createFailover(
+        remote,
+        fallback.enabled ? (llmFallbackAllowed ? local : tooLarge) : undefined,
+        {
+          ...timing,
+          ...(llmFallbackAllowed
+            ? { onFallback: (reason: string) => deps.onFallback?.('llm', reason) }
+            : {}),
+        },
+      )
     : createFailover(local, undefined, timing);
 ```
 
 Leaving `onFallback` out entirely when `llmFallbackAllowed` is false matters: `createFailover`
-fires it whenever it switches to *whichever* function is in the fallback slot, so without this it
+fires it whenever it switches to _whichever_ function is in the fallback slot, so without this it
 would log "llm fell back to local" (and record local as used) for a job that never actually ran
 locally.
 
@@ -534,10 +561,12 @@ git commit -m "feat(ai): gate LLM fallback-to-local on whether this job is small
 ## Task 6: Wire the gate from recording duration in `processRecording.ts`
 
 **Files:**
+
 - Modify: `ai/src/lib/records/processRecording.ts`
 - Test: `ai/src/lib/records/processRecording.test.ts`
 
 **Interfaces:**
+
 - Consumes: `settings.fallback.maxLocalMinutes` (Task 4), `ProviderDeps.llmFallbackAllowed`
   (Task 5).
 
@@ -631,6 +660,7 @@ git commit -m "feat(ai): compute whether this recording is small enough for loca
 ## Task 7: Surface the setting in `vtt-admin settings`
 
 **Files:**
+
 - Modify: `backend/src/cli/admin.ts`
 - Test: `backend/src/cli/admin.test.ts`
 
@@ -680,6 +710,7 @@ git commit -m "feat(backend): surface ai.fallback.max-local-minutes in vtt-admin
 ## Task 8: Tighten the scribe's note-taking prompt toward impactful events
 
 **Files:**
+
 - Modify: `ai/src/lib/prompts.ts`
 - Test: `ai/src/lib/pipeline.test.ts` (the `describe('prompts', ...)` block, existing)
 
@@ -706,6 +737,7 @@ Expected: PASS (baseline, before any edit).
 - [ ] **Step 3: Edit `buildNotesPrompt`'s instruction list in `prompts.ts`**
 
 Replace these two lines:
+
 - `'Write a summary of events and actions, not a line-by-line retelling: these notes must end up noticeably shorter than the transcript above. Merge a back-and-forth about one small thing into a single line, and leave out table talk that is not part of the game. Never drop a distinct event, decision, roll that mattered, or quote to save space; shorten the telling of it instead.'`
 - `'Keep the small things as well as the big ones: a failed roll, a bad idea, a plan that went wrong, a joke or a boast made in character, a lucky escape. A line is still worth keeping even when it is brief.'`
 
@@ -743,6 +775,7 @@ git commit -m "fix(ai): ask the scribe to focus on what's consequential, for 0.6
 ## Task 9: Docs
 
 **Files:**
+
 - Modify: `CHANGELOG.md`, `docs/BUILD-STATUS.md`, `ROADMAP.md`, `.claude/intent.md`
 
 No tests — documentation only, per CLAUDE.md §17 ("update the relevant doc in the same change as
