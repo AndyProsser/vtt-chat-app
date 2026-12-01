@@ -135,26 +135,28 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
           <NotesMarkdown ref={content} text={data.body} />
         )}
       </div>
-      <aside className="vtt-notes-side">
-        {!editing && headings.length > 0 && (
-          <nav aria-label="Headings">
-            <div className="vtt-notes-side-head">
-              <b>On this page</b>
-            </div>
-            {headings.map((h, i) => (
-              <button
-                key={i}
-                type="button"
-                className="vtt-notes-heading"
-                style={{ paddingLeft: 4 + (h.level - 1) * 10 }}
-                onClick={() => h.el.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              >
-                {h.text}
-              </button>
-            ))}
-          </nav>
-        )}
-      </aside>
+      {!editing && headings.length > 0 && (
+        <aside className="vtt-notes-side">
+          {
+            <nav aria-label="Headings">
+              <div className="vtt-notes-side-head">
+                <b>On this page</b>
+              </div>
+              {headings.map((h, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="vtt-notes-heading"
+                  style={{ paddingLeft: 4 + (h.level - 1) * 10 }}
+                  onClick={() => h.el.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                >
+                  {h.text}
+                </button>
+              ))}
+            </nav>
+          }
+        </aside>
+      )}
       <FilePreview file={preview} onClose={() => setPreview(null)} />
     </div>
   );
