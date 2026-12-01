@@ -2,6 +2,7 @@ import { Tabs } from '@radix-ui/themes';
 
 import { useSoundboard } from '../../hooks/useSoundboard.js';
 import { MySounds } from '../deck/MySounds.js';
+import { EffectsOffNotice } from './EffectsOffNotice.js';
 import { FxBrowser } from './FxBrowser.js';
 import { ScenesManager } from './ScenesManager.js';
 
@@ -19,6 +20,7 @@ export function SoundboardPanel() {
           {sb.problem}
         </div>
       )}
+      {!sb.connected && <EffectsOffNotice />}
       <Tabs.Root defaultValue="fx">
         <Tabs.List size="1">
           <Tabs.Trigger value="fx">FX</Tabs.Trigger>
@@ -36,6 +38,7 @@ export function SoundboardPanel() {
             onHoldStart={sb.hold}
             onHoldEnd={sb.release}
             onToggleFavourite={sb.toggleFavourite}
+            disabled={!sb.connected}
           />
         </Tabs.Content>
         <Tabs.Content value="scenes">
@@ -43,6 +46,7 @@ export function SoundboardPanel() {
             allSounds={sb.data?.sounds ?? []}
             scenes={sb.scenes}
             activeScene={sb.activeScene}
+            canPlay={sb.connected}
             onStart={sb.startScene}
             onStop={sb.stopScene}
             onChanged={sb.reload}

@@ -6,6 +6,7 @@ import { PanelPopover } from '../PanelPopover.js';
 import { SoundboardPanel } from '../soundboard/SoundboardPanel.js';
 import { VOICE_ICON } from '../voiceInfo.js';
 import { ToolButton } from '../ToolButton.js';
+import { EffectsOffNotice } from '../soundboard/EffectsOffNotice.js';
 import { HoverPicker } from '../soundboard/HoverPicker.js';
 import { DeckFx } from './DeckFx.js';
 import { MixSlider } from './MixSlider.js';
@@ -42,10 +43,12 @@ export function SoundDrawer() {
           {sb.problem}
         </div>
       )}
+      {!sb.connected && <EffectsOffNotice compact />}
       <div className="vtt-deck-body">
         <div className="vtt-deck-side">
           <HoverPicker
             compact
+            disabled={!sb.connected}
             side="bottom"
             title="Voice"
             idle="Your voice"
@@ -57,6 +60,7 @@ export function SoundDrawer() {
           />
           <HoverPicker
             compact
+            disabled={!sb.connected}
             side="bottom"
             title="Scene"
             idle="No scene"
@@ -91,6 +95,7 @@ export function SoundDrawer() {
           onHoldStart={sb.hold}
           onHoldEnd={sb.release}
           onToggleFavourite={sb.toggleFavourite}
+          disabled={!sb.connected}
         />
       </div>
       {sb.voice !== 'normal' && engine?.active !== 'mixer' && (

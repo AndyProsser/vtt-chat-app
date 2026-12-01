@@ -28,6 +28,7 @@ export function ScenesManager({
   allSounds,
   scenes,
   activeScene,
+  canPlay,
   onStart,
   onStop,
   onChanged,
@@ -35,6 +36,8 @@ export function ScenesManager({
   allSounds: { id: string; name: string; takes?: { id: string }[] }[];
   scenes: SoundScene[];
   activeScene: string | undefined;
+  /** In the voice channel: a scene can be started (stopping one always works). */
+  canPlay: boolean;
   onStart: (sceneId: string) => void;
   onStop: () => void;
   onChanged: () => void;
@@ -130,6 +133,7 @@ export function ScenesManager({
               <ToolButton
                 label={on ? `Stop ${sc.name}` : `Start ${sc.name}`}
                 pressed={on}
+                disabled={!on && !canPlay}
                 onClick={() => (on ? onStop() : onStart(sc.id))}
               >
                 {on ? <Square size={13} /> : <Play size={13} />}

@@ -38,6 +38,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
   drafted (loops together, random layers dropping in at random gaps) on **your own speakers only**: the table does
   not hear it, nothing is sent to the server and it is not recorded. Press it again to stop; saving or closing the
   form stops it too.
+- **Effects are off while you are not in the voice channel.** The FX, scene and voice buttons dim and do nothing, and
+  a note at the top of the drawer and the Soundboard window says why. Scenes, favourites and your own sounds can
+  still be edited.
 - **Stingers are now called FX** (the label only). The old cog popover is replaced by the Soundboard window.
 
 - **A Campaign window.** The old GM notes window is now **Campaign**, a button after Session history that everyone

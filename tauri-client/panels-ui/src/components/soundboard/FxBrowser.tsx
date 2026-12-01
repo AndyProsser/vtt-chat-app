@@ -30,6 +30,7 @@ export function FxBrowser({
   onHoldStart,
   onHoldEnd,
   onToggleFavourite,
+  disabled = false,
 }: {
   sounds: FlatSound[];
   favourites: string[];
@@ -40,6 +41,8 @@ export function FxBrowser({
   onHoldStart: (sound: FlatSound, playId: string) => void;
   onHoldEnd: (playId: string) => void;
   onToggleFavourite: (soundId: string) => void;
+  /** Effects are off (not in the voice channel): the play buttons are disabled; favourites still work. */
+  disabled?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -111,6 +114,7 @@ export function FxBrowser({
               <button
                 type="button"
                 className="vtt-fx-play"
+                disabled={disabled}
                 title={`${s.label} (${s.board}). Hold to keep it playing.`}
                 onPointerDown={(e) => e.button === 0 && holdFor(s).down()}
                 onPointerCancel={() => holdFor(s).up()}

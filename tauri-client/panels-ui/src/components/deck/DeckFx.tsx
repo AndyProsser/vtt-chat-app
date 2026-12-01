@@ -25,6 +25,7 @@ export function DeckFx({
   onHoldStart,
   onHoldEnd,
   onToggleFavourite,
+  disabled = false,
 }: {
   sounds: FlatSound[];
   favourites: string[];
@@ -35,6 +36,8 @@ export function DeckFx({
   onHoldStart: (s: FlatSound, playId: string) => void;
   onHoldEnd: (playId: string) => void;
   onToggleFavourite: (soundId: string) => void;
+  /** Effects are off (not in the voice channel): playing does nothing, favouriting still works. */
+  disabled?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const holdFor = useHoldPlays(onHoldStart, onHoldEnd);
@@ -53,9 +56,12 @@ export function DeckFx({
         key={s.soundId}
         label={`${s.label} (${s.board}); hold to keep it playing, right-click to ${fav ? 'unfavourite' : 'favourite'}`}
         pressed={fav}
-        onPointerDown={(e) => e.button === 0 && holdFor(s).down()}
+        aria-disabled={disabled}
+        {...(disabled ? { className: 'vtt-tool-dim' } : {})}
+        onPointerDown={(e) => e.button === 0 && !disabled && holdFor(s).down()}
         onPointerCancel={() => holdFor(s).up()}
         onClick={() => {
+          if (disabled) return;
           if (!holdFor(s).takeClickSuppression()) onPlay(s);
         }}
         onContextMenu={(e) => {

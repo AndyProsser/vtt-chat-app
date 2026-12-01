@@ -194,6 +194,8 @@ describe('secondary windows draw', () => {
     expect(text).toMatch(/My sounds/);
     expect(text).toMatch(/Fireball/);
     expect(text).toMatch(/Favourites/);
+    // Not in a voice channel here, so the effects-off notice shows.
+    expect(text).toMatch(/Effects are off/);
   });
   it('the settings', async () => {
     const { SettingsContent } = await import('./SettingsWindow.js');

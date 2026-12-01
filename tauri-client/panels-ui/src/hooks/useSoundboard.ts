@@ -9,6 +9,7 @@ import { VOICE_ICON, VOICE_TIP } from '../components/voiceInfo.js';
 import type { PickerChoice } from '../components/soundboard/HoverPicker.js';
 import { useAccount } from './useAccount.js';
 import { useActiveScene } from './useActiveScene.js';
+import { useConnected } from './useConnected.js';
 import { useCampaignQuery } from './useCampaignQuery.js';
 import { usePins } from './usePins.js';
 import { useRecentSounds } from './useRecentSounds.js';
@@ -23,6 +24,7 @@ const voiceName = (v: string) => (v === 'normal' ? 'Your voice' : v[0]!.toUpperC
  */
 export function useSoundboard() {
   const { status } = useAccount();
+  const connected = useConnected();
   const campaignId = status?.campaignId ?? null;
   const { data, error, reload } = useCampaignQuery<SoundLibrary>('soundboard/library', []);
   const activeScene = useActiveScene();
@@ -69,6 +71,8 @@ export function useSoundboard() {
     icon: sceneIcon(s.name),
   }));
   return {
+    /** In the voice channel: effects are heard through it, so they are off when this is false. */
+    connected,
     data,
     reload,
     problem: error ?? actionError,

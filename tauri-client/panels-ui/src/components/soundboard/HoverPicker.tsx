@@ -24,6 +24,7 @@ export function HoverPicker({
   onStop,
   side = 'right',
   compact = false,
+  disabled = false,
 }: {
   title: string;
   idle: string;
@@ -35,6 +36,8 @@ export function HoverPicker({
   side?: 'right' | 'bottom';
   /** One line, for the drawer. */
   compact?: boolean;
+  /** Not usable now (effects are off): dimmed, and a choice does nothing. */
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const active = choices.find((c) => c.id === activeId);
@@ -44,11 +47,12 @@ export function HoverPicker({
       <HoverCard.Trigger>
         <button
           type="button"
-          className={`vtt-hpick${active ? ' vtt-hpick-on' : ''}${compact ? ' vtt-hpick-compact' : ''}`}
+          className={`vtt-hpick${active ? ' vtt-hpick-on' : ''}${compact ? ' vtt-hpick-compact' : ''}${disabled ? ' vtt-tool-dim' : ''}`}
+          aria-disabled={disabled}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={active ? `${title}: ${active.name}. Click to stop` : `${title}: ${idle}`}
-          onClick={() => (active ? onStop() : setOpen((o) => !o))}
+          onClick={() => (active ? onStop() : disabled ? undefined : setOpen((o) => !o))}
         >
           <span className="vtt-hpick-ic">
             <Icon size={16} aria-hidden />
@@ -72,6 +76,7 @@ export function HoverPicker({
                 aria-selected={c.id === activeId}
                 title={c.note}
                 className={`vtt-hpick-item${c.id === activeId ? ' vtt-hpick-on' : ''}`}
+                disabled={disabled}
                 onClick={() => {
                   onChoose(c.id);
                   setOpen(false);
