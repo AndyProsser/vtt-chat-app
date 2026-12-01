@@ -3552,7 +3552,7 @@ body,
 
 /* Screens dropped down from the top bar: about the size of their windows, with a pop-out button at the top right. */
 .vtt-panel-pop {
-  max-height: calc(100vh - 110px);
+  max-height: calc(100vh - var(--vtt-pop-top, 46px) - 64px);
   padding: 0;
   overflow-y: auto;
 }

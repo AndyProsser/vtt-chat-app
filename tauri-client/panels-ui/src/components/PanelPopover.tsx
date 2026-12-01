@@ -33,7 +33,17 @@ export function PanelPopover({
   const setOpen = usePanelHost((s) => s.setOpen);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
-    <Popover.Root open={open} onOpenChange={(next) => (next ? showPanel(panel) : setOpen(null))}>
+    <Popover.Root
+      open={open}
+      onOpenChange={(next) => {
+        // Every drop-down sits hard right, just under `below` (see .vtt-panel-pop in main.css).
+        const bar = document.querySelector(below)?.getBoundingClientRect().bottom;
+        if (next && bar)
+          document.documentElement.style.setProperty('--vtt-pop-top', `${bar + 4}px`);
+        if (next) showPanel(panel);
+        else setOpen(null);
+      }}
+    >
       <Popover.Trigger>{trigger}</Popover.Trigger>
       <Popover.Content
         size="1"
