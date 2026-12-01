@@ -15,7 +15,7 @@ export function PanelRoot() {
       return <SettingsWindow />;
     case 'handouts':
       return (
-        <div className="vtt-settings vtt-panel-pad">
+        <div className="vtt-settings vtt-panel-pad vtt-panel-tight">
           <HandoutsPanel />
         </div>
       );
@@ -25,25 +25,25 @@ export function PanelRoot() {
       return <SessionWindow />;
     case 'history':
       return (
-        <div className="vtt-settings vtt-panel-pad">
+        <div className="vtt-settings vtt-panel-pad vtt-panel-tight">
           <HistoryPanel />
         </div>
       );
     case 'inventory':
       return (
-        <div className="vtt-settings vtt-panel-pad">
+        <div className="vtt-settings vtt-panel-pad vtt-panel-tight">
           <LootPanel />
         </div>
       );
     case 'campaign':
       return (
-        <div className="vtt-settings vtt-panel-pad">
+        <div className="vtt-settings vtt-panel-pad vtt-panel-tight">
           <CampaignPanel />
         </div>
       );
     case 'soundboard':
       return (
-        <div className="vtt-settings vtt-panel-pad">
+        <div className="vtt-settings vtt-panel-pad vtt-panel-tight">
           <SoundboardPanel />
         </div>
       );

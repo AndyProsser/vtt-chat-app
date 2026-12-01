@@ -3586,10 +3586,12 @@ body,
   top: var(--vtt-pop-top, 46px) !important;
 }
 /* Less padding inside a drop-down than in a window of its own. */
-.vtt-panel-pop .vtt-panel-pad {
+.vtt-panel-pop .vtt-panel-pad,
+.vtt-panel-tight {
   padding: 4px 8px 10px;
 }
-.vtt-panel-pop .vtt-settings-page {
+.vtt-panel-pop .vtt-settings-page,
+.vtt-panel-tight .vtt-settings-page {
   padding: 8px 2px;
 }
 
