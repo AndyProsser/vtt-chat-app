@@ -1,6 +1,9 @@
 import type { ABILITY_KEYS, SenseKind } from '@vtt-chat-app/shared';
 import {
   Brain,
+  KeyRound,
+  ListTree,
+  Paperclip,
   Compass,
   Dumbbell,
   HeartPulse,
@@ -153,6 +156,9 @@ export const ICON = {
   dice: Dices,
   rotate: RotateCw,
   packagePlus: PackagePlus,
+  key: KeyRound,
+  paperclip: Paperclip,
+  contents: ListTree,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICON;

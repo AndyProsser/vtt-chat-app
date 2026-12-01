@@ -14,7 +14,7 @@ import { forgetLegacyToken, saveCampaign, savedCampaign } from '../../lib/phone/
 import { markSignedIn, markSignedOut, signOut as endSession } from '../../lib/session.js';
 import { SiteHeader } from '../SiteHeader.js';
 import { pendingIds } from '../../lib/phone/joinRequests.js';
-import { CampaignPicker } from './CampaignPicker.js';
+import { TableSwitcher } from './TableSwitcher.js';
 import { DecisionBanner } from './DecisionBanner.js';
 import { CharactersScreen } from './CharactersScreen.js';
 import { ChatTab } from './ChatTab.js';
@@ -27,7 +27,6 @@ import { CampaignInfoScreen } from './CampaignInfoScreen.js';
 import { GmNotesScreen } from './GmNotesScreen.js';
 import { InviteScreen } from './InviteScreen.js';
 import { JoinRequestsScreen } from './JoinRequestsScreen.js';
-import { OpenTables } from './OpenTables.js';
 import { SessionsTab } from './SessionsTab.js';
 import { SignIn } from './SignIn.js';
 import { BackButton } from '../BackButton.js';
@@ -139,13 +138,17 @@ export function PhoneApp() {
   if (!campaignId) {
     return (
       <Frame>
-        <CampaignPicker
-          campaigns={list}
-          onPick={(id) => {
-            saveCampaign(id);
-            usePhoneStore.getState().pickCampaign(id);
-          }}
-        />
+        <Flex direction="column" gap="3" className="phone-pad">
+          <DecisionBanner />
+          <Heading size="6">Choose a table</Heading>
+          <TableSwitcher
+            campaigns={list}
+            onPick={(id) => {
+              saveCampaign(id);
+              usePhoneStore.getState().pickCampaign(id);
+            }}
+          />
+        </Flex>
         <Flex justify="center" p="3">
           <Button variant="ghost" onClick={signOut}>
             Sign out
@@ -193,13 +196,13 @@ function Shell({
   const unread = usePhoneStore((s) => s.unread);
   const toConfirm = useUnconfirmed(campaignId);
   const live = usePhoneStore((s) => s.live);
+  const allTables = usePhoneStore((s) => s.campaigns);
   const campaign = usePhoneStore((s) => s.campaigns.find((c) => c.id === campaignId));
-  const many = usePhoneStore((s) => s.campaigns.length > 1);
   const say = useLiveChat(campaignId, onSessionEnded);
   const isDm = campaign?.role === 'dm';
   const pending = usePhoneStore((s) => s.joinPending.length);
   const [screen, setScreen] = useState<
-    'tables' | 'requests' | 'characters' | 'campaign' | 'invite' | 'notes'
+    'switch' | 'requests' | 'characters' | 'campaign' | 'invite' | 'notes'
   >();
   // The DM changed the name, description or storyteller (a live frame): read the list again.
   const campaignRev = usePhoneStore((s) => s.campaignRev);
@@ -282,21 +285,8 @@ function Shell({
                   </button>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Content align="end">
-                  {many && (
-                    <DropdownMenu.Item
-                      onSelect={() => {
-                        saveCampaign(undefined);
-                        usePhoneStore.getState().pickCampaign(undefined);
-                      }}
-                    >
-                      Switch table
-                    </DropdownMenu.Item>
-                  )}
                   <DropdownMenu.Item onSelect={() => setScreen('characters')}>
                     My characters
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={() => setScreen('tables')}>
-                    Find another table
                   </DropdownMenu.Item>
                   {isDm && (
                     <DropdownMenu.Item onSelect={() => setScreen('invite')}>
@@ -347,8 +337,8 @@ function Shell({
             <button
               type="button"
               className="phone-title phone-title-btn"
-              aria-label={`About ${campaign?.name ?? 'your table'}`}
-              onClick={() => setScreen('campaign')}
+              aria-label={`Switch table, now ${campaign?.name ?? 'your table'}`}
+              onClick={() => setScreen('switch')}
             >
               <Text size="4" weight="medium">
                 {campaign?.name ?? 'Your table'}
@@ -364,7 +354,7 @@ function Shell({
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path d="m9 18 6-6-6-6" />
+                <path d="m6 9 6 6 6-6" />
               </svg>
             </button>
           </Flex>
@@ -372,9 +362,18 @@ function Shell({
         <InstallHint />
         <DecisionBanner />
         <main className="phone-main">
-          {screen === 'tables' && (
-            <SubScreen title="Find another table" onBack={() => setScreen(undefined)}>
-              <OpenTables />
+          {screen === 'switch' && (
+            <SubScreen title="Tables" onBack={() => setScreen(undefined)}>
+              <TableSwitcher
+                campaigns={allTables}
+                currentId={campaignId}
+                onPick={(id) => {
+                  setScreen(undefined);
+                  if (id === campaignId) return;
+                  saveCampaign(id);
+                  usePhoneStore.getState().pickCampaign(id);
+                }}
+              />
             </SubScreen>
           )}
           {screen === 'characters' && (

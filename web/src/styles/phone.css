@@ -1441,3 +1441,33 @@ button.phone-picture-button {
 .vtt-narrative {
   font-size: calc(var(--vtt-narrative-size) * 0.94);
 }
+
+/* The table switcher: the actions under the table cards, and the little forms they unfold. */
+.phone-switch-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.phone-switch-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--vtt-edge);
+  border-radius: var(--radius-3);
+  background: none;
+  color: var(--vtt-gold);
+  font: inherit;
+}
+.phone-switch-action[aria-pressed='true'] {
+  background: var(--vtt-gold-wash, rgba(255, 180, 60, 0.12));
+  border-color: var(--vtt-gold);
+}
+.phone-switch-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
