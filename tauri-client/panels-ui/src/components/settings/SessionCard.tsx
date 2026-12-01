@@ -14,7 +14,7 @@ import {
 import type { RsvpStatus, SessionView } from '../../types/index.js';
 import { MarkdownEditor } from '../MarkdownEditor.js';
 import { MarkdownView } from '../MarkdownView.js';
-import { Dropdown } from '../Dropdown.js';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { DatePicker } from '../DatePicker.js';
 import { ToolButton } from '../ToolButton.js';
 
@@ -98,13 +98,13 @@ export function SessionCard({
         />
         <div className="vtt-form-row">
           <DatePicker label="Date" value={date} onChange={setDate} />
-          <Dropdown
+          <Select
             label="Start time"
             value={time}
             onChange={setTime}
             options={times.map((t) => ({ value: t, label: t }))}
           />
-          <Dropdown
+          <Select
             label="Duration"
             value={String(duration)}
             onChange={(v) => setDuration(Number(v))}

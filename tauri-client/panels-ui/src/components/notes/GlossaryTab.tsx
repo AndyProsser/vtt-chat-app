@@ -1,4 +1,5 @@
-import { Button, Select, TextField } from '@radix-ui/themes';
+import { Button, TextField } from '@radix-ui/themes';
+import { Select } from '@vtt-chat-app/ui-kit';
 import {
   GLOSSARY_KIND_LABELS,
   GLOSSARY_KINDS,
@@ -59,16 +60,12 @@ function TermForm({
           value={term}
           onChange={(e) => setTerm(e.target.value)}
         />
-        <Select.Root size="1" value={kind} onValueChange={(v) => setKind(v as GlossaryKind)}>
-          <Select.Trigger aria-label="Kind" />
-          <Select.Content>
-            {GLOSSARY_KINDS.map((k) => (
-              <Select.Item key={k} value={k}>
-                {GLOSSARY_KIND_LABELS[k]}
-              </Select.Item>
-            ))}
-          </Select.Content>
-        </Select.Root>
+        <Select
+          label="Kind"
+          value={kind}
+          onChange={(v) => setKind(v as GlossaryKind)}
+          options={GLOSSARY_KINDS.map((k) => ({ value: k, label: GLOSSARY_KIND_LABELS[k] }))}
+        />
       </div>
       <TextField.Root
         aria-label="Other ways it is said"

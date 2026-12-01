@@ -1,4 +1,5 @@
-import { Badge, Button, Callout, Flex, Select, Text, TextField } from '@radix-ui/themes';
+import { Badge, Button, Callout, Flex, Text, TextField } from '@radix-ui/themes';
+import { Select } from '@vtt-chat-app/ui-kit';
 import {
   draftFromItem,
   customDraft,
@@ -43,21 +44,16 @@ function AssignSelect({
 }) {
   if (players.length === 0) return null;
   return (
-    <Select.Root
-      size="1"
+    <Select
+      label="Give it to"
+      variant="soft"
       value={value || 'pool'}
-      onValueChange={(v) => onChange(v === 'pool' ? '' : v)}
-    >
-      <Select.Trigger aria-label="Give it to" variant="soft" />
-      <Select.Content>
-        <Select.Item value="pool">Pool</Select.Item>
-        {players.map((p) => (
-          <Select.Item key={p.userId} value={p.userId}>
-            {playerLines(p).primary}
-          </Select.Item>
-        ))}
-      </Select.Content>
-    </Select.Root>
+      onChange={(v) => onChange(v === 'pool' ? '' : v)}
+      options={[
+        { value: 'pool', label: 'Pool' },
+        ...players.map((p) => ({ value: p.userId, label: playerLines(p).primary })),
+      ]}
+    />
   );
 }
 
@@ -234,34 +230,28 @@ export function LootBench({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <Select.Root
+            <Select
+              label="Item type"
+              variant="soft"
+              size="2"
               value={typeFilter || 'any'}
-              onValueChange={(v) => setTypeFilter(v === 'any' ? '' : (v as ItemType))}
-            >
-              <Select.Trigger aria-label="Item type" variant="soft" />
-              <Select.Content>
-                <Select.Item value="any">Any type</Select.Item>
-                {ITEM_TYPES.map((t) => (
-                  <Select.Item key={t} value={t}>
-                    {typeLabel(t)}
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select.Root>
-            <Select.Root
+              onChange={(v) => setTypeFilter(v === 'any' ? '' : (v as ItemType))}
+              options={[
+                { value: 'any', label: 'Any type' },
+                ...ITEM_TYPES.map((t) => ({ value: t, label: typeLabel(t) })),
+              ]}
+            />
+            <Select
+              label="Rarity"
+              variant="soft"
+              size="2"
               value={rarityFilter || 'any'}
-              onValueChange={(v) => setRarityFilter(v === 'any' ? '' : (v as Rarity))}
-            >
-              <Select.Trigger aria-label="Rarity" variant="soft" />
-              <Select.Content>
-                <Select.Item value="any">Any rarity</Select.Item>
-                {RARITIES.map((r) => (
-                  <Select.Item key={r} value={r}>
-                    {rarityLabel(r)}
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select.Root>
+              onChange={(v) => setRarityFilter(v === 'any' ? '' : (v as Rarity))}
+              options={[
+                { value: 'any', label: 'Any rarity' },
+                ...RARITIES.map((r) => ({ value: r, label: rarityLabel(r) })),
+              ]}
+            />
             <IconTool label="Search" icon="search" submit disabled={busy} />
           </Flex>
         </form>
@@ -328,30 +318,28 @@ export function LootBench({
             </Button>
             {!coin && (
               <>
-                <Select.Root value={itemType} onValueChange={(v) => setItemType(v as ItemType)}>
-                  <Select.Trigger aria-label="Item type" variant="soft" />
-                  <Select.Content>
-                    {ITEM_TYPES.filter((t) => t !== 'coin').map((t) => (
-                      <Select.Item key={t} value={t}>
-                        {typeLabel(t)}
-                      </Select.Item>
-                    ))}
-                  </Select.Content>
-                </Select.Root>
-                <Select.Root
+                <Select
+                  label="Item type"
+                  variant="soft"
+                  size="2"
+                  value={itemType}
+                  onChange={(v) => setItemType(v as ItemType)}
+                  options={ITEM_TYPES.filter((t) => t !== 'coin').map((t) => ({
+                    value: t,
+                    label: typeLabel(t),
+                  }))}
+                />
+                <Select
+                  label="Rarity"
+                  variant="soft"
+                  size="2"
                   value={rarity || 'mundane'}
-                  onValueChange={(v) => setRarity(v === 'mundane' ? '' : (v as Rarity))}
-                >
-                  <Select.Trigger aria-label="Rarity" variant="soft" />
-                  <Select.Content>
-                    <Select.Item value="mundane">Mundane</Select.Item>
-                    {RARITIES.map((r) => (
-                      <Select.Item key={r} value={r}>
-                        {rarityLabel(r)}
-                      </Select.Item>
-                    ))}
-                  </Select.Content>
-                </Select.Root>
+                  onChange={(v) => setRarity(v === 'mundane' ? '' : (v as Rarity))}
+                  options={[
+                    { value: 'mundane', label: 'Mundane' },
+                    ...RARITIES.map((r) => ({ value: r, label: rarityLabel(r) })),
+                  ]}
+                />
               </>
             )}
             <IconTool label="Add to the list" icon="packagePlus" submit />

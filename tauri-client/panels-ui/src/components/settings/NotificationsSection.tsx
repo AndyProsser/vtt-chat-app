@@ -1,4 +1,5 @@
-import { Flex, Select, Switch, Text } from '@radix-ui/themes';
+import { Flex, Switch, Text } from '@radix-ui/themes';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { useEffect, useState } from 'react';
 
 import {
@@ -122,15 +123,12 @@ function TimePick({
   onChange: (minute: number) => void;
 }) {
   return (
-    <Select.Root value={timeOf(value)} onValueChange={(t) => onChange(minuteOf(t))}>
-      <Select.Trigger aria-label={label} style={{ minWidth: 88 }} />
-      <Select.Content position="popper" sideOffset={4} className="vtt-dropdown">
-        {TIME_OPTIONS.map((t) => (
-          <Select.Item key={t} value={t}>
-            {t}
-          </Select.Item>
-        ))}
-      </Select.Content>
-    </Select.Root>
+    <Select
+      label={label}
+      value={timeOf(value)}
+      onChange={(t) => onChange(minuteOf(t))}
+      width={88}
+      options={TIME_OPTIONS.map((t) => ({ value: t, label: t }))}
+    />
   );
 }

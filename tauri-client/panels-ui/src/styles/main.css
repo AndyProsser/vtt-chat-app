@@ -2195,10 +2195,6 @@ body,
   cursor: default;
 }
 
-/* Dropdown lists open under their control and never taller than the room the window has left. */
-.vtt-dropdown {
-  max-height: min(260px, var(--radix-select-content-available-height));
-}
 .vtt-status-card {
   margin-top: 8px;
   padding: 4px 12px;
@@ -2923,9 +2919,6 @@ body,
   padding-block: 4px;
 }
 /* The closed dropdown shows the name only; the blurb is under it and in the open list. */
-.vtt-bard-trigger small {
-  display: none;
-}
 .vtt-bard-item {
   height: auto;
   min-height: 0;
@@ -2947,11 +2940,6 @@ body,
 .vtt-bard-item[data-state='checked'] .vtt-bard-avatar {
   color: var(--vtt-bg);
   background: var(--vtt-gold);
-}
-.vtt-bard-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
 }
 /* In the closed box the badge is a little smaller. */
 .vtt-bard-trigger .vtt-bard-avatar {

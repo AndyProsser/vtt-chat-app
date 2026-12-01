@@ -1,4 +1,5 @@
-import { Select, TextField } from '@radix-ui/themes';
+import { TextField } from '@radix-ui/themes';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { Check, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 
@@ -144,16 +145,15 @@ export function MySounds({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <Select.Root value={category} onValueChange={(v) => setCategory(v as ClipCategory)}>
-            <Select.Trigger aria-label="Kind of sound" />
-            <Select.Content position="popper" sideOffset={4} className="vtt-dropdown">
-              {(Object.keys(CATEGORY_LABEL) as ClipCategory[]).map((c) => (
-                <Select.Item key={c} value={c}>
-                  {CATEGORY_LABEL[c]}
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select.Root>
+          <Select
+            label="Kind of sound"
+            value={category}
+            onChange={(v) => setCategory(v as ClipCategory)}
+            options={(Object.keys(CATEGORY_LABEL) as ClipCategory[]).map((c) => ({
+              value: c,
+              label: CATEGORY_LABEL[c],
+            }))}
+          />
           <ToolButton
             label="Upload"
             text="Upload"

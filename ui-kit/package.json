@@ -48,6 +48,7 @@
     "@fontsource/special-elite": "^5.3.0",
     "@fontsource/spirax": "^5.3.0",
     "@fontsource/uncial-antiqua": "^5.3.0",
+    "@radix-ui/themes": "^3.2.0",
     "@vtt-chat-app/shared": "*",
     "lucide-react": "^1.70.0",
     "react": "^19.0.0",

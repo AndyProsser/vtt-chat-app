@@ -1,5 +1,6 @@
 import { BARD_PERSONAS, DEFAULT_BARD, type BardId } from '@vtt-chat-app/shared';
-import { Button, Callout, Select } from '@radix-ui/themes';
+import { Button, Callout } from '@radix-ui/themes';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { TriangleAlert } from 'lucide-react';
 
 import { BardAvatar } from './BardAvatar.js';
@@ -91,30 +92,21 @@ export function BardPicker({
         The bard who tells each session&apos;s tale, as if following the party around. Same bard for
         every session.
       </span>
-      <Select.Root
+      <Select
         size="2"
+        label="Storyteller"
         value={current.id}
         disabled={busy}
-        onValueChange={(v) => pick(v as BardId)}
-      >
-        <Select.Trigger aria-label="Storyteller" className="vtt-bard-trigger" />
-        <Select.Content position="popper">
-          {available.map((b) => (
-            <Select.Item key={b.id} value={b.id} className="vtt-bard-item">
-              <span className="vtt-bard-row">
-                <BardAvatar id={b.id} />
-                <span className="vtt-bard-text">
-                  <b>{b.name}</b>
-                  <small>
-                    {b.blurb}
-                    {b.id === DEFAULT_BARD ? ' (the default)' : ''}
-                  </small>
-                </span>
-              </span>
-            </Select.Item>
-          ))}
-        </Select.Content>
-      </Select.Root>
+        onChange={(v) => pick(v as BardId)}
+        className="vtt-bard-trigger"
+        itemClassName="vtt-bard-item"
+        options={available.map((b) => ({
+          value: b.id,
+          label: b.name,
+          icon: <BardAvatar id={b.id} />,
+          description: `${b.blurb}${b.id === DEFAULT_BARD ? ' (the default)' : ''}`,
+        }))}
+      />
       <span className="vtt-muted">{current.blurb}</span>
       {turnedOff && (
         <span className="vtt-muted">

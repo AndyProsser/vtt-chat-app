@@ -1,4 +1,5 @@
-import { Select, Slider, TextField } from '@radix-ui/themes';
+import { Slider, TextField } from '@radix-ui/themes';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { Check, Plus, Repeat, Shuffle, X } from 'lucide-react';
 import { useState } from 'react';
 
@@ -105,20 +106,14 @@ export function SceneEditor({
       {draft.layers.map((l, i) => (
         <div key={l.id ?? i} className="vtt-layer">
           <div className="vtt-layer-top">
-            <Select.Root value={l.soundId} onValueChange={(v) => setLayer(i, { soundId: v })}>
-              <Select.Trigger
-                aria-label="Sound"
-                placeholder={l.mode === 'loop' ? 'Pick ambience or music' : 'Pick an effect'}
-                style={{ flex: 1, minWidth: 0 }}
-              />
-              <Select.Content position="popper" sideOffset={4} className="vtt-dropdown">
-                {soundsFor(l.mode, sounds).map((s) => (
-                  <Select.Item key={s.id} value={s.id}>
-                    {s.name}
-                  </Select.Item>
-                ))}
-              </Select.Content>
-            </Select.Root>
+            <Select
+              label="Sound"
+              value={l.soundId}
+              onChange={(v) => setLayer(i, { soundId: v })}
+              placeholder={l.mode === 'loop' ? 'Pick ambience or music' : 'Pick an effect'}
+              options={soundsFor(l.mode, sounds).map((s) => ({ value: s.id, label: s.name }))}
+              style={{ flex: 1, minWidth: 0 }}
+            />
             <ToolButton
               label={
                 l.mode === 'loop'

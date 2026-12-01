@@ -10,6 +10,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **One themed dropdown everywhere.** Every dropdown in the desktop app and the phone page is now the same
+  themed control (the app's colours, an optional icon and a quieter second line in the open list), instead of
+  thirty separately styled copies. No behaviour change.
+
 ## [0.6.6] - 2026-11-27
 
 The voice. The first real mini-session found the sound clean but flat and dull next to Discord, so this

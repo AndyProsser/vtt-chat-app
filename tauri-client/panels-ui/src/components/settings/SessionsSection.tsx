@@ -19,7 +19,7 @@ import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
 import type { SessionView } from '../../types/index.js';
 import { SectionHeading } from './SectionHeading.js';
 import { SessionCard, durationLabel } from './SessionCard.js';
-import { Dropdown } from '../Dropdown.js';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { DatePicker } from '../DatePicker.js';
 import { ToolButton } from '../ToolButton.js';
 
@@ -126,13 +126,13 @@ export function SessionsSection() {
           />
           <div className="vtt-form-row">
             <DatePicker label="Date" value={date} onChange={setDate} />
-            <Dropdown
+            <Select
               label="Start time"
               value={time}
               onChange={setTime}
               options={TIME_OPTIONS.map((t) => ({ value: t, label: t }))}
             />
-            <Dropdown
+            <Select
               label="Duration"
               value={String(duration)}
               onChange={(v) => setDuration(Number(v))}

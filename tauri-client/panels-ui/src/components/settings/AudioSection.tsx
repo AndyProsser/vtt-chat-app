@@ -1,4 +1,5 @@
-import { Flex, Select, Slider, Switch } from '@radix-ui/themes';
+import { Flex, Slider, Switch } from '@radix-ui/themes';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { Mic, Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -93,17 +94,16 @@ export function AudioSection() {
     devices: { id: string; name: string }[],
     chosen: string | null,
   ) => (
-    <Select.Root value={chosen ?? DEFAULT} onValueChange={(v) => void choose(kind, v)}>
-      <Select.Trigger aria-label={label} style={{ maxWidth: 220 }} />
-      <Select.Content position="popper" sideOffset={4} className="vtt-dropdown">
-        <Select.Item value={DEFAULT}>System default</Select.Item>
-        {devices.map((d) => (
-          <Select.Item key={d.id} value={d.id}>
-            {d.name}
-          </Select.Item>
-        ))}
-      </Select.Content>
-    </Select.Root>
+    <Select
+      label={label}
+      value={chosen ?? DEFAULT}
+      onChange={(v) => void choose(kind, v)}
+      style={{ maxWidth: 220 }}
+      options={[
+        { value: DEFAULT, label: 'System default' },
+        ...devices.map((d) => ({ value: d.id, label: d.name })),
+      ]}
+    />
   );
 
   return (
@@ -147,43 +147,37 @@ export function AudioSection() {
             </SettingRow>
             <span className="vtt-muted">{engineNote(chosen ?? engine.engine, engine.active)}</span>
             <SettingRow label="Background noise">
-              <Select.Root
+              <Select
+                label="Background noise filter"
                 value={filter ?? engine.noiseFilter}
-                onValueChange={(v) => {
+                width={130}
+                onChange={(v) => {
                   if (!isNoiseFilterLevel(v)) return;
                   setFilter(v);
                   void noiseFilterSet(v).catch((e: unknown) => setError(accountErrorMessage(e)));
                 }}
-              >
-                <Select.Trigger aria-label="Background noise filter" style={{ minWidth: 130 }} />
-                <Select.Content position="popper" sideOffset={4} className="vtt-dropdown">
-                  {NOISE_FILTER_LEVELS.map((level) => (
-                    <Select.Item key={level} value={level}>
-                      {NOISE_FILTER_LABEL[level]}
-                    </Select.Item>
-                  ))}
-                </Select.Content>
-              </Select.Root>
+                options={NOISE_FILTER_LEVELS.map((level) => ({
+                  value: level,
+                  label: NOISE_FILTER_LABEL[level],
+                }))}
+              />
             </SettingRow>
             <span className="vtt-muted">{NOISE_FILTER_HINT[filter ?? engine.noiseFilter]}</span>
             <SettingRow label="Voice tone">
-              <Select.Root
+              <Select
+                label="Voice tone"
                 value={tone ?? engine.voicePreset}
-                onValueChange={(v) => {
+                width={130}
+                onChange={(v) => {
                   if (!isVoicePreset(v)) return;
                   setTone(v);
                   void voicePresetSet(v).catch((e: unknown) => setError(accountErrorMessage(e)));
                 }}
-              >
-                <Select.Trigger aria-label="Voice tone" style={{ minWidth: 130 }} />
-                <Select.Content position="popper" sideOffset={4} className="vtt-dropdown">
-                  {VOICE_PRESETS.map((preset) => (
-                    <Select.Item key={preset} value={preset}>
-                      {VOICE_PRESET_LABEL[preset]}
-                    </Select.Item>
-                  ))}
-                </Select.Content>
-              </Select.Root>
+                options={VOICE_PRESETS.map((preset) => ({
+                  value: preset,
+                  label: VOICE_PRESET_LABEL[preset],
+                }))}
+              />
             </SettingRow>
             <span className="vtt-muted">{VOICE_PRESET_HINT[tone ?? engine.voicePreset]}</span>
             <VoiceTestRows />

@@ -21,3 +21,6 @@ export { READING_SWITCHES } from './consts/readingSwitches.js';
 export { LangBlock, LangSpan, makeLangComponents } from './components/langMarkdown.js';
 export { langFromFence, langUrlTransform, parseLangHref } from './lib/langSpan.js';
 export { actionIconName } from './lib/actionIcon.js';
+export { Select } from './components/Select.js';
+export type { SelectOption } from './types/select.js';
+export { EMPTY_KEY, fromKey, toKey } from './lib/selectKey.js';

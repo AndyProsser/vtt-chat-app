@@ -1,4 +1,5 @@
-import { Button, Callout, Select, Text, TextField } from '@radix-ui/themes';
+import { Button, Callout, Text, TextField } from '@radix-ui/themes';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { useId, useState } from 'react';
 
 import { ApiError } from '../../lib/api.js';
@@ -164,20 +165,18 @@ export function SessionEditor({
           <label htmlFor={`${id}-duration`} className="phone-label">
             Duration
           </label>
-          <Select.Root
+          <Select
+            id={`${id}-duration`}
+            label="Duration"
             size="3"
+            fullWidth
             value={String(draft.duration)}
-            onValueChange={(v) => set('duration', Number(v))}
-          >
-            <Select.Trigger id={`${id}-duration`} />
-            <Select.Content>
-              {durationChoices(initial.duration).map((m) => (
-                <Select.Item key={m} value={String(m)}>
-                  {durationLabel(m)}
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select.Root>
+            onChange={(v) => set('duration', Number(v))}
+            options={durationChoices(initial.duration).map((m) => ({
+              value: String(m),
+              label: durationLabel(m),
+            }))}
+          />
         </div>
         <MarkdownField
           id={`${id}-notes`}

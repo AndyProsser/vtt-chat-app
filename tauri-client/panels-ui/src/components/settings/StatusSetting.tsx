@@ -11,7 +11,7 @@ import {
 } from '../../lib/status.js';
 import type { Status } from '../../lib/statusStore.js';
 import { awayMinutesGet, awayMinutesSet } from '../../lib/tauriBridge.js';
-import { Dropdown } from '../Dropdown.js';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { SectionHeading } from './SectionHeading.js';
 import { SettingRow } from './SettingRow.js';
 
@@ -27,7 +27,7 @@ export function StatusSetting() {
       <SectionHeading title="Presence" hint="What others see, and when you step away." />
       <div className="vtt-set-card">
         <SettingRow label="Status" hint={STATUS_HINTS[status]}>
-          <Dropdown
+          <Select
             label="Status"
             value={status}
             disabled={busy}
@@ -40,7 +40,7 @@ export function StatusSetting() {
           label="Go Away when idle"
           hint="Away also starts when the screen locks, and ends when you unlock or use the keyboard."
         >
-          <Dropdown
+          <Select
             label="Go Away when idle"
             value={String(minutes ?? 10)}
             width={130}

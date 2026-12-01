@@ -21,7 +21,7 @@ import { accountErrorMessage, campaignApi } from '../lib/tauriBridge.js';
 import type { Member } from '../types/index.js';
 import { ItemIcon } from './ItemIcon.js';
 import { PlayerSelect } from './PlayerSelect.js';
-import { Dropdown } from './Dropdown.js';
+import { Select } from '@vtt-chat-app/ui-kit';
 import { ToolButton } from './ToolButton.js';
 
 /**
@@ -188,7 +188,7 @@ export function LootWorkbench({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <Dropdown
+        <Select
           label="Type"
           value={typeFilter}
           onChange={(v) => setTypeFilter(v as ItemType | '')}
@@ -197,7 +197,7 @@ export function LootWorkbench({
             ...ITEM_TYPES.map((t) => ({ value: t, label: typeLabel(t) })),
           ]}
         />
-        <Dropdown
+        <Select
           label="Rarity"
           value={rarityFilter}
           onChange={(v) => setRarityFilter(v as Rarity | '')}
@@ -267,7 +267,7 @@ export function LootWorkbench({
         </label>
         {!coin && (
           <>
-            <Dropdown
+            <Select
               label="Item type"
               value={itemType}
               onChange={(v) => setItemType(v as ItemType)}
@@ -276,7 +276,7 @@ export function LootWorkbench({
                 label: typeLabel(t),
               }))}
             />
-            <Dropdown
+            <Select
               label="Rarity"
               value={rarity}
               onChange={(v) => setRarity(v as Rarity | '')}

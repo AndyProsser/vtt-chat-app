@@ -45,3 +45,51 @@
   border-left: 2px solid color-mix(in srgb, currentColor 25%, transparent);
   white-space: pre-wrap;
 }
+
+/*
+ * The shared select (components/Select.tsx). It follows each app's own tokens (--vtt-*) where they exist and falls
+ * back to Radix's own colours where they do not, so it reads right in the desktop panels and the phone page.
+ */
+.radix-themes .ui-select-trigger {
+  color: var(--vtt-ink, var(--gray-12));
+  box-shadow: inset 0 0 0 1px var(--vtt-edge, var(--gray-a7));
+  max-width: 100%;
+}
+.radix-themes .ui-select-trigger:hover:not([data-disabled]) {
+  box-shadow: inset 0 0 0 1px var(--vtt-gold, var(--gray-a9));
+}
+.radix-themes .ui-select-content {
+  max-height: min(260px, var(--radix-select-content-available-height));
+  box-shadow:
+    0 0 0 1px var(--vtt-edge, var(--gray-a6)),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.radix-themes .ui-select-item[data-highlighted] {
+  background: var(--vtt-avatar, var(--accent-9));
+  color: #fff;
+}
+.ui-select-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+}
+.ui-select-icon {
+  display: inline-flex;
+  grid-row: 1 / span 2;
+}
+.ui-select-row:not(:has(.ui-select-icon)) {
+  grid-template-columns: 1fr;
+}
+.ui-select-name {
+  grid-column: -2;
+}
+.ui-select-desc {
+  grid-column: -2;
+  opacity: 0.7;
+  white-space: normal;
+}
+/* The closed control shows the name and the icon, never the second line. */
+.ui-select-trigger .ui-select-desc {
+  display: none;
+}
