@@ -131,7 +131,7 @@ Used by ear on Linux and Windows (2026-11-17) and judged solid. Still not measur
 
 **Why.** Everything in the capture chain before this subtracts: WebRTC's high-pass, echo cancellation and gain control, the hum notches, and RNNoise. On good headsets the result was clean but flat and dull, and the track was published with no bitrate chosen. Andy's first real session (2026-11-27) found richness, not echo, the most noticeable gap compared with Discord.
 
-**What.** `engine/voice_tone.rs`, after RNNoise and before the level meter and the character voice:
+**What.** `engine/voice_tone.rs` (the numbers are in `rust-livekit/voices.json`, see [DM-VOICE-EFFECT.md](DM-VOICE-EFFECT.md)), after RNNoise and before the level meter and the character voice:
 
 | Preset    | Shape (retuned 2026-11-27, deeper)                                                    | Compressor             |
 | --------- | ------------------------------------------------------------------------------------- | ---------------------- |

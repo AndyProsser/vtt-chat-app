@@ -65,7 +65,7 @@ works.
   - **drunk** — a 0.9 Hz swaying delay (±9 ms around 14 ms, about ±100 cents of wobble) through a 3.2 kHz low-pass for a slurred, dull tone.
   - **authoritative** — ×0.9, pushed into a soft limiter so quiet and loud speech sit closer, with a short 32 ms room.
 
-  **These four are tuned by calculation and tests on synthetic tones, not by ear** (tests check pitch, layering, wobble and that nothing clips). The numbers at the top of `voice_fx/effects.rs` are the knobs to turn once someone has listened.
+  **These four are tuned by calculation and tests on synthetic tones, not by ear** (tests check pitch, layering, wobble and that nothing clips). The numbers are the knobs to turn once someone has listened. They live in `rust-livekit/voices.json` (since 0.6.7), not in code: see "Voices are data" below.
   Pure DSP in `rust-livekit/src/voice_fx/` (dual-tap pitch shifter; algorithmic delay 16–21 ms, i.e. half the
   window), tested on synthetic tones for pitch, sidebands, range and silence.
 
@@ -81,3 +81,36 @@ works.
 - **To test (needs a person):** is it intelligible and not robotic-glitchy at speaking pace; does the table
   hear it (run `npm run dev:mock`, join as the DM, and listen on a second client); latency feel; CPU while
   talking; echo with speakers vs headphones; switching voices mid-sentence.
+
+## Voices are data (0.6.7)
+
+Every character voice, and every tone preset (docs/architecture/AUDIO-MIXER.md, "Voice tone"), is defined in
+[`tauri-client/rust-livekit/voices.json`](../../tauri-client/rust-livekit/voices.json), embedded in the build with
+`include_str!`. **Why:** the numbers used to be spread over `match` arms in Rust and three lists in the panels, so a
+tweak meant finding all of them, and the panels could drift from the app. Now there is one table, the app validates
+it once (`catalog.rs`; a bad file fails the tests and would panic at first use rather than play wrongly), and the
+panels ask the app for the list (the `voice_catalog` command) instead of keeping a copy.
+
+A character voice is a **chain of stages** applied in the order listed:
+
+| Stage      | Numbers                                | What it does                                                 |
+| ---------- | -------------------------------------- | ------------------------------------------------------------ |
+| `pitch`    | `ratio`, `window`                      | Shifts the voice (below 1 is lower). Must be first.          |
+| `layer`    | `ratio`, `window`, `main_gain`, `gain` | A second shifted copy mixed under the first. Right after it. |
+| `ring`     | `hz`, `dry`                            | Ring modulator; `dry` is how much plain voice stays in.      |
+| `growl`    | `hz`, `depth`                          | Multiplies by a slow rumble.                                 |
+| `drive`    | `amount`                               | Pushes into a soft clipper.                                  |
+| `wobble`   | `rate_hz`, `base_ms`, `depth_ms`       | A swaying delay (pitch wobble).                              |
+| `low_pass` | `hz`                                   | Dulls the top.                                               |
+| `echo`     | `ms`, `feedback`, `mix`                | A delay with feedback.                                       |
+| `ceiling`  | none                                   | A soft ceiling so nothing passes full scale.                 |
+
+Each voice also has a `name` (the id; lowercase), a `label`, an `icon` (a lucide icon name the panels map) and a
+`tip`. `normal` is always first and has no stages; every other voice has `"effect": true`, meaning it runs through
+our own capture without echo cancellation. A tone preset has `bands` (`low_shelf`, `high_shelf`, `peak`) and a
+`compressor`; `off` is first and empty, and exactly one tone is `"default": true`.
+
+**What did not move:** the DSP (`voice_fx/dsp.rs`, `pitch.rs`, the biquads and compressor in `voice_tone.rs`) and the
+meaning of every number. The move was proved sample for sample: a fixed test signal through all nine voices and four
+tones (output and latency) produced identical results before and after. To add a voice, add an entry to the file (and
+an icon to `panels-ui/src/components/voiceInfo.ts` if it needs a new glyph); no Rust or TypeScript list to extend.

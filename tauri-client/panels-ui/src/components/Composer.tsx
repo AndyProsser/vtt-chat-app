@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { nextUpcoming, planSend } from '../lib/chatSend.js';
 import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
+import { useVoiceCatalog } from '../hooks/useVoiceCatalog.js';
 import { commandPalette, parseCommand, type Role } from '../lib/commands.js';
 import { accountErrorMessage, campaignApi, chatSend, voiceEffectSet } from '../lib/tauriBridge.js';
 import { useTableStore } from '../lib/tableStore.js';
@@ -26,6 +27,7 @@ const isLocal = (text: string) => LOCAL.includes(text.trim().split(/\s+/)[0]!.to
 /** The message box: `/` autocomplete, kinds (say, do, ooc), whispers and quick messages. Errors show here. */
 export function Composer({ selfId, role }: { selfId: string | null; role: Role }) {
   const members = useTableStore((s) => s.members);
+  const voices = useVoiceCatalog()?.characters.map((v) => v.name);
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
   const [note, setNote] = useState<string>();
@@ -65,11 +67,11 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
   const items = useMemo<ChatSuggestion[]>(() => {
     const found = suggest(text, ctx);
     if (found.kind !== 'commands') return found.items;
-    const local = commandPalette(text, role)
+    const local = commandPalette(text, role, voices)
       .filter((c) => LOCAL.includes(c.name))
       .map((c) => ({ label: c.usage, insert: `${c.name} `, description: c.help }));
     return [...found.items, ...local];
-  }, [text, ctx, role]);
+  }, [text, ctx, role, voices]);
   const open = items.length > 0 && dismissed !== text;
   const active = Math.min(pick, Math.max(items.length - 1, 0));
   const self = members.find((m) => m.userId === selfId);
@@ -92,7 +94,7 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
     setNote(undefined);
     try {
       if (isLocal(text)) {
-        const parsed = parseCommand(text, { role, selfId, selfName, members });
+        const parsed = parseCommand(text, { role, selfId, selfName, members, voices });
         if (parsed.kind === 'error') return setError(parsed.message);
         if (parsed.kind === 'open') showPanel(parsed.target);
         else if (parsed.kind === 'voice') await voiceEffectSet(parsed.name);

@@ -14,6 +14,8 @@ export interface CommandContext {
   selfId: string | null;
   selfName: string;
   members: Member[];
+  /** The voices `/voice` accepts (from the app's catalogue). Empty before it has loaded: the app then judges. */
+  voices?: readonly string[];
 }
 
 export interface CommandInfo {
@@ -22,19 +24,6 @@ export interface CommandInfo {
   help: string;
   roles: Role[];
 }
-
-/** The DM's character voices, as `rust_livekit::Voice` names them. */
-export const VOICES = [
-  'normal',
-  'giant',
-  'imp',
-  'robot',
-  'demon',
-  'dragon',
-  'god',
-  'drunk',
-  'authoritative',
-] as const;
 
 /** The slash commands offered in the palette. */
 export const COMMANDS: readonly CommandInfo[] = [
@@ -49,7 +38,7 @@ export const COMMANDS: readonly CommandInfo[] = [
   {
     name: '/voice',
     usage: '/voice <name>',
-    help: `Change your voice: ${VOICES.join(', ')}`,
+    help: 'Change your voice',
     roles: ['dm'],
   },
   { name: '/loot', usage: '/loot', help: 'Open the party inventory', roles: ['dm', 'player'] },
@@ -105,9 +94,10 @@ export function parseCommand(input: string, ctx: CommandContext): Parsed {
     case '/voice': {
       if (ctx.role !== 'dm') return err('Only the DM can change voices.');
       const name = rest[0]?.toLowerCase();
-      if (!name) return err(`Which voice? ${VOICES.join(', ')}`);
-      if (!(VOICES as readonly string[]).includes(name)) {
-        return err(`No voice called “${name}”. Try: ${VOICES.join(', ')}`);
+      const voices = ctx.voices ?? [];
+      if (!name) return err(`Which voice?${voices.length > 0 ? ` ${voices.join(', ')}` : ''}`);
+      if (voices.length > 0 && !voices.includes(name)) {
+        return err(`No voice called “${name}”. Try: ${voices.join(', ')}`);
       }
       return { kind: 'voice', name };
     }
@@ -119,11 +109,19 @@ export function parseCommand(input: string, ctx: CommandContext): Parsed {
 }
 
 /** Commands matching what has been typed so far, for this role. Empty unless it starts with `/`. */
-export function commandPalette(input: string, role: Role): CommandInfo[] {
+export function commandPalette(
+  input: string,
+  role: Role,
+  voices: readonly string[] = [],
+): CommandInfo[] {
   const typed = input.trimStart();
   if (!typed.startsWith('/')) return [];
   const word = typed.split(/\s+/)[0]!.toLowerCase();
-  return COMMANDS.filter((c) => c.roles.includes(role) && c.name.startsWith(word));
+  return COMMANDS.filter((c) => c.roles.includes(role) && c.name.startsWith(word)).map((c) =>
+    c.name === '/voice' && voices.length > 0
+      ? { ...c, help: `Change your voice: ${voices.join(', ')}` }
+      : c,
+  );
 }
 
 /** How to style a line: public, a whisper between players, or the DM speaking privately. */

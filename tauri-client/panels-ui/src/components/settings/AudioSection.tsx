@@ -30,13 +30,8 @@ import {
   NOISE_FILTER_LEVELS,
   type NoiseFilterLevel,
 } from '../../lib/noiseFilter.js';
-import {
-  isVoicePreset,
-  VOICE_PRESET_HINT,
-  VOICE_PRESET_LABEL,
-  VOICE_PRESETS,
-  type VoicePresetName,
-} from '../../lib/voicePreset.js';
+import { toneHint } from '../../lib/voiceCatalog.js';
+import { useVoiceCatalog } from '../../hooks/useVoiceCatalog.js';
 import { SectionHeading } from './SectionHeading.js';
 import { VoiceTestRows } from './VoiceTestRows.js';
 import { SettingRow } from './SettingRow.js';
@@ -65,11 +60,12 @@ export function AudioSection() {
   const [error, setError] = useState<string>();
   const engine = useAudioEngine();
   const dev = useDevBuilds();
+  const voices = useVoiceCatalog();
   const [chosen, setChosen] = useState<'mixer' | 'platform'>();
   const [gain, setGain] = useState<number>();
   const [auto, setAuto] = useState<boolean>();
   const [filter, setFilter] = useState<NoiseFilterLevel>();
-  const [tone, setTone] = useState<VoicePresetName>();
+  const [tone, setTone] = useState<string>();
   const [monitor, setMonitor] = useState(readMonitorPref);
   const { status } = useAccount();
   const members = useTableStore((st) => st.members);
@@ -179,17 +175,17 @@ export function AudioSection() {
                 value={tone ?? engine.voicePreset}
                 width={130}
                 onChange={(v) => {
-                  if (!isVoicePreset(v)) return;
+                  if (!voices?.tones.some((t) => t.name === v)) return;
                   setTone(v);
                   void voicePresetSet(v).catch((e: unknown) => setError(accountErrorMessage(e)));
                 }}
-                options={VOICE_PRESETS.map((preset) => ({
-                  value: preset,
-                  label: VOICE_PRESET_LABEL[preset],
+                options={(voices?.tones ?? []).map((preset) => ({
+                  value: preset.name,
+                  label: preset.label,
                 }))}
               />
             </SettingRow>
-            <span className="vtt-muted">{VOICE_PRESET_HINT[tone ?? engine.voicePreset]}</span>
+            <span className="vtt-muted">{toneHint(voices, tone ?? engine.voicePreset)}</span>
             <VoiceTestRows />
             <SettingRow label="Adjust microphone volume automatically">
               <Switch

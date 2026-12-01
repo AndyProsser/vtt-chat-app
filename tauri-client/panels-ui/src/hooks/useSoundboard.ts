@@ -4,8 +4,8 @@ import { sceneIcon } from '../lib/sceneIcons.js';
 import { defaultPins, flattenSounds, type FlatSound } from '../lib/stingers.js';
 import { accountErrorMessage, syncCommand, voiceEffectSet } from '../lib/tauriBridge.js';
 import type { SoundLibrary } from '../types/index.js';
-import { VOICES } from '../lib/commands.js';
-import { VOICE_ICON, VOICE_TIP } from '../components/voiceInfo.js';
+import { NORMAL_VOICE } from '../lib/voiceCatalog.js';
+import { voiceIcon } from '../components/voiceInfo.js';
 import type { PickerChoice } from '../components/soundboard/HoverPicker.js';
 import { useAccount } from './useAccount.js';
 import { useActiveScene } from './useActiveScene.js';
@@ -14,9 +14,8 @@ import { useCampaignQuery } from './useCampaignQuery.js';
 import { usePins } from './usePins.js';
 import { useRecentSounds } from './useRecentSounds.js';
 import { useSoundLevels } from './useSoundLevels.js';
+import { useVoiceCatalog } from './useVoiceCatalog.js';
 import { useVoiceEffect } from './useVoiceEffect.js';
-
-const voiceName = (v: string) => (v === 'normal' ? 'Your voice' : v[0]!.toUpperCase() + v.slice(1));
 
 /**
  * Everything the DM's sound controls share, so the drawer above the chat and the soundboard window act the
@@ -25,6 +24,7 @@ const voiceName = (v: string) => (v === 'normal' ? 'Your voice' : v[0]!.toUpperC
 export function useSoundboard() {
   const { status } = useAccount();
   const connected = useConnected();
+  const catalog = useVoiceCatalog();
   const campaignId = status?.campaignId ?? null;
   const { data, error, reload } = useCampaignQuery<SoundLibrary>('soundboard/library', []);
   const activeScene = useActiveScene();
@@ -59,12 +59,9 @@ export function useSoundboard() {
     void voiceEffectSet('normal').catch((e: unknown) => setActionError(accountErrorMessage(e)));
   };
 
-  const voiceChoices: PickerChoice[] = VOICES.filter((v) => v !== 'normal').map((v) => ({
-    id: v,
-    name: voiceName(v),
-    note: VOICE_TIP[v],
-    icon: VOICE_ICON[v],
-  }));
+  const voiceChoices: PickerChoice[] = (catalog?.characters ?? [])
+    .filter((v) => v.name !== NORMAL_VOICE)
+    .map((v) => ({ id: v.name, name: v.label, note: v.tip, icon: voiceIcon(v.icon) }));
   const sceneChoices: PickerChoice[] = scenes.map((s) => ({
     id: s.id,
     name: s.name,

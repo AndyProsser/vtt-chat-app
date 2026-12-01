@@ -21,7 +21,8 @@ const members = [
   m('u3', 'Alex'),
 ];
 const player = { role: 'player' as const, selfId: 'u2', selfName: 'Bob', members };
-const dm = { role: 'dm' as const, selfId: 'dm1', selfName: 'Dee', members };
+const voices = ['normal', 'giant', 'imp', 'robot'];
+const dm = { role: 'dm' as const, selfId: 'dm1', selfName: 'Dee', members, voices };
 
 describe('parseCommand', () => {
   it('sends plain text as is, including text with a slash that is not first', () => {
@@ -74,6 +75,11 @@ describe('parseCommand', () => {
     const unknown = parseCommand('/voice chipmunk', dm) as { message: string };
     expect(unknown.message).toContain('giant');
     expect(parseCommand('/voice', dm)).toMatchObject({ kind: 'error' });
+    // Before the app has listed its voices, the app itself judges the name.
+    expect(parseCommand('/voice chipmunk', { ...dm, voices: [] })).toEqual({
+      kind: 'voice',
+      name: 'chipmunk',
+    });
   });
 
   it('errors on an unknown command and a lone slash', () => {
@@ -90,6 +96,7 @@ describe('commandPalette', () => {
     expect(commandPalette('/', 'player').map((c) => c.name)).toContain('/dm');
     expect(commandPalette('/', 'dm').map((c) => c.name)).not.toContain('/dm');
     expect(commandPalette('hello', 'player')).toEqual([]);
+    expect(commandPalette('/v', 'dm', voices)[0]!.help).toContain('giant');
   });
 });
 

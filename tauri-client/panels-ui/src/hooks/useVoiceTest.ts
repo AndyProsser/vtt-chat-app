@@ -9,7 +9,6 @@ import {
   voiceTestStop,
 } from '../lib/tauriBridge.js';
 import { IDLE_VOICE_TEST, isVoiceTestBusy, type VoiceTestStatus } from '../lib/voiceTest.js';
-import type { VoicePresetName } from '../lib/voicePreset.js';
 
 /**
  * The voice test's state and actions. The status is read when the panel appears and, while a recording or
@@ -58,7 +57,7 @@ export function useVoiceTest() {
     status,
     error: error ?? status.error ?? undefined,
     record: (seconds: number) => run(() => voiceTestRecord(seconds)),
-    play: (preset: VoicePresetName) => run(() => voiceTestPlay(preset)),
+    play: (preset: string) => run(() => voiceTestPlay(preset)),
     stop: () => run(voiceTestStop),
     clear: () => run(voiceTestClear),
   };

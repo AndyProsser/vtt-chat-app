@@ -4,7 +4,7 @@ import { useAudioEngine } from '../../hooks/useAudioEngine.js';
 import { useSoundboard } from '../../hooks/useSoundboard.js';
 import { PanelPopover } from '../PanelPopover.js';
 import { SoundboardPanel } from '../soundboard/SoundboardPanel.js';
-import { VOICE_ICON } from '../voiceInfo.js';
+import { voiceIcon } from '../voiceInfo.js';
 import { ToolButton } from '../ToolButton.js';
 import { EffectsOffNotice } from '../soundboard/EffectsOffNotice.js';
 import { HoverPicker } from '../soundboard/HoverPicker.js';
@@ -52,7 +52,7 @@ export function SoundDrawer() {
             side="bottom"
             title="Voice"
             idle="Your voice"
-            idleIcon={VOICE_ICON.normal}
+            idleIcon={voiceIcon('user')}
             choices={sb.voiceChoices}
             activeId={sb.voice === 'normal' ? undefined : sb.voice}
             onChoose={(id) => void sb.chooseVoice(id)}

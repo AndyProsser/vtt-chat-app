@@ -9,7 +9,7 @@ import type {
 
 import { ACCOUNT_ERROR_EVENT, SYNC_EVENT } from '../consts/index.js';
 import type { NoiseFilterLevel } from './noiseFilter.js';
-import type { VoicePresetName } from './voicePreset.js';
+import type { VoiceCatalog } from './voiceCatalog.js';
 import type { VoiceTestStatus } from './voiceTest.js';
 import type { Status } from './statusStore.js';
 import type { UpdateInfo } from './updateInfo.js';
@@ -294,6 +294,8 @@ export const updateOpenDownload = () => invoke<void>('update_open_download');
 /** Installs what `updateCheck` found, then the app restarts itself (`update_install`). */
 export const updateInstall = () => invoke<void>('update_install');
 
+/** Every character voice and tone preset (names, labels, icons, tips), from the app's `voices.json`. */
+export const voiceCatalog = () => invoke<VoiceCatalog>('voice_catalog');
 /** The DM's character voice (`voice_effect_set`); `normal` turns the effect off. Rejects if not in voice. */
 export const voiceEffectSet = (name: string) => invoke<void>('voice_effect_set', { name });
 export const voiceEffectGet = () => invoke<string>('voice_effect_get');
@@ -368,7 +370,7 @@ export interface AudioEngineState {
   /** Background-noise filter strength (new engine only). */
   noiseFilter: NoiseFilterLevel;
   /** The tone of your voice as others hear it (new engine only). */
-  voicePreset: VoicePresetName;
+  voicePreset: string;
   volumes: Record<string, number>;
 }
 export const audioEngine = () => invoke<AudioEngineState>('audio_engine');
@@ -381,12 +383,10 @@ export const micGainSet = (gain: number) => invoke<void>('mic_gain_set', { gain 
 export const noiseFilterSet = (level: NoiseFilterLevel) =>
   invoke<void>('noise_filter_set', { level });
 /** The tone of your voice; saved, and applied now if the new engine is in a call. */
-export const voicePresetSet = (preset: VoicePresetName) =>
-  invoke<void>('voice_preset_set', { preset });
+export const voicePresetSet = (preset: string) => invoke<void>('voice_preset_set', { preset });
 /** The voice test: record 3 to 10 s, then play it back in any tone. Nothing is saved or sent. */
 export const voiceTestRecord = (seconds: number) => invoke<void>('voice_test_record', { seconds });
-export const voiceTestPlay = (preset: VoicePresetName) =>
-  invoke<void>('voice_test_play', { preset });
+export const voiceTestPlay = (preset: string) => invoke<void>('voice_test_play', { preset });
 export const voiceTestStop = () => invoke<void>('voice_test_stop');
 export const voiceTestClear = () => invoke<void>('voice_test_clear');
 export const voiceTestStatus = () => invoke<VoiceTestStatus>('voice_test_status');

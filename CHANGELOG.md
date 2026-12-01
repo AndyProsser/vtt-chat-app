@@ -23,6 +23,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Voice and tone settings are now one data file.** The DM's character voices and the voice-tone presets are defined
+  in `rust-livekit/voices.json` instead of being spread over code, and the panels read the list from the app. They
+  sound exactly as before (checked sample for sample), and nothing about the settings changes.
 - **Screens drop down instead of opening windows.** Handouts, Party inventory, Session history, Campaign and the
   Soundboard now drop down from their buttons inside the main window, like Settings, at about the size their windows
   had. A **pop-out button** at the top right of each opens it in its own window as before (Settings has none), and a

@@ -1,7 +1,7 @@
 import { Button, Flex } from '@radix-ui/themes';
 
 import { useVoiceTest } from '../../hooks/useVoiceTest.js';
-import { VOICE_PRESET_LABEL, VOICE_PRESETS } from '../../lib/voicePreset.js';
+import { useVoiceCatalog } from '../../hooks/useVoiceCatalog.js';
 import { isVoiceTestBusy, VOICE_TEST_SECONDS, voiceTestText } from '../../lib/voiceTest.js';
 import { LevelMeter } from '../LevelMeter.js';
 import { SettingRow } from './SettingRow.js';
@@ -12,6 +12,7 @@ import { SettingRow } from './SettingRow.js';
  */
 export function VoiceTestRows() {
   const test = useVoiceTest();
+  const catalog = useVoiceCatalog();
   const { status } = test;
   const busy = isVoiceTestBusy(status);
   const hasClip = status.phase === 'ready' || status.phase === 'playing';
@@ -43,15 +44,15 @@ export function VoiceTestRows() {
       {hasClip && (
         <SettingRow label="Play it as">
           <Flex align="center" gap="2" wrap="wrap" justify="end">
-            {VOICE_PRESETS.map((preset) => (
+            {(catalog?.tones ?? []).map((preset) => (
               <Button
-                key={preset}
+                key={preset.name}
                 size="1"
                 variant="soft"
                 disabled={busy}
-                onClick={() => void test.play(preset)}
+                onClick={() => void test.play(preset.name)}
               >
-                {VOICE_PRESET_LABEL[preset]}
+                {preset.label}
               </Button>
             ))}
             <Button
