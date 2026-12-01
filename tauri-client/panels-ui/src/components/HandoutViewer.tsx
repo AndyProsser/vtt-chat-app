@@ -308,6 +308,7 @@ export function HandoutViewer({
           {!note &&
             (editing ? (
               <TextArea
+                spellCheck
                 size="1"
                 aria-label="Caption"
                 placeholder="A line or two to go with it (optional)"

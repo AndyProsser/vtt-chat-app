@@ -18,6 +18,7 @@ mod recording;
 mod session;
 mod shell;
 mod soundboard;
+mod spellcheck;
 mod status;
 mod status_commands;
 pub mod supervisor;

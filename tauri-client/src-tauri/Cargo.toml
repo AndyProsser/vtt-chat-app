@@ -44,6 +44,8 @@ tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "5"
+# The same version Tauri/wry already use; only to reach the webview's spell-check switch.
+webkit2gtk = "2.0"
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 user-idle = "0.6"

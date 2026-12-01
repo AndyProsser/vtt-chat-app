@@ -79,6 +79,7 @@ export function MarkdownEditor({
         </div>
       ) : (
         <TextArea
+          spellCheck
           size="1"
           ref={area}
           className="vtt-editor-area"

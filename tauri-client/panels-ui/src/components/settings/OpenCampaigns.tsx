@@ -182,6 +182,7 @@ function OpenCampaignRow({
           }}
         >
           <TextArea
+            spellCheck
             size="1"
             aria-label={`Message to the DM of ${card.name}`}
             placeholder="Say hello (optional)"

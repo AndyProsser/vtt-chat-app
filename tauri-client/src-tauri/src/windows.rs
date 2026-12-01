@@ -67,6 +67,7 @@ pub fn open_main(app: &AppHandle) -> Result<(), String> {
         builder = builder.icon(icon.clone()).map_err(|e| e.to_string())?;
     }
     let window = builder.build().map_err(|e| e.to_string())?;
+    crate::spellcheck::enable(&window);
     place_main(app, &window);
     show_when_ready(window);
     Ok(())
@@ -285,6 +286,7 @@ const READY_FALLBACK: std::time::Duration = std::time::Duration::from_millis(250
 /// frame, so nobody sees the blank webview that WebKit shows while it loads. The fallback timer
 /// guarantees a window always appears.
 fn show_when_ready(window: tauri::WebviewWindow) {
+    crate::spellcheck::enable(&window);
     opened_at()
         .lock()
         .unwrap()

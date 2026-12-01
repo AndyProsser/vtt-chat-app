@@ -12,6 +12,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Spell check in the text boxes.** Chat, handouts, notes, session notes and a request to join now underline
+  misspelt words and offer suggestions on right-click, in your system's language. It uses the system's own checker
+  (nothing is bundled and nothing is sent anywhere). On Linux it needs a dictionary installed, e.g.
+  `hunspell-en-au`; the install guide has the package for Debian, Fedora and Arch.
 - **A compact sound drawer and a Soundboard window for the DM.** The drawer above the chat is now always the same
   small panel: the **Voice** and **Scene** pickers on the left (hover for the choices, click the lit one to stop
   it) with the scene volume, and the **FX** on the right: a search box, the FX volume, then your **Favourites** and

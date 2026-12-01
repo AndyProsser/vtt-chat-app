@@ -21,6 +21,9 @@ applyStoredReadingPrefs();
 followReadingPrefsFromOtherWindows();
 followThemeChangesFromOtherWindows();
 
+// The page language follows the system, so the webview's spell checker picks the right dictionary (index.html says `en`).
+if (navigator.language) document.documentElement.lang = navigator.language;
+
 createRoot(container).render(<AppRoot />);
 
 // Windows start hidden; show this one after the first frame has actually been painted.

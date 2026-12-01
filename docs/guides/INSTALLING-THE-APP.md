@@ -156,6 +156,43 @@ without any extension.
 - Still stuck? Tell your operator your distribution and desktop (`echo $XDG_CURRENT_DESKTOP`) and whether you
   used the AppImage, `.deb` or `.rpm`.
 
+### Linux: spell checking in the text boxes
+
+The text boxes where you write (chat, handouts, notes, session notes, a request to join) underline misspelt words
+and offer suggestions when you right-click. The app brings **no dictionaries of its own**: it uses your system's,
+in your system's language, and the words you add from the right-click menu are kept by the system. Windows and
+macOS have this built in. On Linux it needs a dictionary for your language, which most desktops install only for
+US English.
+
+**Install a dictionary** (restart VTT Chat afterwards). The names below are for Australian English (`en_AU`):
+
+| Your system                    | Install with                      | Other languages                                                                              |
+| ------------------------------ | --------------------------------- | -------------------------------------------------------------------------------------------- |
+| Debian, Ubuntu, Mint, Pop!\_OS | `sudo apt install hunspell-en-au` | `hunspell-en-gb`, `hunspell-en-us`, `hunspell-de`, `hunspell-fr`, … (`apt search hunspell-`) |
+| Fedora                         | `sudo dnf install hunspell-en-AU` | `hunspell-en-GB`, `hunspell-en-US`, `hunspell-de`, … (`dnf search hunspell`)                 |
+| Arch, Manjaro                  | `sudo pacman -S hunspell-en_au`   | `hunspell-en_gb`, `hunspell-en_us`, `hunspell-de`, … (`pacman -Ss hunspell`)                 |
+
+The checker library itself (`enchant`) comes with the web view the app already needs, so the dictionary is the only
+extra. To see what is installed:
+
+```bash
+ls /usr/share/hunspell | grep -i en_au
+```
+
+**Which language is used.** Your system language (`echo $LANG`, for example `en_AU.UTF-8`): the app asks for that
+dictionary and falls back to the bare language (`en`). If `LANG` is `C` or empty it leaves the choice to the web view.
+To check in another language as well, install its dictionary; the language of the system decides which is first.
+
+**Not seeing underlines?**
+
+- Check the dictionary is installed with the command above, then quit VTT Chat completely and start it again.
+- Underlines appear in the text boxes only, not in single-line fields such as names.
+- The AppImage has not been checked for this yet. If it shows no underlines with the dictionary installed, use the
+  `.deb` or `.rpm` instead.
+
+**Windows and macOS.** Nothing to install. The checker uses the languages set in Windows (Settings → Time &
+language → Language) or macOS (System Settings → Keyboard → Text Input).
+
 ## If a banner says the versions differ
 
 The app and the server must be on the same MAJOR.MINOR (0.4.x with 0.4.x). If a banner says they differ, update the
