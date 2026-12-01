@@ -6,10 +6,9 @@
     "jsx": "react-jsx",
     "lib": ["ES2023", "DOM"],
     "outDir": "dist",
-    "rootDir": "src",
     "types": ["node"]
   },
-  "include": ["src"],
+  "include": ["src", "test"],
   "references": [
     {
       "path": "../../shared"

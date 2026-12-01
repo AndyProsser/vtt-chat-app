@@ -19,7 +19,7 @@ if (unknown.length > 0) {
 const backend = fileURLToPath(new URL('../backend', import.meta.url));
 const result = spawnSync(
   'npx',
-  ['vitest', 'run', 'src/lib/wire/contract.test.ts', '--reporter=dot'],
+  ['vitest', 'run', 'test/lib/wire/contract.test.ts', '--reporter=dot'],
   {
     cwd: backend,
     stdio: 'inherit',

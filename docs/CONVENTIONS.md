@@ -35,6 +35,8 @@ src/
 └── index.ts      # Package entry point / public exports
 ```
 
+**Tests live outside `src/`**, in a `test/` folder beside it that mirrors it (`src/lib/foo.ts` is tested by `test/lib/foo.test.ts`, importing `../../src/lib/foo.js`). Test fixtures go in `test/` too. Rust unit tests are `#[cfg(test)] #[path = "..."] mod tests;` pointing into the crate's `test/` folder, so they keep access to private items.
+
 Backend-only packages (`backend/`, `ai/`) omit `components/`, `hooks/`, and `styles/` and instead organize `lib/` by domain (e.g. `lib/campaigns/`, `lib/recordings/`, `lib/transcripts/`).
 
 Rules:
@@ -71,5 +73,5 @@ Rules:
 
 Colour for the web pages (`web/`, `status/`) comes from `palette.css`, which holds the desktop app's `default` theme
 tokens (`--vtt-*`). Its values must stay identical to `tauri-client/panels-ui/src/lib/themes.ts`, and
-`web/src/styles/palette.test.ts` enforces that. Radix variables are overridden once, in `theme.css`; the shared
+`web/test/styles/palette.test.ts` enforces that. Radix variables are overridden once, in `theme.css`; the shared
 `site-*` frame CSS in `theme.css` is kept identical in web and status.

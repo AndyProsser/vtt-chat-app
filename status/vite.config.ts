@@ -7,5 +7,5 @@ export default defineConfig({
   base: '/status/',
   build: { outDir: 'dist', emptyOutDir: true },
   server: { proxy: { '/api': 'http://127.0.0.1:3000' } },
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['test/**/*.test.ts'] },
 });

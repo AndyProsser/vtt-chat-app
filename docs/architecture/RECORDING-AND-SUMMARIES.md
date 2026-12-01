@@ -461,7 +461,7 @@ What it showed, and what changed:
   capital, the same first letter, a name of at least five letters and one slip per five letters (two at most), so "Pam" and
   "the raven shade" are not turned into "Pim" and "Ravenshade". The prompt stays opt-in because the 2026-11-16 name prompt
   lost accuracy. Both run per job; a remote Whisper receives the prompt (names only, never audio that was not already going
-  there), the corrections always run on the server. Test: `ai/src/lib/vocabulary.test.ts`, and the handler test in
+  there), the corrections always run on the server. Test: `ai/test/lib/vocabulary.test.ts`, and the handler test in
   `processRecording.test.ts`.
 - **Structured scribe notes (Stage 12 D, built 2026-11-20, not yet read on a real session).** The scribe writes Markdown bullets
   under fixed `##` headings (`ai/src/lib/notes.ts`: Events, Decisions, Combat, Non-player characters, Locations, Loot, Quests,

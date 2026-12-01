@@ -6,8 +6,7 @@
     "jsx": "react-jsx",
     "lib": ["ES2023", "DOM"],
     "outDir": "dist-types",
-    "rootDir": "src",
     "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

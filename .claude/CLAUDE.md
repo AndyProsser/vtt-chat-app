@@ -145,6 +145,11 @@ src/
 └── lib/             # Non-React logic: API clients, services, state
 ```
 
+**Tests live outside `src/`**, in a `test/` folder beside it that mirrors it (`src/lib/foo.ts` is tested by
+`test/lib/foo.test.ts`), and import the code under test from `../../src/...`. Test fixtures go in `test/` too. Rust unit
+tests are `#[cfg(test)] #[path = "..."] mod tests;` pointing into the crate's `test/` folder, so they keep access to
+private items (being moved there in 0.6.7).
+
 Types and contracts shared _across_ modules (campaign/channel/message shapes, recording state,
 Tauri IPC event payloads, WS contracts) live in `shared/`, not duplicated per-module.
 
