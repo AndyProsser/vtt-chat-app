@@ -1,7 +1,7 @@
 import { Button, Flex, Text, TextField } from '@radix-ui/themes';
 import { useState } from 'react';
 
-import { ApiError } from '../../lib/api.js';
+import { tableProblem } from '../../lib/phone/tableErrors.js';
 import { createCampaign } from '../../lib/phone/phoneApi.js';
 
 /** Start a table: you become its DM. A blank name cannot be sent. */
@@ -18,9 +18,7 @@ export function CreateTable({ onDone }: { onDone: (id: string) => void }) {
         setError(undefined);
         createCampaign(name)
           .then((made) => onDone(made.id))
-          .catch((err) =>
-            setError(err instanceof ApiError ? err.message : 'Could not create the table.'),
-          )
+          .catch((err) => setError(tableProblem(err, 'Could not create the table. Try again.')))
           .finally(() => setBusy(false));
       }}
     >

@@ -1,7 +1,7 @@
 import { Button, Flex, Text, TextField } from '@radix-ui/themes';
 import { useState } from 'react';
 
-import { ApiError } from '../../lib/api.js';
+import { tableProblem } from '../../lib/phone/tableErrors.js';
 import { joinWithCode } from '../../lib/phone/phoneApi.js';
 
 /** Enter the invite code the DM sent. A wrong or rate-limited code says so and keeps what was typed. */
@@ -18,11 +18,7 @@ export function JoinWithCode({ onDone }: { onDone: (id: string) => void }) {
         setError(undefined);
         joinWithCode(code)
           .then((joined) => onDone(joined.id))
-          .catch((err) =>
-            setError(
-              err instanceof ApiError ? err.message : 'Could not join with that code. Try again.',
-            ),
-          )
+          .catch((err) => setError(tableProblem(err, 'Could not join with that code. Try again.')))
           .finally(() => setBusy(false));
       }}
     >

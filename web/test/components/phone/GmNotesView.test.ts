@@ -83,4 +83,9 @@ describe('GmNotesView', () => {
   it('shows why something failed', () => {
     expect(render(data(), { error: 'That file is empty.' })).toContain('That file is empty.');
   });
+
+  it('keeps the error in view above the page, where a closed sheet leaves it', () => {
+    const html = render(data(), { error: 'That file is too big.', initialSheet: 'files' });
+    expect(html.match(/That file is too big\./g)?.length).toBeGreaterThanOrEqual(2);
+  });
 });

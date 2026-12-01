@@ -54,6 +54,7 @@ export function GmNotesView({
   onOpenFile,
   onDeleteFile,
   onAttach,
+  initialSheet,
 }: {
   data: GmNotesData;
   busy: boolean;
@@ -62,11 +63,13 @@ export function GmNotesView({
   onOpenFile: (file: GmNoteFileItem) => void;
   onDeleteFile: (file: GmNoteFileItem) => void;
   onAttach: (file: File) => void;
+  /** Which sheet starts open (for the tests; the page opens with none). */
+  initialSheet?: 'contents' | 'files';
 }) {
   const page = useRef<HTMLDivElement>(null);
   const headings = noteHeadings(data.body);
   const empty = data.body.trim() === '';
-  const [sheet, setSheet] = useState<'contents' | 'files'>();
+  const [sheet, setSheet] = useState<'contents' | 'files' | undefined>(initialSheet);
   const close = useCallback(() => setSheet(undefined), []);
   // The n-th heading in the list is the n-th heading drawn. The sheet closes first, then the page scrolls, so the
   // sheet cannot hold the scroll back.
@@ -131,6 +134,11 @@ export function GmNotesView({
       </BottomSheet>
 
       <BottomSheet open={sheet === 'files'} title="Attachments" onClose={close}>
+        {error && (
+          <Callout.Root color="red" role="alert">
+            <Callout.Text>{error}</Callout.Text>
+          </Callout.Root>
+        )}
         {data.files.length === 0 ? (
           <Text color="gray" size="2">
             No attachments yet.

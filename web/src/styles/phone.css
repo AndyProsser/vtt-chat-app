@@ -1526,3 +1526,10 @@ button.phone-picture-button {
   width: 100%;
   font-size: 1rem;
 }
+.phone-subscreen :is(h1, h2, h3, h4, h5, h6) {
+  /* Room for the Notes bar that stays at the top, so a heading jumped to is not hidden under it. */
+  scroll-margin-top: 64px;
+}
+.phone-bsheet-body {
+  overscroll-behavior: contain;
+}
