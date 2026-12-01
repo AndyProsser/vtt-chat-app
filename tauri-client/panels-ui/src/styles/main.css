@@ -3583,3 +3583,8 @@ body,
   max-height: calc(100vh - 60px);
   overflow-y: auto;
 }
+
+/* A control that still works but wants something first (start recording while not in voice). */
+.vtt-tool-dim {
+  opacity: 0.55;
+}

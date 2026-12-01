@@ -47,6 +47,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
   at any time, not only in edit mode. A page of notes that has never had text now starts with the starter headings,
   and the first one is **Overview** (it was Notes). The campaign description sits in a light frame, a player's
   Characters tab has room before Leave campaign, and **scheduling a session takes notes** straight away.
+- **Start recording asks you to connect.** While you are not in voice the record button is dimmed, and pressing it asks
+  "Connect to Voice Channel?" (the same question as the mute button) instead of starting a recording nobody can hear.
 - **Compatibility audio is hidden** in Settings, Audio unless "Include dev builds" is on (or you are already on it).
 - **The Voice Groups window is gone.** Its two jobs were already on the left panel: dragging players between
   groups, and now **renaming or removing a group** from the tag button above it.

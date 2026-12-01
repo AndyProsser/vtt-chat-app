@@ -1,5 +1,7 @@
 import { CloudUpload, Circle, Pause, Play, Square } from 'lucide-react';
+import { useState } from 'react';
 
+import { useConnected } from '../hooks/useConnected.js';
 import { useDmAwaySince } from '../hooks/useDmAwaySince.js';
 import { useNow } from '../hooks/useNow.js';
 import { dmAwayLongEnough } from '../lib/dmAway.js';
@@ -7,6 +9,7 @@ import { recordingBar } from '../lib/recordingBar.js';
 import { recordingControl } from '../lib/tauriBridge.js';
 import { useTableStore } from '../lib/tableStore.js';
 import type { RecordingAction } from '../types/index.js';
+import { ConnectPrompt } from './ConnectPrompt.js';
 import { ToolButton } from './ToolButton.js';
 
 const CONTROL: Record<RecordingAction, { label: string; icon: typeof Pause }> = {
@@ -22,6 +25,8 @@ const CONTROL: Record<RecordingAction, { label: string; icon: typeof Pause }> = 
  */
 export function RecordingIndicator({ dm }: { dm: boolean }) {
   const recording = useTableStore((s) => s.recording);
+  const connected = useConnected();
+  const [asking, setAsking] = useState(false);
   const now = useNow(recording !== null);
   const awaySince = useDmAwaySince();
   const stepIn =
@@ -58,12 +63,26 @@ export function RecordingIndicator({ dm }: { dm: boolean }) {
             key={action}
             label={label}
             danger={action === 'start'}
-            onClick={() => void recordingControl(action).catch(console.error)}
+            {...(action === 'start' && !connected
+              ? {
+                  label: 'Start recording (connect to voice first)',
+                  className: 'vtt-tool-dim',
+                }
+              : {})}
+            onClick={() => {
+              if (action === 'start' && !connected) return setAsking(true);
+              void recordingControl(action).catch(console.error);
+            }}
           >
             <Icon size={14} />
           </ToolButton>
         );
       })}
+      <ConnectPrompt
+        open={asking}
+        onOpenChange={setAsking}
+        reason="A recording needs you in the voice channel."
+      />
     </>
   );
 }
