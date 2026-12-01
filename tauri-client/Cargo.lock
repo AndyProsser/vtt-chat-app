@@ -4461,6 +4461,8 @@ dependencies = [
  "futures-util",
  "livekit",
  "nnnoiseless",
+ "serde",
+ "serde_json",
  "symphonia",
  "thiserror 2.0.19",
  "tokio",

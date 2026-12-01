@@ -1,119 +1,152 @@
-//! The DM's character voices: a name, a recipe, and a block processor.
+//! The DM's character voices: a name, a recipe, and a block processor. The recipes are data (`voices.json`, see
+//! `catalog.rs`); this file only knows how to run each kind of stage.
 
 use std::f32::consts::PI;
 
 use super::dsp::{Echo, LowPass, Wobble};
 use super::pitch::PitchShifter;
 use super::SAMPLE_RATE;
+use crate::catalog::{catalog, CharacterDef, Stage};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Voice {
-    /// The DM's own voice; the effect path is not used at all.
-    Normal,
-    /// Slower and deeper.
-    Giant,
-    /// Small and shrill.
-    Imp,
-    /// Metallic: a ring modulator over the voice.
-    Robot,
-    /// Very deep and growling: a low pitch driven into soft clipping.
-    Demon,
-    /// Huge and cavernous: an octave down with a rough growl and a long echo.
-    Dragon,
-    /// Booming and layered: the voice lowered, an octave-down voice under it, in a big hall.
-    God,
-    /// Slow, swaying pitch and a dulled, slurred tone.
-    Drunk,
-    /// Commanding: a little lower, firmly compressed, with a touch of room.
-    Authoritative,
+/// One character voice: a place in the catalogue. Cheap to copy and compare.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Voice(usize);
+
+impl std::fmt::Debug for Voice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Voice({})", self.name())
+    }
 }
 
 impl Voice {
-    pub const ALL: [Voice; 9] = [
-        Voice::Normal,
-        Voice::Giant,
-        Voice::Imp,
-        Voice::Robot,
-        Voice::Demon,
-        Voice::Dragon,
-        Voice::God,
-        Voice::Drunk,
-        Voice::Authoritative,
-    ];
+    /// The DM's own voice; the effect path is not used at all. Always the first in the catalogue.
+    pub const NORMAL: Voice = Voice(0);
+
+    /// Every voice, in catalogue order.
+    pub fn all() -> impl Iterator<Item = Voice> {
+        (0..catalog().characters.len()).map(Voice)
+    }
 
     pub fn name(self) -> &'static str {
-        match self {
-            Voice::Normal => "normal",
-            Voice::Giant => "giant",
-            Voice::Imp => "imp",
-            Voice::Robot => "robot",
-            Voice::Demon => "demon",
-            Voice::Dragon => "dragon",
-            Voice::God => "god",
-            Voice::Drunk => "drunk",
-            Voice::Authoritative => "authoritative",
-        }
+        &self.def().name
     }
 
     pub fn from_name(name: &str) -> Option<Voice> {
-        Voice::ALL
-            .into_iter()
-            .find(|v| v.name().eq_ignore_ascii_case(name.trim()))
+        let name = name.trim();
+        Voice::all().find(|v| v.name().eq_ignore_ascii_case(name))
+    }
+
+    /// Whether this voice runs through our own capture (no echo cancellation) rather than the platform's.
+    pub fn uses_effect_path(self) -> bool {
+        self.def().effect
+    }
+
+    fn def(self) -> &'static CharacterDef {
+        &catalog().characters[self.0]
     }
 }
 
-const ROBOT_HZ: f32 = 70.0;
-const ROBOT_DRY: f32 = 0.3;
-const DEMON_DRIVE: f32 = 2.5;
-/// Dragon: a rough growl is the voice multiplied by a slow rumble.
-const GROWL_HZ: f32 = 28.0;
-const GROWL_DEPTH: f32 = 0.35;
-const DRAGON_DRIVE: f32 = 2.0;
-/// Authoritative: how hard the voice is pushed into the soft limiter.
-const AUTHORITY_DRIVE: f32 = 1.6;
+/// A stage that works one sample at a time, with whatever it remembers.
+enum Step {
+    Ring { step: f32, dry: f32, phase: f32 },
+    Growl { step: f32, depth: f32, phase: f32 },
+    Drive { amount: f32, norm: f32 },
+    Echo(Echo),
+    Wobble(Wobble),
+    LowPass(LowPass),
+    Ceiling,
+}
+
+impl Step {
+    fn apply(&mut self, x: f32) -> f32 {
+        match self {
+            Step::Ring { step, dry, phase } => {
+                let carrier = (2.0 * PI * *phase).sin();
+                *phase = (*phase + *step) % 1.0;
+                x * (*dry + (1.0 - *dry) * carrier)
+            }
+            Step::Growl { step, depth, phase } => {
+                let rumble = 1.0 - *depth * (0.5 + 0.5 * (2.0 * PI * *phase).sin());
+                *phase = (*phase + *step) % 1.0;
+                x * rumble
+            }
+            Step::Drive { amount, norm } => (x * *amount).tanh() / *norm,
+            Step::Echo(echo) => echo.process(x),
+            Step::Wobble(wobble) => wobble.process(x),
+            Step::LowPass(low_pass) => low_pass.process(x),
+            Step::Ceiling => soft_ceiling(x),
+        }
+    }
+}
+
+/// A second, lower voice layered under the first.
+struct Layer {
+    shifter: PitchShifter,
+    main_gain: f32,
+    gain: f32,
+}
 
 /// Turns blocks of the DM's microphone into the chosen voice. Create one per voice; switching voice
 /// means a new `VoiceFx` (the shifters carry a little state that must not leak between voices).
 pub struct VoiceFx {
     voice: Voice,
     shifter: Option<PitchShifter>,
-    /// The second, lower voice layered under the first (God).
-    sub: Option<PitchShifter>,
-    echo: Option<Echo>,
-    wobble: Option<Wobble>,
-    tone: Option<LowPass>,
-    /// Ring-modulator / growl phase in cycles.
-    phase: f32,
+    layer: Option<Layer>,
+    steps: Vec<Step>,
 }
 
 impl VoiceFx {
     pub fn new(voice: Voice) -> Self {
-        let shifter = match voice {
-            Voice::Giant => Some(PitchShifter::new(0.72, 1920)),
-            Voice::Imp => Some(PitchShifter::new(1.4, 1024)),
-            Voice::Demon => Some(PitchShifter::new(0.6, 2048)),
-            Voice::Dragon => Some(PitchShifter::new(0.5, 2048)),
-            Voice::God => Some(PitchShifter::new(0.8, 1920)),
-            Voice::Authoritative => Some(PitchShifter::new(0.9, 1920)),
-            Voice::Normal | Voice::Robot | Voice::Drunk => None,
-        };
-        let sub = (voice == Voice::God).then(|| PitchShifter::new(0.5, 2048));
-        let echo = match voice {
-            Voice::Dragon => Some(Echo::new(70.0, 0.4, 0.35)),
-            Voice::God => Some(Echo::new(95.0, 0.5, 0.3)),
-            Voice::Authoritative => Some(Echo::new(32.0, 0.2, 0.18)),
-            _ => None,
-        };
-        let wobble = (voice == Voice::Drunk).then(|| Wobble::new(0.9, 14.0, 9.0));
-        let tone = (voice == Voice::Drunk).then(|| LowPass::new(3200.0));
+        let mut shifter = None;
+        let mut layer = None;
+        let mut steps = Vec::new();
+        let rate = SAMPLE_RATE as f32;
+        for stage in &voice.def().stages {
+            match *stage {
+                Stage::Pitch { ratio, window } => shifter = Some(PitchShifter::new(ratio, window)),
+                Stage::Layer {
+                    ratio,
+                    window,
+                    main_gain,
+                    gain,
+                } => {
+                    layer = Some(Layer {
+                        shifter: PitchShifter::new(ratio, window),
+                        main_gain,
+                        gain,
+                    })
+                }
+                Stage::Growl { hz, depth } => steps.push(Step::Growl {
+                    step: hz / rate,
+                    depth,
+                    phase: 0.0,
+                }),
+                Stage::Drive { amount } => steps.push(Step::Drive {
+                    amount,
+                    norm: amount.tanh(),
+                }),
+                Stage::Echo { ms, feedback, mix } => {
+                    steps.push(Step::Echo(Echo::new(ms, feedback, mix)))
+                }
+                Stage::Wobble {
+                    rate_hz,
+                    base_ms,
+                    depth_ms,
+                } => steps.push(Step::Wobble(Wobble::new(rate_hz, base_ms, depth_ms))),
+                Stage::LowPass { hz } => steps.push(Step::LowPass(LowPass::new(hz))),
+                Stage::Ring { hz, dry } => steps.push(Step::Ring {
+                    step: hz / rate,
+                    dry,
+                    phase: 0.0,
+                }),
+                Stage::Ceiling => steps.push(Step::Ceiling),
+            }
+        }
         Self {
             voice,
             shifter,
-            sub,
-            echo,
-            wobble,
-            tone,
-            phase: 0.0,
+            layer,
+            steps,
         }
     }
 
@@ -123,10 +156,14 @@ impl VoiceFx {
 
     /// Extra delay this voice adds, in milliseconds.
     pub fn latency_ms(&self) -> f32 {
+        let wobble = self.steps.iter().find_map(|s| match s {
+            Step::Wobble(w) => Some(w.latency_samples()),
+            _ => None,
+        });
         let samples = [
             self.shifter.as_ref().map(PitchShifter::latency_samples),
-            self.sub.as_ref().map(PitchShifter::latency_samples),
-            self.wobble.as_ref().map(Wobble::latency_samples),
+            self.layer.as_ref().map(|l| l.shifter.latency_samples()),
+            wobble,
         ]
         .into_iter()
         .flatten()
@@ -137,61 +174,20 @@ impl VoiceFx {
 
     pub fn process(&mut self, input: &[f32], output: &mut [f32]) {
         debug_assert_eq!(input.len(), output.len());
-        match self.voice {
-            Voice::Normal => output.copy_from_slice(input),
-            Voice::Giant | Voice::Imp => self.shifter.as_mut().unwrap().process(input, output),
-            Voice::Demon => {
-                self.shifter.as_mut().unwrap().process(input, output);
-                let norm = DEMON_DRIVE.tanh();
-                for s in output.iter_mut() {
-                    *s = (*s * DEMON_DRIVE).tanh() / norm;
-                }
+        match &mut self.shifter {
+            Some(shifter) => shifter.process(input, output),
+            None => output.copy_from_slice(input),
+        }
+        if let Some(layer) = &mut self.layer {
+            let mut low = vec![0.0; input.len()];
+            layer.shifter.process(input, &mut low);
+            for (y, l) in output.iter_mut().zip(&low) {
+                *y = *y * layer.main_gain + l * layer.gain;
             }
-            Voice::Dragon => {
-                self.shifter.as_mut().unwrap().process(input, output);
-                let step = GROWL_HZ / SAMPLE_RATE as f32;
-                let norm = DRAGON_DRIVE.tanh();
-                let echo = self.echo.as_mut().unwrap();
-                for y in output.iter_mut() {
-                    let rumble = 1.0 - GROWL_DEPTH * (0.5 + 0.5 * (2.0 * PI * self.phase).sin());
-                    self.phase = (self.phase + step) % 1.0;
-                    let growled = (*y * rumble * DRAGON_DRIVE).tanh() / norm;
-                    *y = soft_ceiling(echo.process(growled));
-                }
-            }
-            Voice::God => {
-                let mut low = vec![0.0; input.len()];
-                self.shifter.as_mut().unwrap().process(input, output);
-                self.sub.as_mut().unwrap().process(input, &mut low);
-                let echo = self.echo.as_mut().unwrap();
-                for (y, l) in output.iter_mut().zip(&low) {
-                    *y = soft_ceiling(echo.process(*y * 0.65 + l * 0.45));
-                }
-            }
-            Voice::Drunk => {
-                let wobble = self.wobble.as_mut().unwrap();
-                let tone = self.tone.as_mut().unwrap();
-                for (x, y) in input.iter().zip(output.iter_mut()) {
-                    *y = tone.process(wobble.process(*x));
-                }
-            }
-            Voice::Authoritative => {
-                self.shifter.as_mut().unwrap().process(input, output);
-                let norm = AUTHORITY_DRIVE.tanh();
-                let echo = self.echo.as_mut().unwrap();
-                for y in output.iter_mut() {
-                    // Pushed into a soft limiter, so quiet and loud speech come out nearer in level.
-                    let squeezed = (*y * AUTHORITY_DRIVE).tanh() / norm;
-                    *y = soft_ceiling(echo.process(squeezed));
-                }
-            }
-            Voice::Robot => {
-                let step = ROBOT_HZ / SAMPLE_RATE as f32;
-                for (x, y) in input.iter().zip(output.iter_mut()) {
-                    let carrier = (2.0 * PI * self.phase).sin();
-                    *y = x * (ROBOT_DRY + (1.0 - ROBOT_DRY) * carrier);
-                    self.phase = (self.phase + step) % 1.0;
-                }
+        }
+        if !self.steps.is_empty() {
+            for y in output.iter_mut() {
+                *y = self.steps.iter_mut().fold(*y, |x, step| step.apply(x));
             }
         }
     }

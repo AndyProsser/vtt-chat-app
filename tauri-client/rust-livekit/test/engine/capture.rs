@@ -74,10 +74,10 @@ fn the_level_meter_follows_loudness_and_falls_away_slowly() {
 #[test]
 fn a_character_voice_is_applied_and_switching_back_restores_the_plain_voice() {
     let (mut p, _, _) = pipeline(off());
-    p.set_voice(Voice::Giant);
-    assert_eq!(p.voice(), Voice::Giant);
+    p.set_voice(Voice::from_name("giant").unwrap());
+    assert_eq!(p.voice(), Voice::from_name("giant").unwrap());
     assert!(p.latency_ms() > 0.0);
-    p.set_voice(Voice::Normal);
+    p.set_voice(Voice::NORMAL);
     assert_eq!(p.latency_ms(), 0.0);
     let input = sine(0.3, 300.0, 0);
     let out = p.process(&input);
@@ -92,7 +92,7 @@ fn echo_is_cancelled_even_while_a_character_voice_is_on() {
         options.echo_cancellation = echo_cancellation;
         let (mut p, _, processing) = pipeline(options);
         processing.lock().unwrap().set_delay_ms(60);
-        p.set_voice(Voice::Giant);
+        p.set_voice(Voice::from_name("giant").unwrap());
         let mut state = 7u32;
         let mut history: Vec<f32> = Vec::new();
         let mut tail = Vec::new();

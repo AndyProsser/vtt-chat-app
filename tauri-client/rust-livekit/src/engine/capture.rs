@@ -56,8 +56,8 @@ impl CapturePipeline {
             processing,
             denoise: Denoiser::new(NoiseFilter::Off),
             // Off until the app says otherwise, so the engine's own tests hear the signal unchanged.
-            tone: VoiceTone::new(VoicePreset::Off),
-            fx: VoiceFx::new(Voice::Normal),
+            tone: VoiceTone::new(VoicePreset::OFF),
+            fx: VoiceFx::new(Voice::NORMAL),
             tap: None,
         }
     }

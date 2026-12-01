@@ -10,136 +10,51 @@
 
 use std::f32::consts::PI;
 
+use crate::catalog::{catalog, Band, Compression, ToneDef};
 use crate::voice_fx::{BLOCK, SAMPLE_RATE};
 
-/// How the voice should sound to everyone else. `Off` sends the cleaned microphone untouched.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum VoicePreset {
-    Off,
-    /// A little body and a little brightness: the microphone, only less dull.
-    #[default]
-    Natural,
-    /// More low end and a softer top: a warm, close voice.
-    Warm,
-    /// The most polish: a firm low end, boxiness cut, clear presence, more even level.
-    Broadcast,
+/// How the voice should sound to everyone else: a place in the catalogue (`voices.json`, `catalog.rs`), where the
+/// EQ bands and compressor of each preset live. `OFF` sends the cleaned microphone untouched.
+///
+/// The shipped presets were retuned on 2026-11-27 after Andy's first listen: "quite high-pitched", "could all go a
+/// little deeper", Broadcast best. EQ cannot change pitch, only balance, so the fix was more low end and body
+/// (150 to 250 Hz) and less lift above 3 kHz.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct VoicePreset(usize);
+
+impl std::fmt::Debug for VoicePreset {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "VoicePreset({})", self.name())
+    }
+}
+
+impl Default for VoicePreset {
+    /// The preset a new install starts with (the catalogue marks it).
+    fn default() -> Self {
+        Self(catalog().default_tone_index())
+    }
 }
 
 impl VoicePreset {
+    /// Sends the cleaned microphone untouched. Always the first in the catalogue.
+    pub const OFF: VoicePreset = VoicePreset(0);
+
+    /// Every preset, in catalogue order.
+    pub fn all() -> impl Iterator<Item = VoicePreset> {
+        (0..catalog().tones.len()).map(VoicePreset)
+    }
+
     pub fn from_name(name: &str) -> Option<Self> {
-        match name {
-            "off" => Some(Self::Off),
-            "natural" => Some(Self::Natural),
-            "warm" => Some(Self::Warm),
-            "broadcast" => Some(Self::Broadcast),
-            _ => None,
-        }
+        Self::all().find(|p| p.name() == name)
     }
 
     pub fn name(self) -> &'static str {
-        match self {
-            Self::Off => "off",
-            Self::Natural => "natural",
-            Self::Warm => "warm",
-            Self::Broadcast => "broadcast",
-        }
+        &self.def().name
     }
 
-    fn bands(self) -> &'static [Band] {
-        // Retuned 2026-11-27 after Andy's first listen (dev.2): "quite high-pitched", "could all go a little
-        // deeper", Broadcast best. EQ cannot change pitch, only balance, so the fix is more low end and body
-        // (150 to 250 Hz) and less lift above 3 kHz.
-        match self {
-            Self::Off => &[],
-            Self::Natural => &[
-                Band::LowShelf { hz: 160.0, db: 3.5 },
-                Band::Peak {
-                    hz: 250.0,
-                    db: 1.5,
-                    q: 0.8,
-                },
-                Band::Peak {
-                    hz: 3_000.0,
-                    db: 1.0,
-                    q: 0.9,
-                },
-                Band::HighShelf {
-                    hz: 9_000.0,
-                    db: -1.0,
-                },
-            ],
-            Self::Warm => &[
-                Band::LowShelf { hz: 170.0, db: 5.5 },
-                Band::Peak {
-                    hz: 250.0,
-                    db: 2.0,
-                    q: 0.9,
-                },
-                Band::Peak {
-                    hz: 3_500.0,
-                    db: 0.5,
-                    q: 0.9,
-                },
-                Band::HighShelf {
-                    hz: 8_000.0,
-                    db: -2.5,
-                },
-            ],
-            Self::Broadcast => &[
-                Band::LowShelf { hz: 150.0, db: 5.0 },
-                Band::Peak {
-                    hz: 250.0,
-                    db: 1.5,
-                    q: 0.9,
-                },
-                Band::Peak {
-                    hz: 3_500.0,
-                    db: 2.5,
-                    q: 0.8,
-                },
-                Band::HighShelf {
-                    hz: 10_000.0,
-                    db: 1.0,
-                },
-            ],
-        }
+    fn def(self) -> &'static ToneDef {
+        &catalog().tones[self.0]
     }
-
-    /// Compressor: above `threshold_db` the level rises by 1 dB for every `ratio` dB in; `makeup_db` is added after.
-    fn compressor(self) -> Option<Compression> {
-        match self {
-            Self::Off => None,
-            Self::Natural => Some(Compression {
-                threshold_db: -22.0,
-                ratio: 1.8,
-                makeup_db: 1.0,
-            }),
-            Self::Warm => Some(Compression {
-                threshold_db: -22.0,
-                ratio: 2.2,
-                makeup_db: 1.5,
-            }),
-            Self::Broadcast => Some(Compression {
-                threshold_db: -24.0,
-                ratio: 2.5,
-                makeup_db: 2.5,
-            }),
-        }
-    }
-}
-
-#[derive(Clone, Copy)]
-enum Band {
-    LowShelf { hz: f32, db: f32 },
-    HighShelf { hz: f32, db: f32 },
-    Peak { hz: f32, db: f32, q: f32 },
-}
-
-#[derive(Clone, Copy)]
-struct Compression {
-    threshold_db: f32,
-    ratio: f32,
-    makeup_db: f32,
 }
 
 /// One biquad filter section (RBJ cookbook), direct form II transposed.
@@ -237,8 +152,14 @@ impl VoiceTone {
         let per_ms = SAMPLE_RATE as f32 / 1000.0;
         Self {
             preset,
-            bands: preset.bands().iter().copied().map(Biquad::new).collect(),
-            compression: preset.compressor(),
+            bands: preset
+                .def()
+                .bands
+                .iter()
+                .copied()
+                .map(Biquad::new)
+                .collect(),
+            compression: preset.def().compressor,
             envelope: 0.0,
             attack: 1.0 - (-1.0 / (ATTACK_MS * per_ms)).exp(),
             release: 1.0 - (-1.0 / (RELEASE_MS * per_ms)).exp(),
@@ -258,7 +179,7 @@ impl VoiceTone {
     /// One block in, one block out, no added delay.
     pub fn process(&mut self, block: &[f32]) -> Vec<f32> {
         debug_assert_eq!(block.len(), BLOCK);
-        if self.preset == VoicePreset::Off {
+        if self.preset == VoicePreset::OFF {
             return block.to_vec();
         }
         block

@@ -62,6 +62,7 @@ commands.allow = [
   "auto_gain_set",
   "noise_filter_set",
   "voice_preset_set",
+  "voice_catalog",
   "mic_level",
   "voice_test_record",
   "voice_test_play",

@@ -20,15 +20,17 @@ pub fn plan(muted: bool, voice: Voice) -> Plan {
             fx_mic: false,
         };
     }
-    match voice {
-        Voice::Normal => Plan {
-            platform_mic: true,
-            fx_mic: false,
-        },
-        _ => Plan {
+    // The platform's capture (echo cancellation and all) serves a voice with no effect; the rest need our own.
+    if voice.uses_effect_path() {
+        Plan {
             platform_mic: false,
             fx_mic: true,
-        },
+        }
+    } else {
+        Plan {
+            platform_mic: true,
+            fx_mic: false,
+        }
     }
 }
 

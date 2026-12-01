@@ -62,8 +62,12 @@ fn the_default_microphone_starts_runs_and_releases() {
         1,
         100,
     );
-    let capture = FxCapture::start(source, Voice::Giant, runtime.handle().clone())
-        .expect("the microphone should start");
+    let capture = FxCapture::start(
+        source,
+        Voice::from_name("giant").unwrap(),
+        runtime.handle().clone(),
+    )
+    .expect("the microphone should start");
     std::thread::sleep(Duration::from_millis(1500));
     capture.stop();
 }

@@ -1,3 +1,4 @@
+pub mod catalog;
 pub mod cue;
 pub mod devices;
 pub mod engine;
@@ -410,13 +411,13 @@ impl VoiceControl {
         )
     }
 
-    /// The DM's character voice. Anything but `Voice::Normal` switches this player to our own
+    /// The DM's character voice. Anything but `Voice::NORMAL` switches this player to our own
     /// microphone capture (no echo cancellation; headphones advised) until `Normal` is chosen again.
     /// An error means the effect could not start and the normal voice is in use.
     pub async fn set_voice_effect(&self, voice: Voice) -> Result<(), LiveKitError> {
         self.voice_path.set_voice(voice);
         // The mixer applies the voice inside its own capture pipeline: no second track.
-        if voice != Voice::Normal && !matches!(self.audio, Audio::Mixer(_)) {
+        if voice != Voice::NORMAL && !matches!(self.audio, Audio::Mixer(_)) {
             let missing = lock(&self.active)
                 .as_ref()
                 .filter(|a| a.fx_track.is_none())
@@ -628,7 +629,7 @@ async fn join_once(
         .await?;
 
     // A rejoin keeps a chosen character voice: publish its track again before applying the state.
-    let fx_track = if voice_path.voice() != Voice::Normal && !matches!(audio, Audio::Mixer(_)) {
+    let fx_track = if voice_path.voice() != Voice::NORMAL && !matches!(audio, Audio::Mixer(_)) {
         Some(publish_fx_track(&room, voice_path).await?)
     } else {
         None

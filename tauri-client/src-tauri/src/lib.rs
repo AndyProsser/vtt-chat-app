@@ -157,6 +157,7 @@ pub fn run() {
             commands::auto_gain_set,
             commands::noise_filter_set,
             commands::voice_preset_set,
+            commands::voice_catalog,
             commands::mic_level,
             voice_test_commands::voice_test_record,
             voice_test_commands::voice_test_play,

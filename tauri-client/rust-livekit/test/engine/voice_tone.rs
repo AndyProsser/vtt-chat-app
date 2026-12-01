@@ -22,7 +22,7 @@ fn db(ratio: f32) -> f32 {
 
 #[test]
 fn off_passes_the_voice_through_untouched() {
-    let mut tone = VoiceTone::new(VoicePreset::Off);
+    let mut tone = VoiceTone::new(VoicePreset::OFF);
     let input = sine(0.3, 440.0, 4);
     assert_eq!(run(&mut tone, &input), input);
 }
@@ -36,10 +36,10 @@ fn gain_at(preset: VoicePreset, hz: f32) -> f32 {
 
 #[test]
 fn natural_adds_body_and_a_soft_top() {
-    assert!(gain_at(VoicePreset::Natural, 100.0) >= 1.5);
-    assert!(gain_at(VoicePreset::Natural, 250.0) >= 2.0);
+    assert!(gain_at(VoicePreset::from_name("natural").unwrap(), 100.0) >= 1.5);
+    assert!(gain_at(VoicePreset::from_name("natural").unwrap(), 250.0) >= 2.0);
     assert!(
-        gain_at(VoicePreset::Natural, 12_000.0) < 0.0,
+        gain_at(VoicePreset::from_name("natural").unwrap(), 12_000.0) < 0.0,
         "the top is no longer lifted"
     );
 }
@@ -47,9 +47,9 @@ fn natural_adds_body_and_a_soft_top() {
 #[test]
 fn every_preset_is_deeper_than_it_is_bright() {
     for preset in [
-        VoicePreset::Natural,
-        VoicePreset::Warm,
-        VoicePreset::Broadcast,
+        VoicePreset::from_name("natural").unwrap(),
+        VoicePreset::from_name("warm").unwrap(),
+        VoicePreset::from_name("broadcast").unwrap(),
     ] {
         let body = gain_at(preset, 200.0);
         assert!(body >= 2.0, "{preset:?} adds only {body:.1} dB at 200 Hz");
@@ -62,9 +62,18 @@ fn every_preset_is_deeper_than_it_is_bright() {
 
 #[test]
 fn warm_has_more_low_end_than_natural_and_broadcast_has_more_air() {
-    assert!(gain_at(VoicePreset::Warm, 100.0) > gain_at(VoicePreset::Natural, 100.0));
-    assert!(gain_at(VoicePreset::Broadcast, 12_000.0) > gain_at(VoicePreset::Natural, 12_000.0));
-    assert!(gain_at(VoicePreset::Warm, 12_000.0) < gain_at(VoicePreset::Natural, 12_000.0));
+    assert!(
+        gain_at(VoicePreset::from_name("warm").unwrap(), 100.0)
+            > gain_at(VoicePreset::from_name("natural").unwrap(), 100.0)
+    );
+    assert!(
+        gain_at(VoicePreset::from_name("broadcast").unwrap(), 12_000.0)
+            > gain_at(VoicePreset::from_name("natural").unwrap(), 12_000.0)
+    );
+    assert!(
+        gain_at(VoicePreset::from_name("warm").unwrap(), 12_000.0)
+            < gain_at(VoicePreset::from_name("natural").unwrap(), 12_000.0)
+    );
 }
 
 #[test]
@@ -72,9 +81,9 @@ fn the_quiet_between_words_is_not_lifted() {
     // A tone 50 dB down stands for the room's tail. The compressor's make-up gain must not reach it, so
     // what the preset does to it is only what its equaliser does (no more than a dB or two at 1 kHz).
     for preset in [
-        VoicePreset::Natural,
-        VoicePreset::Warm,
-        VoicePreset::Broadcast,
+        VoicePreset::from_name("natural").unwrap(),
+        VoicePreset::from_name("warm").unwrap(),
+        VoicePreset::from_name("broadcast").unwrap(),
     ] {
         let mut tone = VoiceTone::new(preset);
         let input = sine(0.003, 1_000.0, 80);
@@ -93,13 +102,13 @@ fn loud_and_quiet_speech_end_up_closer_together() {
         db(loud / quiet)
     };
     // 20 dB apart going in.
-    assert!(spread(VoicePreset::Broadcast) < 17.0);
-    assert!(spread(VoicePreset::Off) > 19.9);
+    assert!(spread(VoicePreset::from_name("broadcast").unwrap()) < 17.0);
+    assert!(spread(VoicePreset::OFF) > 19.9);
 }
 
 #[test]
 fn silence_stays_silent() {
-    let mut tone = VoiceTone::new(VoicePreset::Broadcast);
+    let mut tone = VoiceTone::new(VoicePreset::from_name("broadcast").unwrap());
     let out = run(&mut tone, &vec![0.0; BLOCK * 10]);
     assert!(out.iter().all(|s| s.abs() < 1e-6));
 }
@@ -107,9 +116,9 @@ fn silence_stays_silent() {
 #[test]
 fn a_loud_voice_never_clips() {
     for preset in [
-        VoicePreset::Natural,
-        VoicePreset::Warm,
-        VoicePreset::Broadcast,
+        VoicePreset::from_name("natural").unwrap(),
+        VoicePreset::from_name("warm").unwrap(),
+        VoicePreset::from_name("broadcast").unwrap(),
     ] {
         let mut tone = VoiceTone::new(preset);
         for hz in [100.0, 1_000.0, 4_000.0] {
@@ -124,14 +133,14 @@ fn a_loud_voice_never_clips() {
 
 #[test]
 fn switching_preset_takes_effect_and_names_round_trip() {
-    let mut tone = VoiceTone::new(VoicePreset::Off);
-    tone.set_preset(VoicePreset::Warm);
-    assert_eq!(tone.preset(), VoicePreset::Warm);
+    let mut tone = VoiceTone::new(VoicePreset::OFF);
+    tone.set_preset(VoicePreset::from_name("warm").unwrap());
+    assert_eq!(tone.preset(), VoicePreset::from_name("warm").unwrap());
     for preset in [
-        VoicePreset::Off,
-        VoicePreset::Natural,
-        VoicePreset::Warm,
-        VoicePreset::Broadcast,
+        VoicePreset::OFF,
+        VoicePreset::from_name("natural").unwrap(),
+        VoicePreset::from_name("warm").unwrap(),
+        VoicePreset::from_name("broadcast").unwrap(),
     ] {
         assert_eq!(VoicePreset::from_name(preset.name()), Some(preset));
     }

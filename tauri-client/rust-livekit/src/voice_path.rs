@@ -52,7 +52,7 @@ impl VoicePath {
             200,
         );
         Arc::new(Self {
-            voice: Mutex::new(Voice::Normal),
+            voice: Mutex::new(Voice::NORMAL),
             source,
             capture: Mutex::new(None),
             runtime,
@@ -145,7 +145,7 @@ impl VoicePath {
         }
         let platform_on = wanted.platform_mic || (wanted.fx_mic && !fx_on);
         if error.is_some() {
-            self.set_voice(Voice::Normal);
+            self.set_voice(Voice::NORMAL);
         }
 
         if platform_on {

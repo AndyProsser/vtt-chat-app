@@ -1,0 +1,143 @@
+{
+  "characters": [
+    {
+      "name": "normal",
+      "label": "Normal",
+      "icon": "user",
+      "tip": "Your own voice",
+      "effect": false,
+      "stages": []
+    },
+    {
+      "name": "giant",
+      "label": "Giant",
+      "icon": "mountain",
+      "tip": "Giant: slow and deep",
+      "effect": true,
+      "stages": [{ "type": "pitch", "ratio": 0.72, "window": 1920 }]
+    },
+    {
+      "name": "imp",
+      "label": "Imp",
+      "icon": "bug",
+      "tip": "Imp: small and shrill",
+      "effect": true,
+      "stages": [{ "type": "pitch", "ratio": 1.4, "window": 1024 }]
+    },
+    {
+      "name": "robot",
+      "label": "Robot",
+      "icon": "bot",
+      "tip": "Robot: metallic",
+      "effect": true,
+      "stages": [{ "type": "ring", "hz": 70.0, "dry": 0.3 }]
+    },
+    {
+      "name": "demon",
+      "label": "Demon",
+      "icon": "skull",
+      "tip": "Demon: low and growling",
+      "effect": true,
+      "stages": [
+        { "type": "pitch", "ratio": 0.6, "window": 2048 },
+        { "type": "drive", "amount": 2.5 }
+      ]
+    },
+    {
+      "name": "dragon",
+      "label": "Dragon",
+      "icon": "flame",
+      "tip": "Dragon: vast, rumbling, echoing",
+      "effect": true,
+      "stages": [
+        { "type": "pitch", "ratio": 0.5, "window": 2048 },
+        { "type": "growl", "hz": 28.0, "depth": 0.35 },
+        { "type": "drive", "amount": 2.0 },
+        { "type": "echo", "ms": 70.0, "feedback": 0.4, "mix": 0.35 },
+        { "type": "ceiling" }
+      ]
+    },
+    {
+      "name": "god",
+      "label": "God",
+      "icon": "crown",
+      "tip": "Voice of God: booming and layered, in a great hall",
+      "effect": true,
+      "stages": [
+        { "type": "pitch", "ratio": 0.8, "window": 1920 },
+        { "type": "layer", "ratio": 0.5, "window": 2048, "main_gain": 0.65, "gain": 0.45 },
+        { "type": "echo", "ms": 95.0, "feedback": 0.5, "mix": 0.3 },
+        { "type": "ceiling" }
+      ]
+    },
+    {
+      "name": "drunk",
+      "label": "Drunk",
+      "icon": "martini",
+      "tip": "Drunk: swaying and slurred",
+      "effect": true,
+      "stages": [
+        { "type": "wobble", "rate_hz": 0.9, "base_ms": 14.0, "depth_ms": 9.0 },
+        { "type": "low_pass", "hz": 3200.0 }
+      ]
+    },
+    {
+      "name": "authoritative",
+      "label": "Authoritative",
+      "icon": "landmark",
+      "tip": "Authoritative: firm, lower, with a touch of room",
+      "effect": true,
+      "stages": [
+        { "type": "pitch", "ratio": 0.9, "window": 1920 },
+        { "type": "drive", "amount": 1.6 },
+        { "type": "echo", "ms": 32.0, "feedback": 0.2, "mix": 0.18 },
+        { "type": "ceiling" }
+      ]
+    }
+  ],
+  "tones": [
+    {
+      "name": "off",
+      "label": "Off",
+      "hint": "Your microphone as it is, after noise and echo cleaning.",
+      "bands": []
+    },
+    {
+      "name": "natural",
+      "label": "Natural",
+      "hint": "Fuller low end, a touch of presence and a gentle levelling. A good start.",
+      "default": true,
+      "bands": [
+        { "type": "low_shelf", "hz": 160.0, "db": 3.5 },
+        { "type": "peak", "hz": 250.0, "db": 1.5, "q": 0.8 },
+        { "type": "peak", "hz": 3000.0, "db": 1.0, "q": 0.9 },
+        { "type": "high_shelf", "hz": 9000.0, "db": -1.0 }
+      ],
+      "compressor": { "threshold_db": -22.0, "ratio": 1.8, "makeup_db": 1.0 }
+    },
+    {
+      "name": "warm",
+      "label": "Warm",
+      "hint": "The deepest: a lot more body and a softer top, a warm, close voice.",
+      "bands": [
+        { "type": "low_shelf", "hz": 170.0, "db": 5.5 },
+        { "type": "peak", "hz": 250.0, "db": 2.0, "q": 0.9 },
+        { "type": "peak", "hz": 3500.0, "db": 0.5, "q": 0.9 },
+        { "type": "high_shelf", "hz": 8000.0, "db": -2.5 }
+      ],
+      "compressor": { "threshold_db": -22.0, "ratio": 2.2, "makeup_db": 1.5 }
+    },
+    {
+      "name": "broadcast",
+      "label": "Broadcast",
+      "hint": "The most polish: firm lows, clear presence and air, an even level.",
+      "bands": [
+        { "type": "low_shelf", "hz": 150.0, "db": 5.0 },
+        { "type": "peak", "hz": 250.0, "db": 1.5, "q": 0.9 },
+        { "type": "peak", "hz": 3500.0, "db": 2.5, "q": 0.8 },
+        { "type": "high_shelf", "hz": 10000.0, "db": 1.0 }
+      ],
+      "compressor": { "threshold_db": -24.0, "ratio": 2.5, "makeup_db": 2.5 }
+    }
+  ]
+}

@@ -13,7 +13,7 @@ fn rms(x: &[f32]) -> f32 {
 #[test]
 fn rendering_off_returns_the_clip_unchanged_apart_from_padding() {
     let clip = sine(0.2, 300.0, BLOCK * 3 + 100);
-    let out = render(&clip, VoicePreset::Off);
+    let out = render(&clip, VoicePreset::OFF);
     assert_eq!(out.len(), BLOCK * 4);
     assert_eq!(&out[..clip.len()], &clip[..]);
     assert!(out[clip.len()..].iter().all(|s| *s == 0.0));
@@ -23,22 +23,24 @@ fn rendering_off_returns_the_clip_unchanged_apart_from_padding() {
 fn the_same_clip_sounds_different_under_each_preset() {
     // A body-range tone, quiet enough for the equaliser alone: Warm adds more low end than Natural.
     let clip = sine(0.01, 120.0, BLOCK * 60);
-    let natural = rms(&render(&clip, VoicePreset::Natural)[BLOCK * 30..]);
-    let warm = rms(&render(&clip, VoicePreset::Warm)[BLOCK * 30..]);
-    let off = rms(&render(&clip, VoicePreset::Off)[BLOCK * 30..]);
+    let natural = rms(&render(&clip, VoicePreset::from_name("natural").unwrap())[BLOCK * 30..]);
+    let warm = rms(&render(&clip, VoicePreset::from_name("warm").unwrap())[BLOCK * 30..]);
+    let off = rms(&render(&clip, VoicePreset::OFF)[BLOCK * 30..]);
     assert!(warm > natural && natural > off);
 }
 
 #[test]
 fn an_empty_clip_renders_to_nothing() {
-    assert!(render(&[], VoicePreset::Broadcast).is_empty());
+    assert!(render(&[], VoicePreset::from_name("broadcast").unwrap()).is_empty());
 }
 
 #[test]
 fn a_fresh_test_is_idle_and_cannot_play() {
     let test = VoiceTest::default();
     assert_eq!(test.status().phase, Phase::Idle);
-    assert!(test.play(VoicePreset::Natural, None).is_err());
+    assert!(test
+        .play(VoicePreset::from_name("natural").unwrap(), None)
+        .is_err());
 }
 
 #[test]
@@ -83,7 +85,8 @@ fn voice_test_records_and_plays_back() {
         std::thread::sleep(Duration::from_millis(50));
     }
     assert_eq!(test.status().phase, Phase::Ready);
-    test.play(VoicePreset::Natural, None).expect("plays");
+    test.play(VoicePreset::from_name("natural").unwrap(), None)
+        .expect("plays");
     while test.status().phase == Phase::Playing {
         std::thread::sleep(Duration::from_millis(50));
     }

@@ -31,18 +31,24 @@ fn the_voice_preset_is_natural_until_chosen_and_a_bad_name_falls_back() {
     use rust_livekit::engine::voice_tone::VoicePreset;
     assert_eq!(
         AudioPrefs::default().voice_preset_level(),
-        VoicePreset::Natural
+        VoicePreset::from_name("natural").unwrap()
     );
     let chosen = AudioPrefs {
         voice_preset: Some("broadcast".into()),
         ..Default::default()
     };
-    assert_eq!(chosen.voice_preset_level(), VoicePreset::Broadcast);
+    assert_eq!(
+        chosen.voice_preset_level(),
+        VoicePreset::from_name("broadcast").unwrap()
+    );
     let bad = AudioPrefs {
         voice_preset: Some("loud".into()),
         ..Default::default()
     };
-    assert_eq!(bad.voice_preset_level(), VoicePreset::Natural);
+    assert_eq!(
+        bad.voice_preset_level(),
+        VoicePreset::from_name("natural").unwrap()
+    );
 }
 
 #[test]

@@ -241,6 +241,13 @@ pub async fn voice_effect_set(app: AppHandle, name: String) -> Result<(), String
     result.map_err(|e| e.to_string())
 }
 
+/// Every character voice and tone preset the app knows, with the names, labels, icons and tips the panels show
+/// (no DSP numbers). The list lives in `rust-livekit/voices.json`, so the panels keep no copy of it.
+#[tauri::command]
+pub fn voice_catalog() -> rust_livekit::catalog::PanelCatalog {
+    rust_livekit::catalog::catalog().panel()
+}
+
 /// The character voice in use right now.
 #[tauri::command]
 pub fn voice_effect_get(app: AppHandle) -> String {
