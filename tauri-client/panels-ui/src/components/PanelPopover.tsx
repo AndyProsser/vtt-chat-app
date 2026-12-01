@@ -17,6 +17,7 @@ export function PanelPopover({
   title,
   width,
   trigger,
+  below = '.vtt-top',
   children,
 }: {
   panel: HostedPanel;
@@ -24,6 +25,8 @@ export function PanelPopover({
   /** Roughly the size its window opens at (px); never wider than the main window. */
   width: number;
   trigger: ReactElement;
+  /** The bar the drop-down opens just under (so its own button stays clickable to close it). */
+  below?: string;
   children: ReactNode;
 }) {
   const open = usePanelHost((s) => s.open === panel);
