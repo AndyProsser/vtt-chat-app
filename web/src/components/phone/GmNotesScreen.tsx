@@ -114,6 +114,7 @@ export function GmNotesScreen({ campaignId }: { campaignId: string }) {
           </Callout.Root>
         )}
         <MarkdownField
+          rich
           id="gm-notes"
           label="Your notes"
           value={draft}

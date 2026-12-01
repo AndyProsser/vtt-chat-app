@@ -1189,6 +1189,43 @@ body,
 .vtt-md-link {
   text-decoration: underline dotted;
 }
+/* Tables and checklists (handouts and GM notes only). */
+.vtt-md-table {
+  margin: 0.5em 0;
+  overflow-x: auto;
+}
+.vtt-md table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95em;
+}
+.vtt-md th,
+.vtt-md td {
+  border: 1px solid var(--vtt-edge);
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.vtt-md th {
+  font-family: var(--vtt-font-head);
+  color: var(--vtt-gold);
+  background: color-mix(in srgb, var(--vtt-gold) 10%, transparent);
+}
+.vtt-md tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--vtt-edge) 25%, transparent);
+}
+.vtt-md ul.contains-task-list {
+  list-style: none;
+  padding-left: 0.3em;
+}
+.vtt-md li.task-list-item input[type='checkbox'] {
+  margin: 0 0.5em 0 0;
+  accent-color: var(--vtt-gold);
+  vertical-align: -1px;
+}
+.vtt-md del {
+  opacity: 0.7;
+}
 .vtt-editor {
   display: flex;
   flex-direction: column;

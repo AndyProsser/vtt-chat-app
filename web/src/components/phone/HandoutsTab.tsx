@@ -249,7 +249,7 @@ function HandoutView({
       )}
       {item.kind === 'text' && item.body && (
         <div className="vtt-narrative">
-          <LazyMarkdown text={item.body} />
+          <LazyMarkdown text={item.body} rich />
         </div>
       )}
       {(item.kind === 'image' || item.kind === 'map') && (

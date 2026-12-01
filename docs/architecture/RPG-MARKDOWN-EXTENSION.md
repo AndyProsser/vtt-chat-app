@@ -52,6 +52,27 @@ small changes, shared from `ui-kit/`:
 
 It is the same `languageTextStyle` chat uses, so a language looks the same in a tale, a handout and a chat line.
 
+## Tables, checklists and numbered lists (0.6.7)
+
+Handouts and the Game Master's notes (desktop and phone) also draw **GitHub-flavoured Markdown**: tables,
+`- [ ]` / `- [x]` checklists (the boxes are display only; tick them by editing the text), and ~~strikethrough~~.
+Numbered lists (`1.`) are plain Markdown and work everywhere. **Why only there:** those two are long, structured
+documents; a schedule's note, a campaign description, session notes and the bard's tales are short prose, and
+keeping them simple means a stray `|` or `[ ]` never turns into a table. It is one switch (`rich`) on the
+renderer (`MarkdownView` on both the desktop and the phone, and `NotesMarkdown` for the GM's notes), so adding it
+to another surface later is one word. Links stay inert text even when rich: a bare web address is not made
+clickable (the GM's notes keep their own link handling).
+
+A table needs each row on its own line, with a divider row under the header:
+
+```markdown
+| Name | Role        |
+| ---- | ----------- |
+| Bunt | Quest giver |
+```
+
+Pasting from somewhere that drops the line breaks leaves the rows on one line, which is just text.
+
 ## For the AI storyteller
 
 One rule is added to the bard's prompt (`buildStoryPrompt`, every storyteller): _the foreign speech of a language may be written as

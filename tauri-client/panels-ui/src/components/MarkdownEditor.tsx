@@ -24,7 +24,8 @@ export function MarkdownEditor({
   label = 'Handout text',
   placeholder = 'Write the handout in Markdown…',
   previewLabel = 'Preview what players will read',
-  renderPreview = (text) => <MarkdownView text={text} />,
+  rich = false,
+  renderPreview = (text) => <MarkdownView text={text} rich={rich} />,
 }: {
   value: string;
   onChange: (text: string) => void;
@@ -33,6 +34,8 @@ export function MarkdownEditor({
   label?: string;
   placeholder?: string;
   previewLabel?: string;
+  /** The preview shows tables and checklists (handouts); descriptions and session notes stay simple. */
+  rich?: boolean;
   /** How the preview draws the text (the GM notes draw links and headings their own way). */
   renderPreview?: (text: string) => React.ReactNode;
 }) {

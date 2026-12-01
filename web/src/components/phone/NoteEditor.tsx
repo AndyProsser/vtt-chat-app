@@ -127,6 +127,7 @@ export function NoteEditor({
           </div>
         </div>
         <MarkdownField
+          rich
           id={`${id}-body`}
           label="Note"
           value={body}

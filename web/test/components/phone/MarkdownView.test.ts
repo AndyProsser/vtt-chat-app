@@ -31,4 +31,21 @@ describe('MarkdownView (phone)', () => {
   it('leaves ordinary code alone', () => {
     expect(render('```ts\nlet a = 1\n```')).toContain('<pre><code class="language-ts">');
   });
+
+  const table = '| Name | Role |\n|---|---|\n| Bunt | Quest giver |';
+  const tasks = '- [ ] Stat the dragon\n- [x] Print the map';
+  const rich = (text: string) =>
+    renderToStaticMarkup(createElement(MarkdownView, { text, rich: true }));
+
+  it('shows a table and a checklist only when rich', () => {
+    expect(render(table)).not.toContain('<table');
+    expect(render(tasks)).not.toContain('checkbox');
+    expect(rich(table)).toContain('<th>Name</th>');
+    expect(rich(table)).toContain('phone-md-table');
+    expect(rich(tasks).match(/type="checkbox"/g)).toHaveLength(2);
+  });
+
+  it('numbers an ordered list', () => {
+    expect(render('1. one\n2. two')).toContain('<ol>');
+  });
 });

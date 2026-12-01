@@ -102,7 +102,7 @@ function Item({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <MarkdownEditor value={text} onChange={setText} />
+        <MarkdownEditor value={text} onChange={setText} rich />
         <span className="vtt-form-row">
           <ToolButton
             label="Save the changes"
@@ -188,7 +188,7 @@ function Item({
       )}
       {h.kind === 'text' && h.body && (
         <div className="vtt-narrative">
-          <MarkdownView text={h.body} />
+          <MarkdownView text={h.body} rich />
         </div>
       )}
       {h.body && h.kind !== 'text' && <p className="vtt-viewer-caption">{h.body}</p>}
@@ -362,7 +362,7 @@ function NewHandout({ onDone, onError }: { onDone: () => void; onError: (m: stri
           onChange={(e) => setTitle(e.target.value)}
         />
       </div>
-      {mode === 'note' && <MarkdownEditor value={text} onChange={setText} />}
+      {mode === 'note' && <MarkdownEditor value={text} onChange={setText} rich />}
       {mode !== 'note' && (
         <TextField.Root
           size="1"

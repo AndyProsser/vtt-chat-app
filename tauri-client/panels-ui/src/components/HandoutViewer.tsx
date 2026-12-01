@@ -299,10 +299,10 @@ export function HandoutViewer({
           </header>
           {note &&
             (editing ? (
-              <MarkdownEditor value={text} onChange={setText} />
+              <MarkdownEditor value={text} onChange={setText} rich />
             ) : (
               <div className="vtt-narrative">
-                <MarkdownView text={handout.body ?? ''} />
+                <MarkdownView text={handout.body ?? ''} rich />
               </div>
             ))}
           {!note &&

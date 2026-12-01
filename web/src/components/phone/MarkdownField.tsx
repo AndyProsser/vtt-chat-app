@@ -15,6 +15,7 @@ export function MarkdownField({
   rows,
   placeholder,
   error,
+  rich = false,
 }: {
   id: string;
   label: string;
@@ -24,6 +25,8 @@ export function MarkdownField({
   rows: number;
   placeholder: string;
   error?: string | undefined;
+  /** The preview shows tables and checklists (handouts, GM notes); other fields stay simple. */
+  rich?: boolean;
 }) {
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const preview = previewOf(value);
@@ -60,7 +63,7 @@ export function MarkdownField({
           {preview.kind === 'empty' ? (
             <Text color="gray">Nothing to preview yet.</Text>
           ) : (
-            <LazyMarkdown text={preview.text} />
+            <LazyMarkdown text={preview.text} rich={rich} />
           )}
         </div>
       )}

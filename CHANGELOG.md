@@ -12,6 +12,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Tables, checklists and strikethrough in handouts and Game Master notes** (desktop and phone). `| a | b |` tables
+  and `- [ ]` task lists are drawn properly instead of showing as raw text. Numbered lists already worked. Schedule
+  notes, campaign descriptions, session notes and tales stay simple on purpose.
 - **Spell check in the text boxes.** Chat, handouts, notes, session notes and a request to join now underline
   misspelt words and offer suggestions on right-click, in your system's language. It uses the system's own checker
   (nothing is bundled and nothing is sent anywhere). On Linux it needs a dictionary installed, e.g.

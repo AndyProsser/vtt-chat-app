@@ -90,7 +90,7 @@ export function GmNotesView({
           </Text>
         ) : (
           <div ref={page}>
-            <LazyMarkdown text={data.body} />
+            <LazyMarkdown text={data.body} rich />
           </div>
         )}
       </section>
