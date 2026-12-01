@@ -1,10 +1,11 @@
 import { Callout, Flex, Text } from '@radix-ui/themes';
 import { sizeLabel } from '@vtt-chat-app/shared';
-import { useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { useConfirmClick } from '../../hooks/useConfirmClick.js';
 import { noteHeadings } from '../../lib/phone/gmNotes.js';
 import type { GmNoteFileItem, GmNotesData } from '../../types/phone.js';
+import { BottomSheet } from './BottomSheet.js';
 import { IconTool } from './IconTool.js';
 import { LazyMarkdown } from './LazyMarkdown.js';
 
@@ -65,28 +66,50 @@ export function GmNotesView({
   const page = useRef<HTMLDivElement>(null);
   const headings = noteHeadings(data.body);
   const empty = data.body.trim() === '';
-  // The n-th heading in the list is the n-th heading drawn: scroll to it.
-  const jump = (index: number) =>
-    page.current
-      ?.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')
-      [index]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const [sheet, setSheet] = useState<'contents' | 'files'>();
+  const close = useCallback(() => setSheet(undefined), []);
+  // The n-th heading in the list is the n-th heading drawn. The sheet closes first, then the page scrolls, so the
+  // sheet cannot hold the scroll back.
+  const jump = (index: number) => {
+    setSheet(undefined);
+    requestAnimationFrame(() =>
+      page.current
+        ?.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')
+        [index]?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  };
   return (
-    <Flex direction="column" gap="4">
+    <Flex direction="column" gap="3">
       {error && (
         <Callout.Root color="red" role="alert">
           <Callout.Text>{error}</Callout.Text>
         </Callout.Root>
       )}
+      <div className="phone-notes-bar" role="toolbar" aria-label="Notes tools">
+        {headings.length > 0 && (
+          <IconTool
+            label="Contents"
+            icon="contents"
+            text="Contents"
+            onClick={() => setSheet('contents')}
+          />
+        )}
+        <IconTool
+          label={`Attachments (${data.files.length})`}
+          icon="paperclip"
+          text={String(data.files.length)}
+          onClick={() => setSheet('files')}
+        />
+        <span className="phone-notes-bar-gap" />
+        <IconTool label="Edit the notes" icon="pencil" onClick={onEdit} />
+      </div>
       <section className="phone-info-card" aria-label="Notes">
-        <Flex justify="between" align="start" gap="3">
-          <Text size="1" weight="bold" color="gray" className="phone-info-label">
-            Only you can read these
-          </Text>
-          <IconTool small label="Edit the notes" icon="pencil" onClick={onEdit} />
-        </Flex>
+        <Text size="1" weight="bold" color="gray" className="phone-info-label">
+          Only you can read these
+        </Text>
         {empty ? (
           <Text color="gray" size="2">
-            Nothing here yet. Tap the pencil to start: a few headings are ready for you.
+            Nothing here yet. Tap the pencil above to start: a few headings are ready for you.
           </Text>
         ) : (
           <div ref={page}>
@@ -95,27 +118,19 @@ export function GmNotesView({
         )}
       </section>
 
-      {headings.length >= 2 && (
-        <section className="phone-info-card" aria-label="Jump to">
-          <Text size="1" weight="bold" color="gray" className="phone-info-label">
-            Jump to
-          </Text>
-          <ul className="phone-note-jump">
-            {headings.map((h, i) => (
-              <li key={`${i}:${h.text}`} style={{ paddingInlineStart: `${(h.level - 1) * 12}px` }}>
-                <button type="button" onClick={() => jump(i)}>
-                  {h.text}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <BottomSheet open={sheet === 'contents'} title="Contents" onClose={close}>
+        <ul className="phone-note-jump">
+          {headings.map((h, i) => (
+            <li key={`${i}:${h.text}`} style={{ paddingInlineStart: `${(h.level - 1) * 14}px` }}>
+              <button type="button" onClick={() => jump(i)}>
+                {h.text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </BottomSheet>
 
-      <section className="phone-info-card" aria-label="Attachments">
-        <Text size="1" weight="bold" color="gray" className="phone-info-label">
-          Attachments
-        </Text>
+      <BottomSheet open={sheet === 'files'} title="Attachments" onClose={close}>
         {data.files.length === 0 ? (
           <Text color="gray" size="2">
             No attachments yet.
@@ -127,7 +142,10 @@ export function GmNotesView({
                 key={f.id}
                 file={f}
                 busy={busy}
-                onOpen={() => onOpenFile(f)}
+                onOpen={() => {
+                  setSheet(undefined);
+                  onOpenFile(f);
+                }}
                 onDelete={() => onDeleteFile(f)}
               />
             ))}
@@ -146,7 +164,7 @@ export function GmNotesView({
           />
           <span>Attach a picture or PDF</span>
         </label>
-      </section>
+      </BottomSheet>
     </Flex>
   );
 }

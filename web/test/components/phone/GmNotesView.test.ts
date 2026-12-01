@@ -53,27 +53,27 @@ describe('GmNotesView', () => {
     expect(render(data())).toContain('The mayor is a ghoul.');
   });
 
-  it('lists the headings to jump to once there are two or more', () => {
-    const html = render(data());
-    expect(html).toContain('Jump to');
-    expect(html).toContain('Secrets');
-    expect(html).toContain('Places');
-    expect(render(data({ body: '# Only one\ntext' }))).not.toContain('Jump to');
+  it('has a Contents button once there are headings, and not before', () => {
+    expect(render(data())).toContain('aria-label="Contents"');
+    expect(render(data({ body: 'No headings, just words.' }))).not.toContain(
+      'aria-label="Contents"',
+    );
   });
 
-  it('lists the attachments with their kind and size, and a way to attach another', () => {
+  it('no longer lists the headings and attachments at the foot of the page', () => {
     const html = render(data());
-    expect(html).toContain('harbour map.png');
-    expect(html).toContain('840 KB');
-    expect(html).toContain('cult.pdf');
-    expect(html).toContain('3.2 MB');
-    expect(html).toContain('Attach a picture or PDF');
+    expect(html).not.toContain('Jump to');
+    expect(html).not.toContain('Attach a picture or PDF');
+  });
+
+  it('shows the attachment count on the paperclip, even when it is zero', () => {
+    expect(render(data())).toContain('aria-label="Attachments (2)"');
+    expect(render(data({ files: [] }))).toContain('aria-label="Attachments (0)"');
   });
 
   it('invites the Game Master to write when the page is empty', () => {
     const html = render(data({ body: '  ', files: [] }));
     expect(html).toMatch(/Nothing here yet/);
-    expect(html).toMatch(/No attachments/);
   });
 
   it('can be edited', () => {
