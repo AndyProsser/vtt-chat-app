@@ -173,7 +173,7 @@ a **PDF**. Each can have a short caption.
   read page by page inside the window.
 - A note can set a few words, or a whole inscription, in an **in-world language's own typeface**: write
   `[Khazad ul barak](lang:dwarvish)`, or put a longer passage in a fenced block named for the language. Anywhere else it
-  reads as plain text. **Settings, Profile, Appearance** has switches to turn the language fonts, or the decorative document fonts,
+  reads as plain text. **Settings, Appearance** has switches to turn the language fonts, or the decorative document fonts,
   down or off if they are hard to read.
 - Only the DM can edit a handout (open it and press the pencil). For a set of pictures the pencil also shows a
   strip to move a picture earlier or later, remove one (never the last), or add another. The handouts button in the bar lists
@@ -210,7 +210,7 @@ you hear it first.
 - Each person is recorded separately; the server turns it into a **transcript** and **summaries** after the
   session. Lines typed in the **public chat** during a recording are included, marked "(typed)".
 - **Never recorded or transcribed:** whispers, sound effects from the DM's soundboard, and anything private.
-- **Who tells the tale** (Game Master): **Settings, Campaign, Storyteller** picks one of the storytellers the server offers (on the phone: tap the table's name, then pick one under **Storyteller**) (the Tavern Bard by default). Everyone can see who it is. Your server's operator decides which storytellers, how long the tales may be and how strong the language may be.
+- **Who tells the tale** (Game Master): **Campaign, General, Storyteller** picks one of the storytellers the server offers (on the phone: tap the table's name, then pick one under **Storyteller**) (the Tavern Bard by default). Everyone can see who it is. Your server's operator decides which storytellers, how long the tales may be and how strong the language may be.
 - **Read them later** with the **session history** button: the tale of the session, its heroes and its chapters as tabs (**The Tale, The Heroes, The Story**, and for the Game Master **The Notes**), and a search across them. On the desktop the pop-out button beside the tabs opens a session in a window of its own.
   The DM also sees a private brief and the scribe's notes (the plain list of what happened that the tales were told from) on **The Notes** tab. The word-for-word transcript is not shown to players; a DM can read it in the desktop app, as a **Transcript** tab, after turning on **Settings → App → Include dev builds**.
 - **If the DM drops** (their computer crashes or their network goes), the recording carries on for a short
@@ -222,7 +222,7 @@ you hear it first.
 
 <img src="../images/screens/desktop-settings-sessions.png" alt="Settings, Sessions: the next session with its answers" width="400"> <img src="../images/screens/phone-sessions.png" alt="The Sessions tab on a phone with the three answers" width="220">
 
-The DM schedules sessions (date, time, length). You see the next one in **Settings → Sessions**, and you can
+The DM schedules sessions (date, time, length). You see the next one in **Campaign → Sessions** (the book button in the top bar), and you can
 answer **Can make it / Late / Can't**. The server sends reminders 24 hours and 1 hour before. They also show as a desktop notification, even when the app is hidden. Choose what you want to hear about, and set **quiet hours** (no pop-ups, for example overnight), in **Settings → Notifications**.
 
 ### On your phone
@@ -263,7 +263,7 @@ Open **Settings** (the cog). It has five tabs:
 - **Notifications**: what you are told about (chat, whispers, handouts and loot, sessions) and **quiet hours**.
 
 **Finding a table.** If you are not in a campaign yet, or want to join another, open Settings, then Campaign, then
-**Find another table** (it also shows on the Profile tab when you are in no campaign). Tables that are open to requests
+**Find** in the campaign switcher (the compass button at its top right; it also shows on the Profile tab when you are in no campaign). Tables that are open to requests
 are listed with their DM and player count. Choose **Request to join**, add a short note if you like (up to 280
 characters) and send it. The card then reads **Request sent**, and you can **Withdraw** until the DM answers. If the DM
 says no, the card reads **Not this time** and shows the date you can ask again, a week later. You get a pop-up when
@@ -293,7 +293,7 @@ _Top: the sound drawer (voices, stingers, scenes) and voice groups. Bottom: a se
 
 **GM notes and the glossary**
 
-- The notes button in the top bar (a notebook and pen; yours only) opens a window with two tabs. **Notes** is one page of
+- The **Campaign** button in the top bar (a book, after Session history) opens the Campaign window; its **Notes** and **Glossary** tabs are yours only. In it, there are two tabs for this. **Notes** is one page of
   Markdown for the whole campaign: secrets, non-player characters, places, whatever you need. A new page starts with a few
   headings to prompt you; delete any you do not want. **Reading** shows the page with a list of its headings on the right
   (click to jump) and the attachments under it (click one to preview a picture or PDF). **Editing** (the pencil) is the
@@ -313,7 +313,7 @@ _Top: the sound drawer (voices, stingers, scenes) and voice groups. Bottom: a se
   The transcript and summaries always stay. The one thing you can delete yourself is a **short test session**: a session shorter than **30 minutes** has a bin button on its card that removes
   it, its audio and its notes for everyone. A longer session shows the button only with "Include dev builds" on (Settings → App), and
   then only works if your server's operator has put the server in dev mode; otherwise the server refuses and the operator removes it.
-- The first time, **invite your players**: Settings → Campaign → **Invite someone** makes one link for the whole group. Press **Copy invite message** and paste it into your group chat. If a link leaks, **Reset invite links** stops them all. Write a short description of the campaign first (the pencil next to its name): new players see it on the invite page.
+- The first time, **invite your players**: **Campaign → Manage → Invite someone** (or the invite button in the campaign switcher) makes one link for the whole group. Press **Copy invite message** and paste it into your group chat. If a link leaks, **Reset invite links** stops them all. Write a short description of the campaign first (the pencil next to its name): new players see it on the invite page.
 
 **Voices and groups**
 

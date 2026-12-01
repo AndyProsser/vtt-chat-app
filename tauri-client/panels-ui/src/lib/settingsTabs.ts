@@ -1,8 +1,7 @@
-/** The Settings tabs, in order. `general` is gone: audio and notifications each have a tab now. */
+/** The Settings tabs, in order. The campaign and its sessions live in the Campaign panel, not here. */
 export const SETTINGS_TABS = [
   { id: 'profile', label: 'Profile' },
-  { id: 'campaign', label: 'Campaign' },
-  { id: 'sessions', label: 'Sessions' },
+  { id: 'appearance', label: 'Appearance' },
   { id: 'audio', label: 'Audio' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'players', label: 'Players' },
@@ -16,7 +15,13 @@ export function settingsTabsFor(_dm: boolean) {
 export type SettingsTabId = (typeof SETTINGS_TABS)[number]['id'];
 
 /** Tab ids that were renamed or split; a stored or linked old id lands on its successor. */
-const RENAMED: Record<string, SettingsTabId> = { general: 'audio', quality: 'players' };
+const RENAMED: Record<string, SettingsTabId> = {
+  general: 'audio',
+  quality: 'players',
+  // Campaign and Sessions moved into the Campaign panel (0.6.7).
+  campaign: 'profile',
+  sessions: 'profile',
+};
 
 /** Any stored or requested tab id to a real one (old ids mapped, unknown or missing ones to Profile). */
 export function normalizeSettingsTab(id: string | null | undefined): SettingsTabId {

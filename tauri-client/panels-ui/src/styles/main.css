@@ -3385,3 +3385,21 @@ body,
   flex: 1;
   min-width: 0;
 }
+
+/* The campaign switcher: a title row with four buttons at the right, each unfolding one section below it. */
+.vtt-switch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vtt-switch-tools {
+  display: inline-flex;
+  gap: 4px;
+}
+.vtt-switch-section {
+  padding: 8px;
+  border: 1px solid var(--vtt-edge);
+  border-radius: var(--vtt-radius-bubble);
+  background: var(--vtt-bubble);
+}

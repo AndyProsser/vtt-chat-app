@@ -130,6 +130,7 @@ pub fn run() {
             commands::sync_command,
             commands::chat_send,
             windows::panel_open,
+            windows::panel_close_all,
             windows::handout_view_open,
             windows::handout_configure,
             windows::session_view_open,

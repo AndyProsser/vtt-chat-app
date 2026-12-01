@@ -312,6 +312,8 @@ export const autostartEnabled = () => invoke<boolean>('autostart_enabled');
 export const autostartSet = (enabled: boolean) => invoke<void>('autostart_set', { enabled });
 
 export const panelOpen = (name: string) => invoke<void>('panel_open', { name });
+/** Closes every open panel window (not the main one): switching campaign leaves none of the old campaign open. */
+export const panelCloseAll = () => invoke<void>('panel_close_all');
 
 export function onSyncEvent(handler: (event: SyncEvent) => void): Promise<UnlistenFn> {
   return listen<SyncEvent>(SYNC_EVENT, (event) => handler(event.payload));

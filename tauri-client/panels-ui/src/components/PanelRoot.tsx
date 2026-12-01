@@ -1,10 +1,10 @@
 import { panelFromHash } from '../lib/panelName.js';
+import { CampaignPanel } from './campaign/CampaignPanel.js';
 import { HandoutsPanel } from './HandoutsPanel.js';
 import { HandoutViewer } from './HandoutViewer.js';
 import { HistoryPanel } from './HistoryPanel.js';
 import { LootPanel } from './LootPanel.js';
 import { MainWindow } from './MainWindow.js';
-import { GmNotesPanel } from './notes/GmNotesPanel.js';
 import { SessionWindow } from './SessionWindow.js';
 import { SettingsWindow } from './SettingsWindow.js';
 
@@ -34,10 +34,10 @@ export function PanelRoot() {
           <LootPanel />
         </div>
       );
-    case 'notes':
+    case 'campaign':
       return (
         <div className="vtt-settings vtt-panel-pad">
-          <GmNotesPanel />
+          <CampaignPanel />
         </div>
       );
     default:

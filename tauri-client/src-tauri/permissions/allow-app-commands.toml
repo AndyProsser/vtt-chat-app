@@ -16,6 +16,7 @@ commands.allow = [
   "sync_command",
   "chat_send",
   "panel_open",
+  "panel_close_all",
   "handout_view_open",
   "handout_configure",
   "session_view_open",

@@ -1,23 +1,43 @@
 import { Popover, TextField } from '@radix-ui/themes';
 import { RSVP_CHOICES, whenLabel, type RsvpChoice } from '@vtt-chat-app/shared';
-import { CalendarClock, Check, Clock, Crown, KeyRound, Plus, Swords, X } from 'lucide-react';
+import {
+  CalendarClock,
+  Check,
+  Clock,
+  Compass,
+  Crown,
+  KeyRound,
+  Plus,
+  Swords,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
 import { useTableSessions } from '../hooks/useTableSessions.js';
+import { switchCampaign } from '../lib/campaignSwitch.js';
 import { useTableStore } from '../lib/tableStore.js';
+import { InviteSection } from './campaign/InviteSection.js';
+import { OpenCampaigns } from './settings/OpenCampaigns.js';
 import { ToolButton } from './ToolButton.js';
 
 const ICONS: Record<RsvpChoice, typeof Check> = { yes: Check, late: Clock, no: X };
 
+/** The four things the switcher can unfold. Only one is open at a time; its button again closes it. */
+type Expander = 'invite' | 'new' | 'find' | 'code';
+
 /**
  * Which campaign this window is in. A player can be in several (each with its own DM); choosing one
- * leaves the current table and voice room and joins the other. Join with an invite code, or start one.
+ * leaves the current table and voice room and joins the other, closing every open panel (and, if the person was in
+ * voice, rejoining the new room muted). Four buttons at the top right unfold the rest, one at a time: invite
+ * players (the DM of the current campaign only), start a campaign, find an open table, or enter an invite code.
  */
 export function CampaignSwitcher() {
   const account = useAccount();
   const { status } = account;
   const [open, setOpen] = useState(false);
+  const [expander, setExpander] = useState<Expander | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const recording = useTableStore((s) => s.recording !== null);
@@ -28,6 +48,19 @@ export function CampaignSwitcher() {
   // A DM cannot leave a campaign that is recording; players come and go.
   const held = recording && current?.role === 'dm';
   const label = current?.name ?? 'Campaign';
+  const isCurrentDm = current?.role === 'dm';
+  const toggle = (which: Expander) => setExpander((now) => (now === which ? null : which));
+  const closeDown = (switched: boolean) => {
+    if (!switched) return;
+    setExpander(null);
+    setOpen(false);
+  };
+  const tools: { id: Expander; label: string; icon: typeof Plus; show: boolean }[] = [
+    { id: 'invite', label: 'Invite players', icon: UserPlus, show: isCurrentDm },
+    { id: 'new', label: 'New campaign', icon: Plus, show: true },
+    { id: 'find', label: 'Find a table', icon: Compass, show: true },
+    { id: 'code', label: 'Enter an invite code', icon: KeyRound, show: true },
+  ];
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger>
@@ -38,8 +71,91 @@ export function CampaignSwitcher() {
           <Swords size={15} />
         </ToolButton>
       </Popover.Trigger>
-      <Popover.Content size="1" width="320px" align="start">
+      <Popover.Content size="1" width="360px" align="start">
         <div className="vtt-groups">
+          <div className="vtt-switch-head">
+            <b>Campaigns</b>
+            <span className="vtt-switch-tools" role="toolbar" aria-label="Campaign actions">
+              {tools
+                .filter((t) => t.show)
+                .map((t) => (
+                  <ToolButton
+                    key={t.id}
+                    label={t.label}
+                    pressed={expander === t.id}
+                    onClick={() => toggle(t.id)}
+                  >
+                    <t.icon size={14} />
+                  </ToolButton>
+                ))}
+            </span>
+          </div>
+          {expander === 'invite' && isCurrentDm && (
+            <div className="vtt-switch-section">
+              <InviteSection />
+            </div>
+          )}
+          {expander === 'find' && (
+            <div className="vtt-switch-section">
+              <OpenCampaigns />
+            </div>
+          )}
+          {expander === 'new' && (
+            <form
+              className="vtt-form-row vtt-switch-section"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void switchCampaign(() => account.addCampaign('create', name)).then((switched) => {
+                  if (switched) setName('');
+                  closeDown(switched);
+                });
+              }}
+            >
+              <TextField.Root
+                size="1"
+                style={{ flex: 1 }}
+                aria-label="New campaign"
+                placeholder="New campaign (you will be its DM)…"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <ToolButton
+                label="Create it"
+                submit
+                disabled={name.trim() === '' || account.busy || held}
+              >
+                <Plus size={14} />
+              </ToolButton>
+            </form>
+          )}
+          {expander === 'code' && (
+            <form
+              className="vtt-form-row vtt-switch-section"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void switchCampaign(() => account.addCampaign('join', code)).then((switched) => {
+                  if (switched) setCode('');
+                  closeDown(switched);
+                });
+              }}
+            >
+              <TextField.Root
+                size="1"
+                style={{ flex: 1 }}
+                aria-label="Invite code"
+                placeholder="Invite code…"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+              <ToolButton
+                label="Join with this code"
+                submit
+                disabled={code.trim() === '' || account.busy || held}
+              >
+                <KeyRound size={14} />
+              </ToolButton>
+            </form>
+          )}
           {status.campaigns.map((c) => {
             const n = next[c.id];
             return (
@@ -49,7 +165,9 @@ export function CampaignSwitcher() {
                   className="vtt-campaign"
                   title={c.name}
                   disabled={account.busy || held || c.id === status.campaignId}
-                  onClick={() => void account.selectCampaign(c.id).then(() => setOpen(false))}
+                  onClick={() =>
+                    void switchCampaign(() => account.selectCampaign(c.id)).then(closeDown)
+                  }
                 >
                   <span className="vtt-campaign-name">
                     {c.role === 'dm' && <Crown size={13} aria-label="You are the DM" />}
@@ -97,52 +215,6 @@ export function CampaignSwitcher() {
               </div>
             );
           })}
-          <form
-            className="vtt-form-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void account.addCampaign('join', code).then(() => setCode(''));
-            }}
-          >
-            <TextField.Root
-              size="1"
-              style={{ flex: 1 }}
-              aria-label="Invite code"
-              placeholder="Invite code…"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-            <ToolButton
-              label="Join with this code"
-              submit
-              disabled={code.trim() === '' || account.busy || held}
-            >
-              <KeyRound size={14} />
-            </ToolButton>
-          </form>
-          <form
-            className="vtt-form-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void account.addCampaign('create', name).then(() => setName(''));
-            }}
-          >
-            <TextField.Root
-              size="1"
-              style={{ flex: 1 }}
-              aria-label="New campaign"
-              placeholder="New campaign (you will be its DM)…"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <ToolButton
-              label="Create it"
-              submit
-              disabled={name.trim() === '' || account.busy || held}
-            >
-              <Plus size={14} />
-            </ToolButton>
-          </form>
           {held && (
             <span className="vtt-muted">
               A recording is running. Stop it before switching campaigns.

@@ -12,6 +12,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **A Campaign window.** The old GM notes window is now **Campaign**, a button after Session history that everyone
+  has. Tabs: **General** (name, description, storyteller), **Characters** (players: your characters, and leave
+  the campaign), **Sessions** (upcoming; past ones on request), and for the DM **Manage** (invites, join requests,
+  players and handing over the DM role), **Notes** and **Glossary**. The Campaign and Sessions tabs are gone from
+  Settings, **Appearance** is a tab of its own, and join requests now show as a dot on the Campaign button.
+- **The campaign switcher.** Four buttons at its top right open one section at a time: **Invite** (the DM of the
+  current campaign), **New**, **Find** (the open tables, moved from Settings) and **Code** (paste an invite code).
+- **Switching campaign closes every open window**, and if you were in voice you join the new room **with your
+  microphone muted**.
 - **One themed dropdown everywhere.** Every dropdown in the desktop app and the phone page is now the same
   themed control (the app's colours, an optional icon and a quieter second line in the open list), instead of
   thirty separately styled copies. No behaviour change.

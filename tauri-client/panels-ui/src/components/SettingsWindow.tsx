@@ -4,8 +4,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useJoinFeed } from '../hooks/useJoinFeed.js';
 import { useScrollEdges } from '../hooks/useScrollEdges.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
-import { pendingCount } from '../lib/joinRequests.js';
-import { useJoinStore } from '../lib/joinStore.js';
 import { normalizeSettingsTab, settingsTabsFor } from '../lib/settingsTabs.js';
 import { isDm } from '../lib/tableModel.js';
 import { useTableStore } from '../lib/tableStore.js';
@@ -16,18 +14,15 @@ import { AccountSection } from './settings/AccountSection.js';
 import { AppearanceSection } from './settings/AppearanceSection.js';
 import { AppSection } from './settings/AppSection.js';
 import { AudioSection } from './settings/AudioSection.js';
-import { CampaignTab } from './settings/CampaignTab.js';
 import { NotificationsSection } from './settings/NotificationsSection.js';
-import { SessionsSection } from './settings/SessionsSection.js';
 import { StatusSetting } from './settings/StatusSetting.js';
 
 /**
- * Everything done occasionally: you (and the app itself, at the bottom of Profile), the campaign and
- * your character, sessions, audio, and notifications. It reads the table store, which the main window
+ * Everything done occasionally: you (and the app itself, at the bottom of Profile), appearance, audio, and
+ * notifications. The campaign, your character and the sessions are in the Campaign panel. It reads the table store, which the main window
  * keeps fed, so it holds no feed of its own. `initialTab` accepts old tab ids (`general` is `audio`).
  */
 export function SettingsContent({ initialTab }: { initialTab?: string }) {
-  const waiting = useJoinStore((s) => pendingCount(s.inbox));
   const tabs = useScrollEdges<HTMLDivElement>();
   const account = useAccount();
   const members = useTableStore((s) => s.members);
@@ -40,11 +35,6 @@ export function SettingsContent({ initialTab }: { initialTab?: string }) {
             {settingsTabsFor(dm).map((t) => (
               <Tabs.Trigger key={t.id} value={t.id}>
                 {t.label}
-                {t.id === 'campaign' && waiting > 0 && (
-                  <span className="vtt-tab-badge" aria-label={`${waiting} join requests waiting`}>
-                    {waiting}
-                  </span>
-                )}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
@@ -73,18 +63,12 @@ export function SettingsContent({ initialTab }: { initialTab?: string }) {
           <div className="vtt-settings-page">
             <AccountSection />
             <StatusSetting />
-            <AppearanceSection />
             <AppSection />
           </div>
         </Tabs.Content>
-        <Tabs.Content value="campaign">
+        <Tabs.Content value="appearance">
           <div className="vtt-settings-page">
-            <CampaignTab />
-          </div>
-        </Tabs.Content>
-        <Tabs.Content value="sessions">
-          <div className="vtt-settings-page">
-            <SessionsSection />
+            <AppearanceSection />
           </div>
         </Tabs.Content>
         <Tabs.Content value="audio">

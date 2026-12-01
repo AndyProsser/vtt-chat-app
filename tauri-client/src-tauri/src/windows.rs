@@ -36,8 +36,8 @@ pub const PANELS: &[Panel] = &[
         size: (520.0, 700.0),
     },
     Panel {
-        name: "notes",
-        title: "GM notes — VTT Chat",
+        name: "campaign",
+        title: "Campaign — VTT Chat",
         size: (760.0, 760.0),
     },
 ];
@@ -346,6 +346,27 @@ pub fn open(app: &AppHandle, name: &str) -> Result<(), String> {
     open_page(app, &label(panel.name), panel.name, panel.title, panel.size)
 }
 
+/// Every panel window's label starts with this (`label()`); the main window's does not.
+const PANEL_LABEL_PREFIX: &str = "panel-";
+
+/// Closes every open panel window (settings, handouts, history, inventory, campaign, and the handout and
+/// session windows) and leaves the main window alone. Switching campaign calls it: a panel shows one
+/// campaign's data, so none may stay open across the switch.
+pub fn close_all(app: &AppHandle) {
+    for (label, window) in app.webview_windows() {
+        if label.starts_with(PANEL_LABEL_PREFIX) {
+            let _ = window.close();
+        }
+    }
+}
+
+/// Closes every open panel window (see `close_all`).
+#[tauri::command]
+pub async fn panel_close_all(app: AppHandle) -> Result<(), String> {
+    close_all(&app);
+    Ok(())
+}
+
 /// An id that is safe to put in a window label and a URL: letters, digits, dash and underscore only.
 pub fn is_plain_id(id: &str) -> bool {
     !id.is_empty()
@@ -549,7 +570,7 @@ mod tests {
         let names: Vec<_> = PANELS.iter().map(|p| p.name).collect();
         assert_eq!(
             names,
-            ["settings", "handouts", "history", "inventory", "notes"]
+            ["settings", "handouts", "history", "inventory", "campaign"]
         );
         assert!(panel("chat").is_none());
         assert!(panel("main").is_none(), "main has its own opener");
