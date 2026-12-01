@@ -2301,6 +2301,18 @@ body,
   color: var(--vtt-ink);
 }
 /* Asking to join: open-table rows, the DM's request rows, and the unseen-request markers. */
+/* "Tables open to requests": the heading, the refresh button and the list sit together in one card. */
+.vtt-join-card {
+  padding: 10px 14px;
+  border: 1px solid var(--vtt-edge);
+  border-radius: var(--vtt-radius-bubble);
+  background: var(--vtt-bubble);
+}
+.vtt-join-card .vtt-set-card {
+  padding: 0;
+  border: 0;
+  background: none;
+}
 .vtt-join-head {
   display: flex;
   align-items: flex-start;

@@ -69,7 +69,7 @@ export function OpenCampaigns() {
       : cards;
 
   return (
-    <Flex direction="column" className="vtt-settings-section">
+    <Flex direction="column" className="vtt-settings-section vtt-join-card">
       <div className="vtt-join-head">
         <SectionHeading
           title="Tables open to requests"
