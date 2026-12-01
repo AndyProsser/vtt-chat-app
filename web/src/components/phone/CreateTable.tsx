@@ -5,7 +5,7 @@ import { tableProblem } from '../../lib/phone/tableErrors.js';
 import { createCampaign } from '../../lib/phone/phoneApi.js';
 
 /** Start a table: you become its DM. A blank name cannot be sent. */
-export function CreateTable({ onDone }: { onDone: (id: string) => void }) {
+export function CreateTable({ onDone }: { onDone: (id: string, name: string) => void }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -17,7 +17,7 @@ export function CreateTable({ onDone }: { onDone: (id: string) => void }) {
         setBusy(true);
         setError(undefined);
         createCampaign(name)
-          .then((made) => onDone(made.id))
+          .then((made) => onDone(made.id, name.trim()))
           .catch((err) => setError(tableProblem(err, 'Could not create the table. Try again.')))
           .finally(() => setBusy(false));
       }}

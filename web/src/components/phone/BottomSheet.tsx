@@ -27,9 +27,30 @@ export function BottomSheet({
     const opener = document.activeElement as HTMLElement | null;
     panel.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      e.preventDefault();
-      onClose();
+      if (e.defaultPrevented) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      // It is modal: Tab goes round inside the sheet instead of out to the page behind it.
+      if (e.key !== 'Tab' || !panel.current) return;
+      const stops = [
+        ...panel.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((el) => !(el as HTMLInputElement).disabled);
+      const first = stops[0];
+      const last = stops.at(-1);
+      if (!first || !last) return;
+      const from = document.activeElement;
+      if (e.shiftKey && (from === first || from === panel.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && from === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => {

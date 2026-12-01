@@ -33,11 +33,15 @@ export function TableSwitcher({
   onPick: (id: string) => void;
 }) {
   const [open, setOpen] = useState<Action>();
-  const arrived = async (id: string) => {
+  // A new table is in the list before it is picked, even when reading the list fails: the menu depends on the
+  // role in it (a DM who just created a table must not get the player's menu).
+  const arrived = async (id: string, fallback: CampaignItem) => {
+    const store = usePhoneStore.getState();
     try {
-      usePhoneStore.getState().setCampaigns(await loadCampaigns());
+      store.setCampaigns(await loadCampaigns());
     } catch {
-      /* the list is read again on the next visit; the new table is still picked */
+      if (!store.campaigns.some((c) => c.id === id))
+        store.setCampaigns([...store.campaigns, fallback]);
     }
     onPick(id);
   };
@@ -90,8 +94,14 @@ export function TableSwitcher({
         ))}
       </div>
       {open === 'find' && <OpenTables />}
-      {open === 'code' && <JoinWithCode onDone={(id) => void arrived(id)} />}
-      {open === 'create' && <CreateTable onDone={(id) => void arrived(id)} />}
+      {open === 'code' && (
+        <JoinWithCode
+          onDone={(id) => void arrived(id, { id, name: 'Your new table', role: 'player' })}
+        />
+      )}
+      {open === 'create' && (
+        <CreateTable onDone={(id, name) => void arrived(id, { id, name, role: 'dm' })} />
+      )}
     </Flex>
   );
 }
