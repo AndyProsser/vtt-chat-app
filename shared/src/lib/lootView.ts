@@ -150,6 +150,36 @@ export function lootGroups<T extends LootHeld>(
   return groups?.filter((g) => g.items.length > 0);
 }
 
+/**
+ * The DM's **Taken** list grouped by who holds each item: one group per player (named by `nameOf`), then the party stash,
+ * then split coin. Players are in name order; empty groups do not exist. Each group's `key` is stable (the player's id,
+ * `party` or `split`), so a collapsed group stays collapsed as items come and go.
+ */
+export function takenGroups<T extends LootHeld>(
+  items: readonly T[],
+  nameOf: (userId: string) => string,
+): (LootGroup<T> & { key: string })[] {
+  const keyOf = (i: T) =>
+    i.claimedFor === 'party' ? 'party' : i.claimedFor === 'split' ? 'split' : (i.claimedBy ?? '');
+  const byKey = new Map<string, T[]>();
+  for (const item of items) {
+    if (!item.claimedBy) continue;
+    const k = keyOf(item);
+    byKey.set(k, [...(byKey.get(k) ?? []), item]);
+  }
+  const players = [...byKey.keys()]
+    .filter((k) => k !== 'party' && k !== 'split')
+    .map((k) => ({ key: k, label: nameOf(k) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const tail = [
+    { key: 'party', label: 'Party stash' },
+    { key: 'split', label: 'Split coin' },
+  ];
+  return [...players, ...tail]
+    .filter((g) => byKey.has(g.key))
+    .map((g) => ({ key: g.key, label: g.label, items: byKey.get(g.key) ?? [], markAll: false }));
+}
+
 /** The two groups in the "to confirm" list, in the order they are shown. */
 export type ConfirmGroup = 'mine' | 'party';
 

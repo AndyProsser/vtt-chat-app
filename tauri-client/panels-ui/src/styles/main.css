@@ -947,25 +947,6 @@ body,
   gap: 6px;
   align-items: center;
 }
-.vtt-lane {
-  border: 1px dashed var(--vtt-edge);
-  border-radius: var(--vtt-radius-bubble);
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 52px;
-}
-.vtt-lane-over {
-  border-color: var(--vtt-gold);
-  background: color-mix(in srgb, var(--vtt-gold) 12%, transparent);
-}
-.vtt-lane-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
 .vtt-chip-av {
   width: 22px;
   height: 22px;
@@ -1157,59 +1138,6 @@ body,
   margin-top: 8px;
 }
 /* Groups: stacked lanes with a list of people, and a ghost that follows the pointer above everything. */
-.vtt-lane {
-  min-height: 40px;
-}
-.vtt-lane-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.vtt-lane-list > li + li {
-  border-top: 1px solid var(--vtt-edge);
-}
-.vtt-person {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 6px;
-  border-radius: 0;
-  cursor: grab;
-  user-select: none;
-  touch-action: none;
-  font-size: 12px;
-}
-.vtt-person-lifted {
-  opacity: 0.35;
-}
-.vtt-lane-new {
-  border-style: dashed;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 10px;
-}
-.vtt-lane-name {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  font-weight: 700;
-  color: inherit;
-  cursor: text;
-  text-align: left;
-}
-.vtt-lane-name:hover {
-  text-decoration: underline dotted;
-}
-.vtt-lane-edit {
-  height: 24px;
-  padding: 0 8px;
-  flex: 1;
-}
 .vtt-ghost {
   position: fixed;
   z-index: 100000;
@@ -3402,4 +3330,17 @@ body,
   border: 1px solid var(--vtt-edge);
   border-radius: var(--vtt-radius-bubble);
   background: var(--vtt-bubble);
+}
+
+/* The DM's Taken list: each holder's group heading folds the group away. */
+.vtt-loot-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }

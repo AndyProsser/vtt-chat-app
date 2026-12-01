@@ -1,6 +1,8 @@
 import { Popover, Tabs } from '@radix-ui/themes';
 import {
   Backpack,
+  ChevronDown,
+  ChevronRight,
   Inbox,
   List,
   ListChecks,
@@ -17,6 +19,7 @@ import {
   LOOT_FILTER_LABEL,
   lootGroups,
   needsConfirming,
+  takenGroups,
   unconfirmedCount,
 } from '@vtt-chat-app/shared';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -103,10 +106,78 @@ export function LootPanel() {
   const leaving = useLeaving(filtered, order, view);
   // New and All are grouped (see lootGroups); only New has the mark-all button, which makes copying to a sheet easier.
   const newCount = unconfirmedCount(loot ?? [], status?.userId ?? null);
-  const groups = lootGroups(view, leaving, dm);
+  const nameOf = (userId: string) => {
+    const m = members.find((x) => x.userId === userId);
+    return m?.character?.name ?? m?.displayName ?? 'Someone';
+  };
+  const groups =
+    dm && view === 'taken'
+      ? takenGroups(leaving, nameOf)
+      : lootGroups(view, leaving, dm)?.map((g) => ({ ...g, key: g.label }));
   const shown = groups ? groups.flatMap((g) => g.items) : leaving;
-  const groupAt = new Map<string, typeof groups extends (infer G)[] | undefined ? G : never>();
-  groups?.forEach((g) => groupAt.set(g.items[0]!.id, g));
+  // The DM's Taken groups can be folded away; a group stays folded as items come and go.
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const toggleGroup = (key: string) =>
+    setCollapsed((now) => {
+      const next = new Set(now);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
+  const renderItem = (item: (typeof shown)[number]) => {
+    const open = !item.claimedBy;
+    const className = [
+      'vtt-loot',
+      open ? '' : 'vtt-loot-taken',
+      item.leaving ? 'vtt-loot-leaving' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return (
+      <Fragment key={item.id}>
+        <div className={className} aria-hidden={item.leaving}>
+          <div className="vtt-loot-row">
+            <ItemIcon type={item.itemType} rarity={item.rarity} size={22} />
+            <div className="vtt-loot-text" style={{ flex: 1 }}>
+              <b>{itemLabel(item, members)}</b>
+              {item.description && <span className="vtt-muted">{item.description}</span>}
+            </div>
+            <div className="vtt-drawer-row">
+              <LootActions
+                item={item}
+                selfId={status?.userId ?? null}
+                dm={dm}
+                players={players}
+                onDone={reload}
+                disabled={isConfirmed(item, status?.userId ?? null)}
+              />
+              {open && item.kind === 'coin' && <SplitButton onClick={() => split.start(item.id)} />}
+              {dm && (
+                <ToolButton
+                  label="Remove it"
+                  danger
+                  onClick={() => void run(() => campaignApi('DELETE', `loot/${item.id}`))}
+                >
+                  <Trash2 size={14} />
+                </ToolButton>
+              )}
+              {canConfirm(item, status?.userId ?? null, dm) && (
+                <RoundCheck
+                  checked={isConfirmed(item, status?.userId ?? null)}
+                  onChange={(v) =>
+                    void run(() => campaignApi('POST', `loot/${item.id}/confirm`, { confirmed: v }))
+                  }
+                />
+              )}
+            </div>
+          </div>
+          {split.itemId === item.id && (
+            <SplitFieldset split={split} players={players} item={item} />
+          )}
+        </div>
+      </Fragment>
+    );
+  };
 
   return (
     <div className="vtt-inventory">
@@ -165,87 +236,56 @@ export function LootPanel() {
         ) : (
           <p className="vtt-muted">Nothing matches this filter.</p>
         ))}
-      {shown.map((item) => {
-        const open = !item.claimedBy;
-        const head = groupAt.get(item.id);
-        const className = [
-          'vtt-loot',
-          open ? '' : 'vtt-loot-taken',
-          item.leaving ? 'vtt-loot-leaving' : '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        return (
-          <Fragment key={item.id}>
-            {head && (
-              <div className="vtt-loot-group">
-                <h3>
-                  {head.label} ({head.items.length})
-                </h3>
-                {head.markAll && (
-                  <ToolButton
-                    className="vtt-tool-wide"
-                    label={`Mark all ${head.items.length} in ${head.label} as added to my character sheet`}
-                    onClick={() =>
-                      void run(async () => {
-                        for (const it of head.items)
-                          if (!it.leaving && needsConfirming(it, status?.userId ?? null))
-                            await campaignApi('POST', `loot/${it.id}/confirm`, { confirmed: true });
-                      })
-                    }
-                  >
-                    <ListChecks size={14} />
-                  </ToolButton>
-                )}
-              </div>
-            )}
-            <div className={className} aria-hidden={item.leaving}>
-              <div className="vtt-loot-row">
-                <ItemIcon type={item.itemType} rarity={item.rarity} size={22} />
-                <div className="vtt-loot-text" style={{ flex: 1 }}>
-                  <b>{itemLabel(item, members)}</b>
-                  {item.description && <span className="vtt-muted">{item.description}</span>}
-                </div>
-                <div className="vtt-drawer-row">
-                  <LootActions
-                    item={item}
-                    selfId={status?.userId ?? null}
-                    dm={dm}
-                    players={players}
-                    onDone={reload}
-                    disabled={isConfirmed(item, status?.userId ?? null)}
-                  />
-                  {open && item.kind === 'coin' && (
-                    <SplitButton onClick={() => split.start(item.id)} />
-                  )}
-                  {dm && (
+      {groups
+        ? groups.map((g) => {
+            const folded = collapsed.has(g.key);
+            return (
+              <Fragment key={g.key}>
+                <div className="vtt-loot-group">
+                  <h3>
+                    {dm && view === 'taken' ? (
+                      <button
+                        type="button"
+                        className="vtt-loot-fold"
+                        aria-expanded={!folded}
+                        onClick={() => toggleGroup(g.key)}
+                      >
+                        {folded ? (
+                          <ChevronRight size={14} aria-hidden />
+                        ) : (
+                          <ChevronDown size={14} aria-hidden />
+                        )}
+                        {g.label} ({g.items.length})
+                      </button>
+                    ) : (
+                      <>
+                        {g.label} ({g.items.length})
+                      </>
+                    )}
+                  </h3>
+                  {g.markAll && (
                     <ToolButton
-                      label="Remove it"
-                      danger
-                      onClick={() => void run(() => campaignApi('DELETE', `loot/${item.id}`))}
+                      className="vtt-tool-wide"
+                      label={`Mark all ${g.items.length} in ${g.label} as added to my character sheet`}
+                      onClick={() =>
+                        void run(async () => {
+                          for (const it of g.items)
+                            if (!it.leaving && needsConfirming(it, status?.userId ?? null))
+                              await campaignApi('POST', `loot/${it.id}/confirm`, {
+                                confirmed: true,
+                              });
+                        })
+                      }
                     >
-                      <Trash2 size={14} />
+                      <ListChecks size={14} />
                     </ToolButton>
                   )}
-                  {canConfirm(item, status?.userId ?? null, dm) && (
-                    <RoundCheck
-                      checked={isConfirmed(item, status?.userId ?? null)}
-                      onChange={(v) =>
-                        void run(() =>
-                          campaignApi('POST', `loot/${item.id}/confirm`, { confirmed: v }),
-                        )
-                      }
-                    />
-                  )}
                 </div>
-              </div>
-              {split.itemId === item.id && (
-                <SplitFieldset split={split} players={players} item={item} />
-              )}
-            </div>
-          </Fragment>
-        );
-      })}
+                {!folded && g.items.map(renderItem)}
+              </Fragment>
+            );
+          })
+        : shown.map(renderItem)}
       <p className="vtt-attribution">
         Item names and rules text: System Reference Document 5.1 © Wizards of the Coast LLC,
         CC-BY-4.0.

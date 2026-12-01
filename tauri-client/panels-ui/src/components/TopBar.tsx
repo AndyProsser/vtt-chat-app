@@ -6,7 +6,6 @@ import { useJoinStore } from '../lib/joinStore.js';
 import { useUnconfirmed } from '../hooks/useUnconfirmed.js';
 import { panelOpen } from '../lib/tauriBridge.js';
 import { CampaignSwitcher } from './CampaignSwitcher.js';
-import { GroupsMenu } from './GroupsMenu.js';
 import { RecordingIndicator } from './RecordingIndicator.js';
 import { SettingsButton } from './SettingsButton.js';
 import { ToolButton } from './ToolButton.js';
@@ -29,7 +28,6 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
       <CampaignSwitcher />
       <RecordingIndicator dm={dm} />
       <span className="vtt-spacer" />
-      {dm && <GroupsMenu />}
       {dm && (
         <ToolButton
           label={

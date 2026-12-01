@@ -9,6 +9,7 @@ import { asideToggle } from '../lib/aside.js';
 import { groupNameOf, moveTargets, railSections } from '../lib/groups.js';
 import { initials, memberAvatar } from '../lib/rail.js';
 import { useTableStore } from '../lib/tableStore.js';
+import { GroupRename } from './GroupRename.js';
 import { Portrait } from './Portrait.js';
 import { RailAvatar } from './RailAvatar.js';
 import { ToolButton } from './ToolButton.js';
@@ -16,7 +17,8 @@ import { ToolButton } from './ToolButton.js';
 /**
  * Everyone at the table, stacked: the DM pinned on top, then the groups with a horizontal rule between
  * them. The DM drags a player onto another group, or onto the new-group target at the foot, and one
- * button there brings everyone back together. Players just see who is with whom.
+ * button there brings everyone back together. A tag button above each group renames or removes it (the Voice Groups
+ * window is gone). Players just see who is with whom.
  */
 export function AvatarRail({ dm }: { dm: boolean }) {
   const members = useTableStore((s) => s.members);
@@ -41,6 +43,15 @@ export function AvatarRail({ dm }: { dm: boolean }) {
       {sections.map((section, i) => (
         <Fragment key={section.id}>
           {(i > 0 || host) && <hr className="vtt-rail-sep" />}
+          {dm && section.id !== 'main' && (
+            <div className="vtt-rail-item">
+              <GroupRename
+                name={section.name}
+                onRename={(name) => void send('party.rename', { partyId: section.id, name })}
+                onRemove={() => void send('party.delete', { partyId: section.id })}
+              />
+            </div>
+          )}
           <div
             data-lane={dm ? section.id : undefined}
             className={

@@ -4,6 +4,7 @@ import {
   groupForConfirming,
   defaultLootFilter,
   lootGroups,
+  takenGroups,
   smartLootFilter,
   filterLootItems,
   lootActions,
@@ -199,5 +200,31 @@ describe('the to-confirm groups', () => {
     const g = groupForConfirming([a, b, c, d, e]);
     expect(g.mine.map((i) => i.id)).toEqual(['b', 'c', 'e']);
     expect(g.party.map((i) => i.id)).toEqual(['a', 'd']);
+  });
+});
+
+describe('takenGroups', () => {
+  const names: Record<string, string> = { u1: 'Mira', u2: 'Alder' };
+  const nameOf = (id: string) => names[id] ?? id;
+  const items = [
+    { id: 'a', claimedBy: 'u1', claimedFor: 'self' as const },
+    { id: 'b', claimedBy: 'u2', claimedFor: 'assigned' as const },
+    { id: 'c', claimedBy: 'u1', claimedFor: 'party' as const },
+    { id: 'd', claimedBy: 'dm', claimedFor: 'split' as const },
+    { id: 'e', claimedBy: 'u1', claimedFor: 'self' as const },
+    { id: 'f', claimedBy: null, claimedFor: null },
+  ];
+  it('groups by holder in name order, then the party stash, then split coin', () => {
+    const groups = takenGroups(items, nameOf);
+    expect(groups.map((g) => [g.key, g.label, g.items.map((i) => i.id)])).toEqual([
+      ['u2', 'Alder', ['b']],
+      ['u1', 'Mira', ['a', 'e']],
+      ['party', 'Party stash', ['c']],
+      ['split', 'Split coin', ['d']],
+    ]);
+  });
+  it('leaves out unclaimed items and empty groups', () => {
+    expect(takenGroups([items[5]!], nameOf)).toEqual([]);
+    expect(takenGroups([items[2]!], nameOf).map((g) => g.key)).toEqual(['party']);
   });
 });

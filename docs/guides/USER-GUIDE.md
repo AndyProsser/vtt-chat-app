@@ -287,7 +287,7 @@ different versions, update the app, or ask your DM to update the server if the a
 
 <img src="../images/screens/desktop-history-gm.png" alt="Session history as the DM sees it: the tale split into tabs (The Tale, The Heroes, The Story, The Notes), here on The Heroes" width="300"> <img src="../images/screens/desktop-loot.png" alt="The party inventory as the DM sees it, with the tools to drop items and coin" width="300"> <img src="../images/screens/desktop-quality.png" alt="Settings, Players: each player’s latency over the last two minutes" width="300">
 
-_Top: the sound drawer (voices, stingers, scenes) and voice groups. Bottom: a session's heroes on their own tab (the DM also has The Notes), the inventory with the DM's drop tools, and each player's connection quality (Elowen's link is the slow one). The campaign's own settings (invites, handing over the DM role, join requests) are in Settings → Campaign:_
+_Top: the sound drawer (voices, stingers, scenes) and the voice groups, which live on the left panel. Bottom: a session's heroes on their own tab (the DM also has The Notes), the inventory with the DM's drop tools, and each player's connection quality (Elowen's link is the slow one). The campaign's own settings (invites, handing over the DM role, join requests) are in Settings → Campaign:_
 
 <img src="../images/screens/desktop-settings-campaign.png" alt="Settings, Campaign: the description, invite links, handing over the DM role, and join requests" width="380"> <img src="../images/screens/desktop-history-notes.png" alt="The Notes tab, with the DM brief and the scribe’s notes" width="380">
 
@@ -320,8 +320,9 @@ _Top: the sound drawer (voices, stingers, scenes) and voice groups. Bottom: a se
 - **Character voices**: pick one in the effects drawer (the wave button) or type `/voice giant`. Choices:
   normal, giant, imp, robot, demon, dragon, god, drunk, authoritative. They change only your outgoing voice.
   Echo cancellation still works with them; headphones are best.
-- **Voice groups**: the groups button splits the table into rooms (a split party). Drag portraits between
-  groups, or focus one and press Enter for a menu. You are in every group.
+- **Voice groups**: the left panel splits the table into rooms (a split party). Drag portraits between
+  groups, or focus one and press Enter for a menu. The small tag button above a group renames it or removes it
+  (its players go back to the Main Party). You are in every group.
 - **Talk to one player privately**: **double-click** their portrait on the rail (double-click again, or press **End** in the banner, to stop). Only you and that player hear each other; the rest of the table cannot hear either of you, and you cannot hear the table, so there are no distractions. Chat still works. Everyone sees a banner saying what is happening, so nobody wonders why you went quiet. It is **not recorded**, and it ends by itself if either of you disconnects.
 - **Everyone sees group changes**: when someone is moved into or out of a group, a line appears in the chat.
 

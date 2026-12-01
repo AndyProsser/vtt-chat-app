@@ -19,6 +19,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
   Settings, **Appearance** is a tab of its own, and join requests now show as a dot on the Campaign button.
 - **The campaign switcher.** Four buttons at its top right open one section at a time: **Invite** (the DM of the
   current campaign), **New**, **Find** (the open tables, moved from Settings) and **Code** (paste an invite code).
+- **Party inventory, for the DM.** The **Taken** list is grouped by who holds each item (each player, then the
+  party stash, then split coin), each group with a count and a fold button. **An item a player has added to their
+  character sheet can no longer be removed by the DM** (the server refuses); anything unclaimed, or taken but not
+  yet on a sheet, still can. Players' lists are unchanged.
+- **The Voice Groups window is gone.** Its two jobs were already on the left panel: dragging players between
+  groups, and now **renaming or removing a group** from the tag button above it.
 - **Switching campaign closes every open window**, and if you were in voice you join the new room **with your
   microphone muted**.
 - **One themed dropdown everywhere.** Every dropdown in the desktop app and the phone page is now the same

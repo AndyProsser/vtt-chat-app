@@ -388,12 +388,21 @@ export class LootService {
     return moved;
   }
 
-  /** The DM takes an item back off the table, claimed or not. */
+  /**
+   * The DM takes an item back off the table, claimed or not, until a player has put it on their character sheet:
+   * once any holder has ticked it as added (the item, the party stash's flag, or a share of a split), it is on a
+   * sheet and the DM cannot take it away (Andy, 2026-11-30).
+   */
   async remove(user: User, campaignId: string, itemId: string): Promise<LootItem> {
     if ((await this.role(user, campaignId)) !== 'dm')
       throw new DomainError('forbidden', 'only the DM can remove loot');
     const existing = await this.deps.table.getLoot(itemId);
     if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
+    if (existing.confirmed === true || existing.split?.shares.some((s) => s.confirmed === true))
+      throw new DomainError(
+        'conflict',
+        'a player has added this to their character sheet, so it cannot be removed',
+      );
     await this.deps.table.deleteLoot(itemId);
     return existing;
   }
