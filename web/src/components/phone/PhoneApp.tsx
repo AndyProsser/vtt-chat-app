@@ -14,6 +14,8 @@ import { forgetLegacyToken, saveCampaign, savedCampaign } from '../../lib/phone/
 import { markSignedIn, markSignedOut, signOut as endSession } from '../../lib/session.js';
 import { SiteHeader } from '../SiteHeader.js';
 import { pendingIds } from '../../lib/phone/joinRequests.js';
+import { campaignMenu, type MenuScreen } from '../../lib/phone/menu.js';
+import { InvitesAndRequests } from './InvitesAndRequests.js';
 import { TableSwitcher } from './TableSwitcher.js';
 import { DecisionBanner } from './DecisionBanner.js';
 import { CharactersScreen } from './CharactersScreen.js';
@@ -25,8 +27,6 @@ import { InventoryTab } from './InventoryTab.js';
 import { useUnconfirmed } from '../../hooks/useUnconfirmed.js';
 import { CampaignInfoScreen } from './CampaignInfoScreen.js';
 import { GmNotesScreen } from './GmNotesScreen.js';
-import { InviteScreen } from './InviteScreen.js';
-import { JoinRequestsScreen } from './JoinRequestsScreen.js';
 import { SessionsTab } from './SessionsTab.js';
 import { SignIn } from './SignIn.js';
 import { BackButton } from '../BackButton.js';
@@ -201,9 +201,7 @@ function Shell({
   const say = useLiveChat(campaignId, onSessionEnded);
   const isDm = campaign?.role === 'dm';
   const pending = usePhoneStore((s) => s.joinPending.length);
-  const [screen, setScreen] = useState<
-    'switch' | 'requests' | 'characters' | 'campaign' | 'invite' | 'notes'
-  >();
+  const [screen, setScreen] = useState<'switch' | MenuScreen>();
   // The DM changed the name, description or storyteller (a live frame): read the list again.
   const campaignRev = usePhoneStore((s) => s.campaignRev);
   useEffect(() => {
@@ -285,29 +283,16 @@ function Shell({
                   </button>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Content align="end">
-                  <DropdownMenu.Item onSelect={() => setScreen('characters')}>
-                    My characters
-                  </DropdownMenu.Item>
-                  {isDm && (
-                    <DropdownMenu.Item onSelect={() => setScreen('invite')}>
-                      Invite
-                    </DropdownMenu.Item>
-                  )}
-                  {isDm && (
-                    <DropdownMenu.Item onSelect={() => setScreen('notes')}>
-                      Game Master notes
-                    </DropdownMenu.Item>
-                  )}
-                  {isDm && (
-                    <DropdownMenu.Item onSelect={() => setScreen('requests')}>
-                      Join requests
-                      {pending > 0 && (
+                  {campaignMenu(campaign?.role ?? 'player', pending).map((entry) => (
+                    <DropdownMenu.Item key={entry.id} onSelect={() => setScreen(entry.id)}>
+                      {entry.label}
+                      {entry.badge !== undefined && (
                         <Badge color="violet" variant="solid" radius="full" ml="2">
-                          {pending}
+                          {entry.badge}
                         </Badge>
                       )}
                     </DropdownMenu.Item>
-                  )}
+                  ))}
                   <DropdownMenu.Separator />
                   <DropdownMenu.Item asChild>
                     <a href="/">Home</a>
@@ -377,28 +362,23 @@ function Shell({
             </SubScreen>
           )}
           {screen === 'characters' && (
-            <SubScreen title="My characters" onBack={() => setScreen(undefined)}>
+            <SubScreen title="Characters" onBack={() => setScreen(undefined)}>
               <CharactersScreen campaignId={campaignId} />
             </SubScreen>
           )}
           {screen === 'campaign' && (
-            <SubScreen title="This table" onBack={() => setScreen(undefined)}>
+            <SubScreen title="Campaign" onBack={() => setScreen(undefined)}>
               <CampaignInfoScreen campaignId={campaignId} onLeft={() => setScreen(undefined)} />
             </SubScreen>
           )}
-          {screen === 'invite' && isDm && (
-            <SubScreen title="Invite" onBack={() => setScreen(undefined)}>
-              <InviteScreen campaignId={campaignId} />
-            </SubScreen>
-          )}
           {screen === 'notes' && isDm && (
-            <SubScreen title="Game Master notes" onBack={() => setScreen(undefined)}>
+            <SubScreen title="Notes" onBack={() => setScreen(undefined)}>
               <GmNotesScreen campaignId={campaignId} />
             </SubScreen>
           )}
           {screen === 'requests' && isDm && (
-            <SubScreen title="Join requests" onBack={() => setScreen(undefined)}>
-              <JoinRequestsScreen campaignId={campaignId} />
+            <SubScreen title="Invites & Requests" onBack={() => setScreen(undefined)}>
+              <InvitesAndRequests campaignId={campaignId} />
             </SubScreen>
           )}
           {!screen && tab === 'chat' && <ChatTab campaignId={campaignId} say={say} />}
