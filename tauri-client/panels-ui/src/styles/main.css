@@ -3603,3 +3603,17 @@ body,
 .vtt-panel-pop .vtt-settings-page {
   padding: 8px 2px;
 }
+
+/* The drop-down's header line: the screen's title, then its header buttons and the pop-out button. */
+.vtt-pop-head {
+  gap: 8px;
+}
+.vtt-pop-head .vtt-panel-title {
+  margin: 0;
+}
+.vtt-pop-actions,
+.vtt-pop-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

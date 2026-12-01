@@ -36,6 +36,7 @@ import {
   type LootFilter,
 } from '../lib/lootFilter.js';
 import { watchInventoryTabRequests } from '../lib/inventoryRequest.js';
+import { HeaderActions } from './HeaderActions.js';
 import { isDm } from '../lib/tableModel.js';
 import { useTableStore } from '../lib/tableStore.js';
 import { itemLabel } from '../lib/timeline.js';
@@ -182,27 +183,31 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className="vtt-inventory">
       <div className="vtt-panel-head">
-        <h2 className="vtt-head vtt-panel-title">
-          <Backpack size={18} style={{ verticalAlign: '-3px' }} /> Party inventory
-        </h2>
-        {dm && (
-          <Popover.Root open={adding} onOpenChange={setAdding}>
-            <Popover.Trigger>
-              <ToolButton label="Add loot">
-                <Plus size={14} />
-              </ToolButton>
-            </Popover.Trigger>
-            <Popover.Content size="1" align="end" className="vtt-panel-add-pop">
-              <LootWorkbench
-                onDropped={() => {
-                  reload();
-                  setAdding(false);
-                }}
-                players={players}
-              />
-            </Popover.Content>
-          </Popover.Root>
+        {!embedded && (
+          <h2 className="vtt-head vtt-panel-title">
+            <Backpack size={18} style={{ verticalAlign: '-3px' }} /> Party inventory
+          </h2>
         )}
+        <HeaderActions>
+          {dm && (
+            <Popover.Root open={adding} onOpenChange={setAdding}>
+              <Popover.Trigger>
+                <ToolButton label="Add loot">
+                  <Plus size={14} />
+                </ToolButton>
+              </Popover.Trigger>
+              <Popover.Content size="1" align="end" className="vtt-panel-add-pop">
+                <LootWorkbench
+                  onDropped={() => {
+                    reload();
+                    setAdding(false);
+                  }}
+                  players={players}
+                />
+              </Popover.Content>
+            </Popover.Root>
+          )}
+        </HeaderActions>
       </div>
       {problem && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>

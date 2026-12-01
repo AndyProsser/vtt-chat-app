@@ -1,9 +1,10 @@
 import { Popover } from '@radix-ui/themes';
 import { ExternalLink } from 'lucide-react';
-import type { ReactElement, ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useState } from 'react';
 
 import { type HostedPanel, showPanel, usePanelHost } from '../lib/panelHost.js';
 import { panelOpen } from '../lib/tauriBridge.js';
+import { HeaderSlot } from './HeaderActions.js';
 import { ToolButton } from './ToolButton.js';
 
 /**
@@ -27,6 +28,7 @@ export function PanelPopover({
 }) {
   const open = usePanelHost((s) => s.open === panel);
   const setOpen = usePanelHost((s) => s.setOpen);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <Popover.Root open={open} onOpenChange={(next) => (next ? showPanel(panel) : setOpen(null))}>
       <Popover.Trigger>{trigger}</Popover.Trigger>
@@ -38,18 +40,23 @@ export function PanelPopover({
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <div className="vtt-pop-head">
-          <b>{title}</b>
-          <ToolButton
-            label="Pop out into its own window"
-            onClick={() => {
-              setOpen(null);
-              void panelOpen(panel).catch(console.error);
-            }}
-          >
-            <ExternalLink size={14} />
-          </ToolButton>
+          <h2 className="vtt-head vtt-panel-title">{title}</h2>
+          <span className="vtt-pop-actions">
+            <span ref={setSlot} className="vtt-pop-slot" />
+            <ToolButton
+              label="Pop out into its own window"
+              onClick={() => {
+                setOpen(null);
+                void panelOpen(panel).catch(console.error);
+              }}
+            >
+              <ExternalLink size={14} />
+            </ToolButton>
+          </span>
         </div>
-        <div className="vtt-settings vtt-panel-pad">{children}</div>
+        <div className="vtt-settings vtt-panel-pad">
+          <HeaderSlot.Provider value={slot}>{children}</HeaderSlot.Provider>
+        </div>
       </Popover.Content>
     </Popover.Root>
   );

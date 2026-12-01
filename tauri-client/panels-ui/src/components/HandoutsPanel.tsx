@@ -34,6 +34,7 @@ import {
   searchHandouts,
 } from '../lib/handoutTools.js';
 import { showHandout } from '../lib/panelHost.js';
+import { HeaderActions } from './HeaderActions.js';
 import { isDm } from '../lib/tableModel.js';
 import { useTableStore } from '../lib/tableStore.js';
 import {
@@ -517,25 +518,27 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className="vtt-sessions">
       <div className="vtt-panel-head">
-        <h2 className="vtt-head vtt-panel-title">Handouts</h2>
-        {dm && (
-          <Popover.Root open={adding} onOpenChange={setAdding}>
-            <Popover.Trigger>
-              <ToolButton label="Add a handout">
-                <Plus size={14} />
-              </ToolButton>
-            </Popover.Trigger>
-            <Popover.Content size="1" align="end" className="vtt-panel-add-pop">
-              <NewHandout
-                onDone={() => {
-                  reload();
-                  setAdding(false);
-                }}
-                onError={setActionError}
-              />
-            </Popover.Content>
-          </Popover.Root>
-        )}
+        {!embedded && <h2 className="vtt-head vtt-panel-title">Handouts</h2>}
+        <HeaderActions>
+          {dm && (
+            <Popover.Root open={adding} onOpenChange={setAdding}>
+              <Popover.Trigger>
+                <ToolButton label="Add a handout">
+                  <Plus size={14} />
+                </ToolButton>
+              </Popover.Trigger>
+              <Popover.Content size="1" align="end" className="vtt-panel-add-pop">
+                <NewHandout
+                  onDone={() => {
+                    reload();
+                    setAdding(false);
+                  }}
+                  onError={setActionError}
+                />
+              </Popover.Content>
+            </Popover.Root>
+          )}
+        </HeaderActions>
       </div>
       {problem && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>

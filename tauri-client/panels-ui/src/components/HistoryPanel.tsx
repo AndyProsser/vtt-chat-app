@@ -84,7 +84,7 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className="vtt-sessions">
-      <h2 className="vtt-head vtt-panel-title">Session history</h2>
+      {!embedded && <h2 className="vtt-head vtt-panel-title">Session history</h2>}
       <SearchBox onOpen={setOpenId} transcript={transcript} />
       {error && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
