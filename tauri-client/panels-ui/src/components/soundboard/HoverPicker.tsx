@@ -17,6 +17,7 @@ export interface PickerChoice {
 export function HoverPicker({
   title,
   idle,
+  idleIcon,
   choices,
   activeId,
   onChoose,
@@ -24,6 +25,7 @@ export function HoverPicker({
 }: {
   title: string;
   idle: string;
+  idleIcon: LucideIcon;
   choices: PickerChoice[];
   activeId: string | undefined;
   onChoose: (id: string) => void;
@@ -31,26 +33,28 @@ export function HoverPicker({
 }) {
   const [open, setOpen] = useState(false);
   const active = choices.find((c) => c.id === activeId);
-  const Icon = active?.icon;
+  const Icon = active?.icon ?? idleIcon;
   return (
     <HoverCard.Root open={open} onOpenChange={setOpen} openDelay={80} closeDelay={150}>
       <HoverCard.Trigger>
         <button
           type="button"
-          className={`vtt-pick${active ? ' vtt-pick-on' : ''}`}
+          className={`vtt-hpick${active ? ' vtt-hpick-on' : ''}`}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={active ? `${title}: ${active.name}. Click to stop` : `${title}: ${idle}`}
           onClick={() => (active ? onStop() : setOpen((o) => !o))}
         >
-          <span className="vtt-pick-ic">{Icon ? <Icon size={16} aria-hidden /> : null}</span>
-          <span className="vtt-pick-text">
+          <span className="vtt-hpick-ic">
+            <Icon size={16} aria-hidden />
+          </span>
+          <span className="vtt-hpick-text">
             <small>{title}</small>
             <span>{active ? active.name : idle}</span>
           </span>
         </button>
       </HoverCard.Trigger>
-      <HoverCard.Content size="1" side="right" align="start" className="vtt-pick-list">
+      <HoverCard.Content size="1" side="right" align="start" className="vtt-hpick-list">
         <div role="listbox" aria-label={title}>
           {choices.length === 0 && <span className="vtt-muted">Nothing here yet.</span>}
           {choices.map((c) => {
@@ -62,7 +66,7 @@ export function HoverPicker({
                 role="option"
                 aria-selected={c.id === activeId}
                 title={c.note}
-                className={`vtt-pick-item${c.id === activeId ? ' vtt-pick-on' : ''}`}
+                className={`vtt-hpick-item${c.id === activeId ? ' vtt-hpick-on' : ''}`}
                 onClick={() => {
                   onChoose(c.id);
                   setOpen(false);

@@ -1,5 +1,5 @@
 import { Tabs } from '@radix-ui/themes';
-import { RotateCcw, Volume2 } from 'lucide-react';
+import { Clapperboard, RotateCcw, User, Volume2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { useAccount } from '../../hooks/useAccount.js';
@@ -82,6 +82,7 @@ export function SoundboardPanel() {
         <HoverPicker
           title="Voice"
           idle="Your voice"
+          idleIcon={User}
           choices={voices.filter((v) => v.id !== 'normal')}
           activeId={voice === 'normal' ? undefined : voice}
           onChoose={(id) => void chooseVoice(id)}
@@ -90,6 +91,7 @@ export function SoundboardPanel() {
         <HoverPicker
           title="Scene"
           idle="No scene"
+          idleIcon={Clapperboard}
           choices={sceneChoices}
           activeId={activeScene}
           onChoose={(id) => void send('scene.start', { sceneId: id })}

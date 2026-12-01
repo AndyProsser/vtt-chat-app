@@ -3369,8 +3369,8 @@ body,
   gap: 8px;
   min-width: 0;
 }
-.vtt-pick,
-.vtt-pick-item {
+.vtt-hpick,
+.vtt-hpick-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3384,16 +3384,16 @@ body,
   text-align: left;
   cursor: pointer;
 }
-.vtt-pick:hover,
-.vtt-pick-item:hover,
+.vtt-hpick:hover,
+.vtt-hpick-item:hover,
 .vtt-fx-play:hover {
   border-color: var(--vtt-gold);
 }
-.vtt-pick-on {
+.vtt-hpick-on {
   border-color: var(--vtt-gold);
   color: var(--vtt-gold);
 }
-.vtt-pick-ic {
+.vtt-hpick-ic {
   width: 28px;
   height: 28px;
   flex: none;
@@ -3403,20 +3403,20 @@ body,
   border: 1px solid var(--vtt-edge);
   border-radius: 10px;
 }
-.vtt-pick-text {
+.vtt-hpick-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.vtt-pick-text small {
+.vtt-hpick-text small {
   opacity: 0.7;
   font-size: 11px;
 }
-.vtt-pick-list {
+.vtt-hpick-list {
   max-height: min(420px, 70vh);
   overflow-y: auto;
 }
-.vtt-pick-list [role='listbox'] {
+.vtt-hpick-list [role='listbox'] {
   display: flex;
   flex-direction: column;
   gap: 4px;
