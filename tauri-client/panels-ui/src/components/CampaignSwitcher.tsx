@@ -91,18 +91,18 @@ export function CampaignSwitcher() {
             </span>
           </div>
           {expander === 'invite' && isCurrentDm && (
-            <div className="vtt-switch-section">
+            <div>
               <InviteSection />
             </div>
           )}
           {expander === 'find' && (
-            <div className="vtt-switch-section">
+            <div className="vtt-switch-bare">
               <OpenCampaigns />
             </div>
           )}
           {expander === 'new' && (
             <form
-              className="vtt-form-row vtt-switch-section"
+              className="vtt-form-row vtt-switch-section vtt-switch-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 void switchCampaign(() => account.addCampaign('create', name)).then((switched) => {
@@ -112,7 +112,7 @@ export function CampaignSwitcher() {
               }}
             >
               <TextField.Root
-                size="1"
+                size="2"
                 style={{ flex: 1 }}
                 aria-label="New campaign"
                 placeholder="New campaign (you will be its DM)…"
@@ -130,7 +130,7 @@ export function CampaignSwitcher() {
           )}
           {expander === 'code' && (
             <form
-              className="vtt-form-row vtt-switch-section"
+              className="vtt-form-row vtt-switch-section vtt-switch-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 void switchCampaign(() => account.addCampaign('join', code)).then((switched) => {
@@ -140,7 +140,7 @@ export function CampaignSwitcher() {
               }}
             >
               <TextField.Root
-                size="1"
+                size="2"
                 style={{ flex: 1 }}
                 aria-label="Invite code"
                 placeholder="Invite code…"

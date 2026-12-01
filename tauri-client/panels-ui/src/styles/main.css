@@ -3468,3 +3468,16 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Find a table sits straight under the buttons: drop the section's own top margin. */
+.vtt-switch-bare .vtt-settings-section {
+  margin-top: 0;
+}
+/* The name and code boxes are as tall as the button beside them, with larger text. */
+.vtt-switch-form {
+  flex-wrap: nowrap;
+}
+.vtt-switch-form .rt-TextFieldRoot {
+  height: 28px;
+  font-size: 14px;
+}
