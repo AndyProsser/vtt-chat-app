@@ -64,8 +64,8 @@ const FILTER_ICON = {
  * it. Coin can be split equally (by default among every player, online or not). It does not touch
  * anyone's character sheet.
  */
-export function LootPanel() {
-  useTableFeed();
+export function LootPanel({ embedded = false }: { embedded?: boolean }) {
+  useTableFeed(!embedded);
   const { status } = useAccount();
   const members = useTableStore((s) => s.members);
   const dm = isDm(members, status?.userId ?? null);

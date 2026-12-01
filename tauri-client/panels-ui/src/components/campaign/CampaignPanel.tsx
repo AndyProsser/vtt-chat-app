@@ -48,9 +48,9 @@ function GlossaryPane() {
  * Everything about the campaign you are in, in one window: its details, your characters, the sessions, and for the
  * DM the invites and players, the notes and the glossary. It feeds its own table store, like the other windows.
  */
-export function CampaignPanel() {
-  useTableFeed();
-  useJoinFeed();
+export function CampaignPanel({ embedded = false }: { embedded?: boolean }) {
+  useTableFeed(!embedded);
+  useJoinFeed(!embedded);
   const { status } = useAccount();
   const members = useTableStore((s) => s.members);
   const dm = isDm(members, status?.userId ?? null);

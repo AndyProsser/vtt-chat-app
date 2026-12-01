@@ -60,8 +60,8 @@ const dateOf = (ms: number) =>
  * gives only to the DM) is shown only when the DM has dev builds on. It is a diagnostic view, not the record
  * the table reads (decided 2026-11-17).
  */
-export function HistoryPanel() {
-  useTableFeed();
+export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
+  useTableFeed(!embedded);
   const { status } = useAccount();
   const members = useTableStore((s) => s.members);
   const dm = isDm(members, status?.userId ?? null);

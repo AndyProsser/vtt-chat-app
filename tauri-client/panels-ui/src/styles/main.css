@@ -3560,3 +3560,26 @@ body,
 .vtt-leave-gap {
   margin-top: 22px;
 }
+
+/* Screens dropped down from the top bar: about the size of their windows, with a pop-out button at the top right. */
+.vtt-panel-pop {
+  max-height: calc(100vh - 110px);
+  padding: 0;
+  overflow-y: auto;
+}
+.vtt-panel-pop .vtt-settings {
+  height: auto;
+  overflow: visible;
+  background: transparent;
+}
+.vtt-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 0 12px;
+  font-size: 13px;
+}
+.vtt-handout-dialog {
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+}

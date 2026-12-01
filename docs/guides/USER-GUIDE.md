@@ -240,6 +240,8 @@ someone else's phone.
 
 ## 10. Your character and settings
 
+Handouts, Party inventory, Session history, Campaign and the Soundboard **drop down inside the main window** (since 0.6.7); the **pop-out** button at the top right of each opens it in its own window. **Settings, Appearance, Always pop screens out** makes them always open as windows.
+
 Open **Settings** (the cog). It has five tabs:
 
 - **Profile**: your photo and player name. **Click your photo to change it** (a small X on its corner removes it).

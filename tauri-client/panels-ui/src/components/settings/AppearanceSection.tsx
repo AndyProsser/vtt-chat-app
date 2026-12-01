@@ -1,6 +1,7 @@
-import { DropdownMenu, Flex } from '@radix-ui/themes';
+import { DropdownMenu, Flex, Switch } from '@radix-ui/themes';
 import { Check, ChevronDown } from 'lucide-react';
 
+import { useAlwaysPopout } from '../../hooks/usePopoutPref.js';
 import { useThemeStore } from '../../lib/themeStore.js';
 import { THEMES } from '../../lib/themes.js';
 import { SectionHeading } from './SectionHeading.js';
@@ -11,6 +12,7 @@ import { SettingRow } from './SettingRow.js';
 export function AppearanceSection() {
   const themeId = useThemeStore((s) => s.themeId);
   const setTheme = useThemeStore((s) => s.setTheme);
+  const [popout, setPopout] = useAlwaysPopout();
   const current = THEMES.find((t) => t.id === themeId) ?? THEMES[0]!;
   const swatches = (t: (typeof THEMES)[number]) => (
     <span className="vtt-swatches" aria-hidden>
@@ -49,6 +51,16 @@ export function AppearanceSection() {
           </DropdownMenu.Root>
         </SettingRow>
         <ReadingSwitches />
+        <SettingRow
+          label="Always pop screens out"
+          hint="Handouts, inventory, history, campaign and the soundboard open in their own windows instead of dropping down. Kept on this device only."
+        >
+          <Switch
+            aria-label="Always pop screens out"
+            checked={popout}
+            onCheckedChange={setPopout}
+          />
+        </SettingRow>
       </div>
     </Flex>
   );

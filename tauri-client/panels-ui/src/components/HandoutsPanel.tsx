@@ -33,6 +33,7 @@ import {
   removalWarning,
   searchHandouts,
 } from '../lib/handoutTools.js';
+import { showHandout } from '../lib/panelHost.js';
 import { isDm } from '../lib/tableModel.js';
 import { useTableStore } from '../lib/tableStore.js';
 import {
@@ -41,7 +42,6 @@ import {
   clipboardPicture,
   handoutAddImage,
   handoutUpload,
-  handoutViewOpen,
 } from '../lib/tauriBridge.js';
 import type { Handout } from '../types/index.js';
 import { MarkdownEditor } from './MarkdownEditor.js';
@@ -151,10 +151,7 @@ function Item({
                 <Eye size={14} />
               </ToolButton>
             ))}
-          <ToolButton
-            label="Open it large, in its own window"
-            onClick={() => void handoutViewOpen(h.id)}
-          >
+          <ToolButton label="Open it large" onClick={() => showHandout(h.id)}>
             <Maximize2 size={14} />
           </ToolButton>
           {dm && h.kind === 'text' && (
@@ -468,8 +465,8 @@ function NewHandout({ onDone, onError }: { onDone: () => void; onError: (m: stri
   );
 }
 
-export function HandoutsPanel() {
-  useTableFeed();
+export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
+  useTableFeed(!embedded);
   const { status } = useAccount();
   const members = useTableStore((s) => s.members);
   const dm = isDm(members, status?.userId ?? null);

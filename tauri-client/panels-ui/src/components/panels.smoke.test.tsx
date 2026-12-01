@@ -138,6 +138,38 @@ async function draw(element: ReactElement): Promise<string> {
   return text;
 }
 
+describe('screens dropped down in the main window', () => {
+  it('open with a pop-out button, and draw their content', async () => {
+    const { PanelPopover } = await import('./PanelPopover.js');
+    const { HandoutsPanel } = await import('./HandoutsPanel.js');
+    const { usePanelHost } = await import('../lib/panelHost.js');
+    usePanelHost.setState({ open: 'handouts' });
+    const host = document.createElement('div');
+    document.body.append(host);
+    mounted.push(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(
+        <Theme>
+          <PanelPopover panel="handouts" title="Handouts" width={520} trigger={<button>h</button>}>
+            <HandoutsPanel embedded />
+          </PanelPopover>
+        </Theme>,
+      );
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    // The drop-down is drawn in a portal on the page, with its pop-out button.
+    expect(
+      document.body.querySelector('[aria-label="Pop out into its own window"]'),
+    ).not.toBeNull();
+    expect(document.body.textContent).toMatch(/Handouts/);
+    await act(async () => root.unmount());
+    usePanelHost.setState({ open: null });
+  });
+});
+
 describe('secondary windows draw', () => {
   it('the session history shows the recorded session', async () => {
     const { HistoryPanel } = await import('./HistoryPanel.js');

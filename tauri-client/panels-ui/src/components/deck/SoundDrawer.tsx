@@ -2,7 +2,8 @@ import { Clapperboard, RotateCcw, SlidersHorizontal, Volume2 } from 'lucide-reac
 
 import { useAudioEngine } from '../../hooks/useAudioEngine.js';
 import { useSoundboard } from '../../hooks/useSoundboard.js';
-import { panelOpen } from '../../lib/tauriBridge.js';
+import { PanelPopover } from '../PanelPopover.js';
+import { SoundboardPanel } from '../soundboard/SoundboardPanel.js';
 import { VOICE_ICON } from '../voiceInfo.js';
 import { ToolButton } from '../ToolButton.js';
 import { HoverPicker } from '../soundboard/HoverPicker.js';
@@ -29,12 +30,18 @@ export function SoundDrawer() {
         >
           <RotateCcw size={15} />
         </ToolButton>
-        <ToolButton
-          label="Soundboard: find and play sounds, and manage scenes and your own sounds"
-          onClick={() => void panelOpen('soundboard')}
+        <PanelPopover
+          panel="soundboard"
+          title="Soundboard"
+          width={520}
+          trigger={
+            <ToolButton label="Soundboard: find and play sounds, and manage scenes and your own sounds">
+              <SlidersHorizontal size={15} />
+            </ToolButton>
+          }
         >
-          <SlidersHorizontal size={15} />
-        </ToolButton>
+          <SoundboardPanel />
+        </PanelPopover>
       </div>
       {sb.problem && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>

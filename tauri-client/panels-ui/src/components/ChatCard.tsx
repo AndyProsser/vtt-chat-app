@@ -9,7 +9,7 @@ import { handoutPicture } from '../lib/handoutPicture.js';
 import { plainPreview } from '../lib/handoutTools.js';
 import { cardLabel } from '../lib/timeline.js';
 import { isDm } from '../lib/tableModel.js';
-import { handoutViewOpen } from '../lib/tauriBridge.js';
+import { showHandout } from '../lib/panelHost.js';
 import type { Member, TableCard } from '../types/index.js';
 
 const handoutId = (card: TableCard) => card.id.replace(/^handout:/, '');
@@ -63,7 +63,7 @@ function CardText({ card, icon }: { card: TableCard; icon: ReactNode }) {
  */
 function HandoutCard({ card }: { card: TableCard }) {
   const [index, setIndex] = useState(0);
-  const open = () => void handoutViewOpen(handoutId(card));
+  const open = () => showHandout(handoutId(card));
   const label = `Open the handout: ${card.title}`;
   if (card.handoutKind === 'image' || card.handoutKind === 'map') {
     return (

@@ -4,7 +4,11 @@ import { useSoundActivity } from '../hooks/useSoundActivity.js';
 import { pendingCount } from '../lib/joinRequests.js';
 import { useJoinStore } from '../lib/joinStore.js';
 import { useUnconfirmed } from '../hooks/useUnconfirmed.js';
-import { panelOpen } from '../lib/tauriBridge.js';
+import { CampaignPanel } from './campaign/CampaignPanel.js';
+import { HandoutsPanel } from './HandoutsPanel.js';
+import { HistoryPanel } from './HistoryPanel.js';
+import { LootPanel } from './LootPanel.js';
+import { PanelPopover } from './PanelPopover.js';
 import { CampaignSwitcher } from './CampaignSwitcher.js';
 import { RecordingIndicator } from './RecordingIndicator.js';
 import { SettingsButton } from './SettingsButton.js';
@@ -42,33 +46,69 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
           <AudioLines size={15} />
         </ToolButton>
       )}
-      <ToolButton label="Handouts" onClick={() => void panelOpen('handouts')}>
-        <FileText size={15} />
-      </ToolButton>
-      <ToolButton
-        label={
-          toConfirm > 0
-            ? `Party inventory: ${toConfirm} not added to your sheet yet`
-            : 'Party inventory'
+      <PanelPopover
+        panel="handouts"
+        title="Handouts"
+        width={520}
+        trigger={
+          <ToolButton label="Handouts">
+            <FileText size={15} />
+          </ToolButton>
         }
-        {...(toConfirm > 0 ? { text: String(toConfirm) } : {})}
-        onClick={() => void panelOpen('inventory')}
       >
-        <Backpack size={15} />
-      </ToolButton>
-      <ToolButton label="Session history" onClick={() => void panelOpen('history')}>
-        <ScrollText size={15} />
-      </ToolButton>
-      <ToolButton
-        label={
-          waiting > 0 ? `Campaign (${waiting} join request${waiting === 1 ? '' : 's'})` : 'Campaign'
+        <HandoutsPanel embedded />
+      </PanelPopover>
+      <PanelPopover
+        panel="inventory"
+        title="Party inventory"
+        width={520}
+        trigger={
+          <ToolButton
+            label={
+              toConfirm > 0
+                ? `Party inventory: ${toConfirm} not added to your sheet yet`
+                : 'Party inventory'
+            }
+            {...(toConfirm > 0 ? { text: String(toConfirm) } : {})}
+          >
+            <Backpack size={15} />
+          </ToolButton>
         }
-        className="vtt-cog"
-        onClick={() => void panelOpen('campaign')}
       >
-        <BookMarked size={15} />
-        {waiting > 0 && <span className="vtt-cog-dot" aria-hidden />}
-      </ToolButton>
+        <LootPanel embedded />
+      </PanelPopover>
+      <PanelPopover
+        panel="history"
+        title="Session history"
+        width={640}
+        trigger={
+          <ToolButton label="Session history">
+            <ScrollText size={15} />
+          </ToolButton>
+        }
+      >
+        <HistoryPanel embedded />
+      </PanelPopover>
+      <PanelPopover
+        panel="campaign"
+        title="Campaign"
+        width={640}
+        trigger={
+          <ToolButton
+            label={
+              waiting > 0
+                ? `Campaign (${waiting} join request${waiting === 1 ? '' : 's'})`
+                : 'Campaign'
+            }
+            className="vtt-cog"
+          >
+            <BookMarked size={15} />
+            {waiting > 0 && <span className="vtt-cog-dot" aria-hidden />}
+          </ToolButton>
+        }
+      >
+        <CampaignPanel embedded />
+      </PanelPopover>
       <SettingsButton />
     </header>
   );

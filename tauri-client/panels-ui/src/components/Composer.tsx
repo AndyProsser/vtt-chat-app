@@ -12,15 +12,10 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 
 import { nextUpcoming, planSend } from '../lib/chatSend.js';
+import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
 import { commandPalette, parseCommand, type Role } from '../lib/commands.js';
-import {
-  accountErrorMessage,
-  campaignApi,
-  chatSend,
-  panelOpen,
-  voiceEffectSet,
-} from '../lib/tauriBridge.js';
+import { accountErrorMessage, campaignApi, chatSend, voiceEffectSet } from '../lib/tauriBridge.js';
 import { useTableStore } from '../lib/tableStore.js';
 import type { RsvpStatus, SessionView } from '../types/index.js';
 
@@ -99,7 +94,7 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
       if (isLocal(text)) {
         const parsed = parseCommand(text, { role, selfId, selfName, members });
         if (parsed.kind === 'error') return setError(parsed.message);
-        if (parsed.kind === 'open') await panelOpen(parsed.target);
+        if (parsed.kind === 'open') showPanel(parsed.target);
         else if (parsed.kind === 'voice') await voiceEffectSet(parsed.name);
         setText('');
         return;
@@ -113,7 +108,7 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
           });
         } else {
           requestInventoryTab('available');
-          await panelOpen('inventory');
+          showPanel('inventory');
         }
         setText('');
         return;

@@ -175,12 +175,21 @@ function PictureEditor({
  * also edit its title and text. A set of pictures flips and zooms (maps can be huge), and a PDF is read
  * here page by page.
  */
-export function HandoutViewer() {
-  useTableFeed();
+export function HandoutViewer({
+  id: given,
+  embedded = false,
+}: {
+  /** The handout to show; a window of its own reads it from its address. */
+  id?: string;
+  /** Inside the main window: it feeds the store already and the window title is not ours to set. */
+  embedded?: boolean;
+}) {
+  useTableFeed(!embedded);
   const { status } = useAccount();
   const members = useTableStore((s) => s.members);
   const dm = isDm(members, status?.userId ?? null);
-  const [id] = useState(() => handoutIdFromHash(window.location.hash));
+  const [fromHash] = useState(() => handoutIdFromHash(window.location.hash));
+  const id = given ?? fromHash;
   const [handout, setHandout] = useState<Handout>();
   const [pdf, setPdf] = useState<string>();
   const [index, setIndex] = useState(0);
@@ -201,7 +210,7 @@ export function HandoutViewer() {
       .then(async ({ handout: h }) => {
         if (cancelled) return;
         setHandout(h);
-        void handoutConfigureWindow(h.title, h.kind === 'text');
+        if (!embedded) void handoutConfigureWindow(h.title, h.kind === 'text');
         if (h.kind === 'pdf' && h.hasFile) {
           const data = await campaignFile(`handouts/${id}/file`);
           if (!cancelled) setPdf(data);
@@ -231,7 +240,7 @@ export function HandoutViewer() {
       );
       setHandout(next);
       // Title only: a rename should not undo a resize the player made while this window was open.
-      void handoutConfigureWindow(next.title, false);
+      if (!embedded) void handoutConfigureWindow(next.title, false);
       setEditing(false);
       setError(undefined);
     } catch (e) {

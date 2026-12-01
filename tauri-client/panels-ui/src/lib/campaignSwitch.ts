@@ -1,3 +1,4 @@
+import { usePanelHost } from './panelHost.js';
 import { useLiveKitStore } from './store.js';
 import { accountStatus, panelCloseAll, setMicrophoneMuted, voiceConnect } from './tauriBridge.js';
 
@@ -13,7 +14,11 @@ export interface SwitchDeps {
 const realDeps: SwitchDeps = {
   isOnline: () => useLiveKitStore.getState().connected,
   currentCampaign: async () => (await accountStatus()).campaignId,
-  closeAllPanels: panelCloseAll,
+  closeAllPanels: async () => {
+    usePanelHost.getState().setOpen(null);
+    usePanelHost.getState().setHandout(null);
+    await panelCloseAll();
+  },
   muteMic: () => setMicrophoneMuted(true),
   joinVoice: voiceConnect,
 };

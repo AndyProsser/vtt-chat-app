@@ -15,6 +15,7 @@ import { AvatarRail } from './AvatarRail.js';
 import { ChatView } from './ChatView.js';
 import { BottomBar } from './BottomBar.js';
 import { SoundDrawer } from './deck/SoundDrawer.js';
+import { HandoutDialog } from './HandoutDialog.js';
 import { SignInGate } from './SignInGate.js';
 import { TopBar } from './TopBar.js';
 import { JoinNotice } from './JoinNotice.js';
@@ -61,6 +62,7 @@ function Table({ selfId }: { selfId: string | null }) {
         </div>
       </div>
       <BottomBar selfId={selfId} role={dm ? 'dm' : 'player'} />
+      <HandoutDialog />
     </div>
   );
 }

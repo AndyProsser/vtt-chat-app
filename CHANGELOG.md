@@ -23,6 +23,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Screens drop down instead of opening windows.** Handouts, Party inventory, Session history, Campaign and the
+  Soundboard now drop down from their buttons inside the main window, like Settings, at about the size their windows
+  had. A **pop-out button** at the top right of each opens it in its own window as before (Settings has none), and a
+  handout opened from chat or the Handouts list shows large over the main window with the same button. **Settings,
+  Appearance, "Always pop screens out"** brings back the old behaviour everywhere (kept on this device only).
+
 - **Stingers are now called FX** (the label only). The old cog popover is replaced by the Soundboard window.
 
 - **A Campaign window.** The old GM notes window is now **Campaign**, a button after Session history that everyone
