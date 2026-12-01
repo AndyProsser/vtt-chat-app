@@ -34,6 +34,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
   party stash, then split coin), each group with a count and a fold button. **An item a player has added to their
   character sheet can no longer be removed by the DM** (the server refuses); anything unclaimed, or taken but not
   yet on a sheet, still can. Players' lists are unchanged.
+- **The Campaign window is narrower**, and the notes' attachments are a **paperclip with a count** beside the pencil that
+  drops down the list (open, add or remove), instead of a column.
 - **The Voice Groups window is gone.** Its two jobs were already on the left panel: dragging players between
   groups, and now **renaming or removing a group** from the tag button above it.
 - **Switching campaign closes every open window**, and if you were in voice you join the new room **with your

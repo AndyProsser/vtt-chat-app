@@ -38,7 +38,7 @@ pub const PANELS: &[Panel] = &[
     Panel {
         name: "campaign",
         title: "Campaign — VTT Chat",
-        size: (760.0, 760.0),
+        size: (640.0, 760.0),
     },
     Panel {
         name: "soundboard",

@@ -1,3 +1,4 @@
+import { Popover } from '@radix-ui/themes';
 import { FileText, Image, Paperclip, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 
@@ -8,7 +9,7 @@ import type { GmNoteFile } from '../../types/index.js';
 import { ToolButton } from '../ToolButton.js';
 
 /**
- * The notes' attachments. Anyone reading can open one in the preview; adding and removing is in edit mode
+ * The notes' attachments: a paperclip with a count that drops down the list. Anyone reading can open one in the preview; adding and removing is in edit mode
  * (`editing`). The ceiling comes from the server, so the app can say so before sending a large file.
  */
 export function NoteFiles({
@@ -62,7 +63,7 @@ export function NoteFiles({
     onChanged();
   }
 
-  return (
+  const list = (
     <section className="vtt-notes-files" aria-label="Attachments">
       <div className="vtt-notes-side-head">
         <b>Attachments</b>
@@ -117,5 +118,20 @@ export function NoteFiles({
         </div>
       )}
     </section>
+  );
+  return (
+    <Popover.Root>
+      <Popover.Trigger>
+        <ToolButton
+          label={`Attachments (${files.length}): open one, or add and remove in edit mode`}
+          text={String(files.length)}
+        >
+          <Paperclip size={14} />
+        </ToolButton>
+      </Popover.Trigger>
+      <Popover.Content size="1" width="320px" align="end">
+        {list}
+      </Popover.Content>
+    </Popover.Root>
   );
 }

@@ -20,7 +20,7 @@ interface Heading {
 
 /**
  * The Game Master's one page of notes. **View** mode reads it, with a sidebar on the right listing every heading
- * (click to jump) and the attachments below it; **edit** mode is the Markdown editor, with the starter headings on a
+ * (click to jump) and a paperclip for the attachments; **edit** mode is the Markdown editor, with the starter headings on a
  * page that has never had text. Only the Game Master ever sees this.
  */
 export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => void }) {
@@ -81,6 +81,13 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
         <div className="vtt-form-row">
           <b className="vtt-head">{editing ? 'Editing your notes' : 'Your notes'}</b>
           <span className="vtt-spacer" />
+          <NoteFiles
+            files={data.files}
+            maxFileBytes={data.maxFileBytes}
+            editing={editing}
+            onOpen={setPreview}
+            onChanged={reload}
+          />
           {!editing && (
             <ToolButton label="Edit the notes" onClick={startEditing}>
               <Pencil size={14} />
@@ -147,13 +154,6 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
             ))}
           </nav>
         )}
-        <NoteFiles
-          files={data.files}
-          maxFileBytes={data.maxFileBytes}
-          editing={editing}
-          onOpen={setPreview}
-          onChanged={reload}
-        />
       </aside>
       <FilePreview file={preview} onClose={() => setPreview(null)} />
     </div>
