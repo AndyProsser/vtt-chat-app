@@ -115,7 +115,9 @@ export function CampaignDetails({
         )}
       </div>
       {campaign.description ? (
-        <MarkdownView text={campaign.description} />
+        <div className="vtt-desc">
+          <MarkdownView text={campaign.description} />
+        </div>
       ) : (
         dm && (
           <span className="vtt-muted">

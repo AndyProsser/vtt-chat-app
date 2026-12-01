@@ -21,6 +21,7 @@ import { SectionHeading } from './SectionHeading.js';
 import { SessionCard, durationLabel } from './SessionCard.js';
 import { Select } from '@vtt-chat-app/ui-kit';
 import { DatePicker } from '../DatePicker.js';
+import { MarkdownEditor } from '../MarkdownEditor.js';
 import { ToolButton } from '../ToolButton.js';
 
 /** Upcoming sessions with one-tap RSVPs; the DM schedules the next one in a single compact row. */
@@ -39,6 +40,7 @@ export function SessionsSection() {
   const [date, setDate] = useState(slot.date);
   const [time, setTime] = useState(slot.time);
   const [duration, setDuration] = useState(DEFAULT_DURATION);
+  const [notes, setNotes] = useState('');
   const [actionError, setActionError] = useState<string>();
 
   async function run(call: () => Promise<unknown>) {
@@ -111,10 +113,12 @@ export function SessionsSection() {
                 title: (title ?? suggested).trim(),
                 startsAt,
                 durationMinutes: duration,
+                ...(notes.trim() ? { notes } : {}),
               }),
             ).then(() => {
               setAdding(false);
               setTitle(undefined);
+              setNotes('');
             });
           }}
         >
@@ -142,6 +146,7 @@ export function SessionsSection() {
           {startsAt !== undefined && (
             <span className="vtt-muted">{formatRange(startsAt, duration)}</span>
           )}
+          <MarkdownEditor value={notes} onChange={setNotes} />
           <div className="vtt-form-row">
             <ToolButton label="Schedule it" submit text="Schedule">
               <Check size={14} />

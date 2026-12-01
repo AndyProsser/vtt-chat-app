@@ -9,7 +9,7 @@ import type { GmNoteFile } from '../../types/index.js';
 import { ToolButton } from '../ToolButton.js';
 
 /**
- * The notes' attachments: a paperclip with a count that drops down the list. Anyone reading can open one in the preview; adding and removing is in edit mode
+ * The notes' attachments: a paperclip with a count that drops down the list. Open, add and remove at any time
  * (`editing`). The ceiling comes from the server, so the app can say so before sending a large file.
  */
 export function NoteFiles({
@@ -87,11 +87,7 @@ export function NoteFiles({
           </>
         )}
       </div>
-      {files.length === 0 && (
-        <span className="vtt-muted">
-          {editing ? 'Nothing attached yet.' : 'No attachments. Add some in edit mode.'}
-        </span>
-      )}
+      {files.length === 0 && <span className="vtt-muted">Nothing attached yet.</span>}
       {files.map((f) => (
         <div key={f.id} className="vtt-notes-file">
           <button type="button" className="vtt-notes-file-open" onClick={() => onOpen(f)}>

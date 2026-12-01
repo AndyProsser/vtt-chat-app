@@ -36,8 +36,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
   party stash, then split coin), each group with a count and a fold button. **An item a player has added to their
   character sheet can no longer be removed by the DM** (the server refuses); anything unclaimed, or taken but not
   yet on a sheet, still can. Players' lists are unchanged.
-- **The Campaign window is narrower**, and the notes' attachments are a **paperclip with a count** beside the pencil that
-  drops down the list (open, add or remove), instead of a column.
+- **The Campaign window is narrower.** The notes use the full width: a **book button** left of "Your notes" lists the
+  headings on hover (click to jump), and attachments (the paperclip with a count) can be opened, added and removed
+  at any time, not only in edit mode. A page of notes that has never had text now starts with the starter headings,
+  and the first one is **Overview** (it was Notes). The campaign description sits in a light frame, a player's
+  Characters tab has room before Leave campaign, and **scheduling a session takes notes** straight away.
+- **Compatibility audio is hidden** in Settings, Audio unless "Include dev builds" is on (or you are already on it).
 - **The Voice Groups window is gone.** Its two jobs were already on the left panel: dragging players between
   groups, and now **renaming or removing a group** from the tag button above it.
 - **Switching campaign closes every open window**, and if you were in voice you join the new room **with your

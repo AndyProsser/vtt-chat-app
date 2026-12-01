@@ -101,7 +101,9 @@ export function CampaignPanel() {
         <Tabs.Content value="characters">
           <div className="vtt-settings-page">
             <CharacterSection />
-            <LeaveSection />
+            <div className="vtt-leave-gap">
+              <LeaveSection />
+            </div>
           </div>
         </Tabs.Content>
       )}

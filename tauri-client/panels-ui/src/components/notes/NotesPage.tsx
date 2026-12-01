@@ -1,6 +1,6 @@
-import { Button } from '@radix-ui/themes';
+import { Button, HoverCard } from '@radix-ui/themes';
 import { GM_NOTES_BODY_MAX } from '@vtt-chat-app/shared';
-import { Pencil } from 'lucide-react';
+import { BookOpen, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { editorStart } from '../../lib/gmNotes.js';
@@ -19,8 +19,8 @@ interface Heading {
 }
 
 /**
- * The Game Master's one page of notes. **View** mode reads it, with a sidebar on the right listing every heading
- * (click to jump) and a paperclip for the attachments; **edit** mode is the Markdown editor, with the starter headings on a
+ * The Game Master's one page of notes. **View** mode reads it, with a book button that lists every heading on hover
+ * (click to jump) and a paperclip for the attachments (add or remove any time); **edit** mode is the Markdown editor, with the starter headings on a
  * page that has never had text. Only the Game Master ever sees this.
  */
 export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => void }) {
@@ -32,6 +32,7 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
   const [preview, setPreview] = useState<GmNoteFile | null>(null);
   const [headings, setHeadings] = useState<Heading[]>([]);
   const content = useRef<HTMLDivElement>(null);
+  const seeded = useRef(false);
   const dirty = editing && draft !== data.body && draft !== editorStart(data.body);
 
   // The headings are read from what was drawn, so the sidebar always matches the page, whatever the Markdown.
@@ -46,6 +47,13 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
       })),
     );
   }, [editing, data.body]);
+
+  // A page that has never had text starts with the starter headings, saved straight away so there is always an outline.
+  useEffect(() => {
+    if (seeded.current || data.body.trim() !== '') return;
+    seeded.current = true;
+    void campaignApi('PUT', 'gm/notes', { body: editorStart('') }).then(reload, () => undefined);
+  }, [data.body, reload]);
 
   function startEditing() {
     setDraft(editorStart(data.body));
@@ -79,12 +87,36 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
     <div className="vtt-notes">
       <div className="vtt-notes-main">
         <div className="vtt-form-row">
+          {!editing && headings.length > 0 && (
+            <HoverCard.Root openDelay={80} closeDelay={150}>
+              <HoverCard.Trigger>
+                <button type="button" className="vtt-tool" aria-label="Contents of the notes">
+                  <BookOpen size={14} />
+                </button>
+              </HoverCard.Trigger>
+              <HoverCard.Content size="1" side="bottom" align="start">
+                <nav aria-label="Headings" className="vtt-notes-toc">
+                  {headings.map((h, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className="vtt-notes-heading"
+                      style={{ paddingLeft: 4 + (h.level - 1) * 10 }}
+                      onClick={() => h.el.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    >
+                      {h.text}
+                    </button>
+                  ))}
+                </nav>
+              </HoverCard.Content>
+            </HoverCard.Root>
+          )}
           <b className="vtt-head">{editing ? 'Editing your notes' : 'Your notes'}</b>
           <span className="vtt-spacer" />
           <NoteFiles
             files={data.files}
             maxFileBytes={data.maxFileBytes}
-            editing={editing}
+            editing
             onOpen={setPreview}
             onChanged={reload}
           />
@@ -135,28 +167,6 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
           <NotesMarkdown ref={content} text={data.body} />
         )}
       </div>
-      {!editing && headings.length > 0 && (
-        <aside className="vtt-notes-side">
-          {
-            <nav aria-label="Headings">
-              <div className="vtt-notes-side-head">
-                <b>On this page</b>
-              </div>
-              {headings.map((h, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="vtt-notes-heading"
-                  style={{ paddingLeft: 4 + (h.level - 1) * 10 }}
-                  onClick={() => h.el.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                >
-                  {h.text}
-                </button>
-              ))}
-            </nav>
-          }
-        </aside>
-      )}
       <FilePreview file={preview} onClose={() => setPreview(null)} />
     </div>
   );

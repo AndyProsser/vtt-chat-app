@@ -8,7 +8,7 @@
 export const GM_NOTES_BODY_MAX = 2_000_000;
 
 /** What the notes page starts with, to prompt a novice (the content stays unstructured; delete any of it). */
-export const GM_NOTES_STARTER = `# Notes
+export const GM_NOTES_STARTER = `# Overview
 
 ## The story so far
 

@@ -3542,3 +3542,21 @@ body,
   font-size: 12px;
   color: var(--vtt-muted);
 }
+
+/* The campaign description: set apart from what follows, lightly. */
+.vtt-desc {
+  padding: 10px 12px;
+  border: 1px solid var(--vtt-edge);
+  border-radius: var(--vtt-radius-control);
+  background: color-mix(in srgb, var(--vtt-bubble) 45%, transparent);
+}
+.vtt-desc > :first-child {
+  margin-top: 0;
+}
+.vtt-desc > :last-child {
+  margin-bottom: 0;
+}
+/* A player's Characters tab: room between the sheet and Leave campaign. */
+.vtt-leave-gap {
+  margin-top: 22px;
+}

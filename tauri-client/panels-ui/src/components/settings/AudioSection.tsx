@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { useAccount } from '../../hooks/useAccount.js';
 import { useAudioEngine, useMicLevel } from '../../hooks/useAudioEngine.js';
+import { useDevBuilds } from '../../hooks/useDevBuilds.js';
 import { readMonitorPref, writeMonitorPref } from '../../lib/monitorPref.js';
 import { isDm } from '../../lib/tableModel.js';
 import { useTableStore } from '../../lib/tableStore.js';
@@ -63,6 +64,7 @@ export function AudioSection() {
   const [list, setList] = useState<AudioDeviceList>();
   const [error, setError] = useState<string>();
   const engine = useAudioEngine();
+  const dev = useDevBuilds();
   const [chosen, setChosen] = useState<'mixer' | 'platform'>();
   const [gain, setGain] = useState<number>();
   const [auto, setAuto] = useState<boolean>();
@@ -131,21 +133,29 @@ export function AudioSection() {
         )}
         {engine && (
           <>
-            <SettingRow
-              label="Compatibility audio"
-              hint="Only if voice sounds wrong: hands the sound card to the system's own audio layer."
-            >
-              <Switch
-                aria-label="Use compatibility audio"
-                checked={(chosen ?? engine.engine) === 'platform'}
-                onCheckedChange={(on) => {
-                  const next = on ? 'platform' : 'mixer';
-                  setChosen(next);
-                  void audioEngineSet(next).catch((e: unknown) => setError(accountErrorMessage(e)));
-                }}
-              />
-            </SettingRow>
-            <span className="vtt-muted">{engineNote(chosen ?? engine.engine, engine.active)}</span>
+            {(dev || (chosen ?? engine.engine) === 'platform') && (
+              <>
+                <SettingRow
+                  label="Compatibility audio"
+                  hint="Only if voice sounds wrong: hands the sound card to the system's own audio layer."
+                >
+                  <Switch
+                    aria-label="Use compatibility audio"
+                    checked={(chosen ?? engine.engine) === 'platform'}
+                    onCheckedChange={(on) => {
+                      const next = on ? 'platform' : 'mixer';
+                      setChosen(next);
+                      void audioEngineSet(next).catch((e: unknown) =>
+                        setError(accountErrorMessage(e)),
+                      );
+                    }}
+                  />
+                </SettingRow>
+                <span className="vtt-muted">
+                  {engineNote(chosen ?? engine.engine, engine.active)}
+                </span>
+              </>
+            )}
             <SettingRow label="Background noise">
               <Select
                 label="Background noise filter"
