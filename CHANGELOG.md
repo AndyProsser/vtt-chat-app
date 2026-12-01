@@ -10,8 +10,19 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **The phone menu follows the desktop app.** The campaign name at the top now opens a full-page **Tables**
+  screen (your tables with their next session, find an open table, join with a code, create a table). The menu
+  leads with the campaign itself: **Campaign**, **Characters** (players), **Invites & Requests** and **Notes**
+  (the Game Master). Invites and join requests share one page.
+- **Game Master notes on the phone have a bar that stays at the top.** **Contents** opens a list of the page's
+  headings (tap one to jump), and the paperclip opens the attachments (tap to open, delete, or attach another),
+  so neither is a long scroll away at the bottom of the page.
+
 ### Added
 
+- **Join with an invite code and create a table from the phone web app**, not only from the desktop app.
 - **Tables, checklists and strikethrough in handouts and Game Master notes** (desktop and phone). `| a | b |` tables
   and `- [ ]` task lists are drawn properly instead of showing as raw text. Numbered lists already worked. Schedule
   notes, campaign descriptions, session notes and tales stay simple on purpose.
