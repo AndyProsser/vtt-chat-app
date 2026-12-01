@@ -333,15 +333,11 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 - **The deck holds 8 stingers and 8 scenes** (since 0.6.1): the plus button finds any sound or scene, and once a row is full its add buttons grey out until you remove one. A new deck starts with the **Unease** board (chains, footsteps, rats, bats, rockfall, a distant shriek, a water drip, a metal scrape) for background noises that keep the table on edge. A scene you start from the picker that is not on the deck joins it with a **dashed outline** and leaves when it stops.
 - **Volume** (everyone, since 0.6.0): **Settings, Players** has a slider for each person (up to 400%), saved on that machine, for a quiet microphone.
   Players hear them through the call. They are **not** recorded; the recording's timeline just notes what played.
-- **The Soundboard window** (since 0.6.7): the sliders button in the sound drawer opens it. The **left quarter**
-  has the **Voice** and **Scene** pickers and the **scene volume**: hover a picker to see the choices (icon and name),
-  click one to switch, click the lit one to stop it. The **right three quarters** have tabs **FX**, **Scenes** and
-  **My sounds**. **FX** has a **search**, the **FX volume**, and filters: **All**, **Recent** (the last 20 you played,
-  remembered on this computer), **Favourites** (the star puts a sound on your deck) and **Combat, Creatures, Horror,
-  Environment, Magic, Mood**. Click a sound to play it; hold it to loop it until you let go. The categories are worked
-  out from the board and sound names, so a sound of your own may land under Environment.
+- **The sound drawer** (since 0.6.7): **Voice** and **Scene** pickers on the left (hover for the list, click the lit one to stop), **FX** on the right: search, FX volume, then your **Favourites** and **Recent** as icon buttons (right-click a sound to favourite it). Reset stops everything.
+- **The sound drawer** (since 0.6.7): **Voice** and **Scene** pickers on the left (hover for the list, click one to switch, click the lit one to stop it) with the scene volume; **FX** on the right: a search box, the FX volume, then your **Favourites** and **Recent** (the last 20 played, kept on this computer) as icon buttons. Click to play, hold to loop until you let go, right-click to favourite. **Reset** stops everything and returns your own voice.
+- **The Soundboard window** (since 0.6.7): the sliders button on the drawer opens it, with tabs **FX** (search, and filters: All, Recent, Favourites, Combat, Creatures, Horror, Environment, Magic, Mood; the star favourites a sound), **Scenes** and **My sounds**. In **Scenes**, open a scene to see its layers, start or stop it, or **duplicate** it (an included scene too) to make a copy you can edit. Categories are worked out from the board and sound names, so a sound of your own may land under Environment.
 - **Your own sounds** (since 0.5.4): the Soundboard window, tab **My sounds**. **Add** a clip (OGG, WAV, MP3 or
-  FLAC, up to 5 MB), name it and say whether it is an effect, ambience or music. An **effect** appears under Stingers by
+  FLAC, up to 5 MB), name it and say whether it is an effect, ambience or music. An **effect** appears under FX by
   itself (on a board called "My sounds"); ambience and music are chosen when you make a **scene**. Each sound can take
   **another take** (so a button does not repeat), be **renamed** or **deleted**. The sounds that ship with the server are
   not listed there: they are not yours to change.

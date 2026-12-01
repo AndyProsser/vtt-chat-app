@@ -3347,10 +3347,6 @@ body,
 
 /* The soundboard window: a quarter for the pickers, three quarters for the sounds. */
 .vtt-sb {
-  display: grid;
-  grid-template-columns: 1fr 3fr;
-  gap: 14px;
-  align-items: start;
   min-height: 0;
 }
 .vtt-sb-side {
@@ -3438,7 +3434,7 @@ body,
 }
 .vtt-fx-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 6px;
 }
 .vtt-fx-tile {
@@ -3453,7 +3449,7 @@ body,
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 3px 6px;
   border: 1px solid var(--vtt-edge);
   border-radius: var(--vtt-radius-control);
   background: transparent;
@@ -3480,4 +3476,69 @@ body,
 .vtt-switch-form .rt-TextFieldRoot {
   height: 28px;
   font-size: 14px;
+}
+
+/* The sound drawer: pickers at the left, the FX at the right. */
+.vtt-deck-body {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.vtt-deck-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.vtt-deck-side .vtt-deck-mix {
+  margin: 0;
+  width: auto;
+}
+.vtt-hpick-compact {
+  padding: 4px 8px;
+}
+.vtt-hpick-compact .vtt-hpick-ic {
+  width: 20px;
+  height: 20px;
+  border: 0;
+}
+.vtt-hpick-compact .vtt-hpick-text small {
+  display: none;
+}
+.vtt-dfx {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.vtt-dfx-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vtt-dfx-bar .vtt-deck-mix {
+  margin: 0;
+  width: 90px;
+}
+.vtt-dfx-label {
+  font-size: 11px;
+  color: var(--vtt-muted);
+}
+.vtt-fx-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.vtt-scene-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.vtt-scene-layers {
+  margin: 0 0 4px 36px;
+  padding-left: 14px;
+  font-size: 12px;
+  color: var(--vtt-muted);
 }

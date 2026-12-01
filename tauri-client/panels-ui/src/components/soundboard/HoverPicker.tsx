@@ -22,6 +22,8 @@ export function HoverPicker({
   activeId,
   onChoose,
   onStop,
+  side = 'right',
+  compact = false,
 }: {
   title: string;
   idle: string;
@@ -30,6 +32,9 @@ export function HoverPicker({
   activeId: string | undefined;
   onChoose: (id: string) => void;
   onStop: () => void;
+  side?: 'right' | 'bottom';
+  /** One line, for the drawer. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const active = choices.find((c) => c.id === activeId);
@@ -39,7 +44,7 @@ export function HoverPicker({
       <HoverCard.Trigger>
         <button
           type="button"
-          className={`vtt-hpick${active ? ' vtt-hpick-on' : ''}`}
+          className={`vtt-hpick${active ? ' vtt-hpick-on' : ''}${compact ? ' vtt-hpick-compact' : ''}`}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={active ? `${title}: ${active.name}. Click to stop` : `${title}: ${idle}`}
@@ -54,7 +59,7 @@ export function HoverPicker({
           </span>
         </button>
       </HoverCard.Trigger>
-      <HoverCard.Content size="1" side="right" align="start" className="vtt-hpick-list">
+      <HoverCard.Content size="1" side={side} align="start" className="vtt-hpick-list">
         <div role="listbox" aria-label={title}>
           {choices.length === 0 && <span className="vtt-muted">Nothing here yet.</span>}
           {choices.map((c) => {

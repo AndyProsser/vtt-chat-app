@@ -12,12 +12,14 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
-- **A Soundboard window for the DM.** The sliders button in the sound drawer (which stays above the chat) opens a
-  full window: the **Voice** and **Scene** pickers and the scene volume on the left quarter (hover for the choices,
-  click the lit one to stop it), and on the right three quarters the **FX** (search, FX volume, **Recent**,
-  **Favourites** and category filters: Combat, Creatures, Horror, Environment, Magic, Mood), your **Scenes** and
-  **My sounds**. **Recent** (the last 20 played) is remembered on this computer. Categories are worked out from the
-  board and sound names.
+- **A compact sound drawer and a Soundboard window for the DM.** The drawer above the chat is now always the same
+  small panel: the **Voice** and **Scene** pickers on the left (hover for the choices, click the lit one to stop
+  it) with the scene volume, and the **FX** on the right: a search box, the FX volume, then your **Favourites** and
+  **Recent** (the last 20 played, remembered on this computer) as icon buttons. The old Voice, FX and Scenes
+  on/off buttons and rows are gone. The sliders button opens a small **Soundboard window** with three tabs: **FX**
+  (search and filters: Recent, Favourites, Combat, Creatures, Horror, Environment, Magic, Mood), **Scenes** and
+  **My sounds**. In Scenes, open any scene to see its layers, and **duplicate** one (an included scene too) to make
+  a custom version you can edit. Categories are worked out from the board and sound names.
 
 ### Changed
 

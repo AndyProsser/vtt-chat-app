@@ -118,11 +118,8 @@ export function FxBrowser({
                   if (!holdFor(s).takeClickSuppression()) onPlay(s);
                 }}
               >
-                <Icon size={16} aria-hidden />
-                <span className="vtt-set-label">
-                  <span>{s.label}</span>
-                  <small>{s.board}</small>
-                </span>
+                <Icon size={14} aria-hidden />
+                <span className="vtt-fx-name">{s.label}</span>
               </button>
               <ToolButton
                 label={
@@ -136,7 +133,7 @@ export function FxBrowser({
                 disabled={!fav && full}
                 onClick={() => onToggleFavourite(s.soundId)}
               >
-                <Star size={14} />
+                <Star size={13} />
               </ToolButton>
             </div>
           );

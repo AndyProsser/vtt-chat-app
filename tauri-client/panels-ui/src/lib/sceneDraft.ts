@@ -88,3 +88,23 @@ export function validateScene(draft: SceneDraft): string | undefined {
   }
   return undefined;
 }
+
+/** The body for a custom copy of a scene (an included one cannot be edited, so this is how it is changed): same layers, new ids. */
+export function copyBody(scene: SceneRecord) {
+  return sceneBody({
+    name: `${scene.name} (copy)`.slice(0, 80),
+    layers: scene.layers.map(({ id: _id, ...layer }) => layer),
+  });
+}
+
+/** One line for a layer: what plays, how, and how loud ("Rain, loop, 60%"). */
+export function layerLine(
+  layer: SceneRecord['layers'][number],
+  soundName: (id: string) => string,
+): string {
+  const how =
+    layer.mode === 'loop'
+      ? 'loop'
+      : `every ${layer.minIntervalSec ?? '?'} to ${layer.maxIntervalSec ?? '?'} s`;
+  return `${soundName(layer.soundId)}, ${how}, ${Math.round(layer.volume * 100)}%`;
+}

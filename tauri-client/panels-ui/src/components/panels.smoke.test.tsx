@@ -155,11 +155,11 @@ describe('secondary windows draw', () => {
     const { GmNotesPanel } = await import('./notes/GmNotesPanel.js');
     expect(await draw(<GmNotesPanel />)).toMatch(/Notes/);
   });
-  it('the soundboard shows the pickers and the FX', async () => {
+  it('the soundboard shows the FX, scenes and my sounds', async () => {
     const { SoundboardPanel } = await import('./soundboard/SoundboardPanel.js');
     const text = await draw(<SoundboardPanel />);
-    expect(text).toMatch(/Voice/);
-    expect(text).toMatch(/Scene/);
+    expect(text).toMatch(/Scenes/);
+    expect(text).toMatch(/My sounds/);
     expect(text).toMatch(/Fireball/);
     expect(text).toMatch(/Favourites/);
   });

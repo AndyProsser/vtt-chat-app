@@ -28,7 +28,7 @@ pub const PANELS: &[Panel] = &[
     Panel {
         name: "history",
         title: "Session history — VTT Chat",
-        size: (640.0, 780.0),
+        size: (520.0, 700.0),
     },
     Panel {
         name: "inventory",
@@ -38,12 +38,12 @@ pub const PANELS: &[Panel] = &[
     Panel {
         name: "campaign",
         title: "Campaign — VTT Chat",
-        size: (640.0, 760.0),
+        size: (520.0, 700.0),
     },
     Panel {
         name: "soundboard",
         title: "Soundboard — VTT Chat",
-        size: (900.0, 640.0),
+        size: (520.0, 560.0),
     },
 ];
 
