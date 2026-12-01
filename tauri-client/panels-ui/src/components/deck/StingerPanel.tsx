@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 
-import { createHoldPlay, type HoldPlay } from '../../lib/holdPlay.js';
-
+import { useHoldPlays } from '../../hooks/useHoldPlays.js';
 import { soundIcon } from '../../lib/soundIcons.js';
 import type { FlatSound } from '../../lib/stingers.js';
 import { SoundPicker } from '../SoundPicker.js';
@@ -25,30 +24,7 @@ export function StingerPanel({
   onHoldEnd: (playId: string) => void;
   onTogglePin: (soundId: string) => void;
 }) {
-  const holds = useRef(new Map<string, HoldPlay>());
-  // Release is seen on the window, so letting go off the button (or losing focus) still ends the sound.
-  useEffect(() => {
-    const release = () => holds.current.forEach((h) => h.up());
-    window.addEventListener('pointerup', release);
-    window.addEventListener('blur', release);
-    const all = holds.current;
-    return () => {
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('blur', release);
-      all.forEach((h) => h.up());
-    };
-  }, []);
-  const holdFor = (s: FlatSound): HoldPlay => {
-    let h = holds.current.get(s.soundId);
-    if (!h) {
-      h = createHoldPlay(
-        (playId) => onHoldStart(s, playId),
-        (playId) => onHoldEnd(playId),
-      );
-      holds.current.set(s.soundId, h);
-    }
-    return h;
-  };
+  const holdFor = useHoldPlays(onHoldStart, onHoldEnd);
   const byId = useMemo(() => new Map(sounds.map((s) => [s.soundId, s])), [sounds]);
   const pinned = pins.map((id) => byId.get(id)).filter((s): s is FlatSound => s !== undefined);
   return (

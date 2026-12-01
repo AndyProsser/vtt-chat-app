@@ -63,6 +63,27 @@ function reply(command: string, args: { path?: string } | undefined): unknown {
       if (path === 'gm/notes')
         return { body: '# Plot\n\ntext', updatedAt: 1, files: [], maxFileBytes: 1024 };
       if (path === 'gm/glossary') return { terms: [] };
+      if (path === 'soundboard/library')
+        return {
+          sounds: [{ id: 'sd1', name: 'Fireball' }],
+          boards: [
+            {
+              id: 'b1',
+              name: 'Spells',
+              buttons: [
+                {
+                  id: 'x1',
+                  label: 'Fireball',
+                  soundId: 'sd1',
+                  mode: 'oneshot',
+                  volume: 1,
+                  note: '',
+                },
+              ],
+            },
+          ],
+          scenes: [],
+        };
       return {};
     }
     default:
@@ -133,6 +154,14 @@ describe('secondary windows draw', () => {
   it('the GM notes and glossary', async () => {
     const { GmNotesPanel } = await import('./notes/GmNotesPanel.js');
     expect(await draw(<GmNotesPanel />)).toMatch(/Notes/);
+  });
+  it('the soundboard shows the pickers and the FX', async () => {
+    const { SoundboardPanel } = await import('./soundboard/SoundboardPanel.js');
+    const text = await draw(<SoundboardPanel />);
+    expect(text).toMatch(/Voice/);
+    expect(text).toMatch(/Scene/);
+    expect(text).toMatch(/Fireball/);
+    expect(text).toMatch(/Favourites/);
   });
   it('the settings', async () => {
     const { SettingsContent } = await import('./SettingsWindow.js');

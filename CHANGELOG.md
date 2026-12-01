@@ -10,7 +10,18 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **A Soundboard window for the DM.** The sliders button in the sound drawer (which stays above the chat) opens a
+  full window: the **Voice** and **Scene** pickers and the scene volume on the left quarter (hover for the choices,
+  click the lit one to stop it), and on the right three quarters the **FX** (search, FX volume, **Recent**,
+  **Favourites** and category filters: Combat, Creatures, Horror, Environment, Magic, Mood), your **Scenes** and
+  **My sounds**. **Recent** (the last 20 played) is remembered on this computer. Categories are worked out from the
+  board and sound names.
+
 ### Changed
+
+- **Stingers are now called FX** (the label only). The old cog popover is replaced by the Soundboard window.
 
 - **A Campaign window.** The old GM notes window is now **Campaign**, a button after Session history that everyone
   has. Tabs: **General** (name, description, storyteller), **Characters** (players: your characters, and leave

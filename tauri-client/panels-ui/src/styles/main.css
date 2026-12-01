@@ -3344,3 +3344,127 @@ body,
   font: inherit;
   cursor: pointer;
 }
+
+/* The soundboard window: a quarter for the pickers, three quarters for the sounds. */
+.vtt-sb {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  gap: 14px;
+  align-items: start;
+  min-height: 0;
+}
+.vtt-sb-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.vtt-sb-side .vtt-deck-mix {
+  margin: 0;
+  width: auto;
+}
+.vtt-sb-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.vtt-pick,
+.vtt-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--vtt-edge);
+  border-radius: var(--vtt-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vtt-pick:hover,
+.vtt-pick-item:hover,
+.vtt-fx-play:hover {
+  border-color: var(--vtt-gold);
+}
+.vtt-pick-on {
+  border-color: var(--vtt-gold);
+  color: var(--vtt-gold);
+}
+.vtt-pick-ic {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--vtt-edge);
+  border-radius: 10px;
+}
+.vtt-pick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.vtt-pick-text small {
+  opacity: 0.7;
+  font-size: 11px;
+}
+.vtt-pick-list {
+  max-height: min(420px, 70vh);
+  overflow-y: auto;
+}
+.vtt-pick-list [role='listbox'] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 190px;
+}
+.vtt-fx {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+.vtt-fx-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vtt-fx-bar .vtt-deck-mix {
+  margin: 0;
+}
+.vtt-fx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+}
+.vtt-fx-tile {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.vtt-fx-play {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--vtt-edge);
+  border-radius: var(--vtt-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vtt-fx-play .vtt-set-label span,
+.vtt-fx-play .vtt-set-label small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

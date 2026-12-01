@@ -40,6 +40,11 @@ pub const PANELS: &[Panel] = &[
         title: "Campaign — VTT Chat",
         size: (760.0, 760.0),
     },
+    Panel {
+        name: "soundboard",
+        title: "Soundboard — VTT Chat",
+        size: (900.0, 640.0),
+    },
 ];
 
 pub const MAIN_LABEL: &str = "main";
@@ -570,7 +575,14 @@ mod tests {
         let names: Vec<_> = PANELS.iter().map(|p| p.name).collect();
         assert_eq!(
             names,
-            ["settings", "handouts", "history", "inventory", "campaign"]
+            [
+                "settings",
+                "handouts",
+                "history",
+                "inventory",
+                "campaign",
+                "soundboard"
+            ]
         );
         assert!(panel("chat").is_none());
         assert!(panel("main").is_none(), "main has its own opener");

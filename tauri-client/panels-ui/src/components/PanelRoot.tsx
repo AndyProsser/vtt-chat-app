@@ -7,6 +7,7 @@ import { LootPanel } from './LootPanel.js';
 import { MainWindow } from './MainWindow.js';
 import { SessionWindow } from './SessionWindow.js';
 import { SettingsWindow } from './SettingsWindow.js';
+import { SoundboardPanel } from './soundboard/SoundboardPanel.js';
 
 export function PanelRoot() {
   switch (panelFromHash(window.location.hash)) {
@@ -38,6 +39,12 @@ export function PanelRoot() {
       return (
         <div className="vtt-settings vtt-panel-pad">
           <CampaignPanel />
+        </div>
+      );
+    case 'soundboard':
+      return (
+        <div className="vtt-settings vtt-panel-pad">
+          <SoundboardPanel />
         </div>
       );
     default:

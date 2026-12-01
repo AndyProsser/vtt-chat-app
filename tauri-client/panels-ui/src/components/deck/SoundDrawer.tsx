@@ -1,4 +1,4 @@
-import { Clapperboard, Mic, RotateCcw, Volume2, Zap } from 'lucide-react';
+import { Clapperboard, Mic, RotateCcw, SlidersHorizontal, Volume2, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAccount } from '../../hooks/useAccount.js';
@@ -6,23 +6,28 @@ import { useActiveScene } from '../../hooks/useActiveScene.js';
 import { useCampaignQuery } from '../../hooks/useCampaignQuery.js';
 import { useDeckPanels } from '../../hooks/useDeckPanels.js';
 import { usePins } from '../../hooks/usePins.js';
+import { useRecentSounds } from '../../hooks/useRecentSounds.js';
 import { useSoundLevels } from '../../hooks/useSoundLevels.js';
 import type { PanelName } from '../../lib/deckPanels.js';
 import { defaultShownScenes } from '../../lib/scenes.js';
 import { defaultPins, flattenSounds, type FlatSound } from '../../lib/stingers.js';
-import { accountErrorMessage, syncCommand, voiceEffectSet } from '../../lib/tauriBridge.js';
+import {
+  accountErrorMessage,
+  panelOpen,
+  syncCommand,
+  voiceEffectSet,
+} from '../../lib/tauriBridge.js';
 import type { SoundLibrary } from '../../types/index.js';
 import { ToolButton } from '../ToolButton.js';
 import { VoiceStrip } from '../VoiceStrip.js';
 import { MixSlider } from './MixSlider.js';
 import { ScenePanel } from './ScenePanel.js';
 import { useSoundActivity } from '../../hooks/useSoundActivity.js';
-import { SoundSettings } from './SoundSettings.js';
 import { StingerPanel } from './StingerPanel.js';
 
 /**
- * The DM's sound drawer. Its header has a button for each of Voice, Stingers and Scenes (the drawer
- * remembers which were open), then Reset and the cog. Voice is the default; Stingers are favourite
+ * The DM's sound drawer. Its header has a button for each of Voice, FX and Scenes (the drawer
+ * remembers which were open), then Reset and the cog. Voice is the default; FX are favourite
  * one-shots; a Scene is a whole mood started with one tap and stopped by tapping it again.
  */
 export function SoundDrawer() {
@@ -62,8 +67,11 @@ export function SoundDrawer() {
       setActionError(accountErrorMessage(e));
     }
   }
-  const play = (s: FlatSound) =>
+  const { add: addRecent } = useRecentSounds(status?.campaignId ?? null);
+  const play = (s: FlatSound) => {
+    addRecent(s.soundId);
     void send('sound.play', { soundId: s.soundId, mode: 'oneshot', volume: s.volume });
+  };
   const reset = () => {
     void send('sound.stop', {});
     void voiceEffectSet('normal').catch((e: unknown) => setActionError(accountErrorMessage(e)));
@@ -74,7 +82,7 @@ export function SoundDrawer() {
   const activity = useSoundActivity();
   const header: { name: PanelName; label: string; icon: typeof Mic; active: number }[] = [
     { name: 'voice', label: 'Voice', icon: Mic, active: activity.voice },
-    { name: 'stingers', label: 'Stingers', icon: Zap, active: activity.stingers },
+    { name: 'stingers', label: 'FX', icon: Zap, active: activity.stingers },
     { name: 'scenes', label: 'Scenes', icon: Clapperboard, active: activity.scenes },
   ];
   const problem = error ?? actionError;
@@ -102,18 +110,12 @@ export function SoundDrawer() {
         >
           <RotateCcw size={15} />
         </ToolButton>
-        <SoundSettings
-          sounds={sounds}
-          allSounds={data?.sounds ?? []}
-          library={data?.sounds ?? []}
-          boards={data?.boards ?? []}
-          scenes={scenes}
-          pins={pins}
-          onTogglePin={togglePin}
-          levels={levels}
-          onLevels={setLevels}
-          onChanged={reload}
-        />
+        <ToolButton
+          label="Soundboard: find and play sounds, pick voices and scenes, and manage your own"
+          onClick={() => void panelOpen('soundboard')}
+        >
+          <SlidersHorizontal size={15} />
+        </ToolButton>
       </div>
       {problem && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
@@ -128,24 +130,25 @@ export function SoundDrawer() {
       )}
       {panels.stingers && (
         <div className="vtt-deck-panel">
-          <Zap size={15} className="vtt-deck-ic" aria-label="Stingers" />
+          <Zap size={15} className="vtt-deck-ic" aria-label="FX" />
           <StingerPanel
             sounds={sounds}
             pins={pins}
             onPlay={play}
-            onHoldStart={(s, playId) =>
+            onHoldStart={(s, playId) => {
+              addRecent(s.soundId);
               void send('sound.play', {
                 soundId: s.soundId,
                 mode: 'loop',
                 playId,
                 volume: s.volume,
-              })
-            }
+              });
+            }}
             onHoldEnd={(playId) => void send('sound.stop', { playId })}
             onTogglePin={togglePin}
           />
           <MixSlider
-            label="Stinger volume"
+            label="FX volume"
             icon={Volume2}
             value={levels.stingers}
             onChange={(v) => setLevels({ stingers: v })}

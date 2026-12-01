@@ -329,11 +329,18 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 **The soundboard and scenes** (the effects drawer)
 
 - **Sounds and boards**: your own library of clips (several takes each), as big buttons: one-shot or looping.
-- **Scenes**: looping beds (rain) plus random drop-ins (chains, creaks, drips, a rat), started together. **Stingers** are short effects.
+- **Scenes**: looping beds (rain) plus random drop-ins (chains, creaks, drips, a rat), started together. **FX** (called Stingers before 0.6.7) are short effects.
 - **The deck holds 8 stingers and 8 scenes** (since 0.6.1): the plus button finds any sound or scene, and once a row is full its add buttons grey out until you remove one. A new deck starts with the **Unease** board (chains, footsteps, rats, bats, rockfall, a distant shriek, a water drip, a metal scrape) for background noises that keep the table on edge. A scene you start from the picker that is not on the deck joins it with a **dashed outline** and leaves when it stops.
 - **Volume** (everyone, since 0.6.0): **Settings, Players** has a slider for each person (up to 400%), saved on that machine, for a quiet microphone.
   Players hear them through the call. They are **not** recorded; the recording's timeline just notes what played.
-- **Your own sounds** (since 0.5.4): the cog in the sound drawer, tab **My sounds**. **Add** a clip (OGG, WAV, MP3 or
+- **The Soundboard window** (since 0.6.7): the sliders button in the sound drawer opens it. The **left quarter**
+  has the **Voice** and **Scene** pickers and the **scene volume**: hover a picker to see the choices (icon and name),
+  click one to switch, click the lit one to stop it. The **right three quarters** have tabs **FX**, **Scenes** and
+  **My sounds**. **FX** has a **search**, the **FX volume**, and filters: **All**, **Recent** (the last 20 you played,
+  remembered on this computer), **Favourites** (the star puts a sound on your deck) and **Combat, Creatures, Horror,
+  Environment, Magic, Mood**. Click a sound to play it; hold it to loop it until you let go. The categories are worked
+  out from the board and sound names, so a sound of your own may land under Environment.
+- **Your own sounds** (since 0.5.4): the Soundboard window, tab **My sounds**. **Add** a clip (OGG, WAV, MP3 or
   FLAC, up to 5 MB), name it and say whether it is an effect, ambience or music. An **effect** appears under Stingers by
   itself (on a board called "My sounds"); ambience and music are chosen when you make a **scene**. Each sound can take
   **another take** (so a button does not repeat), be **renamed** or **deleted**. The sounds that ship with the server are

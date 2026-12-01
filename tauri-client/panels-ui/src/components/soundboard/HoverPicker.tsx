@@ -1,0 +1,80 @@
+import { HoverCard } from '@radix-ui/themes';
+import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+
+export interface PickerChoice {
+  id: string;
+  name: string;
+  note?: string;
+  icon: LucideIcon;
+}
+
+/**
+ * A button showing the current choice (icon and name) whose other choices open on hover. A click on the
+ * button while something is chosen stops it (`onStop`); a click on a choice switches to it. With nothing
+ * chosen the button says `idle`, and a click opens the list too, so it works without a mouse hover.
+ */
+export function HoverPicker({
+  title,
+  idle,
+  choices,
+  activeId,
+  onChoose,
+  onStop,
+}: {
+  title: string;
+  idle: string;
+  choices: PickerChoice[];
+  activeId: string | undefined;
+  onChoose: (id: string) => void;
+  onStop: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const active = choices.find((c) => c.id === activeId);
+  const Icon = active?.icon;
+  return (
+    <HoverCard.Root open={open} onOpenChange={setOpen} openDelay={80} closeDelay={150}>
+      <HoverCard.Trigger>
+        <button
+          type="button"
+          className={`vtt-pick${active ? ' vtt-pick-on' : ''}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={active ? `${title}: ${active.name}. Click to stop` : `${title}: ${idle}`}
+          onClick={() => (active ? onStop() : setOpen((o) => !o))}
+        >
+          <span className="vtt-pick-ic">{Icon ? <Icon size={16} aria-hidden /> : null}</span>
+          <span className="vtt-pick-text">
+            <small>{title}</small>
+            <span>{active ? active.name : idle}</span>
+          </span>
+        </button>
+      </HoverCard.Trigger>
+      <HoverCard.Content size="1" side="right" align="start" className="vtt-pick-list">
+        <div role="listbox" aria-label={title}>
+          {choices.length === 0 && <span className="vtt-muted">Nothing here yet.</span>}
+          {choices.map((c) => {
+            const ChoiceIcon = c.icon;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="option"
+                aria-selected={c.id === activeId}
+                title={c.note}
+                className={`vtt-pick-item${c.id === activeId ? ' vtt-pick-on' : ''}`}
+                onClick={() => {
+                  onChoose(c.id);
+                  setOpen(false);
+                }}
+              >
+                <ChoiceIcon size={15} aria-hidden />
+                <span>{c.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </HoverCard.Content>
+    </HoverCard.Root>
+  );
+}

@@ -13,6 +13,7 @@ export const PANEL_NAMES = [
   'handout',
   'session',
   'campaign',
+  'soundboard',
 ] as const;
 export type PanelName = (typeof PANEL_NAMES)[number];
 /** How often a waiting device sign-in asks the server whether the browser approved it. */

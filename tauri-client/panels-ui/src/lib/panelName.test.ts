@@ -9,7 +9,15 @@ import {
 
 describe('panelFromHash', () => {
   it('reads the window names', () => {
-    for (const name of ['main', 'settings', 'handouts', 'history', 'inventory', 'campaign']) {
+    for (const name of [
+      'main',
+      'settings',
+      'handouts',
+      'history',
+      'inventory',
+      'campaign',
+      'soundboard',
+    ]) {
       expect(panelFromHash(`#${name}`)).toBe(name);
     }
   });

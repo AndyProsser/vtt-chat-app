@@ -5,7 +5,7 @@ import { useVoiceEffect } from '../hooks/useVoiceEffect.js';
 import { VOICES } from '../lib/commands.js';
 import { ToolButton } from './ToolButton.js';
 
-const VOICE_ICON: Record<(typeof VOICES)[number], typeof User> = {
+export const VOICE_ICON: Record<(typeof VOICES)[number], typeof User> = {
   normal: User,
   giant: Mountain,
   imp: Bug,
@@ -17,7 +17,7 @@ const VOICE_ICON: Record<(typeof VOICES)[number], typeof User> = {
   authoritative: Landmark,
 };
 
-const TIP: Record<(typeof VOICES)[number], string> = {
+export const VOICE_TIP: Record<(typeof VOICES)[number], string> = {
   normal: 'Your own voice',
   giant: 'Giant: slow and deep',
   imp: 'Imp: small and shrill',
@@ -38,7 +38,12 @@ export function VoiceStrip() {
       {VOICES.map((v) => {
         const Icon = VOICE_ICON[v];
         return (
-          <ToolButton key={v} label={TIP[v]} pressed={v === current} onClick={() => void choose(v)}>
+          <ToolButton
+            key={v}
+            label={VOICE_TIP[v]}
+            pressed={v === current}
+            onClick={() => void choose(v)}
+          >
             <Icon size={15} />
           </ToolButton>
         );
