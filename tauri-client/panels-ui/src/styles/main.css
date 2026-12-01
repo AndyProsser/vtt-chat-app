@@ -3588,3 +3588,18 @@ body,
 .vtt-tool-dim {
   opacity: 0.55;
 }
+
+/* The drop-down screens all sit hard right just under the top bar, whichever button opened them. */
+[data-radix-popper-content-wrapper]:has(.vtt-panel-pop) {
+  transform: none !important;
+  left: auto !important;
+  right: 8px !important;
+  top: var(--vtt-pop-top, 46px) !important;
+}
+/* Less padding inside a drop-down than in a window of its own. */
+.vtt-panel-pop .vtt-panel-pad {
+  padding: 4px 8px 10px;
+}
+.vtt-panel-pop .vtt-settings-page {
+  padding: 8px 2px;
+}
