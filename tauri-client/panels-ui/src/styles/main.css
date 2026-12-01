@@ -3531,17 +3531,6 @@ body,
   white-space: nowrap;
   font-size: 12px;
 }
-.vtt-scene-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.vtt-scene-layers {
-  margin: 0 0 4px 36px;
-  padding-left: 14px;
-  font-size: 12px;
-  color: var(--vtt-muted);
-}
 
 /* The campaign description: set apart from what follows, lightly. */
 .vtt-desc {
@@ -3616,4 +3605,123 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Scenes in the soundboard window: a card each; the open one has a faint frame. */
+.vtt-scene-card {
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--vtt-radius-control);
+}
+.vtt-scene-card-open {
+  border-color: var(--vtt-edge);
+  background: color-mix(in srgb, var(--vtt-bubble) 40%, transparent);
+  padding: 8px;
+}
+.vtt-scene-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vtt-scene-head .vtt-set-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vtt-scene-layers {
+  list-style: none;
+  margin: 6px 0 2px 36px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.vtt-scene-layers li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--vtt-edge);
+  border-radius: 8px;
+}
+.vtt-layer-kind {
+  display: inline-flex;
+  color: var(--vtt-gold);
+}
+.vtt-layer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vtt-scene-layers small {
+  color: var(--vtt-muted);
+  white-space: nowrap;
+}
+
+/* The drawer's Favourites and Recent: two small cards side by side, a name on top and at most two rows of buttons. */
+.vtt-dfx-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.vtt-dfx-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--vtt-edge);
+  border-radius: var(--vtt-radius-control);
+  background: color-mix(in srgb, var(--vtt-bubble) 40%, transparent);
+}
+.vtt-dfx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 64px;
+  overflow: hidden;
+}
+/* A long scene name is cut short (the full name is the tip) rather than stretching the picker. */
+.vtt-hpick {
+  min-width: 0;
+}
+.vtt-hpick-text {
+  min-width: 0;
+}
+.vtt-hpick-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sliders everywhere: a thick rounded track and a rounded-square thumb, like the rest of the controls. */
+.rt-SliderRoot {
+  --slider-track-size: 8px;
+}
+.rt-SliderTrack {
+  border-radius: 4px;
+}
+.rt-SliderRange {
+  border-radius: 4px;
+}
+.rt-SliderThumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+.rt-SliderThumb::before,
+.rt-SliderThumb::after {
+  border-radius: 5px;
 }

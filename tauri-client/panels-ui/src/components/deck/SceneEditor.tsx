@@ -185,11 +185,11 @@ export function SceneEditor({
         </div>
       )}
       <div className="vtt-set-foot">
-        <ToolButton label="Cancel" onClick={() => onDone(false)}>
-          <X size={14} />
-        </ToolButton>
         <ToolButton label="Save the scene" disabled={busy} onClick={() => void save()}>
           <Check size={14} />
+        </ToolButton>
+        <ToolButton label="Cancel" onClick={() => onDone(false)}>
+          <X size={14} />
         </ToolButton>
       </div>
     </div>

@@ -8,7 +8,7 @@ import { searchSounds, type FlatSound } from '../../lib/stingers.js';
 import { ToolButton } from '../ToolButton.js';
 import { MixSlider } from './MixSlider.js';
 
-const RECENT_SHOWN = 10;
+const RECENT_SHOWN = 8;
 
 /**
  * The FX at a glance: a search box and the FX volume, then your Favourites and your Recent as icon buttons
@@ -89,12 +89,23 @@ export function DeckFx({
           {hits.length === 0 ? <span className="vtt-muted">No sounds match.</span> : hits.map(chip)}
         </div>
       ) : (
-        <div className="vtt-deck-chips">
-          <span className="vtt-dfx-label">Favourites</span>
-          {favs.length === 0 && <span className="vtt-muted">Right-click a sound to add one.</span>}
-          {favs.map(chip)}
-          {recents.length > 0 && <span className="vtt-dfx-label">Recent</span>}
-          {recents.map(chip)}
+        <div className="vtt-dfx-cards">
+          <section className="vtt-dfx-card" aria-label="Favourites">
+            <span className="vtt-dfx-label">Favourites</span>
+            <div className="vtt-dfx-chips">
+              {favs.length === 0 && (
+                <span className="vtt-muted">Right-click a sound to add one.</span>
+              )}
+              {favs.map(chip)}
+            </div>
+          </section>
+          <section className="vtt-dfx-card" aria-label="Recent">
+            <span className="vtt-dfx-label">Recent</span>
+            <div className="vtt-dfx-chips">
+              {recents.length === 0 && <span className="vtt-muted">Nothing played yet.</span>}
+              {recents.map(chip)}
+            </div>
+          </section>
         </div>
       )}
     </div>

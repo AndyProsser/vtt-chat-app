@@ -29,6 +29,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
   handout opened from chat or the Handouts list shows large over the main window with the same button. **Settings,
   Appearance, "Always pop screens out"** brings back the old behaviour everywhere (kept on this device only).
 
+- **Soundboard tidy-up.** In the drawer, Favourites and Recent are two small cards side by side (a name on top, up to
+  two rows of buttons), and a long scene name is cut short with the full name as the tip. Every slider in the app is
+  now a thick rounded track with a rounded-square thumb. In the Soundboard window, Scenes are cards: the eye (or
+  the name) opens one to show its layers, the pencil edits your own, **duplicate** and delete sit at the bottom
+  right of an open card, **New** opens a card of its own above the list, and Save now comes before Cancel.
 - **Stingers are now called FX** (the label only). The old cog popover is replaced by the Soundboard window.
 
 - **A Campaign window.** The old GM notes window is now **Campaign**, a button after Session history that everyone

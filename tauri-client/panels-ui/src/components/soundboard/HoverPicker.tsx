@@ -55,7 +55,7 @@ export function HoverPicker({
           </span>
           <span className="vtt-hpick-text">
             <small>{title}</small>
-            <span>{active ? active.name : idle}</span>
+            <span title={active ? active.name : idle}>{active ? active.name : idle}</span>
           </span>
         </button>
       </HoverCard.Trigger>

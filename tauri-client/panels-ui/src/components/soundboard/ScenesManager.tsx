@@ -1,7 +1,18 @@
-import { ChevronDown, ChevronRight, Copy, Pencil, Play, Plus, Square, Trash2 } from 'lucide-react';
+import {
+  Copy,
+  Eye,
+  EyeOff,
+  Pencil,
+  Play,
+  Plus,
+  Repeat,
+  Shuffle,
+  Square,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 
-import { copyBody, layerLine } from '../../lib/sceneDraft.js';
+import { copyBody } from '../../lib/sceneDraft.js';
 import { sceneIcon } from '../../lib/sceneIcons.js';
 import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
 import type { SoundScene } from '../../types/index.js';
@@ -9,8 +20,9 @@ import { SceneEditor } from '../deck/SceneEditor.js';
 import { ToolButton } from '../ToolButton.js';
 
 /**
- * Your scenes and the included ones. Open a scene to see its layers; start or stop it; **duplicate** one to make a
- * custom version you can change (the included ones cannot be edited); edit or delete your own.
+ * Your scenes and the included ones, as a list of cards. The eye opens a card to show its layers (for your own
+ * scenes the pencil edits them instead); **duplicate** at the bottom right of an open card makes a copy you can
+ * change, since the included scenes cannot be edited. **New** opens a card of its own at the top.
  */
 export function ScenesManager({
   allSounds,
@@ -27,7 +39,8 @@ export function ScenesManager({
   onStop: () => void;
   onChanged: () => void;
 }) {
-  const [editing, setEditing] = useState<SoundScene | 'new'>();
+  /** The scene being edited, or `'new'`. */
+  const [editing, setEditing] = useState<string>();
   const [open, setOpen] = useState<string>();
   const [error, setError] = useState<string>();
   const soundName = (id: string) => allSounds.find((s) => s.id === id)?.name ?? 'Unknown sound';
@@ -36,6 +49,7 @@ export function ScenesManager({
     try {
       setError(undefined);
       await campaignApi('DELETE', `soundboard/scenes/${scene.id}`);
+      setOpen(undefined);
       onChanged();
     } catch (e) {
       setError(accountErrorMessage(e));
@@ -50,28 +64,26 @@ export function ScenesManager({
         copyBody(scene),
       );
       onChanged();
-      setEditing(r.scene);
+      setOpen(undefined);
+      setEditing(r.scene.id);
     } catch (e) {
       setError(accountErrorMessage(e));
     }
   }
-  if (editing) {
-    return (
-      <SceneEditor
-        sounds={allSounds}
-        scene={editing === 'new' ? undefined : editing}
-        onDone={(saved) => {
-          setEditing(undefined);
-          if (saved) onChanged();
-        }}
-      />
-    );
-  }
+  const done = (saved: boolean) => {
+    setEditing(undefined);
+    if (saved) onChanged();
+  };
   return (
     <div className="vtt-set-pane">
       <div className="vtt-set-head">
         <span className="vtt-set-sub">Scenes</span>
-        <ToolButton label="New scene" text="New" onClick={() => setEditing('new')}>
+        <ToolButton
+          label="New scene"
+          text="New"
+          disabled={editing === 'new'}
+          onClick={() => setEditing('new')}
+        >
           <Plus size={14} />
         </ToolButton>
       </div>
@@ -80,30 +92,41 @@ export function ScenesManager({
           {error}
         </div>
       )}
-      {scenes.length === 0 && <span className="vtt-muted">No scenes yet.</span>}
+      {editing === 'new' && (
+        <div className="vtt-scene-card vtt-scene-card-open">
+          <SceneEditor sounds={allSounds} scene={undefined} onDone={done} />
+        </div>
+      )}
+      {scenes.length === 0 && editing !== 'new' && (
+        <span className="vtt-muted">No scenes yet.</span>
+      )}
       {scenes.map((sc) => {
         const Icon = sceneIcon(sc.name);
         const on = activeScene === sc.id;
-        const expanded = open === sc.id;
+        const mine = !sc.shared;
+        const isEditing = editing === sc.id;
+        const expanded = open === sc.id || isEditing;
         return (
-          <div key={sc.id} className="vtt-scene-card">
+          <div key={sc.id} className={`vtt-scene-card${expanded ? ' vtt-scene-card-open' : ''}`}>
             <div className="vtt-set-item">
-              <ToolButton
-                label={expanded ? `Hide the layers of ${sc.name}` : `Show the layers of ${sc.name}`}
-                onClick={() => setOpen(expanded ? undefined : sc.id)}
+              <button
+                type="button"
+                className="vtt-scene-head"
+                aria-expanded={expanded}
+                title={expanded ? 'Hide the layers' : 'Show the layers'}
+                onClick={() => setOpen(open === sc.id ? undefined : sc.id)}
               >
-                {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              </ToolButton>
-              <span className="vtt-set-ic">
-                <Icon size={15} aria-hidden />
-              </span>
-              <span className="vtt-set-label">
-                <span>{sc.name}</span>
-                <small>
-                  {sc.layers.length} {sc.layers.length === 1 ? 'layer' : 'layers'}
-                  {sc.shared ? ', included' : ''}
-                </small>
-              </span>
+                <span className="vtt-set-ic">
+                  <Icon size={15} aria-hidden />
+                </span>
+                <span className="vtt-set-label">
+                  <span title={sc.name}>{sc.name}</span>
+                  <small>
+                    {sc.layers.length} {sc.layers.length === 1 ? 'layer' : 'layers'}
+                    {sc.shared ? ', included' : ''}
+                  </small>
+                </span>
+              </button>
               <ToolButton
                 label={on ? `Stop ${sc.name}` : `Start ${sc.name}`}
                 pressed={on}
@@ -111,29 +134,66 @@ export function ScenesManager({
               >
                 {on ? <Square size={13} /> : <Play size={13} />}
               </ToolButton>
-              <ToolButton
-                label={`Duplicate ${sc.name} to make your own version`}
-                onClick={() => void duplicate(sc)}
-              >
-                <Copy size={14} />
-              </ToolButton>
-              {!sc.shared && (
-                <>
-                  <ToolButton label={`Edit ${sc.name}`} onClick={() => setEditing(sc)}>
-                    <Pencil size={14} />
-                  </ToolButton>
-                  <ToolButton label={`Delete ${sc.name}`} danger onClick={() => void remove(sc)}>
-                    <Trash2 size={14} />
-                  </ToolButton>
-                </>
+              {mine ? (
+                <ToolButton
+                  label={`Edit ${sc.name}`}
+                  pressed={isEditing}
+                  disabled={isEditing}
+                  onClick={() => {
+                    setOpen(undefined);
+                    setEditing(sc.id);
+                  }}
+                >
+                  <Pencil size={14} />
+                </ToolButton>
+              ) : (
+                <ToolButton
+                  label={
+                    expanded ? `Hide the layers of ${sc.name}` : `View the layers of ${sc.name}`
+                  }
+                  pressed={expanded}
+                  onClick={() => setOpen(expanded ? undefined : sc.id)}
+                >
+                  {expanded ? <EyeOff size={14} /> : <Eye size={14} />}
+                </ToolButton>
               )}
             </div>
-            {expanded && (
-              <ul className="vtt-scene-layers">
-                {sc.layers.map((l) => (
-                  <li key={l.id}>{layerLine(l, soundName)}</li>
-                ))}
-              </ul>
+            {isEditing && <SceneEditor sounds={allSounds} scene={sc} onDone={done} />}
+            {expanded && !isEditing && (
+              <>
+                <ul className="vtt-scene-layers">
+                  {sc.layers.map((l) => (
+                    <li key={l.id}>
+                      <span
+                        className="vtt-layer-kind"
+                        title={l.mode === 'loop' ? 'Loops' : 'Random'}
+                      >
+                        {l.mode === 'loop' ? <Repeat size={12} /> : <Shuffle size={12} />}
+                      </span>
+                      <span className="vtt-layer-name">{soundName(l.soundId)}</span>
+                      <small>
+                        {l.mode === 'loop'
+                          ? 'loop'
+                          : `every ${l.minIntervalSec ?? '?'} to ${l.maxIntervalSec ?? '?'} s`}
+                        , {Math.round(l.volume * 100)}%
+                      </small>
+                    </li>
+                  ))}
+                </ul>
+                <div className="vtt-set-foot">
+                  <ToolButton
+                    label={`Duplicate ${sc.name} to make your own version`}
+                    onClick={() => void duplicate(sc)}
+                  >
+                    <Copy size={14} />
+                  </ToolButton>
+                  {mine && (
+                    <ToolButton label={`Delete ${sc.name}`} danger onClick={() => void remove(sc)}>
+                      <Trash2 size={14} />
+                    </ToolButton>
+                  )}
+                </div>
+              </>
             )}
           </div>
         );
