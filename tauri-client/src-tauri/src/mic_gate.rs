@@ -56,48 +56,5 @@ impl MicGate {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn closed_if_either_side_closes_it() {
-        assert!(effective_mute(true, false));
-        assert!(effective_mute(false, true));
-        assert!(effective_mute(true, true));
-        assert!(!effective_mute(false, false));
-    }
-
-    #[test]
-    fn starts_muted_with_the_gate_open() {
-        let gate = MicGate::default();
-        assert!(gate.user_muted());
-        assert!(!gate.gate_held());
-        assert!(gate.effective());
-    }
-
-    #[test]
-    fn unmuting_cannot_open_a_held_gate() {
-        let gate = MicGate::default();
-        gate.set_gate(true);
-        assert!(
-            gate.set_user_muted(false),
-            "the consent gate still holds the mic closed"
-        );
-    }
-
-    #[test]
-    fn releasing_the_gate_cannot_unmute_a_muted_player() {
-        let gate = MicGate::default();
-        gate.set_user_muted(true);
-        gate.set_gate(true);
-        assert!(gate.set_gate(false), "the player is still muted");
-    }
-
-    #[test]
-    fn open_only_when_unmuted_and_gate_released() {
-        let gate = MicGate::default();
-        gate.set_user_muted(false);
-        gate.set_gate(true);
-        assert!(!gate.set_gate(false));
-    }
-}
+#[path = "../test/mic_gate.rs"]
+mod tests;
