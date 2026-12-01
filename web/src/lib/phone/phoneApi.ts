@@ -81,6 +81,18 @@ export async function campaigns(): Promise<CampaignItem[]> {
 export const openTables = () =>
   request<{ campaigns: OpenTable[] }>('GET', '/api/campaigns/open').then((r) => r.campaigns);
 
+/** Starts a table; the caller becomes its DM. */
+export const createCampaign = (name: string) =>
+  request<{ campaign: { id: string } }>('POST', '/api/campaigns', {
+    body: { name: name.trim() },
+  }).then((r) => ({ id: r.campaign.id }));
+
+/** Joins a table with an invite code (the same code the link and the QR carry). */
+export const joinWithCode = (code: string) =>
+  request<{ membership: { campaignId: string } }>('POST', '/api/campaigns/join', {
+    body: { code: code.trim() },
+  }).then((r) => ({ id: r.membership.campaignId }));
+
 export const requestToJoin = (campaignId: string, message: string) =>
   request('POST', `/api/campaigns/${campaignId}/join-requests`, {
     body: message ? { message } : {},
