@@ -327,6 +327,25 @@ describe('who may do what', () => {
     ).toBe(204);
   });
 
+  it('tells the DM which items are claimed (so cannot be removed), without saying who or whose', async () => {
+    const id = (await drop(dm.token)).body.item.id;
+    await claim(alice.token, id);
+    const asDm = async () => (await lootOf(dm.token)).find((i: any) => i.id === id);
+    expect((await asDm()).locked).toBe(false);
+    await confirm(alice.token, id);
+    const after = await asDm();
+    expect(after.locked).toBe(true);
+    expect(after.confirmed).toBe(false); // the flag itself stays hidden from the DM
+    // Players never get the field: it is the DM's, and the refusal still stands.
+    expect('locked' in (await lootOf(alice.token)).find((i: any) => i.id === id)).toBe(false);
+    expect((await call('DELETE', `/api/campaigns/${campaign}/loot/${id}`, dm.token)).status).toBe(
+      409,
+    );
+    // Un-claiming it frees the DM to remove it.
+    await confirm(alice.token, id, false);
+    expect((await asDm()).locked).toBe(false);
+  });
+
   it('is closed to non-members and the unauthenticated, and scoped to its own campaign', async () => {
     const id = (await drop(dm.token)).body.item.id;
     expect((await call('GET', `/api/campaigns/${campaign}/loot`, outsider.token)).status).toBe(403);

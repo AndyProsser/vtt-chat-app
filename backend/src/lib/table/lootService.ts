@@ -398,7 +398,7 @@ export class LootService {
       throw new DomainError('forbidden', 'only the DM can remove loot');
     const existing = await this.deps.table.getLoot(itemId);
     if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
-    if (existing.confirmed === true || existing.split?.shares.some((s) => s.confirmed === true))
+    if (isClaimedOnASheet(existing))
       throw new DomainError(
         'conflict',
         'a player has claimed this on their character sheet, so it cannot be removed',
@@ -408,10 +408,20 @@ export class LootService {
   }
 }
 
-/** Hides what a viewer must not see: the DM no flags at all, a player only their own share's. */
+/** Whether any holder has ticked the item as on their sheet (the item, the party stash's flag, or a share of a split). */
+export const isClaimedOnASheet = (item: LootItem): boolean =>
+  item.confirmed === true || item.split?.shares.some((s) => s.confirmed === true) === true;
+
+/**
+ * Hides what a viewer must not see: the DM none of the flags, a player only their own share's. The DM does get one
+ * thing derived from them, `locked` (protocol 5): that the item is claimed on someone's sheet, so removing it would be
+ * refused. It says nothing about who or which share, and players never get it.
+ */
 export function withoutOthersFlags(item: LootItem, viewerId: string, dm: boolean): LootItem {
   const { confirmed, ...rest } = item;
-  const shown = dm ? ({ ...rest, confirmed: false } as LootItem) : { ...rest, confirmed };
+  const shown = dm
+    ? ({ ...rest, confirmed: false, locked: isClaimedOnASheet(item) } as LootItem)
+    : { ...rest, confirmed };
   if (!item.split) return shown;
   return {
     ...shown,

@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const CLAIMED_MESSAGE =
   'a player has claimed this on their character sheet, so it cannot be removed';
-const item = {
+let item: Record<string, unknown> = {
   id: 'l1',
   kind: 'item',
   itemType: 'weapon',
@@ -78,6 +78,50 @@ beforeAll(() => {
 });
 const hosts: HTMLElement[] = [];
 afterEach(() => hosts.splice(0).forEach((h) => h.remove()));
+
+async function draw(): Promise<HTMLElement> {
+  const host = document.createElement('div');
+  document.body.append(host);
+  hosts.push(host);
+  await act(async () => {
+    createRoot(host).render(
+      <Theme>
+        <LootPanel />
+      </Theme>,
+    );
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 30));
+  });
+  const taken = [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) =>
+    /taken/i.test(t.textContent ?? ''),
+  );
+  await act(async () => {
+    taken?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+  });
+  return host;
+}
+
+describe('the Remove button on a claimed item', () => {
+  const removeIn = async () =>
+    [...(await draw()).querySelectorAll<HTMLButtonElement>('.vtt-loot button')].find((b) =>
+      /remove/i.test(b.getAttribute('aria-label') ?? ''),
+    );
+
+  it('is disabled, with the reason, when the server says it is claimed on a sheet', async () => {
+    item = { ...item, locked: true };
+    const remove = await removeIn();
+    expect(remove?.disabled || remove?.getAttribute('aria-disabled') === 'true').toBe(true);
+    expect(remove?.getAttribute('aria-label')).toMatch(/claimed/i);
+  });
+
+  it('stays usable for an item nobody has claimed', async () => {
+    item = { ...item, locked: false };
+    const remove = await removeIn();
+    expect(remove?.disabled).toBe(false);
+    expect(remove?.getAttribute('aria-disabled')).not.toBe('true');
+  });
+});
 
 describe('removing a claimed item as the DM', () => {
   it('says why right at the item, where a long list cannot hide it', async () => {

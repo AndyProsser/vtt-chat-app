@@ -226,7 +226,9 @@ export interface LootItem {
   claimedBy: string | null;
   claimedFor: ClaimedFor | null;
   split: LootSplit | null;
-  /** "Added to my sheet": yours, or the party stash's. The server leaves it out for the DM. */
+  /** The Game Master's view only: a player has claimed it on their sheet, so it cannot be removed (no names). */
+  locked?: boolean;
+  /** "Claimed" (added to my sheet): yours, or the party stash's. The server leaves it out for the DM. */
   confirmed?: boolean;
   /** When the DM dropped it (ms); places its chat card when chat is rebuilt from the server. */
   droppedAt?: number;

@@ -157,8 +157,13 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
               {open && item.kind === 'coin' && <SplitButton onClick={() => split.start(item.id)} />}
               {dm && (
                 <ToolButton
-                  label="Remove it"
+                  label={
+                    item.locked
+                      ? 'A player has claimed this on their character sheet, so it cannot be removed'
+                      : 'Remove it'
+                  }
                   danger
+                  disabled={item.locked === true}
                   onClick={() => void run(() => campaignApi('DELETE', `loot/${item.id}`), item.id)}
                 >
                   <Trash2 size={14} />

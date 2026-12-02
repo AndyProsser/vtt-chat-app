@@ -131,7 +131,9 @@ export interface LootItem {
     shares: { userId: string; amount: number; confirmed?: boolean }[];
     remainder: number;
   } | null;
-  /** "Added to my sheet": yours, or the party stash's. The server leaves it out for the DM. */
+  /** The Game Master's view only: a player has claimed it on their sheet, so it cannot be removed (no names). */
+  locked?: boolean;
+  /** "Claimed" (added to my sheet): yours, or the party stash's. The server leaves it out for the DM. */
   confirmed?: boolean;
 }
 

@@ -62,6 +62,8 @@ export interface LootSplit {
 }
 
 export interface LootItem {
+  /** The DM's view only: some holder has claimed it on their sheet, so it cannot be removed (no names; protocol 5). */
+  locked?: boolean;
   id: string;
   campaignId: string;
   kind: LootKind;
