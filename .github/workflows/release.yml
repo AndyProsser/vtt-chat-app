@@ -38,13 +38,21 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       channel: ${{ steps.channel.outputs.channel }}
+      matrix: ${{ steps.channel.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
       - name: Work out the channel from the tag name
         id: channel
-        run: echo "channel=$(tauri-client/scripts/release-channel.sh "$TAG")" >> "$GITHUB_OUTPUT"
+        run: |
+          channel="$(tauri-client/scripts/release-channel.sh "$TAG")"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          # The Intel Mac build is always the slowest, so only a release gets it; a dev build ships Apple silicon,
+          # Windows and Linux (which is all the server's update sync needs to offer it).
+          include='{"name":"Linux","os":"ubuntu-24.04"},{"name":"Windows","os":"windows-latest"},{"name":"macOS (Apple silicon)","os":"macos-latest"}'
+          if [ "$channel" = release ]; then include="$include"',{"name":"macOS (Intel)","os":"macos-15-intel"}'; fi
+          echo "matrix={\"include\":[$include]}" >> "$GITHUB_OUTPUT"
       - name: A release's tag, tauri.conf.json and Cargo.toml must agree
         if: steps.channel.outputs.channel == 'release'
         run: tauri-client/scripts/release-version.sh "$TAG"
@@ -65,18 +73,10 @@ jobs:
   build:
     name: Build (${{ matrix.name }})
     needs: draft
-    # The Intel Mac build is always the slowest, so only a release gets it; a dev build ships Apple silicon, Windows
-    # and Linux (which is all the server's update sync needs to offer it).
-    if: matrix.name != 'macOS (Intel)' || needs.draft.outputs.channel == 'release'
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { name: Linux, os: ubuntu-24.04 }
-          - { name: Windows, os: windows-latest }
-          - { name: macOS (Apple silicon), os: macos-latest }
-          # An Intel runner builds the Intel app natively (the name's arch is taken from the runner in the upload step).
-          - { name: macOS (Intel), os: macos-15-intel }
+      # Built by the first job from the channel: the Intel Mac build is for releases only.
+      matrix: ${{ fromJSON(needs.draft.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     # A hung step must fail the build, not sit for the default six hours (the Linux apt step hung for three
     # tags in a row on 2026-11-11 and left every release without its Linux installers).
