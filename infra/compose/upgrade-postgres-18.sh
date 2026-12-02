@@ -60,10 +60,19 @@ counts() { # users, campaigns, recordings, as one line, from the container named
     "SELECT (SELECT count(*) FROM users) || ' ' || (SELECT count(*) FROM campaigns) || ' ' || (SELECT count(*) FROM recordings)"
 }
 cleanup() { docker rm -f "$old_name" >/dev/null 2>&1 || true; }
-trap cleanup EXIT
 
-echo "1/5 Stopping the services that use the database…"
+echo "1/5 Stopping the services that use the database, and the old Postgres itself…"
 docker compose stop backend worker egress >/dev/null 2>&1 || true
+# The old Postgres must be stopped too: a second server on the same data directory (the one started below to dump it)
+# is exactly what a database must never have. The compose service is named `postgres` in both versions, so this stops it.
+# Found by its compose labels rather than by parsing this folder's compose.yml (which already describes Postgres 18).
+docker ps -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.service=postgres" |
+  xargs -r docker stop >/dev/null
+failed() {
+  echo "The database was NOT changed. The services are stopped; fix what is said above, then run the installer again (it is safe to repeat)." >&2
+}
+# shellcheck disable=SC2154 # rc is set inside the trap string
+trap 'rc=$?; cleanup; [[ $rc -eq 0 ]] || failed' EXIT
 
 echo "2/5 Dumping the Postgres 17 database to $dump (the old volume is only read)…"
 docker run -d --name "$old_name" -v "$old_volume":/var/lib/postgresql/data postgres:17-alpine >/dev/null
@@ -71,7 +80,8 @@ for _ in $(seq 1 60); do docker exec "$old_name" pg_isready -U vtt -d vtt >/dev/
 docker exec "$old_name" pg_isready -U vtt -d vtt >/dev/null 2>&1 || { echo "the old database did not start; nothing was changed" >&2; exit 1; }
 before=$(counts "$old_name")
 docker exec "$old_name" pg_dump -U vtt -d vtt --no-owner | gzip > "$dump"
-if [[ ! -s $dump ]] || ! gunzip -c "$dump" | grep -q 'CREATE TABLE.*schema_migrations'; then
+# grep -c reads to the end; `grep -q` would stop early and, with pipefail, a long dump would then look like a failure.
+if [[ ! -s $dump ]] || [[ $(gunzip -c "$dump" | grep -c 'CREATE TABLE.*schema_migrations' || true) -lt 1 ]]; then
   echo "the dump is empty or has no schema; stopping. Nothing was changed." >&2
   exit 1
 fi

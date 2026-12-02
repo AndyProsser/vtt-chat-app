@@ -20,9 +20,13 @@ cp "$here/compose.yml" "$here/upgrade-postgres-18.sh" "$tmp/"
 (umask 077; printf 'POSTGRES_PASSWORD=testpass\nSITE_ADDRESS=localhost\nVALKEY_HOST_PORT=%s\n' "$((30000 + RANDOM % 20000))" > "$tmp/.env")
 export COMPOSE_PROJECT_NAME=$project
 
-# An "old instance": Postgres 17 with a schema_migrations table and some rows, in the volume the old compose.yml used.
+# An "old instance": Postgres 17 running as the compose project's own `postgres` service, as on a real instance (the
+# upgrade has to stop it first: a second Postgres on the same data is what it must never do), with a schema_migrations
+# table, some rows, and enough padding that the dump is far bigger than a pipe.
 docker volume create "${project}_postgres-data" >/dev/null
-docker run -d --name "$project-seed" -e POSTGRES_USER=vtt -e POSTGRES_PASSWORD=testpass -e POSTGRES_DB=vtt \
+docker run -d --name "$project-seed" \
+  --label "com.docker.compose.project=$project" --label com.docker.compose.service=postgres --label com.docker.compose.oneoff=False \
+  -e POSTGRES_USER=vtt -e POSTGRES_PASSWORD=testpass -e POSTGRES_DB=vtt \
   -v "${project}_postgres-data":/var/lib/postgresql/data postgres:17-alpine >/dev/null
 for _ in $(seq 1 60); do docker exec "$project-seed" pg_isready -U vtt -d vtt >/dev/null 2>&1 && break; sleep 1; done
 docker exec -i "$project-seed" psql -U vtt -d vtt -v ON_ERROR_STOP=1 -q >/dev/null <<'SQL'
@@ -30,12 +34,14 @@ CREATE TABLE schema_migrations (name text PRIMARY KEY);
 CREATE TABLE users (id int PRIMARY KEY);
 CREATE TABLE campaigns (id int PRIMARY KEY);
 CREATE TABLE recordings (id int PRIMARY KEY);
+CREATE TABLE padding (id int PRIMARY KEY, filler text);
 INSERT INTO schema_migrations VALUES ('0001_init');
 INSERT INTO users SELECT generate_series(1, 5);
 INSERT INTO campaigns SELECT generate_series(1, 2);
 INSERT INTO recordings SELECT generate_series(1, 7);
+INSERT INTO padding SELECT n, repeat(md5(n::text), 8) FROM generate_series(1, 20000) n;
 SQL
-docker stop "$project-seed" >/dev/null; docker rm "$project-seed" >/dev/null
+# the seed keeps running: the upgrade must stop it itself
 
 cd "$tmp"
 # Nothing to do on a second run, and --if-needed is quiet.
@@ -47,4 +53,5 @@ docker compose exec -T postgres psql -U vtt -d vtt -Atc 'SHOW server_version' | 
 docker volume inspect "${project}_postgres-data" >/dev/null || fail "the old volume must be kept"
 [[ -s $(ls backups/*/database.sql.gz) ]] || fail "the dump must be kept"
 [[ -z $(./upgrade-postgres-18.sh --if-needed --no-start) ]] || fail "--if-needed should be silent once upgraded"
+[[ -z $(docker ps -q --filter "name=^${project}-seed$") ]] || fail "the old Postgres was left running on the old data"
 echo "upgrade-postgres-18.sh: all checks passed"
