@@ -41,7 +41,8 @@ export function PanelPopover({
         if (next && bar)
           document.documentElement.style.setProperty('--vtt-pop-top', `${bar + 4}px`);
         if (next) showPanel(panel);
-        else setOpen(null);
+        // Only close this one: when another screen was opened in its place, that screen is the one that is open now.
+        else if (usePanelHost.getState().open === panel) setOpen(null);
       }}
     >
       <Popover.Trigger>{trigger}</Popover.Trigger>
@@ -51,6 +52,11 @@ export function PanelPopover({
         className="vtt-panel-pop"
         style={{ width: `min(${width}px, calc(100vw - 16px))` }}
         onOpenAutoFocus={(e) => e.preventDefault()}
+        // A screen that closes hands focus back to its button, which the screen opening in its place reads as a click
+        // outside itself and closes at once. So when another is open, leave focus where it is.
+        onCloseAutoFocus={(e) => {
+          if (usePanelHost.getState().open) e.preventDefault();
+        }}
       >
         <div className="vtt-pop-head">
           <h2 className="vtt-head vtt-panel-title">{title}</h2>

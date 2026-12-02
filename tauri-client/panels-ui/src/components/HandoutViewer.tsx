@@ -68,7 +68,7 @@ function Thumb({ id, index, version }: { id: string; index: number; version: num
  * The DM's strip for a set of pictures: move one earlier or later, take one out (never the last), or add
  * another. Each change is saved at once; the server keeps the order.
  */
-function PictureEditor({
+export function PictureEditor({
   handout,
   onChanged,
   onError,

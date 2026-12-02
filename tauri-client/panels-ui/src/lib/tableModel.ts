@@ -208,7 +208,11 @@ export function applyEvent(state: TableState, event: SyncEvent): TableState {
       const parties = (Array.isArray(d.parties) ? d.parties : [])
         .map(asObj)
         .filter((p) => typeof p.id === 'string')
-        .map((p) => ({ id: String(p.id), name: String(p.name ?? '') }));
+        .map((p) => ({
+          id: String(p.id),
+          name: String(p.name ?? ''),
+          colour: typeof p.colour === 'number' ? p.colour : 0,
+        }));
       const assignments: Record<string, string> = {};
       for (const [user, party] of Object.entries(asObj(d.assignments))) {
         if (typeof party === 'string') assignments[user] = party;

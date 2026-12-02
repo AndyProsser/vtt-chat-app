@@ -2484,6 +2484,13 @@ body,
 .vtt-pill-status[data-status='offline'] {
   color: #8a8f98;
 }
+.vtt-pill-group {
+  width: 100%;
+}
+/* REUNITE: the same grey as OFFLINE, with a dashed edge so it reads as a button rather than a state. */
+.vtt-pill-dashed {
+  border-style: dashed;
+}
 .vtt-pill-status:disabled {
   opacity: 0.6;
   cursor: progress;
@@ -2902,7 +2909,14 @@ body,
   min-height: 44px;
   padding-block: 4px;
 }
-/* The closed dropdown shows the name only; the blurb is under it and in the open list. */
+/* The closed dropdown shows the chosen bard as an open row does: the name with its blurb under it. */
+.radix-themes .vtt-bard-trigger .ui-select-desc {
+  display: block;
+}
+.vtt-bard-trigger .rt-SelectTriggerInner {
+  white-space: normal;
+  text-align: start;
+}
 .vtt-bard-item {
   height: auto;
   min-height: 0;
@@ -3627,6 +3641,10 @@ body,
   justify-content: space-between;
   padding: 6px 8px 0 12px;
   font-size: 13px;
+}
+/* The handout window's top line: its title on the left, the pop-out button on the right, no extra inset. */
+.vtt-handout-dialog .vtt-dialog-head {
+  padding: 0 0 8px;
 }
 .vtt-handout-dialog {
   max-height: calc(100vh - 60px);

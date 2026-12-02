@@ -1,5 +1,5 @@
-import { DropdownMenu } from '@radix-ui/themes';
-import { Merge, UsersRound } from 'lucide-react';
+import { DropdownMenu, Tooltip } from '@radix-ui/themes';
+import { UsersRound } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -12,12 +12,11 @@ import { useTableStore } from '../lib/tableStore.js';
 import { GroupRename } from './GroupRename.js';
 import { Portrait } from './Portrait.js';
 import { RailAvatar } from './RailAvatar.js';
-import { ToolButton } from './ToolButton.js';
 
 /**
  * Everyone at the table, stacked: the DM pinned on top, then the groups with a horizontal rule between
  * them. The DM drags a player onto another group, or onto the new-group target at the foot, and one
- * button there brings everyone back together. A tag button above each group renames or removes it (the Voice Groups
+ * button there brings everyone back together. A GROUP pill above each group renames or removes it (the Voice Groups
  * window is gone). Players just see who is with whom.
  */
 export function AvatarRail({ dm }: { dm: boolean }) {
@@ -47,6 +46,7 @@ export function AvatarRail({ dm }: { dm: boolean }) {
             <div className="vtt-rail-item">
               <GroupRename
                 name={section.name}
+                colour={view.parties.find((p) => p.id === section.id)?.colour ?? 0}
                 onRename={(name) => void send('party.rename', { partyId: section.id, name })}
                 onRemove={() => void send('party.delete', { partyId: section.id })}
               />
@@ -141,12 +141,17 @@ export function AvatarRail({ dm }: { dm: boolean }) {
               <UsersRound size={16} aria-hidden />
             </div>
             {view.split && (
-              <ToolButton
-                label="Bring everyone back together"
-                onClick={() => void send('party.reset', {})}
-              >
-                <Merge size={14} />
-              </ToolButton>
+              <Tooltip content="Bring everyone back together">
+                <button
+                  type="button"
+                  className="vtt-pill-status vtt-pill-dashed"
+                  data-status="offline"
+                  aria-label="Bring everyone back together"
+                  onClick={() => void send('party.reset', {})}
+                >
+                  REUNITE
+                </button>
+              </Tooltip>
             )}
             {error && (
               <span className="vtt-muted" role="alert">

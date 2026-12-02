@@ -1,21 +1,25 @@
-import { Button, Popover, TextField } from '@radix-ui/themes';
-import { Tag, Trash2 } from 'lucide-react';
+import { Popover, TextField, Tooltip } from '@radix-ui/themes';
+import { Check, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { GROUP_NAME_MAX, nextGroupName } from '../lib/groupRename.js';
+import { GROUP_NAME_MAX, groupPillColor, nextGroupName } from '../lib/groupRename.js';
 import { ToolButton } from './ToolButton.js';
 
 /**
- * The DM's handle on one voice group in the left panel: a small tag button that opens the group's name (change it,
- * Enter saves) and a button to remove the group, whose players go back to the Main Party. It replaces the old
- * Voice Groups window, which held the same two controls and a copy of the rail's drag lanes.
+ * The DM's handle on one voice group in the left panel: a GROUP pill (its own colour, "Group: <name>" on hover) that
+ * opens the group's name (change it, Enter or the tick saves) beside a button to remove the group, whose players go
+ * back to the Main Party. It replaces the old Voice Groups window, which held the same two controls and a copy of
+ * the rail's drag lanes.
  */
 export function GroupRename({
   name,
+  colour,
   onRename,
   onRemove,
 }: {
   name: string;
+  /** The colour slot the server gave the group when it was made. */
+  colour: number;
   onRename: (name: string) => void;
   onRemove: () => void;
 }) {
@@ -27,14 +31,23 @@ export function GroupRename({
     if (next) onRename(next);
     setOpen(false);
   };
+  const canSave = nextGroupName(name, text) !== undefined;
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger>
-        <ToolButton label={`Rename ${name}`} pressed={open}>
-          <Tag size={12} />
-        </ToolButton>
-      </Popover.Trigger>
-      <Popover.Content size="1" width="240px" side="right" align="start">
+      <Tooltip content={`Group: ${name}`}>
+        <Popover.Trigger>
+          <button
+            type="button"
+            className="vtt-pill-status vtt-pill-group"
+            style={{ color: groupPillColor(colour) }}
+            aria-label={`Group: ${name}. Rename or remove it`}
+            aria-expanded={open}
+          >
+            GROUP
+          </button>
+        </Popover.Trigger>
+      </Tooltip>
+      <Popover.Content size="1" width="260px" side="right" align="center">
         <form
           className="vtt-form-row"
           onSubmit={(e) => {
@@ -51,11 +64,9 @@ export function GroupRename({
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <Button size="1" type="submit" disabled={nextGroupName(name, text) === undefined}>
-            Save
-          </Button>
-        </form>
-        <div className="vtt-form-row" style={{ marginTop: 8 }}>
+          <ToolButton label="Save the name" submit disabled={!canSave}>
+            <Check size={14} />
+          </ToolButton>
           <ToolButton
             label={`Remove ${name} (its players go back to the Main Party)`}
             danger
@@ -66,8 +77,7 @@ export function GroupRename({
           >
             <Trash2 size={13} />
           </ToolButton>
-          <span className="vtt-muted">Remove group</span>
-        </div>
+        </form>
       </Popover.Content>
     </Popover.Root>
   );

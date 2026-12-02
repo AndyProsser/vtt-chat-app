@@ -100,6 +100,8 @@ export type RecordingAction = 'start' | 'pause' | 'resume' | 'stop';
 export interface Party {
   id: string;
   name: string;
+  /** The colour slot the server gave the group when it was made; it never changes. */
+  colour: number;
 }
 
 /** Voice groups as the server last told us (`party.state`). */

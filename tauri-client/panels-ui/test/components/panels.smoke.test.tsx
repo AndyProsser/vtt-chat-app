@@ -58,7 +58,20 @@ function reply(command: string, args: { path?: string } | undefined): unknown {
           ],
         };
       if (path === 'loot') return { loot: [] };
-      if (path === 'handouts') return { handouts: [] };
+      if (path === 'handouts')
+        return {
+          handouts: [
+            {
+              id: 'h1',
+              title: 'Liath sheet',
+              kind: 'image',
+              body: 'Her sheet',
+              hasFile: true,
+              fileCount: 2,
+              createdAt: 1,
+            },
+          ],
+        };
       if (path === 'characters') return { characters: [] };
       if (path === 'gm/notes')
         return { body: '# Plot\n\ntext', updatedAt: 1, files: [], maxFileBytes: 1024 };
@@ -167,6 +180,69 @@ describe('screens dropped down in the main window', () => {
     expect(document.body.textContent).toMatch(/Handouts/);
     await act(async () => root.unmount());
     usePanelHost.setState({ open: null });
+  });
+});
+
+describe('switching between two dropped-down screens', () => {
+  it('keeps the second one open when the first closes behind it', async () => {
+    const { PanelPopover } = await import('../../src/components/PanelPopover.js');
+    const { usePanelHost, showPanel } = await import('../../src/lib/panelHost.js');
+    usePanelHost.setState({ open: 'inventory' });
+    const host = document.createElement('div');
+    document.body.append(host);
+    mounted.push(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(
+        <Theme>
+          <PanelPopover panel="handouts" title="First" width={520} trigger={<button>h</button>}>
+            <p>first body</p>
+          </PanelPopover>
+          <PanelPopover panel="inventory" title="Second" width={520} trigger={<button>i</button>}>
+            <p>second body</p>
+          </PanelPopover>
+        </Theme>,
+      );
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(document.body.textContent).toMatch(/second body/);
+    await act(async () => showPanel('handouts'));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    expect(usePanelHost.getState().open).toBe('handouts');
+    expect(document.body.textContent).toMatch(/first body/);
+    expect(document.body.textContent).not.toMatch(/second body/);
+    await act(async () => root.unmount());
+    usePanelHost.setState({ open: null });
+  });
+});
+
+describe('the handouts list', () => {
+  it('lets the DM edit a picture handout: caption and pictures, as the large view does', async () => {
+    const { HandoutsPanel } = await import('../../src/components/HandoutsPanel.js');
+    const host = document.createElement('div');
+    document.body.append(host);
+    mounted.push(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(
+        <Theme>
+          <HandoutsPanel />
+        </Theme>,
+      );
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    const edit = host.querySelector<HTMLElement>('[aria-label="Edit this handout"]');
+    expect(edit).not.toBeNull();
+    await act(async () => edit!.click());
+    expect(host.querySelector('[aria-label="Caption"]')).not.toBeNull();
+    expect(host.querySelector('[aria-label="Add another picture"]')).not.toBeNull();
+    await act(async () => root.unmount());
   });
 });
 

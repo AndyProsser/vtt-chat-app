@@ -49,10 +49,10 @@ function Table({ selfId }: { selfId: string | null }) {
       <VersionBanner />
       <UpdateBanner />
       <JoinNotice />
-      <AsideBanner selfId={selfId} />
       <div className="vtt-body">
         <AvatarRail dm={dm} />
         <div className="vtt-chat-col">
+          <AsideBanner selfId={selfId} />
           {dm && drawer && (
             <aside className="vtt-drawer" aria-label="Sound effects">
               <SoundDrawer />

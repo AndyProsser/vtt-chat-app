@@ -7,6 +7,11 @@ export const MAX_PARTIES = 8;
 export interface Party {
   id: string;
   name: string;
+  /**
+   * The group's colour slot (0 to MAX_PARTIES - 1), fixed when it is made so the pill keeps its colour while other
+   * groups come and go. The app maps the slot to a colour.
+   */
+  colour: number;
 }
 
 export interface PartySnapshot {
@@ -68,7 +73,10 @@ export class PartyState {
       throw new DomainError('invalid_input', 'a party name must be 1–60 characters');
     if (this.parties.size >= MAX_PARTIES)
       throw new DomainError('conflict', `at most ${MAX_PARTIES} parties`);
-    const party = { id: this.newId(), name: clean };
+    const taken = new Set([...this.parties.values()].map((p) => p.colour));
+    let colour = 0;
+    while (taken.has(colour)) colour++;
+    const party = { id: this.newId(), name: clean, colour };
     this.parties.set(party.id, party);
     return party;
   }

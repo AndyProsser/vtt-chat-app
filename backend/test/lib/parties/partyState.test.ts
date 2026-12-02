@@ -6,6 +6,25 @@ const DM = new Set(['dm']);
 let n = 0;
 const fresh = () => new PartyState(() => `p${++n}`);
 
+describe('PartyState colours', () => {
+  it('gives each group the lowest free colour slot, and removing one never recolours the rest', () => {
+    const s = fresh();
+    const a = s.create('A');
+    const b = s.create('B');
+    const c = s.create('C');
+    expect([a.colour, b.colour, c.colour]).toEqual([0, 1, 2]);
+    s.delete(b.id);
+    expect(s.snapshot().parties.map((p) => p.colour)).toEqual([0, 2]);
+    expect(s.create('D').colour).toBe(1); // the freed slot is reused
+    expect(s.rename(a.id, 'A2').colour).toBe(0); // a rename keeps it
+  });
+  it('has a slot for every group it allows', () => {
+    const s = fresh();
+    const slots = Array.from({ length: MAX_PARTIES }, (_, i) => s.create(`G${i}`).colour);
+    expect(new Set(slots).size).toBe(MAX_PARTIES);
+  });
+});
+
 describe('PartyState', () => {
   it('starts unsplit, with everyone at the main table hearing each other', () => {
     const s = fresh();

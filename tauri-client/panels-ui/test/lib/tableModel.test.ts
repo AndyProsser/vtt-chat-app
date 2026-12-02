@@ -214,13 +214,13 @@ describe('party.state', () => {
     const s = applyEvent(emptyTable, {
       t: 'party.state',
       d: {
-        parties: [{ id: 'p1', name: 'North' }, { nope: 1 }],
+        parties: [{ id: 'p1', name: 'North', colour: 3 }, { nope: 1 }],
         assignments: { u1: 'p1', u2: 5 },
         split: true,
       },
     });
     expect(s.parties).toEqual({
-      parties: [{ id: 'p1', name: 'North' }],
+      parties: [{ id: 'p1', name: 'North', colour: 3 }],
       assignments: { u1: 'p1' },
       split: true,
       aside: null,

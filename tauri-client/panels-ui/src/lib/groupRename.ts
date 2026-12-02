@@ -6,3 +6,20 @@ export function nextGroupName(current: string, typed: string): string | undefine
   const next = typed.trim().slice(0, GROUP_NAME_MAX);
   return next !== '' && next !== current ? next : undefined;
 }
+
+const GROUP_PILL_COLOURS = [
+  '#4f9cf0',
+  '#b07cf0',
+  '#e0719a',
+  '#e3a73b',
+  '#3fb9b0',
+  '#8fc24a',
+  '#e0674f',
+  '#8a94f0',
+] as const;
+
+/** The colour of a group's pill, from the slot the server fixed when the group was made (wraps if ever larger). */
+export function groupPillColor(slot: number): string {
+  const n = GROUP_PILL_COLOURS.length;
+  return GROUP_PILL_COLOURS[((slot % n) + n) % n]!;
+}

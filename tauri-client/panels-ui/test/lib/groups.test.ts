@@ -23,8 +23,8 @@ const m = (userId: string, name: string, role: Member['role'] = 'player'): Membe
 const members = [m('dm', 'Dee', 'dm'), m('a', 'Amy'), m('b', 'Bob'), m('c', 'Cat')];
 const view = (assignments: Record<string, string>): PartyView => ({
   parties: [
-    { id: 'p1', name: 'Scouts' },
-    { id: 'p2', name: 'Guards' },
+    { id: 'p1', name: 'Scouts', colour: 0 },
+    { id: 'p2', name: 'Guards', colour: 1 },
   ],
   assignments,
   split: Object.keys(assignments).length > 0,
@@ -101,7 +101,7 @@ describe('rail sections', () => {
   ];
   const view: PartyView = {
     split: true,
-    parties: [{ id: 'p1', name: 'Scouts' }],
+    parties: [{ id: 'p1', name: 'Scouts', colour: 0 }],
     assignments: { a: 'p1' },
   } as unknown as PartyView;
 

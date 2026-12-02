@@ -107,7 +107,6 @@ export function BardPicker({
           description: `${b.blurb}${b.id === DEFAULT_BARD ? ' (the default)' : ''}`,
         }))}
       />
-      <span className="vtt-muted">{current.blurb}</span>
       {turnedOff && (
         <span className="vtt-muted">
           <TriangleAlert size={12} /> {chosenName} is turned off on this server, so {current.name}{' '}

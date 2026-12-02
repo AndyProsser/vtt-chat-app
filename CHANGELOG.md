@@ -12,6 +12,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Each voice group keeps its pill colour.** The server gives a group a colour slot when it is made (part of protocol 5), so removing another group never recolours it.
 - **Protocol 5 (0.7.0).** The server stores and serves the fields the next releases build on: unread chat and sessions,
   handout tags and per-person pins, the Game Master's mute request and aside timer, the weekly digest setting, and
   more. A 0.6 app and a 0.7 server (or the reverse) do not mix: update the whole stack together.
@@ -28,6 +29,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **The Handouts list can edit picture and map handouts**, not only notes: title, caption, and adding, moving or
+  removing pictures, as the large view already could (desktop app).
+- **The handout window over the table has its title and pop-out button on one line**, with even padding (desktop app).
+- **The private-talk strip now sits above the chat only**, so the people on the left do not move (desktop app).
+- **Voice groups: a coloured GROUP pill replaces the tag icon**, with "Group: name" on hover; rename has a tick and a
+  remove button beside the name. The "bring everyone back together" icon is a dashed REUNITE pill (desktop app).
+- **The Storyteller box shows the chosen bard's one-line description inside it** (desktop app).
 - **The Manage tab** (Game Master): the "Leave this campaign" card is gone (a Game Master cannot leave; the hand-over
   card now says so), Join requests come before Invite someone, and the Join requests heading sits inside its card.
 - **The sound drawer** is called Sound Effects, shows its "effects are off" notice beside the title, gives Voice and
@@ -44,6 +52,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **Opening Handouts while Party inventory (or any other drop-down) is open no longer shuts it again** (desktop app).
 - The Voice and Scene pickers in the Sound drawer no longer open their lists on hover while voice is not
   connected (they were dimmed, but still showed choices that could not work).
 - Sound effects stop when the Game Master disconnects or switches tables. The server ends the scene and any loops

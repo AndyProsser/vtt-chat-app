@@ -1,4 +1,4 @@
-import { Popover, TextField } from '@radix-ui/themes';
+import { Popover, TextArea, TextField } from '@radix-ui/themes';
 import {
   ClipboardPaste,
   Check,
@@ -44,6 +44,7 @@ import {
   handoutUpload,
 } from '../lib/tauriBridge.js';
 import type { Handout } from '../types/index.js';
+import { PictureEditor } from './HandoutViewer.js';
 import { MarkdownEditor } from './MarkdownEditor.js';
 import { MarkdownView } from './MarkdownView.js';
 import { ToolButton } from './ToolButton.js';
@@ -79,6 +80,8 @@ function Item({
   act,
   remove,
   save,
+  changed,
+  onError,
 }: {
   h: Handout;
   dm: boolean;
@@ -86,12 +89,18 @@ function Item({
   remove: (h: Handout) => void;
   /** Saves an edited note; resolves when done (the panel reports a failure itself). */
   save: (h: Handout, edit: { title: string; text: string }) => Promise<boolean>;
+  /** Called after a picture was added, moved or removed, so the list shows the new set. */
+  changed: () => void;
+  /** Called with a problem to show above the list. */
+  onError: (message: string) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(h.title);
   const [text, setText] = useState(h.body ?? '');
   const [saving, setSaving] = useState(false);
+  // Bumped when the pictures change, so the small preview in the list is fetched again.
+  const [pictureVersion, setPictureVersion] = useState(0);
   const warning = removalWarning(h);
   if (editing) {
     return (
@@ -102,7 +111,29 @@ function Item({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <MarkdownEditor value={text} onChange={setText} rich />
+        {h.kind === 'text' ? (
+          <MarkdownEditor value={text} onChange={setText} rich />
+        ) : (
+          <TextArea
+            spellCheck
+            size="1"
+            aria-label="Caption"
+            placeholder="A line or two to go with it (optional)"
+            rows={3}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+        )}
+        {(h.kind === 'image' || h.kind === 'map') && (
+          <PictureEditor
+            handout={h}
+            onChanged={() => {
+              setPictureVersion((v) => v + 1);
+              changed();
+            }}
+            onError={onError}
+          />
+        )}
         <span className="vtt-form-row">
           <ToolButton
             label="Save the changes"
@@ -154,9 +185,9 @@ function Item({
           <ToolButton label="Open it large" onClick={() => showHandout(h.id)}>
             <Maximize2 size={14} />
           </ToolButton>
-          {dm && h.kind === 'text' && (
+          {dm && (
             <ToolButton
-              label="Edit this note"
+              label={h.kind === 'text' ? 'Edit this note' : 'Edit this handout'}
               onClick={() => {
                 setTitle(h.title);
                 setText(h.body ?? '');
@@ -193,7 +224,7 @@ function Item({
       )}
       {h.body && h.kind !== 'text' && <p className="vtt-viewer-caption">{h.body}</p>}
       {(h.kind === 'image' || h.kind === 'map') && h.hasFile && (
-        <Picture id={h.id} title={h.title} count={h.fileCount} />
+        <Picture key={pictureVersion} id={h.id} title={h.title} count={h.fileCount} />
       )}
       {h.kind === 'pdf' && (
         <span className="vtt-muted">
@@ -572,6 +603,8 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
           act={(p) => void act(p)}
           remove={(x) => void remove(x)}
           save={save}
+          changed={reload}
+          onError={setActionError}
         />
       ))}
     </div>

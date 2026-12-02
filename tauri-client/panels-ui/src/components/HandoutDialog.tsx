@@ -13,9 +13,8 @@ export function HandoutDialog() {
   return (
     <Dialog.Root open={id !== null} onOpenChange={(o) => !o && setHandout(null)}>
       <Dialog.Content size="1" maxWidth="560px" className="vtt-handout-dialog">
-        <Dialog.Title className="sr-only">Handout</Dialog.Title>
-        <div className="vtt-pop-head">
-          <span />
+        <div className="vtt-pop-head vtt-dialog-head">
+          <Dialog.Title className="vtt-head vtt-panel-title">Handout</Dialog.Title>
           <ToolButton
             label="Pop out into its own window"
             onClick={() => {
