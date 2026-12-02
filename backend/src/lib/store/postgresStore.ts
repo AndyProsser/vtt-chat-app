@@ -65,6 +65,9 @@ const toSession = (r: Row): Session => ({
   userId: r.user_id as string,
   tokenHash: r.token_hash as string,
   deviceLabel: nullable(r.device_label as string | null),
+  deviceOs: nullable(r.device_os as string | null),
+  deviceBrowser: nullable(r.device_browser as string | null),
+  deviceKind: nullable(r.device_kind as string | null),
   createdAt: r.created_at as number,
   lastSeenAt: r.last_seen_at as number,
   revokedAt: nullable(r.revoked_at as number | null),
@@ -76,6 +79,7 @@ const toDeviceRequest = (r: Row): DeviceRequest => ({
   pollSecretHash: r.poll_secret_hash as string,
   deviceLabel: nullable(r.device_label as string | null),
   requestIp: nullable(r.request_ip as string | null),
+  userAgent: nullable(r.user_agent as string | null),
   createdAt: r.created_at as number,
   expiresAt: r.expires_at as number,
   approvedUserId: nullable(r.approved_user_id as string | null),
@@ -305,11 +309,24 @@ export class PostgresStore implements Store {
 
   async putSession(s: Session): Promise<void> {
     await this.db.query(
-      `INSERT INTO sessions (id, user_id, token_hash, device_label, created_at, last_seen_at, revoked_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO sessions (id, user_id, token_hash, device_label, created_at, last_seen_at, revoked_at,
+         device_os, device_browser, device_kind)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (id) DO UPDATE SET user_id = $2, token_hash = $3, device_label = $4,
-         created_at = $5, last_seen_at = $6, revoked_at = $7`,
-      [s.id, s.userId, s.tokenHash, s.deviceLabel, s.createdAt, s.lastSeenAt, s.revokedAt],
+         created_at = $5, last_seen_at = $6, revoked_at = $7, device_os = $8, device_browser = $9,
+         device_kind = $10`,
+      [
+        s.id,
+        s.userId,
+        s.tokenHash,
+        s.deviceLabel,
+        s.createdAt,
+        s.lastSeenAt,
+        s.revokedAt,
+        s.deviceOs,
+        s.deviceBrowser,
+        s.deviceKind,
+      ],
     );
   }
 
@@ -329,10 +346,11 @@ export class PostgresStore implements Store {
   async putDeviceRequest(d: DeviceRequest): Promise<void> {
     await this.db.query(
       `INSERT INTO device_requests (id, user_code_hash, poll_secret_hash, device_label, request_ip,
-         created_at, expires_at, approved_user_id, delivered_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         created_at, expires_at, approved_user_id, delivered_at, user_agent)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (id) DO UPDATE SET user_code_hash = $2, poll_secret_hash = $3, device_label = $4,
-         request_ip = $5, created_at = $6, expires_at = $7, approved_user_id = $8, delivered_at = $9`,
+         request_ip = $5, created_at = $6, expires_at = $7, approved_user_id = $8, delivered_at = $9,
+         user_agent = $10`,
       [
         d.id,
         d.userCodeHash,
@@ -343,6 +361,7 @@ export class PostgresStore implements Store {
         d.expiresAt,
         d.approvedUserId,
         d.deliveredAt,
+        d.userAgent,
       ],
     );
   }

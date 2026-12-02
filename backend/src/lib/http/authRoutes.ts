@@ -98,7 +98,12 @@ export function authRoutes({
     const body = registerBody.parse(req.body);
     const user = await accounts.register(body);
     const signedIn = body.password
-      ? await accounts.signInWithPassword(body.email, body.password, req.header('x-device-label'))
+      ? await accounts.signInWithPassword(
+          body.email,
+          body.password,
+          req.header('x-device-label'),
+          req.header('user-agent'),
+        )
       : undefined;
     sendSession(
       req,
@@ -118,7 +123,12 @@ export function authRoutes({
         .json({ error: 'rate_limited', message: 'too many attempts; try again later' });
       return;
     }
-    const result = await accounts.signInWithPassword(body.email, body.password, body.deviceLabel);
+    const result = await accounts.signInWithPassword(
+      body.email,
+      body.password,
+      body.deviceLabel,
+      req.header('user-agent'),
+    );
     loginLimiter.reset(key);
     sendSession(
       req,
@@ -164,6 +174,7 @@ export function authRoutes({
     const result = await accounts.redeemMagicLink(body.token, {
       ...(body.newPassword === undefined ? {} : { newPassword: body.newPassword }),
       ...(body.deviceLabel === undefined ? {} : { deviceLabel: body.deviceLabel }),
+      ...(req.header('user-agent') === undefined ? {} : { userAgent: req.header('user-agent') }),
     });
     sendSession(
       req,
@@ -187,7 +198,15 @@ export function authRoutes({
       return;
     }
     const label = body.deviceLabel ?? req.header('x-device-label');
-    res.status(201).json(await devices.start({ deviceLabel: label, requestIp: req.ip }));
+    res
+      .status(201)
+      .json(
+        await devices.start({
+          deviceLabel: label,
+          requestIp: req.ip,
+          userAgent: req.header('user-agent'),
+        }),
+      );
   });
 
   router.post('/device/poll', async (req, res) => {
@@ -285,6 +304,9 @@ export function authRoutes({
       sessions: sessions.map((s) => ({
         id: s.id,
         deviceLabel: s.deviceLabel,
+        deviceOs: s.deviceOs,
+        deviceBrowser: s.deviceBrowser,
+        deviceKind: s.deviceKind,
         createdAt: s.createdAt,
         lastSeenAt: s.lastSeenAt,
         current: s.id === session.id,

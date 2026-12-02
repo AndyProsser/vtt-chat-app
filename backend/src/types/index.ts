@@ -101,6 +101,10 @@ export interface Session {
   userId: string;
   tokenHash: string;
   deviceLabel: string | null;
+  /** Parsed from the sign-in request's User-Agent (deviceInfo.ts); null when it could not be told. */
+  deviceOs: string | null;
+  deviceBrowser: string | null;
+  deviceKind: string | null;
   createdAt: number;
   /** Updated by the client's periodic ping. */
   lastSeenAt: number;
@@ -140,6 +144,8 @@ export interface DeviceRequest {
   pollSecretHash: string;
   deviceLabel: string | null;
   requestIp: string | null;
+  /** The app's User-Agent, kept until the request is approved and becomes the session's device details. */
+  userAgent: string | null;
   createdAt: number;
   expiresAt: number;
   approvedUserId: string | null;

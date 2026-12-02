@@ -58,6 +58,7 @@ export class DeviceFlow {
   async start(input: {
     deviceLabel?: string | undefined;
     requestIp?: string | undefined;
+    userAgent?: string | undefined;
   }): Promise<StartedDeviceRequest> {
     const now = this.clock.now();
     await this.store.deleteExpiredDeviceRequests(now);
@@ -74,6 +75,7 @@ export class DeviceFlow {
       pollSecretHash: hashSecret(pollSecret),
       deviceLabel: cleanDeviceLabel(input.deviceLabel) ?? null,
       requestIp: input.requestIp ?? null,
+      userAgent: input.userAgent?.slice(0, 512) ?? null,
       createdAt: now,
       expiresAt: now + LINK_CODE_TTL_MINUTES * MINUTE_MS,
       approvedUserId: null,
@@ -133,7 +135,11 @@ export class DeviceFlow {
     // and the app must start a new request (deliberate; the alternative risks delivering twice).
     const user: User | undefined = await this.store.getUser(request.approvedUserId);
     if (!user) throw new DomainError('invalid_token');
-    return this.accounts.signInUser(user, request.deviceLabel ?? undefined);
+    return this.accounts.signInUser(
+      user,
+      request.deviceLabel ?? undefined,
+      request.userAgent ?? undefined,
+    );
   }
 
   /** A live, not-yet-approved request for this code, or `invalid_token`. */

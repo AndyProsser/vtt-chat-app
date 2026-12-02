@@ -101,6 +101,30 @@ describe('sign-in options', () => {
   });
 });
 
+describe('device details on sessions', () => {
+  it('keeps what the sign-in request’s User-Agent says and lists it, without any address', async () => {
+    await signUp('ann');
+    const login = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent':
+          'Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:160.0) Gecko/20100101 Firefox/160.0',
+      },
+      body: JSON.stringify({ email: 'ann@example.com', password: PASSWORD }),
+    });
+    const token = ((await login.json()) as { sessionToken: string }).sessionToken;
+    const listed = await api.call('GET', '/api/auth/sessions', { token });
+    const current = listed.body.sessions.find((x: { current: boolean }) => x.current);
+    expect(current).toMatchObject({
+      deviceOs: 'Ubuntu',
+      deviceBrowser: 'Firefox 160',
+      deviceKind: 'PC',
+    });
+    expect(JSON.stringify(listed.body)).not.toMatch(/127\.0\.0\.1|requestIp|userAgent/);
+  });
+});
+
 describe('health and hardening', () => {
   it('answers health without auth and sets safe headers', async () => {
     const res = await fetch(

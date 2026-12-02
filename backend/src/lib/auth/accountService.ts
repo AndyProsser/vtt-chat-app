@@ -25,6 +25,7 @@ import {
   verifyPassword,
 } from './crypto.js';
 import { cleanDeviceLabel } from './deviceLabel.js';
+import { parseDeviceInfo } from './deviceInfo.js';
 
 export interface Clock {
   now(): number;
@@ -188,6 +189,7 @@ export class AccountService {
     email: string,
     password: string,
     deviceLabel?: string,
+    userAgent?: string,
   ): Promise<SignedIn> {
     const user = await this.store.getUserByEmail(normaliseEmail(email));
     // Always do the expensive hash work, so response time doesn't reveal whether the account exists.
@@ -195,7 +197,7 @@ export class AccountService {
       ? await verifyPassword(password, user.passwordHash)
       : (await verifyPassword(password, DUMMY_HASH), false);
     if (!user || !ok) throw new DomainError('invalid_credentials');
-    return this.signInUser(user, deviceLabel);
+    return this.signInUser(user, deviceLabel, userAgent);
   }
 
   /**
@@ -264,7 +266,7 @@ export class AccountService {
   /** Redeems a magic link exactly once. A reset also sets a new password and signs out everywhere else. */
   async redeemMagicLink(
     token: string,
-    options: { newPassword?: string; deviceLabel?: string } = {},
+    options: { newPassword?: string; deviceLabel?: string; userAgent?: string } = {},
   ): Promise<SignedIn> {
     const link = await this.store.getMagicLinkByHash(
       hashSecret(looksLikeShortCode(token) ? normaliseShortCode(token) : token),
@@ -290,7 +292,7 @@ export class AccountService {
       await this.store.putUser(current);
       await this.revokeAllSessions(user.id);
     }
-    return this.signInUser(current, options.deviceLabel);
+    return this.signInUser(current, options.deviceLabel, options.userAgent);
   }
 
   /**
@@ -414,7 +416,8 @@ export class AccountService {
   }
 
   /** Starts a session for a user who has already proved who they are (e.g. a device request approved in a browser). */
-  async signInUser(user: User, deviceLabel?: string): Promise<SignedIn> {
+  async signInUser(user: User, deviceLabel?: string, userAgent?: string): Promise<SignedIn> {
+    const device = parseDeviceInfo(userAgent);
     await this.ensureStarterCampaign(user);
     const secret = generateSecret();
     const now = this.clock.now();
@@ -423,6 +426,9 @@ export class AccountService {
       userId: user.id,
       tokenHash: hashSecret(secret),
       deviceLabel: cleanDeviceLabel(deviceLabel) ?? null,
+      deviceOs: device.os,
+      deviceBrowser: device.browser,
+      deviceKind: device.kind,
       createdAt: now,
       lastSeenAt: now,
       revokedAt: null,
