@@ -101,6 +101,7 @@ export function publicUser(user: User) {
     consentVersion: user.consentVersion,
     consentAt: user.consentAt,
     hasPassword: user.passwordHash !== null,
+    emailDigest: user.emailDigest,
   };
 }
 

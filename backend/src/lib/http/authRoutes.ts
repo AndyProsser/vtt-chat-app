@@ -36,8 +36,12 @@ const profileBody = z
   .object({
     displayName: z.string().max(200).optional(),
     avatarUrl: z.string().max(100).nullable().optional(),
+    emailDigest: z.boolean().optional(),
   })
-  .refine((b) => b.displayName !== undefined || b.avatarUrl !== undefined, 'nothing to change');
+  .refine(
+    (b) => b.displayName !== undefined || b.avatarUrl !== undefined || b.emailDigest !== undefined,
+    'nothing to change',
+  );
 const passwordBody = z.object({
   currentPassword: z.string().max(512).optional(),
   newPassword: z.string().max(512),
@@ -284,6 +288,7 @@ export function authRoutes({
     const user = await accounts.updateProfile(authOf(res).user.id, {
       ...(body.displayName === undefined ? {} : { displayName: body.displayName }),
       ...(body.avatarUrl === undefined ? {} : { avatarUrl: body.avatarUrl }),
+      ...(body.emailDigest === undefined ? {} : { emailDigest: body.emailDigest }),
     });
     onProfileChanged?.(user.id);
     res.json({ user: publicUser(user) });

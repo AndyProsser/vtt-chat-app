@@ -136,6 +136,7 @@ export class AccountService {
       consentVersion: settings.consentVersion,
       consentAt: now,
       createdAt: now,
+      emailDigest: true,
     };
     await this.store.putUser(user);
     return user;
@@ -148,7 +149,7 @@ export class AccountService {
    */
   async updateProfile(
     userId: string,
-    changes: { displayName?: string; avatarUrl?: string | null },
+    changes: { displayName?: string; avatarUrl?: string | null; emailDigest?: boolean },
   ): Promise<User> {
     const user = await this.requireUser(userId);
     const next = { ...user };
@@ -169,6 +170,7 @@ export class AccountService {
       }
       next.avatarUrl = url === null || url === '' ? null : url;
     }
+    if (changes.emailDigest !== undefined) next.emailDigest = changes.emailDigest;
     await this.store.putUser(next);
     return next;
   }

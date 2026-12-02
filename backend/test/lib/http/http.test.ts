@@ -182,6 +182,42 @@ describe('unread chat counts', () => {
   });
 });
 
+describe('the weekly email digest setting', () => {
+  it('is on by default, can be turned off and on, and is the account’s own', async () => {
+    const ann = await signUp('ann');
+    const bob = await signUp('bob');
+    expect(
+      (await api.call('GET', '/api/auth/me', { token: ann.token })).body.user.emailDigest,
+    ).toBe(true);
+    const off = await api.call('PATCH', '/api/auth/me', {
+      token: ann.token,
+      body: { emailDigest: false },
+    });
+    expect(off.status).toBe(200);
+    expect(off.body.user.emailDigest).toBe(false);
+    expect(
+      (await api.call('GET', '/api/auth/me', { token: ann.token })).body.user.emailDigest,
+    ).toBe(false);
+    expect(
+      (await api.call('GET', '/api/auth/me', { token: bob.token })).body.user.emailDigest,
+    ).toBe(true);
+    const on = await api.call('PATCH', '/api/auth/me', {
+      token: ann.token,
+      body: { emailDigest: true },
+    });
+    expect(on.body.user.emailDigest).toBe(true);
+  });
+
+  it('refuses a value that is not a boolean', async () => {
+    const ann = await signUp('ann');
+    const bad = await api.call('PATCH', '/api/auth/me', {
+      token: ann.token,
+      body: { emailDigest: 'yes' },
+    });
+    expect(bad.status).toBe(400);
+  });
+});
+
 describe('device details on sessions', () => {
   it('keeps what the sign-in request’s User-Agent says and lists it, without any address', async () => {
     await signUp('ann');

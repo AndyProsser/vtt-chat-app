@@ -58,6 +58,7 @@ const toUser = (r: Row): User => ({
   consentVersion: r.consent_version as string,
   consentAt: r.consent_at as number,
   createdAt: r.created_at as number,
+  emailDigest: (r.email_digest as boolean | null | undefined) ?? true,
 });
 
 const toSession = (r: Row): Session => ({
@@ -282,10 +283,10 @@ export class PostgresStore implements Store {
 
   async putUser(u: User): Promise<void> {
     await this.db.query(
-      `INSERT INTO users (id, email, display_name, password_hash, is_admin, consent_version, consent_at, created_at, avatar_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO users (id, email, display_name, password_hash, is_admin, consent_version, consent_at, created_at, avatar_url, email_digest)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (id) DO UPDATE SET email = $2, display_name = $3, password_hash = $4,
-         is_admin = $5, consent_version = $6, consent_at = $7, created_at = $8, avatar_url = $9`,
+         is_admin = $5, consent_version = $6, consent_at = $7, created_at = $8, avatar_url = $9, email_digest = $10`,
       [
         u.id,
         u.email,

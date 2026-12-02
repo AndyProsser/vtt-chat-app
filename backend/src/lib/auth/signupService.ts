@@ -111,6 +111,7 @@ export class SignupService {
       consentVersion: '',
       consentAt: 0,
       createdAt: now,
+      emailDigest: true,
     };
     await this.store.putUser(user);
     const issued = await this.accounts.requestMagicLink(user.email, 'signin', { short: true });

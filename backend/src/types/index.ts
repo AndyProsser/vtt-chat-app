@@ -21,6 +21,8 @@ export interface User {
   consentVersion: string;
   consentAt: number;
   createdAt: number;
+  /** Whether the weekly email digest (counts only, never content) may be sent to this person. On by default. */
+  emailDigest: boolean;
 }
 
 export type Role = 'dm' | 'player';
