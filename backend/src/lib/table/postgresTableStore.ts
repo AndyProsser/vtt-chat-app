@@ -267,7 +267,7 @@ export class PostgresTableStore implements TableStore {
           h.visibility,
           h.createdBy,
           h.createdAt,
-          h.tags,
+          h.tags ?? [],
         ],
       );
       await client.query('DELETE FROM handout_files WHERE handout_id = $1', [h.id]);

@@ -297,6 +297,7 @@ export class PostgresStore implements Store {
         u.consentAt,
         u.createdAt,
         u.avatarUrl ?? null,
+        u.emailDigest ?? true,
       ],
     );
   }

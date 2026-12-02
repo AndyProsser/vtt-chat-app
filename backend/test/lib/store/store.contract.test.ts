@@ -190,6 +190,7 @@ describe(`Store contract (${backend.kind})`, () => {
     const base = {
       deviceLabel: 'Laptop',
       requestIp: '10.0.0.1',
+      userAgent: null,
       createdAt: 1,
       approvedUserId: null,
       deliveredAt: null,
