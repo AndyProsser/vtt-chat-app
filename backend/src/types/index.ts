@@ -165,6 +165,8 @@ export interface ChatMessage {
   kind: ChatKind;
   /** The language of a `say` line: a key from the shared language table. Only with kind `say`. */
   lang?: string;
+  /** The Game Master speaking as an NPC: shown instead of their own name. Only the DM can set it. */
+  speaker?: string;
 }
 
 export type CampaignCreation = 'closed' | 'open';

@@ -52,6 +52,8 @@ export const clientData = {
     // Checked against the shared lists by the hub, so a bad value is a refused line (an `error`), not a bad frame.
     kind: z.string().max(32).optional(),
     lang: z.string().max(32).optional(),
+    // The DM speaking as an NPC (`/npc`); the hub refuses it from anyone else.
+    speaker: z.string().trim().min(1).max(64).optional(),
   }),
   // The DM's soundboard (docs/architecture/TABLE-FEATURES.md). DM-only; the server checks.
   'sound.play': z.object({

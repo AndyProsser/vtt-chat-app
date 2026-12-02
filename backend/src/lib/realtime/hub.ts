@@ -771,6 +771,14 @@ export class Hub {
       return;
     }
     const lang = data.lang;
+    const speaker = data.speaker;
+    if (speaker !== undefined && !(await this.dmUserIds(data.campaignId)).has(auth.user.id)) {
+      this.send(state, 'error', {
+        code: 'forbidden',
+        message: 'only the Game Master can speak as someone else',
+      });
+      return;
+    }
     await this.options.store.putChatMessage({
       id,
       campaignId: data.campaignId,
@@ -781,6 +789,7 @@ export class Hub {
       at,
       kind,
       ...(lang !== undefined ? { lang } : {}),
+      ...(speaker !== undefined ? { speaker } : {}),
     });
     // `id` lets a client that sees the same line twice (replay + history) keep one copy.
     const event = await this.options.replay.append(data.campaignId, 'chat.message', {
@@ -791,6 +800,7 @@ export class Hub {
       at,
       kind,
       ...(lang !== undefined ? { lang } : {}),
+      ...(speaker !== undefined ? { speaker } : {}),
     });
     this.broadcast(data.campaignId, event.t, event.d, { seq: event.seq });
     this.options.onPublicChat?.(data.campaignId, {
@@ -1144,6 +1154,7 @@ export class Hub {
         at: m.at,
         kind: m.kind,
         ...(m.lang ? { lang: m.lang } : {}),
+        ...(m.speaker ? { speaker: m.speaker } : {}),
       })),
       // Unread notifications, the viewer's own (missed while the app was closed).
       notifications: this.options.schedule

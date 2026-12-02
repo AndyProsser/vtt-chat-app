@@ -160,6 +160,7 @@ const toChat = (r: Row): ChatMessage => ({
   at: r.at as number,
   kind: ((r.kind as ChatMessage['kind'] | null | undefined) ?? 'chat') as ChatMessage['kind'],
   ...(typeof r.lang === 'string' ? { lang: r.lang } : {}),
+  ...(typeof r.speaker === 'string' ? { speaker: r.speaker } : {}),
 });
 
 const toInvite = (r: Row): Invite => ({
@@ -655,8 +656,8 @@ export class PostgresStore implements Store {
 
   async putChatMessage(m: ChatMessage): Promise<void> {
     await this.db.query(
-      `INSERT INTO chat_messages (id, campaign_id, sender_id, sender_name, recipient_id, text, at, kind, lang)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO chat_messages (id, campaign_id, sender_id, sender_name, recipient_id, text, at, kind, lang, speaker)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (id) DO NOTHING`,
       [
         m.id,
@@ -668,6 +669,7 @@ export class PostgresStore implements Store {
         m.at,
         m.kind,
         m.lang ?? null,
+        m.speaker ?? null,
       ],
     );
   }

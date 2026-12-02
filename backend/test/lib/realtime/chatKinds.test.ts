@@ -170,3 +170,38 @@ describe('chat kind and language', () => {
     expect(stored[0]?.lang).toBeUndefined();
   });
 });
+
+describe('the DM speaking as someone else (speaker)', () => {
+  it('carries a DM’s speaker through the broadcast, the store and the snapshot', async () => {
+    const dm = await join('dm', 'dm');
+    const b = await join('b', 'bob');
+    await chat('dm', { kind: 'say', speaker: 'Bunt', text: 'Welcome, travellers' });
+    for (const conn of [dm, b]) {
+      expect(conn.of('chat.message')[0]?.d).toMatchObject({
+        speaker: 'Bunt',
+        text: 'Welcome, travellers',
+      });
+    }
+    expect((await store.listChat(campaignId, users.bob.id, { limit: 5 }))[0]?.speaker).toBe('Bunt');
+    const fresh = await join('fresh', 'alice');
+    expect(fresh.of('snapshot')[0]?.d.recentChat[0]).toMatchObject({ speaker: 'Bunt' });
+  });
+
+  it('refuses a speaker from a player and sends nothing', async () => {
+    const a = await join('a', 'alice');
+    const b = await join('b', 'bob');
+    await chat('a', { speaker: 'The King' });
+    expect(a.of('error').map((f) => f.d.code)).toEqual(['forbidden']);
+    expect(b.of('chat.message')).toHaveLength(0);
+    expect(await store.listChat(campaignId, users.bob.id, { limit: 5 })).toHaveLength(0);
+  });
+
+  it('refuses a speaker that is empty or over 64 characters, and ignores none', async () => {
+    const dm = await join('dm', 'dm');
+    await chat('dm', { speaker: 'x'.repeat(65) });
+    await chat('dm', { speaker: '' });
+    await chat('dm', { text: 'plain' });
+    expect(dm.of('chat.message')).toHaveLength(1);
+    expect('speaker' in dm.of('chat.message')[0]!.d).toBe(false);
+  });
+});
