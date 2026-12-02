@@ -9,7 +9,12 @@ import {
   type RecordsStore,
   type StoredSummary,
 } from '@vtt-chat-app/ai';
-import { canReadSummary, DM_DELETE_MAX_MINUTES, summaryRank } from '@vtt-chat-app/shared';
+import {
+  canReadSummary,
+  DM_DELETE_MAX_MINUTES,
+  splitTaleTitle,
+  summaryRank,
+} from '@vtt-chat-app/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 
@@ -124,6 +129,12 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
         stoppedAt: r.stoppedAt,
         status: r.status,
         summaries: summaries.map((s) => s.kind),
+        // The storyteller's title for the session, so the list can name it instead of dating it; null before a tale.
+        title:
+          summaries
+            .filter((s) => s.kind === 'session')
+            .map((s) => splitTaleTitle(s.text).title)
+            .find((t) => t !== null) ?? null,
         // Retention is the operator's and the DM's business: players are not told.
         ...(isDm ? { audio: await audioState(r.id) } : {}),
         // When the audio will be deleted anyway to free disk space, so the DM can decide first.

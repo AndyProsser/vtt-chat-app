@@ -191,6 +191,26 @@ describe('access control', () => {
   });
 });
 
+describe('the title in the list', () => {
+  it('shows the title the storyteller gave the tale, and null before there is one', async () => {
+    const titled = await seed(campaign, 5_000);
+    await records.putSummary({
+      recordingId: titled,
+      kind: 'session',
+      subject: '',
+      visibility: 'members',
+      text: '# The Weeping Anchor\n\nThey arrived at dusk.',
+      modelCalls: 1,
+      createdAt: 10,
+    });
+    const untitled = await seed(campaign, 1_000);
+    const list = await call('GET', `/api/campaigns/${campaign}/recordings`, player.token);
+    const byId = (id: string) => list.body.recordings.find((r: { id: string }) => r.id === id);
+    expect(byId(titled).title).toBe('The Weeping Anchor');
+    expect(byId(untitled).title).toBeNull();
+  });
+});
+
 describe('reading history', () => {
   it('lists a campaign’s recordings, newest first, with only the summaries you may read', async () => {
     const older = await seed(campaign, 1_000);
