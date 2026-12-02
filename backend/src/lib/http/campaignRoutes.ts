@@ -86,9 +86,15 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
     const items = [];
     for (const membership of memberships) {
       const campaign = await store.getCampaign(membership.campaignId);
-      if (campaign) items.push({ campaign, role: membership.role });
+      if (!campaign) continue;
+      const dm = (await store.listMemberships(campaign.id)).find((m) => m.role === 'dm');
+      const dmUser = dm ? await store.getUser(dm.userId) : undefined;
+      items.push({ campaign, role: membership.role, dmName: dmUser?.displayName ?? null });
     }
-    res.json({ campaigns: items });
+    // Whether this account may make a new table, so the apps can disable the button instead of failing after submit.
+    const settings = await store.getSettings();
+    const canCreateCampaign = settings.campaignCreation === 'open' || authOf(res).user.isAdmin;
+    res.json({ campaigns: items, canCreateCampaign });
   });
 
   router.post('/', async (req, res) => {

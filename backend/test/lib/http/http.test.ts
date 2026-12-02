@@ -582,6 +582,32 @@ describe('campaigns over HTTP', () => {
     ).toBe(201);
   });
 
+  it('tells each account whether it may create a campaign', async () => {
+    const admin = await signUp('admin');
+    const player = await signUp('player');
+    const flag = async (token: string) =>
+      (await api.call('GET', '/api/campaigns', { token })).body.canCreateCampaign;
+    expect(await flag(admin.token)).toBe(true);
+    expect(await flag(player.token)).toBe(false);
+    await store.putSettings({ ...(await store.getSettings()), campaignCreation: 'open' });
+    expect(await flag(player.token)).toBe(true);
+  });
+
+  it('names the Game Master on each table in the list', async () => {
+    await signUp('admin');
+    const dm = await signUp('dm');
+    await store.putSettings({ ...(await store.getSettings()), campaignCreation: 'open' });
+    const campaignId = (
+      await api.call('POST', '/api/campaigns', { token: dm.token, body: { name: 'Named' } })
+    ).body.campaign.id as string;
+    const user = await store.getUser(dm.id);
+    const item = (await api.call('GET', '/api/campaigns', { token: dm.token })).body.campaigns.find(
+      (c: { campaign: { id: string } }) => c.campaign.id === campaignId,
+    );
+    expect(item.dmName).toBe(user?.displayName);
+    expect(item.dmName).toBeTruthy();
+  });
+
   it('rejects a bad invite code with 400 and does not reveal which part was wrong', async () => {
     const { token } = await signUp('ann');
     const res = await api.call('POST', '/api/campaigns/join', {
