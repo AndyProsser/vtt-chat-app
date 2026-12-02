@@ -28,6 +28,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **The Manage tab** (Game Master): the "Leave this campaign" card is gone (a Game Master cannot leave; the hand-over
+  card now says so), Join requests come before Invite someone, and the Join requests heading sits inside its card.
+- **The sound drawer** is called Sound Effects, shows its "effects are off" notice beside the title, gives Voice and
+  Scene less room (so Favourites and Recent get more), and slides down when it opens. Screens that drop down from the
+  top bar slide down too, and pop-out windows fade in; all of it is off if your system asks for less motion.
+- **"Claimed"** is now the word for ticking an item as recorded on your character sheet (it was "added to my sheet").
+  When the Game Master tries to remove a claimed item, the reason now appears right under that item.
 - **Postgres 18 and Valkey 9.1.4** (were 17 and 8.1). Updating with `vtt-admin update` or the installer moves the
   database over for you: it is dumped from the old volume and restored into a new one, the counts are checked, and
   the old volume is kept. If you update by hand, run `./upgrade-postgres-18.sh --if-needed --no-start` between

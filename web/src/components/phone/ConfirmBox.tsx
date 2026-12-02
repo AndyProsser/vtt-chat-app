@@ -14,8 +14,8 @@ export function ConfirmBox({
   onChange: (value: boolean) => void;
 }) {
   const label = checked
-    ? 'On my character sheet (tap to undo)'
-    : 'Mark as added to my character sheet';
+    ? 'Claimed: it is on my character sheet (tap to undo)'
+    : 'Claim it: mark it as added to my character sheet';
   return (
     <Tooltip content={label}>
       <button

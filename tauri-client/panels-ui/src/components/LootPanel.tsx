@@ -84,19 +84,21 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
     if (auto === undefined && ready) setAuto(smartLootFilter(data.loot, status.userId, dm));
   }, [auto, ready, data, status?.userId, dm]);
   const filter = pickedFilter ?? auto ?? defaultFilter(dm);
-  const [actionError, setActionError] = useState<string>();
+  // An error belongs to the item it came from when there is one, so it shows right under that item (a long list
+  // would hide a banner at the top); otherwise it is the banner's.
+  const [actionError, setActionError] = useState<{ id?: string; text: string }>();
 
-  async function run(call: () => Promise<unknown>) {
+  async function run(call: () => Promise<unknown>, itemId?: string) {
     try {
       setActionError(undefined);
       await call();
       reload();
     } catch (e) {
-      setActionError(accountErrorMessage(e));
+      setActionError({ ...(itemId ? { id: itemId } : {}), text: accountErrorMessage(e) });
     }
   }
   const split = useCoinSplit(players, reload);
-  const problem = error ?? actionError;
+  const problem = error ?? (actionError?.id ? undefined : actionError?.text);
   const view = filtersFor(dm).includes(filter) ? filter : defaultFilter(dm);
   const loot = data?.loot;
   const filtered = useMemo(
@@ -157,7 +159,7 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
                 <ToolButton
                   label="Remove it"
                   danger
-                  onClick={() => void run(() => campaignApi('DELETE', `loot/${item.id}`))}
+                  onClick={() => void run(() => campaignApi('DELETE', `loot/${item.id}`), item.id)}
                 >
                   <Trash2 size={14} />
                 </ToolButton>
@@ -172,6 +174,11 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
               )}
             </div>
           </div>
+          {actionError?.id === item.id && (
+            <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
+              {actionError.text}
+            </div>
+          )}
           {split.itemId === item.id && (
             <SplitFieldset split={split} players={players} item={item} />
           )}
@@ -271,7 +278,7 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
                   {g.markAll && (
                     <ToolButton
                       className="vtt-tool-wide"
-                      label={`Mark all ${g.items.length} in ${g.label} as added to my character sheet`}
+                      label={`Mark all ${g.items.length} in ${g.label} as claimed on my character sheet`}
                       onClick={() =>
                         void run(async () => {
                           for (const it of g.items)

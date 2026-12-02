@@ -401,7 +401,7 @@ export class LootService {
     if (existing.confirmed === true || existing.split?.shares.some((s) => s.confirmed === true))
       throw new DomainError(
         'conflict',
-        'a player has added this to their character sheet, so it cannot be removed',
+        'a player has claimed this on their character sheet, so it cannot be removed',
       );
     await this.deps.table.deleteLoot(itemId);
     return existing;

@@ -23,7 +23,8 @@ export function SoundDrawer() {
   return (
     <div className="vtt-deck">
       <div className="vtt-deck-head">
-        <span className="vtt-deck-title">Sound</span>
+        <span className="vtt-deck-title">Sound Effects</span>
+        {!sb.connected && <EffectsOffNotice compact />}
         <PanelPopover
           panel="soundboard"
           title="Soundboard"
@@ -43,7 +44,6 @@ export function SoundDrawer() {
           {sb.problem}
         </div>
       )}
-      {!sb.connected && <EffectsOffNotice compact />}
       <div className="vtt-deck-body">
         <div className="vtt-deck-side">
           <HoverPicker

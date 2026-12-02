@@ -163,7 +163,7 @@ export function InventoryTab({ campaignId }: { campaignId: string }) {
                 {head.markAll && (
                   <IconTool
                     small
-                    label={`Mark all ${head.items.length} in ${head.label} as added to my character sheet`}
+                    label={`Mark all ${head.items.length} in ${head.label} as claimed on my character sheet`}
                     icon="listChecks"
                     onClick={() => void confirmAll(head.items)}
                   />

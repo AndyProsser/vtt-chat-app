@@ -66,7 +66,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
           <ToolButton
             label={
               toConfirm > 0
-                ? `Party inventory: ${toConfirm} not added to your sheet yet`
+                ? `Party inventory: ${toConfirm} not claimed on your sheet yet`
                 : 'Party inventory'
             }
             {...(toConfirm > 0 ? { text: String(toConfirm) } : {})}

@@ -3,7 +3,9 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => ({ requests: [], allowJoin: true })) }));
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(async () => ({ requests: [], allowJoin: true })),
+}));
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async () => () => undefined) }));
 
 import { JoinRequestsSection } from '../../../src/components/settings/JoinRequestsSection.js';

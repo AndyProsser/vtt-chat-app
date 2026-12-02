@@ -432,6 +432,7 @@ body,
   opacity: 0.4;
 }
 .vtt-drawer {
+  animation: vtt-slide-down 180ms ease-out;
   flex: none;
   max-height: 40%;
   overflow-y: auto;
@@ -1548,7 +1549,7 @@ body,
   gap: 6px;
 }
 .vtt-deck-title {
-  flex: 1;
+  flex: none;
   font-family: var(--vtt-font-head);
   letter-spacing: 0.06em;
   color: var(--vtt-gold);
@@ -3536,8 +3537,8 @@ body,
 /* The sound drawer: pickers at the left, the FX at the right. */
 .vtt-deck-body {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 10px;
   align-items: start;
 }
 .vtt-deck-side {
@@ -3551,7 +3552,10 @@ body,
   width: auto;
 }
 .vtt-hpick-compact {
-  padding: 4px 8px;
+  /* The same small type as the Stop Effects button, so Favourites and Recent get the room. */
+  padding: 3px 6px;
+  gap: 6px;
+  font-size: 12px;
 }
 .vtt-hpick-compact .vtt-hpick-ic {
   width: 20px;
@@ -3607,6 +3611,7 @@ body,
 
 /* Screens dropped down from the top bar: about the size of their windows, with a pop-out button at the top right. */
 .vtt-panel-pop {
+  animation: vtt-slide-down 180ms ease-out;
   max-height: calc(100vh - var(--vtt-pop-top, 46px) - 64px);
   padding: 0;
   overflow-y: auto;
@@ -3793,6 +3798,19 @@ body,
   border-radius: var(--vtt-radius-control);
   font-size: 12px;
 }
+.vtt-effects-off-compact {
+  /* In the drawer's header row, between the title and the Soundboard button. */
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.vtt-effects-off-compact span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .vtt-effects-off svg {
   flex: none;
   margin-top: 2px;
@@ -3801,4 +3819,35 @@ body,
 .vtt-fx-play:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Motion (0.7.0): the sound drawer and the drop-down screens slide down into place and pop-out windows fade in, so
+   opening something does not look like a jump while it renders. Short on purpose; off for people who ask for less. */
+@keyframes vtt-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes vtt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+html.vtt-popout #root {
+  animation: vtt-fade-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vtt-drawer,
+  .vtt-panel-pop,
+  html.vtt-popout #root {
+    animation: none;
+  }
 }

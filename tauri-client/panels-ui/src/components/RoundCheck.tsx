@@ -13,8 +13,8 @@ export function RoundCheck({
   onChange: (value: boolean) => void;
 }) {
   const label = checked
-    ? 'On my character sheet (click to undo)'
-    : 'Mark as added to my character sheet';
+    ? 'Claimed: it is on my character sheet (click to undo)'
+    : 'Claim it: mark it as added to my character sheet';
   return (
     <Tooltip content={label}>
       <button
