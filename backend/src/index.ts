@@ -129,6 +129,7 @@ if (isEntryPoint) {
       if (type === 'party.state')
         capture?.onPartyState(campaignId, data as Parameters<RecordingCapture['onPartyState']>[1]);
     },
+    notice: (campaignId, text) => hubRef.current?.postNotice(campaignId, text) ?? Promise.resolve(),
     log: (line) => console.warn(`[parties] ${line}`),
   });
   parties.startTicking();

@@ -66,7 +66,7 @@ export interface ChatLine {
   text: string;
   at: number;
   /** What the line is (CHAT-COMMANDS.md); a line from a server that predates kinds is `chat`. */
-  kind: 'chat' | 'say' | 'do' | 'ooc';
+  kind: 'chat' | 'say' | 'do' | 'ooc' | 'notice';
   /** The language key of a `say` line. */
   lang?: string;
 }
@@ -139,11 +139,10 @@ export interface TableCard {
   after: string | null;
 }
 
-/** A line the table is shown when voice groups change ("Mira joined Cellar"); `after` is the chat line it follows. */
+/** A line the server wrote about the table in its chat when voice groups change ("Mira joined Cellar"). */
 export interface TableNotice {
   id: string;
   text: string;
-  after: string | null;
 }
 
 export type TimelineEntry =
@@ -157,9 +156,6 @@ export interface TableState {
   cards: TableCard[];
   recording: RecordingView | null;
   parties: PartyView;
-  notices: TableNotice[];
-  /** Whether a `party.state` has been seen yet: the first one after connecting is the starting point, not news. */
-  partiesSeen: boolean;
   /** No older chat to load: the server ran out, or the panel holds `CHAT_LIMIT` lines. A snapshot resets it. */
   historyDone: boolean;
   /**

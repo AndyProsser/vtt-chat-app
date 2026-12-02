@@ -18,7 +18,8 @@ interface HistoryRow {
 
 /** `kind` and `lang` as the phone keeps them: a missing or unknown kind is `chat`; `lang` only rides on `say`. */
 export function kindFields(kind: unknown, lang: unknown): Pick<ChatLine, 'kind' | 'lang'> {
-  const k = isChatKind(kind) ? kind : 'chat';
+  // A `notice` is the server's own line about the table ("Mira joined Cellar"); people cannot send one.
+  const k = kind === 'notice' || isChatKind(kind) ? kind : 'chat';
   return k === 'say' && isChatLanguageKey(lang) ? { kind: k, lang: lang as string } : { kind: k };
 }
 

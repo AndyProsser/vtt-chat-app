@@ -12,6 +12,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Group changes are kept in the chat.** "Mira joined Cellar", "The table is together again" and the private-talk lines are now written by the server, so they stay after the app closes or you switch tables, for everyone (desktop and phone). They never count as unread chat. (The recording's timeline already notes group changes for the storyteller.)
 - **Each voice group keeps its pill colour.** The server gives a group a colour slot when it is made (part of protocol 5), so removing another group never recolours it.
 - **Protocol 5 (0.7.0).** The server stores and serves the fields the next releases build on: unread chat and sessions,
   handout tags and per-person pins, the Game Master's mute request and aside timer, the weekly digest setting, and

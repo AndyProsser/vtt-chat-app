@@ -1,5 +1,3 @@
-import { describePartyChange } from '@vtt-chat-app/shared';
-
 import { CHAT_LIMIT } from '../consts/index.js';
 import { kindOf } from './chatStyle.js';
 import type {
@@ -15,7 +13,6 @@ import type {
   Rarity,
   TableCard,
   TableState,
-  TableNotice,
 } from '../types/index.js';
 
 export const emptyParties: PartyView = { parties: [], assignments: {}, split: false, aside: null };
@@ -25,8 +22,6 @@ export const emptyTable: TableState = {
   cards: [],
   recording: null,
   parties: emptyParties,
-  notices: [],
-  partiesSeen: false,
   historyDone: false,
   historyBefore: null,
 };
@@ -223,23 +218,8 @@ export function applyEvent(state: TableState, event: SyncEvent): TableState {
           ? { dmId: a.dmId, playerId: a.playerId }
           : null;
       const next: PartyView = { parties, assignments, split: d.split === true, aside };
-      // Tell the table what changed, in chat, so nobody wonders who can hear whom. The first state after
-      // connecting is the starting point, not news.
-      const nameOf = (id: string): string => {
-        const m = state.members.find((x) => x.userId === id);
-        return m?.character?.name ?? m?.displayName ?? 'Someone';
-      };
-      const lines = state.partiesSeen ? describePartyChange(state.parties, next, nameOf) : [];
-      const after = lastChatId(state);
-      const notices: TableNotice[] = [
-        ...state.notices,
-        ...lines.map((text, i) => ({
-          id: `party:${state.notices.length + i}:${text}`,
-          text,
-          after,
-        })),
-      ].slice(-50);
-      return { ...state, parties: next, partiesSeen: true, notices };
+      // What changed is told in chat by the server (a stored `notice` line), so it is kept; nothing is made up here.
+      return { ...state, parties: next };
     }
     case 'recording.state': {
       const r = asObj(d.recording);

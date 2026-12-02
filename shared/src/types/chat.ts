@@ -4,6 +4,12 @@
  */
 export type ChatKind = 'chat' | 'say' | 'do' | 'ooc';
 
+/**
+ * What a stored line can be: anything a person sends, or a `notice`, a line the server writes about the table itself
+ * ("Mira joined Cellar"). People cannot send a notice, so it is not a `ChatKind`.
+ */
+export type ChatLineKind = ChatKind | 'notice';
+
 /** A per-language look for `say-<language>` lines: system font stacks only, chosen by the UI. */
 export type ChatLanguageStyle =
   'plain' | 'flowing' | 'blocky' | 'angular' | 'rounded' | 'scratchy' | 'arcane' | 'mono';

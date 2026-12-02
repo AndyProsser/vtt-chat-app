@@ -750,7 +750,8 @@ export class PostgresStore implements Store {
       `SELECT count(*) FILTER (WHERE recipient_id IS NULL) AS chat,
               count(*) FILTER (WHERE recipient_id = $2) AS whispers
          FROM chat_messages
-        WHERE campaign_id = $1 AND at > $3 AND sender_id IS DISTINCT FROM $2`,
+        WHERE campaign_id = $1 AND at > $3 AND sender_id IS DISTINCT FROM $2
+          AND kind <> 'notice'`,
       [campaignId, userId, since],
     );
     return { chat: Number(rows[0]?.chat ?? 0), whispers: Number(rows[0]?.whispers ?? 0) };

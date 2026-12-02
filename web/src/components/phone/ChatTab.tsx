@@ -189,6 +189,12 @@ function Line({
   const switches = useLanguageSwitches();
   const kind = lineKind(line);
   const caption = languageCaption(line.lang);
+  if (kind === 'notice')
+    return (
+      <p className="phone-notice" role="status">
+        {line.text}
+      </p>
+    );
   return (
     <div className={`phone-line ${KIND_CLASS[kind]} ${mine ? 'phone-line-mine' : ''}`}>
       <Flex gap="2" align="baseline" className="phone-line-head">

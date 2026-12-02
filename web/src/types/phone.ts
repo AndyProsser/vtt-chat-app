@@ -1,4 +1,4 @@
-import type { CharacterSheet, ChatKind } from '@vtt-chat-app/shared';
+import type { CharacterSheet, ChatLineKind } from '@vtt-chat-app/shared';
 
 /** What the phone app reads from the server. Only the fields it uses. */
 
@@ -50,7 +50,7 @@ export interface ChatLine {
   toId: string | null;
   text: string;
   /** What kind of line: a missing kind from the server (old rows, old servers) is `chat`. */
-  kind: ChatKind;
+  kind: ChatLineKind;
   /** Only on a `say` line: the language key (see CHAT_LANGUAGES). */
   lang?: string;
 }

@@ -74,6 +74,8 @@ describe('kind and language', () => {
   it('defaults a missing or unknown kind to chat and keeps lang only on say', () => {
     expect(kindFields(undefined, undefined)).toEqual({ kind: 'chat' });
     expect(kindFields('shout', 'elvish')).toEqual({ kind: 'chat' });
+    // The server's own line about the table is kept as itself, not turned into chat.
+    expect(kindFields('notice', undefined)).toEqual({ kind: 'notice' });
     expect(kindFields('ooc', 'elvish')).toEqual({ kind: 'ooc' });
     expect(kindFields('say', 'elvish')).toEqual({ kind: 'say', lang: 'elvish' });
     expect(kindFields('say', 'klingon')).toEqual({ kind: 'say' });

@@ -2,9 +2,9 @@ import { CHAT_LANGUAGES, type ChatKind } from '@vtt-chat-app/shared';
 import { languageTextStyle, type LanguageSwitches } from '@vtt-chat-app/ui-kit';
 import type { CSSProperties } from 'react';
 
-/** A line's kind; a missing or unknown one (an older server) is plain `chat`. */
-export const kindOf = (raw: unknown): ChatKind =>
-  raw === 'say' || raw === 'do' || raw === 'ooc' ? raw : 'chat';
+/** A line's kind; a missing or unknown one (an older server) is plain `chat`. A `notice` is the server's own line. */
+export const kindOf = (raw: unknown): ChatKind | 'notice' =>
+  raw === 'say' || raw === 'do' || raw === 'ooc' || raw === 'notice' ? raw : 'chat';
 
 /** The language of a `say` line, or `undefined` for none or one this build does not know. */
 export const languageOf = (key: string | undefined) =>

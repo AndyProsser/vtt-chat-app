@@ -163,8 +163,8 @@ export interface ChatMessage {
   recipientId: string | null;
   text: string;
   at: number;
-  /** In character (`chat`, the default), `say`, `do`, or `ooc` (never recorded). Whispers are always `chat`. */
-  kind: ChatKind;
+  /** In character (`chat`, the default), `say`, `do`, or `ooc` (never recorded). Whispers are always `chat`. A `notice` is written by the server about the table (voice groups); it has no sender. */
+  kind: ChatKind | 'notice';
   /** The language of a `say` line: a key from the shared language table. Only with kind `say`. */
   lang?: string;
   /** The Game Master speaking as an NPC: shown instead of their own name. Only the DM can set it. */

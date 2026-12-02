@@ -14,9 +14,8 @@ import { ChatMessage } from './ChatMessage.js';
 export function ChatView({ selfId }: { selfId: string | null }) {
   const chat = useTableStore((s) => s.chat);
   const cards = useTableStore((s) => s.cards);
-  const notices = useTableStore((s) => s.notices);
   const members = useTableStore((s) => s.members);
-  const entries = useMemo(() => timeline(chat, cards, notices), [chat, cards, notices]);
+  const entries = useMemo(() => timeline(chat, cards), [chat, cards]);
   const scroller = useRef<HTMLElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);

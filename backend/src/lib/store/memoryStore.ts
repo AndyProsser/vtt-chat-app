@@ -112,7 +112,8 @@ export class MemoryStore implements Store {
     void this.chatReads.set(`${userId}:${campaignId}`, at);
   countUnreadChat = async (campaignId: string, userId: string, since: number) => {
     const fresh = this.data.chat.filter(
-      (m) => m.campaignId === campaignId && m.at > since && m.senderId !== userId,
+      (m) =>
+        m.campaignId === campaignId && m.at > since && m.senderId !== userId && m.kind !== 'notice',
     );
     return {
       chat: fresh.filter((m) => m.recipientId === null).length,

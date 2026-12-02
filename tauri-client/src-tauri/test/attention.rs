@@ -62,6 +62,17 @@ fn public_chat_from_someone_else_is_unread_with_no_pop_up_even_outside_a_game() 
 }
 
 #[test]
+fn a_line_the_server_wrote_about_the_table_is_not_unread_chat() {
+    // "Mira joined Cellar": a notice has no sender, so it must never light the unread dot.
+    let notice = ServerEvent::ChatMessage {
+        campaign_id: "c".into(),
+        seq: 1,
+        data: json!({ "from": { "userId": "", "name": "" }, "text": "Mira joined Cellar", "kind": "notice" }),
+    };
+    assert_eq!(classify(&notice, &away(false)), Attention::default());
+}
+
+#[test]
 fn a_whisper_counts_and_pops_up_only_in_game() {
     let in_game = classify(&whisper("them"), &away(true));
     assert!(in_game.unread);

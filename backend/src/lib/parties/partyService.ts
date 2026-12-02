@@ -1,7 +1,11 @@
+import { describePartyChange } from '@vtt-chat-app/shared';
+
 import { DomainError } from '../errors.js';
 import type { Store } from '../store/store.js';
 import type { AudioRouter } from './audioRouter.js';
-import { PartyState, type Party } from './partyState.js';
+import { PartyState, type Party, type PartySnapshot } from './partyState.js';
+
+const EMPTY_SNAPSHOT: PartySnapshot = { parties: [], assignments: {}, split: false, aside: null };
 
 export interface PartyDeps {
   store: Store;
@@ -12,6 +16,8 @@ export interface PartyDeps {
   now?: () => number;
   /** How long either person of a private talk may be missing from the voice room before it ends by itself. */
   asideGraceMs?: number;
+  /** Writes one line about a group change into the table's chat (kept, so it is still there after a restart or a switch). */
+  notice?: (campaignId: string, text: string) => Promise<void>;
 }
 
 /**
@@ -55,15 +61,56 @@ export class PartyService {
     );
   }
 
-  private announce(campaignId: string): void {
-    this.deps.emit(campaignId, 'party.state', { campaignId, ...this.snapshot(campaignId) });
+  /** What the table was last told, so the next change can be put into words. */
+  private readonly told = new Map<string, PartySnapshot>();
+
+  private announce(campaignId: string): Promise<void> {
+    const prev = this.told.get(campaignId) ?? EMPTY_SNAPSHOT;
+    const next = this.snapshot(campaignId);
+    this.told.set(campaignId, next);
+    this.deps.emit(campaignId, 'party.state', { campaignId, ...next });
+    return this.noteChange(campaignId, prev, next);
+  }
+
+  /** Puts a change into words in the chat ("Mira joined Cellar"), so there is a record of it. Never fails the change. */
+  private async noteChange(
+    campaignId: string,
+    prev: PartySnapshot,
+    next: PartySnapshot,
+  ): Promise<void> {
+    if (!this.deps.notice) return;
+    try {
+      const ids = new Set([
+        ...Object.keys(prev.assignments),
+        ...Object.keys(next.assignments),
+        ...[prev.aside, next.aside].flatMap((a) => (a ? [a.playerId] : [])),
+      ]);
+      const names = new Map<string, string>();
+      for (const id of ids) names.set(id, await this.nameOf(campaignId, id));
+      const lines = describePartyChange(prev, next, (id) => names.get(id) ?? 'Someone');
+      for (const line of lines) await this.deps.notice(campaignId, line);
+    } catch (error) {
+      this.deps.log?.(
+        `group notice (${campaignId}): ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /** The name the table knows someone by: their character's, else their own. */
+  private async nameOf(campaignId: string, userId: string): Promise<string> {
+    const membership = await this.deps.store.getMembership(campaignId, userId);
+    const character = membership?.activeCharacterId
+      ? await this.deps.store.getCharacter(membership.activeCharacterId)
+      : undefined;
+    return character?.name ?? (await this.deps.store.getUser(userId))?.displayName ?? 'Someone';
   }
 
   /** Runs `change`, tells the table, and applies it in LiveKit. */
   private async changed(campaignId: string, change: (s: PartyState) => void): Promise<void> {
     change(this.state(campaignId));
-    this.announce(campaignId);
+    const noted = this.announce(campaignId);
     await this.reconcile(campaignId);
+    await noted;
   }
 
   /** Makes a group, optionally with its first players already in it (one change, one announcement). */
@@ -122,8 +169,9 @@ export class PartyService {
     const s = this.tables.get(campaignId);
     if (!s) return;
     s.forget(userId);
-    this.announce(campaignId);
+    const noted = this.announce(campaignId);
     await this.reconcile(campaignId);
+    await noted;
   }
 
   /** Applies the current groups to LiveKit. Calls for one table run one at a time. */
@@ -163,7 +211,7 @@ export class PartyService {
         if (now - since >= (this.deps.asideGraceMs ?? 20_000)) {
           this.asideGone.delete(campaignId);
           state.endAside();
-          this.announce(campaignId);
+          void this.announce(campaignId);
           this.deps.log?.(`private talk ended: ${campaignId} lost someone from the voice room`);
         }
       }

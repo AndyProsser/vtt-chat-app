@@ -185,7 +185,8 @@ export const usePhoneStore = create<PhoneState>((set, get) => ({
         const mine = line.fromId === s.userId;
         set({
           lines: mergeLines(s.lines, [line]),
-          unread: s.tab === 'chat' || mine ? s.unread : s.unread + 1,
+          // The server's own lines ("Mira joined Cellar") are not someone speaking, so they never count as unread.
+          unread: s.tab === 'chat' || mine || line.kind === 'notice' ? s.unread : s.unread + 1,
         });
         return;
       }

@@ -1,14 +1,15 @@
-import { CHAT_LANGUAGES, type ChatKind } from '@vtt-chat-app/shared';
+import { CHAT_LANGUAGES, type ChatLineKind } from '@vtt-chat-app/shared';
 import { languageTextStyle, type LanguageSwitches } from '@vtt-chat-app/ui-kit';
 import type { CSSProperties } from 'react';
 
 import type { ChatLine } from '../../types/phone.js';
 
 /** The line's kind (a whisper is always styled as itself, never by kind). */
-export const lineKind = (line: Pick<ChatLine, 'kind' | 'toId'>): ChatKind | 'whisper' =>
+export const lineKind = (line: Pick<ChatLine, 'kind' | 'toId'>): ChatLineKind | 'whisper' =>
   line.toId !== null ? 'whisper' : (line.kind ?? 'chat');
 
-export const KIND_CLASS: Record<ChatKind | 'whisper', string> = {
+export const KIND_CLASS: Record<ChatLineKind | 'whisper', string> = {
+  notice: 'phone-line-notice',
   chat: 'phone-line-chat',
   say: 'phone-line-say',
   do: 'phone-line-do',

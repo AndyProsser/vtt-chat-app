@@ -847,6 +847,36 @@ export class Hub {
   }
 
   /**
+   * Writes a line about the table itself into its chat ("Mira joined Cellar"): kept like any line, so it is still
+   * there after a restart or a table switch, and sent to everyone connected. It has no sender, is not unread chat
+   * and is not offered to the recording as something said (the recording notes group changes on its own timeline).
+   */
+  async postNotice(campaignId: string, text: string): Promise<void> {
+    const id = randomUUID();
+    const at = this.now();
+    await this.options.store.putChatMessage({
+      id,
+      campaignId,
+      senderId: null,
+      senderName: '',
+      recipientId: null,
+      text,
+      at,
+      kind: 'notice',
+    });
+    const event = await this.options.replay.append(campaignId, 'chat.message', {
+      id,
+      campaignId,
+      from: { userId: '', name: '' },
+      text,
+      at,
+      kind: 'notice',
+    });
+    this.broadcast(campaignId, event.t, event.d, { seq: event.seq });
+    this.pruneChatSometimes(campaignId);
+  }
+
+  /**
    * A whisper is private to its sender and recipient (decided 2026-11-07; the DM cannot read
    * player-to-player whispers). It is persisted, but it deliberately does **not** go into the shared
    * replay buffer — every resuming client would be replayed it — and it is sent only to the two

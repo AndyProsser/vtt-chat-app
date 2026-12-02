@@ -81,8 +81,10 @@ fn classify_kinds(event: &ServerEvent, ctx: &Context<'_>) -> Attention {
     match event {
         ServerEvent::ChatMessage { data, .. } => {
             let (sender, _) = who(data, "from");
+            // A notice is the server's own line about the table ("Mira joined Cellar"): never unread chat.
+            let notice = text(data, "kind") == "notice";
             Attention {
-                unread: prefs.chat && sender != ctx.self_id,
+                unread: prefs.chat && !notice && sender != ctx.self_id,
                 notify: None,
             }
         }

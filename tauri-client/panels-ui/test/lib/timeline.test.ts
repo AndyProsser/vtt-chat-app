@@ -153,19 +153,16 @@ describe('itemLabel', () => {
 });
 
 describe('timeline notices', () => {
-  it('places a notice after the chat line it followed, or first when that line has gone', () => {
+  it('shows a notice line as a notice in its place, and a card after it stays after it', () => {
+    const notice = { ...line('n1', 2), kind: 'notice' as const, text: 'Aria joined Cellar' };
     const entries = timeline(
-      [line('a', 1), line('b', 2)],
-      [],
-      [
-        { id: 'n1', text: 'Aria joined Cellar', after: 'a' },
-        { id: 'n2', text: 'old', after: 'trimmed' },
-      ],
+      [line('a', 1), notice, line('b', 3)],
+      [{ id: 'c1', kind: 'handout', title: 'Map', after: 'n1' }],
     );
     expect(
       entries.map((e) =>
-        e.type === 'line' ? e.line.id : e.type === 'notice' ? e.notice.id : 'card',
+        e.type === 'line' ? e.line.id : e.type === 'notice' ? e.notice.text : e.card.id,
       ),
-    ).toEqual(['n2', 'a', 'n1', 'b']);
+    ).toEqual(['a', 'Aria joined Cellar', 'c1', 'b']);
   });
 });

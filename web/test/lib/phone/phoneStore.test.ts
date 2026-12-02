@@ -38,6 +38,14 @@ describe('phone store', () => {
     usePhoneStore.getState().setTab('chat');
     expect(usePhoneStore.getState().unread).toBe(0);
   });
+  it('does not count a line the server wrote about the table as unread', () => {
+    const { onFrame, setTab } = usePhoneStore.getState();
+    setTab('sessions');
+    onFrame('chat.message', frame('1', 'a'));
+    onFrame('chat.message', frame('2', '', { kind: 'notice' }));
+    expect(usePhoneStore.getState().unread).toBe(1);
+    expect(usePhoneStore.getState().lines.map((l) => l.kind)).toEqual(['chat', 'notice']);
+  });
   it('starts a campaign with a clean chat, so one table never shows another’s lines', () => {
     const { onFrame, pickCampaign } = usePhoneStore.getState();
     onFrame('chat.message', frame('1', 'a'));

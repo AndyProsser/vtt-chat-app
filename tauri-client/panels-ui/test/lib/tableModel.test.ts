@@ -5,6 +5,7 @@ import {
   applyEvent,
   emptyTable,
   isDm,
+  lineFromHistory,
   mergeChat,
   recordingActions,
 } from '../../src/lib/tableModel.js';
@@ -227,39 +228,43 @@ describe('party.state', () => {
     });
   });
 
-  it('says what changed in chat, but not for the first state after connecting', () => {
-    const named = {
-      ...emptyTable,
-      members: [
-        { userId: 'u1', displayName: 'Aria', role: 'player' },
-        { userId: 'u2', displayName: 'Bram', role: 'player' },
-      ] as typeof emptyTable.members,
-    };
-    const first = applyEvent(named, {
+  it('adds nothing to the chat by itself: the server writes the line, and it is kept', () => {
+    const split = applyEvent(emptyTable, {
       t: 'party.state',
       d: { parties: [{ id: 'p1', name: 'North' }], assignments: { u1: 'p1' }, split: true },
     });
-    expect(first.notices).toEqual([]);
-    const moved = applyEvent(first, {
-      t: 'party.state',
+    expect(split.chat).toEqual([]);
+    const told = applyEvent(split, {
+      t: 'chat.message',
       d: {
-        parties: [{ id: 'p1', name: 'North' }],
-        assignments: { u1: 'p1', u2: 'p1' },
-        split: true,
+        id: 'n1',
+        from: { userId: '', name: '' },
+        text: 'Aria joined North',
+        at: 5,
+        kind: 'notice',
       },
     });
-    expect(moved.notices.map((n) => n.text)).toEqual(['Bram joined North']);
-    const aside = applyEvent(moved, {
-      t: 'party.state',
-      d: {
-        parties: [{ id: 'p1', name: 'North' }],
-        assignments: { u1: 'p1', u2: 'p1' },
-        split: true,
-        aside: { dmId: 'dm', playerId: 'u1' },
+    expect(told.chat).toEqual([
+      {
+        id: 'n1',
+        from: { userId: '', name: '' },
+        text: 'Aria joined North',
+        at: 5,
+        kind: 'notice',
       },
-    });
-    expect(aside.parties.aside).toEqual({ dmId: 'dm', playerId: 'u1' });
-    expect(aside.notices.at(-1)?.text).toBe('The DM took Aria aside for a private talk');
+    ]);
+    // Older lines read back from history keep their kind too.
+    expect(
+      lineFromHistory({
+        id: 'n0',
+        senderId: null as unknown as string,
+        senderName: '',
+        recipientId: null,
+        text: 'The table is together again',
+        at: 4,
+        kind: 'notice',
+      }).kind,
+    ).toBe('notice');
   });
 });
 
