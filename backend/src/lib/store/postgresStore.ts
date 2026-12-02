@@ -723,6 +723,37 @@ export class PostgresStore implements Store {
     );
   }
 
+  async getChatReadAt(userId: string, campaignId: string): Promise<number | undefined> {
+    const { rows } = await this.db.query(
+      'SELECT read_at FROM chat_reads WHERE user_id = $1 AND campaign_id = $2',
+      [userId, campaignId],
+    );
+    return rows[0] ? Number(rows[0].read_at) : undefined;
+  }
+
+  async setChatReadAt(userId: string, campaignId: string, at: number): Promise<void> {
+    await this.db.query(
+      `INSERT INTO chat_reads (user_id, campaign_id, read_at) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, campaign_id) DO UPDATE SET read_at = $3`,
+      [userId, campaignId, at],
+    );
+  }
+
+  async countUnreadChat(
+    campaignId: string,
+    userId: string,
+    since: number,
+  ): Promise<{ chat: number; whispers: number }> {
+    const { rows } = await this.db.query(
+      `SELECT count(*) FILTER (WHERE recipient_id IS NULL) AS chat,
+              count(*) FILTER (WHERE recipient_id = $2) AS whispers
+         FROM chat_messages
+        WHERE campaign_id = $1 AND at > $3 AND sender_id IS DISTINCT FROM $2`,
+      [campaignId, userId, since],
+    );
+    return { chat: Number(rows[0]?.chat ?? 0), whispers: Number(rows[0]?.whispers ?? 0) };
+  }
+
   async pruneChat(campaignId: string, keep: number): Promise<number> {
     const result = await this.db.query(
       `DELETE FROM chat_messages WHERE campaign_id = $1 AND id NOT IN (

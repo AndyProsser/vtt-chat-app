@@ -1,6 +1,6 @@
 {
   "protocolVersion": 5,
-  "hash": "e48654b4bcc2dc13505d7c5cbbd0756157e09f373b675f33d296c41038609296",
+  "hash": "3deb3e810fd76c30f75499e3d25677db9015f4b25479325f2d28a8da5d81a685",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -53,7 +53,8 @@
       "sound.stop",
       "sound.volume",
       "speaking.update",
-      "stats.update"
+      "stats.update",
+      "table.activity"
     ],
     "restRoutes": [
       "app.ts GET /api/auth/providers",
@@ -108,6 +109,7 @@
       "http/campaignRoutes.ts PATCH /:id/characters/:characterId",
       "http/campaignRoutes.ts POST /",
       "http/campaignRoutes.ts POST /:id/characters",
+      "http/campaignRoutes.ts POST /:id/chat/read",
       "http/campaignRoutes.ts POST /:id/dm-swap",
       "http/campaignRoutes.ts POST /:id/invites",
       "http/campaignRoutes.ts POST /:id/leave",

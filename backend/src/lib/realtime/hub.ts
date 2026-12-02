@@ -268,6 +268,9 @@ export class Hub {
    */
   announceRecording(change: RecordingChange): void {
     this.options.onRecordingChange?.(change);
+    if (change.event === 'STARTED') {
+      void this.tellElsewhere(change.campaignId, 'recording').catch(() => undefined);
+    }
     this.broadcast(change.campaignId, 'recording.status', {
       campaignId: change.campaignId,
       recordingId: change.recordingId,
@@ -420,6 +423,27 @@ export class Hub {
   /** Sends a frame to everyone connected to a campaign (for services that live outside the hub). */
   broadcastToCampaign(campaignId: string, type: string, data: unknown): void {
     this.broadcast(campaignId, type, data);
+  }
+
+  /**
+   * Tells members who are connected but viewing a different table that something happened here (protocol 5), so
+   * their app can show a count or a dot. The frame is only `{ campaignId, kind }`: no text, no sender, no id.
+   * `except` leaves one person out entirely (the sender, on every device); `only` limits it to one person.
+   */
+  private async tellElsewhere(
+    campaignId: string,
+    kind: 'chat' | 'whisper' | 'recording',
+    who: { except?: string; only?: string } = {},
+  ): Promise<void> {
+    const members = new Set(
+      (await this.options.store.listMemberships(campaignId)).map((m) => m.userId),
+    );
+    for (const state of this.connections.values()) {
+      const id = state.auth?.user.id;
+      if (!id || !members.has(id) || state.campaigns.has(campaignId)) continue;
+      if (who.except === id || (who.only !== undefined && who.only !== id)) continue;
+      this.send(state, 'table.activity', { campaignId, kind });
+    }
   }
 
   /** Sends one frame to every live socket of a person (all their devices), whatever campaign it is about. */
@@ -808,6 +832,7 @@ export class Hub {
       ...(speaker !== undefined ? { speaker } : {}),
     });
     this.broadcast(data.campaignId, event.t, event.d, { seq: event.seq });
+    await this.tellElsewhere(data.campaignId, 'chat', { except: auth.user.id });
     this.options.onPublicChat?.(data.campaignId, {
       senderId: auth.user.id,
       senderName: name,
@@ -866,6 +891,7 @@ export class Hub {
     this.broadcast(campaignId, 'chat.whisper', payload, {
       only: (s) => s.auth?.user.id === auth.user.id || s.auth?.user.id === recipient.id,
     });
+    await this.tellElsewhere(campaignId, 'whisper', { only: recipient.id });
     this.pruneChatSometimes(campaignId);
   }
 

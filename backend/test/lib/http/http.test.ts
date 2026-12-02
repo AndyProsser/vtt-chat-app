@@ -101,6 +101,87 @@ describe('sign-in options', () => {
   });
 });
 
+describe('unread chat counts', () => {
+  async function table() {
+    await signUp('admin');
+    const dm = await signUp('dm');
+    const ann = await signUp('ann');
+    const bob = await signUp('bob');
+    await store.putSettings({ ...(await store.getSettings()), campaignCreation: 'open' });
+    const campaignId = (
+      await api.call('POST', '/api/campaigns', { token: dm.token, body: { name: 'T' } })
+    ).body.campaign.id as string;
+    const { code } = (
+      await api.call('POST', `/api/campaigns/${campaignId}/invites`, { token: dm.token, body: {} })
+    ).body;
+    for (const p of [ann, bob]) {
+      await api.call('POST', '/api/campaigns/join', { token: p.token, body: { code } });
+    }
+    return { campaignId, dm, ann, bob };
+  }
+  let n = 0;
+  const line = (
+    campaignId: string,
+    senderId: string,
+    at: number,
+    recipientId: string | null = null,
+  ) =>
+    store.putChatMessage({
+      id: `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+      campaignId,
+      senderId,
+      senderName: 'x',
+      recipientId,
+      text: 'hi',
+      at,
+      kind: 'chat',
+    });
+  const counts = async (token: string, campaignId: string) => {
+    const item = (await api.call('GET', '/api/campaigns', { token })).body.campaigns.find(
+      (c: { campaign: { id: string } }) => c.campaign.id === campaignId,
+    );
+    return { chat: item.unreadChat, whispers: item.unreadWhispers };
+  };
+
+  it('counts what came after the marker, not your own lines, and whispers only for the pair', async () => {
+    const { campaignId, dm, ann, bob } = await table();
+    expect(await counts(ann.token, campaignId)).toEqual({ chat: 0, whispers: 0 }); // starts counting from now
+    await counts(bob.token, campaignId);
+    const mark = Date.now() + 1000;
+    await line(campaignId, dm.id, mark + 1);
+    await line(campaignId, dm.id, mark + 2);
+    await line(campaignId, ann.id, mark + 3); // her own: not unread for her
+    await line(campaignId, dm.id, mark + 4, ann.id); // a whisper to her
+    await line(campaignId, bob.id, mark + 5, dm.id); // a whisper between others
+    expect(await counts(ann.token, campaignId)).toEqual({ chat: 2, whispers: 1 });
+    expect(await counts(bob.token, campaignId)).toEqual({ chat: 3, whispers: 0 });
+  });
+
+  it('is cleared by marking the chat read, for that person only', async () => {
+    const { campaignId, dm, ann, bob } = await table();
+    await counts(ann.token, campaignId);
+    await counts(bob.token, campaignId);
+    await line(campaignId, dm.id, Date.now() + 1);
+    expect((await counts(ann.token, campaignId)).chat).toBe(1);
+    await new Promise((r) => setTimeout(r, 15));
+    const read = await api.call('POST', `/api/campaigns/${campaignId}/chat/read`, {
+      token: ann.token,
+    });
+    expect(read.status).toBe(204);
+    expect(await counts(ann.token, campaignId)).toEqual({ chat: 0, whispers: 0 });
+    expect((await counts(bob.token, campaignId)).chat).toBe(1);
+  });
+
+  it('is for members only', async () => {
+    const { campaignId } = await table();
+    const out = await signUp('outsider');
+    const read = await api.call('POST', `/api/campaigns/${campaignId}/chat/read`, {
+      token: out.token,
+    });
+    expect(read.status).toBe(403);
+  });
+});
+
 describe('device details on sessions', () => {
   it('keeps what the sign-in request’s User-Agent says and lists it, without any address', async () => {
     await signUp('ann');

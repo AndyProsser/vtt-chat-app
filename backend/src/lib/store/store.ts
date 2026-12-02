@@ -142,6 +142,18 @@ export interface Store {
     viewerId: string,
     options: { before?: number; limit: number },
   ): Promise<ChatMessage[]>;
+  /** When this person last read this table's chat (epoch ms), or `undefined` if never recorded. */
+  getChatReadAt(userId: string, campaignId: string): Promise<number | undefined>;
+  setChatReadAt(userId: string, campaignId: string, at: number): Promise<void>;
+  /**
+   * What is new to this person since `since`: public lines (not their own) and whispers sent to them. Whispers between
+   * other people are never counted, and no text leaves the store.
+   */
+  countUnreadChat(
+    campaignId: string,
+    userId: string,
+    since: number,
+  ): Promise<{ chat: number; whispers: number }>;
   /** Keeps only the newest `keep` messages of a campaign (bounded retention). Returns how many went. */
   pruneChat(campaignId: string, keep: number): Promise<number>;
 

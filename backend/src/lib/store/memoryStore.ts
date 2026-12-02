@@ -105,6 +105,21 @@ export class MemoryStore implements Store {
     copyOrUndefined(this.data.deviceRequests.get(id));
   getDeviceRequestByCodeHash = async (hash: string): Promise<DeviceRequest | undefined> =>
     copyOrUndefined([...this.data.deviceRequests.values()].find((r) => r.userCodeHash === hash));
+  private readonly chatReads = new Map<string, number>();
+  getChatReadAt = async (userId: string, campaignId: string) =>
+    this.chatReads.get(`${userId}:${campaignId}`);
+  setChatReadAt = async (userId: string, campaignId: string, at: number) =>
+    void this.chatReads.set(`${userId}:${campaignId}`, at);
+  countUnreadChat = async (campaignId: string, userId: string, since: number) => {
+    const fresh = this.data.chat.filter(
+      (m) => m.campaignId === campaignId && m.at > since && m.senderId !== userId,
+    );
+    return {
+      chat: fresh.filter((m) => m.recipientId === null).length,
+      whispers: fresh.filter((m) => m.recipientId === userId).length,
+    };
+  };
+
   private readonly sessionReads = new Set<string>();
   listSessionReads = async (userId: string, recordingIds: string[]): Promise<Set<string>> =>
     new Set(recordingIds.filter((id) => this.sessionReads.has(`${userId}:${id}`)));

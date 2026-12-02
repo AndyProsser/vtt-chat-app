@@ -22,6 +22,9 @@ const characterBody = z.object({
   avatarUrl: z.string().url().max(2048).nullable().default(null),
 });
 /** Create from a D&D Beyond link in one step: nothing else is needed, the sheet fills the rest in. */
+/** The most an unread count shows; past it the number is just "lots". */
+const MAX_UNREAD_COUNT = 999;
+
 const characterFromLinkBody = z.object({ sourceUrl: z.string().max(2048) });
 const characterPatch = z.object({
   name: z.string().max(200).optional(),
@@ -89,7 +92,22 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
       if (!campaign) continue;
       const dm = (await store.listMemberships(campaign.id)).find((m) => m.role === 'dm');
       const dmUser = dm ? await store.getUser(dm.userId) : undefined;
-      items.push({ campaign, role: membership.role, dmName: dmUser?.displayName ?? null });
+      // New chat since this person last read it (capped for display). The first time a table is listed there is no
+      // marker yet, so one is set now and counting starts from here rather than from the whole history.
+      const userId = authOf(res).user.id;
+      let since = await store.getChatReadAt(userId, campaign.id);
+      if (since === undefined) {
+        since = Date.now();
+        await store.setChatReadAt(userId, campaign.id, since);
+      }
+      const unread = await store.countUnreadChat(campaign.id, userId, since);
+      items.push({
+        campaign,
+        role: membership.role,
+        dmName: dmUser?.displayName ?? null,
+        unreadChat: Math.min(unread.chat, MAX_UNREAD_COUNT),
+        unreadWhispers: Math.min(unread.whispers, MAX_UNREAD_COUNT),
+      });
     }
     // Whether this account may make a new table, so the apps can disable the button instead of failing after submit.
     const settings = await store.getSettings();
@@ -233,6 +251,17 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
   // told and each plays its own local cue (never through the SFU, so it is not in the recording).
   // Chat history, newest page first-to-last. The store filters by viewer, so a player gets the
   // table's chat plus only the whispers they sent or received.
+  // Marks this table's chat read for the caller (the app calls it while the chat is on screen).
+  router.post('/:id/chat/read', async (req, res) => {
+    const { user } = authOf(res);
+    const campaignId = param(req.params.id);
+    if (!(await store.getMembership(campaignId, user.id))) {
+      throw new DomainError('forbidden', 'not a member of this campaign');
+    }
+    await store.setChatReadAt(user.id, campaignId, Date.now());
+    res.status(204).end();
+  });
+
   router.get('/:id/chat', async (req, res) => {
     const { user } = authOf(res);
     const campaignId = param(req.params.id);
