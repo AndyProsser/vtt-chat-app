@@ -15,12 +15,10 @@ import type { GlossaryTerm, GmNotesData } from '../../types/index.js';
 import { GlossaryTab } from '../notes/GlossaryTab.js';
 import { NotesPage } from '../notes/NotesPage.js';
 import { CharacterSection } from '../settings/CharacterSection.js';
-import { JoinRequestsSection } from '../settings/JoinRequestsSection.js';
 import { SessionsSection } from '../settings/SessionsSection.js';
 import { GeneralSection } from './GeneralSection.js';
-import { InviteSection } from './InviteSection.js';
 import { LeaveSection } from './LeaveSection.js';
-import { PlayerListSection } from './PlayerListSection.js';
+import { ManageTab } from './ManageTab.js';
 
 function NotesTab() {
   const notes = useCampaignQuery<GmNotesData>('gm/notes', []);
@@ -116,12 +114,7 @@ export function CampaignPanel({ embedded = false }: { embedded?: boolean }) {
         <>
           <Tabs.Content value="manage">
             <div className="vtt-settings-page">
-              <div className="vtt-sessions">
-                <InviteSection />
-                {status?.campaignId && <JoinRequestsSection campaignId={status.campaignId} />}
-                <PlayerListSection />
-                <LeaveSection />
-              </div>
+              <ManageTab campaignId={status?.campaignId ?? null} />
             </div>
           </Tabs.Content>
           <Tabs.Content value="notes">

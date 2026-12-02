@@ -40,6 +40,10 @@ export function PlayerListSection() {
             ? 'A recording is running. Stop it before handing over the DM role.'
             : 'You and the player swap places; you become a player.'}
         </span>
+        <span className="vtt-muted">
+          A campaign always has a DM, so you cannot leave this one until you have handed the role
+          over.
+        </span>
         {otherPlayers(members, selfId).length === 0 && (
           <span className="vtt-muted">No other players yet.</span>
         )}

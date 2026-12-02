@@ -58,16 +58,16 @@ export function JoinRequestsSection({ campaignId }: { campaignId: string }) {
 
   return (
     <div className="vtt-settings-section">
-      <SectionHeading
-        title={`Join requests${pendingCount(inbox) > 0 ? ` (${pendingCount(inbox)})` : ''}`}
-        hint="People who found your table and asked to join."
-      />
       {error && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
           {error}
         </div>
       )}
       <div className="vtt-set-card">
+        <SectionHeading
+          title={`Join requests${pendingCount(inbox) > 0 ? ` (${pendingCount(inbox)})` : ''}`}
+          hint="People who found your table and asked to join."
+        />
         <SettingRow
           label="Allow join"
           hint="Lets people on this server ask to join this table. You still approve each one. Invite links work either way."
