@@ -11,7 +11,7 @@ const tables: CampaignItem[] = [
   { id: 'b', name: 'Harbour', role: 'player' },
 ];
 
-const render = (campaigns: CampaignItem[], currentId?: string) =>
+const render = (campaigns: CampaignItem[], currentId?: string, canCreate?: boolean) =>
   renderToStaticMarkup(
     createElement(
       Theme,
@@ -19,6 +19,7 @@ const render = (campaigns: CampaignItem[], currentId?: string) =>
       createElement(TableSwitcher, {
         campaigns,
         ...(currentId ? { currentId } : {}),
+        ...(canCreate === undefined ? {} : { canCreate }),
         onPick: () => {},
       }),
     ),
@@ -48,5 +49,23 @@ describe('TableSwitcher', () => {
     const html = render([]);
     expect(html).toContain('not in a campaign yet');
     expect(html).toContain('Create a table');
+  });
+
+  it('names the Game Master beside the tables you play in, not the ones you run', () => {
+    const html = render([
+      { id: 'a', name: 'Cellar', role: 'dm', dmName: 'Me' },
+      { id: 'b', name: 'Harbour', role: 'player', dmName: 'Dana' },
+    ]);
+    expect(html).toContain('GM Dana');
+    expect(html).not.toContain('GM Me');
+  });
+
+  it('greys out Create a table, with the reason, when the server keeps creation for its admin', () => {
+    const closed = render(tables, undefined, false);
+    expect(closed).toMatch(/<button[^>]*disabled=""[^>]*>[^]*?Create a table/);
+    expect(closed).toContain('only this server’s admin can create tables');
+    const open = render(tables, undefined, true);
+    expect(open).not.toContain('only this server’s admin can create tables');
+    expect(open).not.toMatch(/<button[^>]*disabled=""[^>]*>[^]*?Create a table/);
   });
 });

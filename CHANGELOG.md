@@ -19,6 +19,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
   app).
 - **The Game Master's name beside each table** you play in, in the campaign switcher (desktop app).
 - **History rows lead with the storyteller's title** for the session, with the date beside it (desktop app).
+- **Create a table is greyed out, with the reason, on a server where only the admin can create them** (phone web app),
+  and each table you play in shows its Game Master's name.
+- **The Devices list tells devices apart**: the desktop app is called Desktop (not "Tray app"), and each device shows
+  its kind, system and browser, such as "iPhone · iOS 18 · Safari 26". No network address is kept.
 - **Favourites follow your account** to every device, instead of living on one machine per campaign. Pins you already
   had are kept: they are uploaded the first time.
 

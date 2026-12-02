@@ -16,6 +16,10 @@ export interface AccountUser {
 export interface AccountSession {
   id: string;
   deviceLabel: string | null;
+  /** What the server read from the sign-in's User-Agent; null, or absent from an older server. */
+  deviceOs?: string | null;
+  deviceBrowser?: string | null;
+  deviceKind?: string | null;
   createdAt: number;
   lastSeenAt: number;
   current: boolean;

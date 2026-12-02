@@ -1466,6 +1466,16 @@ button.phone-picture-button {
   background: var(--vtt-gold-wash, rgba(255, 180, 60, 0.12));
   border-color: var(--vtt-gold);
 }
+.phone-switch-action:disabled {
+  opacity: 0.55;
+  flex-wrap: wrap;
+}
+.phone-switch-reason {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: var(--font-size-1);
+  color: var(--gray-11);
+}
 .phone-switch-form {
   display: flex;
   flex-direction: column;

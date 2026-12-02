@@ -1,8 +1,8 @@
 import { Card, Flex, Text } from '@radix-ui/themes';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Icon, type IconName } from '@vtt-chat-app/ui-kit';
-import { campaigns as loadCampaigns } from '../../lib/phone/phoneApi.js';
+import { campaigns as loadCampaigns, canCreateTable } from '../../lib/phone/phoneApi.js';
 import { usePhoneStore } from '../../lib/phone/phoneStore.js';
 import type { CampaignItem } from '../../types/phone.js';
 import { CreateTable } from './CreateTable.js';
@@ -27,12 +27,20 @@ export function TableSwitcher({
   campaigns,
   currentId,
   onPick,
+  canCreate: given,
 }: {
   campaigns: CampaignItem[];
   currentId?: string;
   onPick: (id: string) => void;
+  /** Whether this account may make a table. Left out, the switcher asks the server itself. */
+  canCreate?: boolean;
 }) {
   const [open, setOpen] = useState<Action>();
+  const [asked, setAsked] = useState(true);
+  useEffect(() => {
+    if (given === undefined) void canCreateTable().then(setAsked, () => undefined);
+  }, [given]);
+  const canCreate = given ?? asked;
   // A new table is in the list before it is picked, even when reading the list fails: the menu depends on the
   // role in it (a DM who just created a table must not get the player's menu).
   const arrived = async (id: string, fallback: CampaignItem) => {
@@ -71,6 +79,11 @@ export function TableSwitcher({
                 <Text size="4" weight="medium" className="phone-picker-name">
                   {c.name}
                 </Text>
+                {c.dmName && c.role !== 'dm' && (
+                  <Text size="2" color="gray">
+                    GM {c.dmName}
+                  </Text>
+                )}
                 {c.id === currentId && <Icon name="check" size={16} />}
               </Flex>
             </button>
@@ -86,10 +99,16 @@ export function TableSwitcher({
             type="button"
             className="phone-switch-action"
             aria-pressed={open === a.id}
+            disabled={a.id === 'create' && !canCreate}
             onClick={() => setOpen((now) => (now === a.id ? undefined : a.id))}
           >
             <Icon name={a.icon} size={18} />
             <span>{a.label}</span>
+            {a.id === 'create' && !canCreate && (
+              <span className="phone-switch-reason">
+                only this server’s admin can create tables
+              </span>
+            )}
           </button>
         ))}
       </div>

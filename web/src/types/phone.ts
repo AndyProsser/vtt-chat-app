@@ -36,6 +36,8 @@ export interface CampaignItem {
   description?: string;
   /** The storyteller the Game Master chose (an id from the shared list). */
   bard?: string;
+  /** The Game Master's name, shown beside tables you play in; absent from an older server. */
+  dmName?: string | null;
 }
 
 /** One line of the chat, public or whisper, from history or from the live stream. */

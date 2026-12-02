@@ -7,7 +7,8 @@ import {
   orderSessions,
   revokeOtherSessions,
   revokeSession,
-  sessionLabel,
+  deviceDetails,
+  deviceTitle,
 } from '../../lib/account.js';
 import { ApiError } from '../../lib/api.js';
 import type { AccountSession } from '../../types/index.js';
@@ -63,7 +64,8 @@ function Row({
   now: number;
   children: React.ReactNode;
 }) {
-  const label = sessionLabel(session);
+  const label = deviceTitle(session);
+  const details = deviceDetails(session);
   return (
     <li className="account-device">
       <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
@@ -77,6 +79,11 @@ function Row({
             </Badge>
           )}
         </Flex>
+        {details && (
+          <Text size="2" color="gray">
+            <Isolated>{details}</Isolated>
+          </Text>
+        )}
         <Text size="1" color="gray">
           Signed in {ago(session.createdAt, now)} · last seen {ago(session.lastSeenAt, now)}
         </Text>
@@ -149,7 +156,7 @@ export function DevicesCard({
                 <ConfirmButton
                   label="Sign out"
                   armedLabel="Press again to sign out"
-                  ariaLabel={`Sign out ${sessionLabel(s)}`}
+                  ariaLabel={`Sign out ${deviceTitle(s)}`}
                   busy={busyId === s.id}
                   onConfirm={() =>
                     run(s.id, async () => {

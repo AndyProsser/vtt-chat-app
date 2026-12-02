@@ -65,6 +65,7 @@ export async function campaigns(): Promise<CampaignItem[]> {
         bard?: string;
       };
       role: 'dm' | 'player';
+      dmName?: string | null;
     }[];
   }>('GET', '/api/campaigns');
   return res.campaigns.map((c) => ({
@@ -74,8 +75,15 @@ export async function campaigns(): Promise<CampaignItem[]> {
     ...(c.campaign.allowJoin === undefined ? {} : { allowJoin: c.campaign.allowJoin }),
     ...(c.campaign.description === undefined ? {} : { description: c.campaign.description }),
     ...(c.campaign.bard === undefined ? {} : { bard: c.campaign.bard }),
+    ...(c.dmName ? { dmName: c.dmName } : {}),
   }));
 }
+
+/** Whether this account may make a new table. An older server does not say, which reads as yes. */
+export const canCreateTable = (): Promise<boolean> =>
+  request<{ canCreateCampaign?: boolean }>('GET', '/api/campaigns').then(
+    (r) => r.canCreateCampaign !== false,
+  );
 
 /** Tables that take requests to join (empty when the operator's directory is off). */
 export const openTables = () =>

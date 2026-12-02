@@ -67,6 +67,20 @@ export const isEmblem = (avatarUrl: string | null | undefined): boolean =>
 export const sessionLabel = (s: Pick<AccountSession, 'deviceLabel'>): string =>
   s.deviceLabel?.trim() || UNKNOWN_SESSION_LABEL;
 
+/**
+ * The device's name for the Devices list. The desktop app is "Desktop" (older sessions said "Tray app", which is
+ * shown the same way). Text from the device itself: render it as text only.
+ */
+export const deviceTitle = (s: Pick<AccountSession, 'deviceLabel'>): string => {
+  const label = sessionLabel(s);
+  return /^tray app\b/i.test(label) ? 'Desktop' : label;
+};
+
+/** What tells one device from another, in one line: its kind, system and browser, whichever the server could read. */
+export const deviceDetails = (
+  s: Partial<Pick<AccountSession, 'deviceKind' | 'deviceOs' | 'deviceBrowser'>>,
+): string => [s.deviceKind, s.deviceOs, s.deviceBrowser].filter(Boolean).join(' · ');
+
 /** This device first, then the others by most recent use. */
 export function orderSessions(list: AccountSession[]): {
   current: AccountSession | undefined;
