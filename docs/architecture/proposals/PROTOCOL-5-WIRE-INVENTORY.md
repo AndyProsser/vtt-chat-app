@@ -6,6 +6,8 @@ turns up later waits for 0.8.0 (protocol 6, campaign memory). A "wire change" is
 message between server and apps, which the project counts as a MINOR bump
 ([VERSIONING-AND-DEPLOYMENT.md](../VERSIONING-AND-DEPLOYMENT.md)).
 
+**Built in 0.7.0 (2026-12-02):** the server side of every row, the small uses of rows 1 to 5 in the apps, and the guard (`shared/protocol.contract.json`, protocol 5). Rows 6 to 14 are stored and served but have no screen yet (0.7.1 and 0.7.2). One thing is not as the rows read: the claimed-item delete (a 0.6.7 finding) could not be disabled in the app, because the server hides the claimed flag from the Game Master by design; see the ROADMAP.
+
 **Status of this document (2026-12-02):** all 14 rows are marked ✅ after going through them with Andy. A few calls inside rows are Claude's, marked "my call" in the row, for Andy to veto before the build. The contract guard (`backend/src/lib/wire/contract.ts`) is updated from these rows at the start of 0.7.0, not before; a field that is not here waits for 0.8.0.
 
 ```mermaid

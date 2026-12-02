@@ -25,12 +25,11 @@ export function parseDeviceInfo(userAgent: string | undefined): DeviceInfo {
   const app = ua.match(/^vtt-chat-app\/[\d.]+(?:-[\w.]+)?(?: \(([^;)]+)(?:;[^)]*)?\))?/);
   if (app) return { os: app[1]?.trim() || null, browser: null, kind: null };
 
-  let browser: string | null = null;
   const pick = (name: string, re: RegExp) => {
     const v = major(ua.match(re)?.[1]);
     return v ? `${name} ${v}` : null;
   };
-  browser =
+  const browser =
     pick('Edge', /Edg(?:e|A|iOS)?\/([\d.]+)/) ??
     pick('Firefox', /(?:Firefox|FxiOS)\/([\d.]+)/) ??
     pick('Opera', /OPR\/([\d.]+)/) ??
