@@ -198,15 +198,13 @@ export function authRoutes({
       return;
     }
     const label = body.deviceLabel ?? req.header('x-device-label');
-    res
-      .status(201)
-      .json(
-        await devices.start({
-          deviceLabel: label,
-          requestIp: req.ip,
-          userAgent: req.header('user-agent'),
-        }),
-      );
+    res.status(201).json(
+      await devices.start({
+        deviceLabel: label,
+        requestIp: req.ip,
+        userAgent: req.header('user-agent'),
+      }),
+    );
   });
 
   router.post('/device/poll', async (req, res) => {

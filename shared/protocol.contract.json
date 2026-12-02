@@ -1,6 +1,6 @@
 {
   "protocolVersion": 5,
-  "hash": "0b84dd4310d113eb192aa2a693d5a7d8c0e5506638d48d628b5f6f406f3a57e9",
+  "hash": "f68ee7287a0bb31747dfc7be74e88727f50035bfd7e84f66a9ebb7d7b2fecf81",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -188,6 +188,7 @@
       "http/soundRoutes.ts DELETE /sounds/:id",
       "http/soundRoutes.ts DELETE /sounds/:id/takes/:takeId",
       "http/soundRoutes.ts GET /library",
+      "http/soundRoutes.ts GET /prefs",
       "http/soundRoutes.ts GET /takes/:takeId/file",
       "http/soundRoutes.ts PATCH /sounds/:id",
       "http/soundRoutes.ts POST /boards",
@@ -195,6 +196,7 @@
       "http/soundRoutes.ts POST /sounds/:id/takes",
       "http/soundRoutes.ts POST /sounds/upload",
       "http/soundRoutes.ts PUT /boards/:id",
+      "http/soundRoutes.ts PUT /prefs",
       "http/soundRoutes.ts PUT /scenes/:id",
       "http/statusRoutes.ts GET /",
       "version.ts GET /",

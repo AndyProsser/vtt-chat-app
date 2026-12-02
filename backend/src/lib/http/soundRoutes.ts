@@ -5,12 +5,23 @@ import { MAX_SOUND_BYTES } from '../../consts/index.js';
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
 import type { SoundLibraryService } from '../soundboard/soundLibraryService.js';
+import type { SoundPrefs } from '../soundboard/soundStore.js';
 import { authOf, requireAuth } from './middleware.js';
 
 export interface SoundRouteDeps {
   accounts: AccountService;
   library: SoundLibraryService;
+  /** Tells the account's open connections its favourites changed (the `sound.prefs` event). */
+  onPrefsChanged?: (userId: string, prefs: SoundPrefs) => void;
 }
+
+const slot = z.string().max(64).nullable();
+const prefsBody = z
+  .object({
+    favourites: z.array(z.string().max(64)).max(200),
+    hotSlots: z.object({ '1': slot, '2': slot, '3': slot, '4': slot, '5': slot }).strict(),
+  })
+  .strict();
 
 const category = z.enum(['effect', 'ambience', 'music']);
 const uploadQuery = z.object({
@@ -73,6 +84,17 @@ export function soundLibraryRoutes(deps: SoundRouteDeps): Router {
   const { library } = deps;
   const router = Router();
   router.use(requireAuth(deps.accounts));
+
+  router.get('/prefs', async (_req, res) => {
+    res.json(await library.getPrefs(authOf(res).user));
+  });
+
+  router.put('/prefs', async (req, res) => {
+    const { user } = authOf(res);
+    const saved = await library.putPrefs(user, prefsBody.parse(req.body));
+    deps.onPrefsChanged?.(user.id, saved);
+    res.json(saved);
+  });
 
   router.get('/library', async (_req, res) => {
     res.json(await library.library(authOf(res).user));

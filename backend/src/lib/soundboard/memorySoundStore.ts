@@ -1,4 +1,12 @@
-import type { Board, Scene, Sound, SoundStore, Take } from './soundStore.js';
+import {
+  EMPTY_SOUND_PREFS,
+  type Board,
+  type Scene,
+  type Sound,
+  type SoundPrefs,
+  type SoundStore,
+  type Take,
+} from './soundStore.js';
 
 const copy = <T>(v: T): T => structuredClone(v);
 const byCreated = <T extends { createdAt: number }>(a: T, b: T): number =>
@@ -8,6 +16,13 @@ export class MemorySoundStore implements SoundStore {
   private sounds = new Map<string, Sound>();
   private boards = new Map<string, Board>();
   private scenes = new Map<string, Scene>();
+  private prefs = new Map<string, SoundPrefs>();
+
+  getPrefs = async (userId: string) => {
+    const p = this.prefs.get(userId);
+    return p ? copy(p) : EMPTY_SOUND_PREFS();
+  };
+  putPrefs = async (userId: string, p: SoundPrefs) => void this.prefs.set(userId, copy(p));
 
   putSound = async (s: Sound) => void this.sounds.set(s.id, copy(s));
   getSound = async (id: string) => {

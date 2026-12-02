@@ -123,6 +123,36 @@ afterEach(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
+describe('favourites and hot slots follow the account', () => {
+  const empty = {
+    favourites: [],
+    hotSlots: { '1': null, '2': null, '3': null, '4': null, '5': null },
+  };
+
+  it('starts empty, then keeps what the account saved', async () => {
+    expect((await call('GET', '/api/soundboard/prefs', dm.token)).body).toEqual(empty);
+    const saved = { favourites: ['a', 'b'], hotSlots: { ...empty.hotSlots, '2': 'b' } };
+    expect((await call('PUT', '/api/soundboard/prefs', dm.token, saved)).status).toBe(200);
+    expect((await call('GET', '/api/soundboard/prefs', dm.token)).body).toEqual(saved);
+  });
+
+  it('keeps one account’s favourites from another', async () => {
+    await call('PUT', '/api/soundboard/prefs', dm.token, { ...empty, favourites: ['a'] });
+    expect((await call('GET', '/api/soundboard/prefs', alice.token)).body).toEqual(empty);
+  });
+
+  it('refuses a slot that is not 1 to 5 and more than 200 favourites', async () => {
+    const bad = { ...empty, hotSlots: { ...empty.hotSlots, '6': 'x' } };
+    expect((await call('PUT', '/api/soundboard/prefs', dm.token, bad)).status).toBe(400);
+    const many = { ...empty, favourites: Array.from({ length: 201 }, (_, i) => `s${i}`) };
+    expect((await call('PUT', '/api/soundboard/prefs', dm.token, many)).status).toBe(400);
+  });
+
+  it('needs a sign-in', async () => {
+    expect((await call('GET', '/api/soundboard/prefs')).status).toBe(401);
+  });
+});
+
 describe('the library is the DM’s own', () => {
   it('uploads a clip as a sound with one take, normalising tags', async () => {
     const r = await upload(dm.token);

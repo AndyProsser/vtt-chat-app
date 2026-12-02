@@ -1,6 +1,15 @@
 import type pg from 'pg';
 
-import type { Board, Scene, Sound, SoundCategory, SoundStore, Take } from './soundStore.js';
+import {
+  EMPTY_SOUND_PREFS,
+  type Board,
+  type Scene,
+  type Sound,
+  type SoundCategory,
+  type SoundPrefs,
+  type SoundStore,
+  type Take,
+} from './soundStore.js';
 
 type Row = Record<string, unknown>;
 const BAD_UUID = '22P02';
@@ -35,6 +44,27 @@ const toSound = (r: Row, takes: Take[]): Sound => ({
 
 export class PostgresSoundStore implements SoundStore {
   constructor(private readonly pool: pg.Pool) {}
+
+  async getPrefs(userId: string): Promise<SoundPrefs> {
+    const { rows } = await this.pool.query<Row>(
+      'SELECT favourites, hot_slots FROM sound_prefs WHERE user_id = $1',
+      [userId],
+    );
+    const row = rows[0];
+    if (!row) return EMPTY_SOUND_PREFS();
+    return {
+      favourites: (row.favourites as string[]) ?? [],
+      hotSlots: { ...EMPTY_SOUND_PREFS().hotSlots, ...(row.hot_slots as SoundPrefs['hotSlots']) },
+    };
+  }
+  async putPrefs(userId: string, p: SoundPrefs, now: number): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO sound_prefs (user_id, favourites, hot_slots, updated_at)
+       VALUES ($1, $2::jsonb, $3::jsonb, $4)
+       ON CONFLICT (user_id) DO UPDATE SET favourites = $2::jsonb, hot_slots = $3::jsonb, updated_at = $4`,
+      [userId, JSON.stringify(p.favourites), JSON.stringify(p.hotSlots), now],
+    );
+  }
 
   private async takesFor(soundIds: string[]): Promise<Map<string, Take[]>> {
     const out = new Map<string, Take[]>(soundIds.map((id) => [id, []]));

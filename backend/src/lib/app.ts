@@ -432,7 +432,19 @@ export function createApp({
 
   if (table && sounds) {
     const library = new SoundLibraryService({ store, sounds, table, media });
-    app.use('/api/soundboard', soundLibraryRoutes({ accounts, library }));
+    app.use(
+      '/api/soundboard',
+      soundLibraryRoutes({
+        accounts,
+        library,
+        ...(realtime?.sendToUser
+          ? {
+              onPrefsChanged: (userId: string, prefs: unknown) =>
+                realtime.sendToUser?.(userId, 'sound.prefs', prefs),
+            }
+          : {}),
+      }),
+    );
     app.use('/api/campaigns/:campaignId/sounds', soundPlaybackRoutes({ accounts, library }));
   }
 

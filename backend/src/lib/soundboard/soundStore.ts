@@ -64,7 +64,22 @@ export interface Scene {
 }
 
 /** The DM's sound library. Postgres is the real one; the in-memory one backs tests. */
+/** An account's soundboard favourites (ordered sound ids) and the sounds on number keys 1 to 5. */
+export interface SoundPrefs {
+  favourites: string[];
+  hotSlots: Record<'1' | '2' | '3' | '4' | '5', string | null>;
+}
+
+export const EMPTY_SOUND_PREFS = (): SoundPrefs => ({
+  favourites: [],
+  hotSlots: { '1': null, '2': null, '3': null, '4': null, '5': null },
+});
+
 export interface SoundStore {
+  /** The account's favourites and hot slots; empty ones when it has never saved any. */
+  getPrefs(userId: string): Promise<SoundPrefs>;
+  putPrefs(userId: string, prefs: SoundPrefs, now: number): Promise<void>;
+
   /** Inserts or replaces a sound together with its takes. */
   putSound(sound: Sound): Promise<void>;
   getSound(id: string): Promise<Sound | undefined>;

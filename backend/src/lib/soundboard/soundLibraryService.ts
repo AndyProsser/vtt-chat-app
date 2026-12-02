@@ -20,6 +20,7 @@ import type {
   SceneLayer,
   Sound,
   SoundCategory,
+  SoundPrefs,
   SoundStore,
   Take,
 } from './soundStore.js';
@@ -60,6 +61,13 @@ function cleanTags(tags: string[] | undefined): string[] {
  * DM of. Clips are type-checked by their bytes and size-limited like any upload.
  */
 export class SoundLibraryService {
+  /** The account's favourites and hot slots (protocol 5): stored as sent, never checked against the library. */
+  getPrefs = (user: User): Promise<SoundPrefs> => this.deps.sounds.getPrefs(user.id);
+  async putPrefs(user: User, prefs: SoundPrefs): Promise<SoundPrefs> {
+    await this.deps.sounds.putPrefs(user.id, prefs, this.now());
+    return prefs;
+  }
+
   private readonly now: () => number;
   private readonly newId: () => string;
 
