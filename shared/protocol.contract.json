@@ -1,6 +1,6 @@
 {
   "protocolVersion": 5,
-  "hash": "3deb3e810fd76c30f75499e3d25677db9015f4b25479325f2d28a8da5d81a685",
+  "hash": "0f834f6f4800c39ab6573de260710be8a3b0a26b1c5c5a78cd5f68ea9f6a8343",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -12,6 +12,7 @@
       "party.move",
       "party.rename",
       "party.reset",
+      "player.mute",
       "recording.ack",
       "resume",
       "scene.start",
@@ -38,6 +39,7 @@
       "loot.confirmed",
       "loot.redropped",
       "party.state",
+      "player.muteRequested",
       "presence.update",
       "recording.ack.update",
       "recording.state",

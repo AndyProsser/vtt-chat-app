@@ -83,7 +83,7 @@ describe('PartyState', () => {
 describe('a private aside', () => {
   it('the DM and one player hear only each other; the rest of the table loses the DM and that player', () => {
     const s = fresh();
-    s.startAside('dm', 'alice');
+    s.startAside('dm', 'alice', 1_000);
     expect(s.hears('alice', 'dm', DM)).toBe(true);
     expect(s.hears('dm', 'alice', DM)).toBe(true);
     expect(s.hears('dm', 'bob', DM)).toBe(false); // the DM hears nothing from the table
@@ -91,7 +91,7 @@ describe('a private aside', () => {
     expect(s.hears('alice', 'bob', DM)).toBe(false);
     expect(s.hears('bob', 'alice', DM)).toBe(false); // nor the player
     expect(s.hears('bob', 'carol', DM)).toBe(true); // the others carry on among themselves
-    expect(s.snapshot().aside).toEqual({ dmId: 'dm', playerId: 'alice' });
+    expect(s.snapshot().aside).toEqual({ dmId: 'dm', playerId: 'alice', startedAt: 1_000 });
   });
 
   it('beats the groups: a player in a party still hears only the DM', () => {
@@ -99,21 +99,21 @@ describe('a private aside', () => {
     const a = s.create('Cellar');
     s.move('alice', a.id);
     s.move('bob', a.id);
-    s.startAside('dm', 'alice');
+    s.startAside('dm', 'alice', 1_000);
     expect(s.hears('bob', 'alice', DM)).toBe(false); // same party, but alice is in the aside
     expect(s.hears('alice', 'dm', DM)).toBe(true);
   });
 
   it('ending it, a reset, or either person leaving restores normal hearing', () => {
     const s = fresh();
-    s.startAside('dm', 'alice');
+    s.startAside('dm', 'alice', 1_000);
     s.endAside();
     expect(s.aside).toBeNull();
     expect(s.hears('dm', 'bob', DM)).toBe(true);
-    s.startAside('dm', 'alice');
+    s.startAside('dm', 'alice', 1_000);
     s.reset();
     expect(s.aside).toBeNull();
-    s.startAside('dm', 'alice');
+    s.startAside('dm', 'alice', 1_000);
     s.forget('alice');
     expect(s.aside).toBeNull();
     expect(s.restricted).toBe(false);

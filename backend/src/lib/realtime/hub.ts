@@ -575,6 +575,9 @@ export class Hub {
       case 'party.aside':
         await this.partyFrame(state, frame.type, frame.data);
         return;
+      case 'player.mute':
+        await this.muteRequest(state, frame.data as ClientData<'player.mute'>);
+        return;
     }
   }
 
@@ -983,6 +986,29 @@ export class Hub {
     }
   }
 
+  /**
+   * The Game Master asks a player's app to mute their microphone, the way a forgotten open mic is handled at a real
+   * table. It is a request and nothing more: only that player's connections at this table are told, the server keeps
+   * no mute state, and there is no frame that unmutes anyone (the player can unmute themselves at once).
+   */
+  private async muteRequest(state: ConnState, data: ClientData<'player.mute'>): Promise<void> {
+    const auth = state.auth;
+    if (!auth || !this.subscribed(state, data.campaignId)) return;
+    const refuse = (code: string, message: string) => this.send(state, 'error', { code, message });
+    const mine = await this.options.store.getMembership(data.campaignId, auth.user.id);
+    if (mine?.role !== 'dm') return refuse('forbidden', 'only the DM can ask a player to mute');
+    if (!this.soundLimiter.allow(`mute:${state.conn.id}`))
+      return refuse('rate_limited', 'slow down');
+    if (!(await this.options.store.getMembership(data.campaignId, data.userId))) {
+      return refuse('not_found', 'that person is not at this table');
+    }
+    for (const other of this.connections.values()) {
+      if (other.auth?.user.id === data.userId && other.campaigns.has(data.campaignId)) {
+        this.send(other, 'player.muteRequested', { campaignId: data.campaignId });
+      }
+    }
+  }
+
   /** Voice-group controls: the campaign's DM only. Players are refused, not ignored. */
   private async partyFrame(state: ConnState, type: string, raw: unknown): Promise<void> {
     const auth = state.auth;
@@ -992,7 +1018,12 @@ export class Hub {
     const parties = this.options.parties;
     if (!parties) return refuse('unavailable', 'voice groups are not enabled on this server');
     const membership = await this.options.store.getMembership(data.campaignId, auth.user.id);
-    if (membership?.role !== 'dm')
+    // The one thing a player may do here: end an aside they are in (never start one).
+    const endsOwnAside =
+      type === 'party.aside' &&
+      (raw as { userId: string | null }).userId === null &&
+      parties.snapshot(data.campaignId).aside?.playerId === auth.user.id;
+    if (membership?.role !== 'dm' && !endsOwnAside)
       return refuse('forbidden', 'only the DM can manage voice groups');
     if (!this.soundLimiter.allow(`party:${state.conn.id}`))
       return refuse('rate_limited', 'slow down');
@@ -1147,6 +1178,8 @@ export class Hub {
               className: character.className,
               race: character.race,
               level: character.level,
+              // The public D&D Beyond address of the linked sheet; the apps open it in the browser.
+              sheetUrl: character.sourceUrl ?? null,
               // The linked sheet's numbers, for the hover card: everyone at the table sees them (Andy, 2026-11-18).
               sheet: character.sheet,
             }

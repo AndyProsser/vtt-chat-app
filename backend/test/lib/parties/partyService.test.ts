@@ -227,7 +227,11 @@ describe('a private aside', () => {
 
   it('cuts the table off from the DM and the player, and the two off from the table, even with no split', async () => {
     await service.aside(C, 'dm', 'alice');
-    expect(events.at(-1)?.data.aside).toEqual({ dmId: 'dm', playerId: 'alice' });
+    expect(events.at(-1)?.data.aside).toEqual({
+      dmId: 'dm',
+      playerId: 'alice',
+      startedAt: expect.any(Number),
+    });
     expect(heard('dm', false)).toEqual(['t-bob', 't-carol']); // the DM loses bob and carol
     expect(heard('alice', false)).toEqual(['t-bob', 't-carol']);
     expect(heard('bob', false)).toEqual(['t-alice', 't-dm']);

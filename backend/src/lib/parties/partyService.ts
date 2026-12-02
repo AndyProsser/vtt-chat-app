@@ -103,7 +103,8 @@ export class PartyService {
   async aside(campaignId: string, dmId: string, playerId: string | null): Promise<void> {
     if (playerId !== null) {
       await this.requireMovable(campaignId, playerId);
-      await this.changed(campaignId, (s) => s.startAside(dmId, playerId));
+      const startedAt = (this.deps.now ?? Date.now)();
+      await this.changed(campaignId, (s) => s.startAside(dmId, playerId, startedAt));
     } else {
       await this.changed(campaignId, (s) => s.endAside());
     }

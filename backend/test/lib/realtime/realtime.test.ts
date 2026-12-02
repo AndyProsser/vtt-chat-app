@@ -460,6 +460,33 @@ describe('Hub: subscriptions, presence and the snapshot', () => {
   });
 });
 
+describe('Hub: the sheet link in the roster', () => {
+  it('gives everyone the linked sheet address, and null when nothing is linked', async () => {
+    const t = await setup();
+    try {
+      const made = await t.campaigns.addCharacter(t.player, t.campaignId, {
+        name: 'Aria',
+        className: 'Monk',
+        race: 'Elf',
+        level: 5,
+        avatarUrl: null,
+      });
+      const player2 = await connect(t, 'p1', 'player');
+      const before = player2.last('snapshot')?.d.members.find((m: any) => m.userId === t.player.id);
+      expect(before.character.sheetUrl).toBeNull();
+      await t.store.putCharacter({
+        ...made,
+        sourceUrl: 'https://www.dndbeyond.com/characters/123456',
+      });
+      const dm = await connect(t, 'd1', 'dm');
+      const seen = dm.last('snapshot')?.d.members.find((m: any) => m.userId === t.player.id);
+      expect(seen.character.sheetUrl).toBe('https://www.dndbeyond.com/characters/123456');
+    } finally {
+      t.hub.close();
+    }
+  });
+});
+
 describe('Hub: live events', () => {
   let t: Table;
   let dm: FakeConn;

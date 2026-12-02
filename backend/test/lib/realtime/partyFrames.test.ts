@@ -124,6 +124,7 @@ describe('voice-group frames', () => {
       expect(c.of('party.state').at(-1)?.d.aside).toEqual({
         dmId: users.dm.id,
         playerId: users.alice.id,
+        startedAt: expect.any(Number),
       });
     }
     hub.closed('a'); // alice's app goes away
@@ -169,5 +170,44 @@ describe('voice-group frames', () => {
     const dm = await join('dm', 'dm');
     await send('dm', 'party.create', { name: 'x' });
     expect(dm.of('error')[0]?.d.code).toBe('unavailable');
+  });
+});
+
+describe('ending an aside, and the DM’s mute request', () => {
+  it('lets the aside’s player end it, but not start one, and not a bystander', async () => {
+    const [dm, alice, bob] = [
+      await join('dm', 'dm'),
+      await join('a', 'alice'),
+      await join('b', 'bob'),
+    ];
+    await send('dm', 'party.aside', { userId: users.alice.id });
+    await send('b', 'party.aside', { userId: null }); // a bystander
+    expect(bob.of('error').map((f) => f.d.code)).toEqual(['forbidden']);
+    expect(dm.of('party.state').at(-1)?.d.aside).not.toBeNull();
+    await send('a', 'party.aside', { userId: users.bob.id }); // the player may not start one
+    expect(alice.of('error').map((f) => f.d.code)).toEqual(['forbidden']);
+    await send('a', 'party.aside', { userId: null }); // the player ends it
+    for (const c of [dm, alice, bob]) expect(c.of('party.state').at(-1)?.d.aside).toBeNull();
+    await send('a', 'party.aside', { userId: null }); // nothing to end: refused again
+    expect(alice.of('error').map((f) => f.d.code)).toEqual(['forbidden', 'forbidden']);
+  });
+
+  it('tells only the player the DM mutes, and refuses anyone else', async () => {
+    const [dm, alice, bob] = [
+      await join('dm', 'dm'),
+      await join('a', 'alice'),
+      await join('b', 'bob'),
+    ];
+    await send('dm', 'player.mute', { userId: users.alice.id });
+    expect(alice.of('player.muteRequested').map((f) => f.d)).toEqual([{ campaignId }]);
+    expect(bob.of('player.muteRequested')).toHaveLength(0);
+    expect(dm.of('player.muteRequested')).toHaveLength(0);
+
+    await send('b', 'player.mute', { userId: users.alice.id }); // a player: refused
+    expect(bob.of('error').map((f) => f.d.code)).toEqual(['forbidden']);
+    expect(alice.of('player.muteRequested')).toHaveLength(1);
+
+    await send('dm', 'player.mute', { userId: 'not-a-member' });
+    expect(dm.of('error').map((f) => f.d.code)).toEqual(['not_found']);
   });
 });

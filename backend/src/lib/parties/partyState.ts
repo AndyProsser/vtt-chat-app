@@ -31,7 +31,7 @@ export interface PartySnapshot {
 export class PartyState {
   private parties = new Map<string, Party>();
   private assignments = new Map<string, string>();
-  private asidePair: { dmId: string; playerId: string } | null = null;
+  private asidePair: { dmId: string; playerId: string; startedAt: number } | null = null;
 
   constructor(private readonly newId: () => string = randomUUID) {}
 
@@ -40,7 +40,7 @@ export class PartyState {
   }
 
   /** The private aside, if one is running. */
-  get aside(): { dmId: string; playerId: string } | null {
+  get aside(): { dmId: string; playerId: string; startedAt: number } | null {
     return this.asidePair ? { ...this.asidePair } : null;
   }
 
@@ -53,8 +53,8 @@ export class PartyState {
    * The DM takes one player aside: those two hear only each other and nobody else hears either of them, whatever
    * the groups. Only one aside at a time per table; starting another replaces it. The caller checks the roles.
    */
-  startAside(dmId: string, playerId: string): void {
-    this.asidePair = { dmId, playerId };
+  startAside(dmId: string, playerId: string, startedAt: number): void {
+    this.asidePair = { dmId, playerId, startedAt };
   }
 
   /** Ends the aside; everyone hears as the groups say again. */
