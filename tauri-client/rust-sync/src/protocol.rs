@@ -187,6 +187,7 @@ pub fn is_table_frame(t: &str) -> bool {
             | "campaign.updated"
             | "join.request"
             | "join.decided"
+            | "sound.prefs"
     ) || t.starts_with("loot.")
 }
 

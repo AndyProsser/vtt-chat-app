@@ -1,21 +1,11 @@
 import { Popover, TextField } from '@radix-ui/themes';
 import { RSVP_CHOICES, whenLabel, type RsvpChoice } from '@vtt-chat-app/shared';
-import {
-  CalendarClock,
-  Check,
-  Clock,
-  Compass,
-  Crown,
-  KeyRound,
-  Plus,
-  Swords,
-  UserPlus,
-  X,
-} from 'lucide-react';
+import { CalendarClock, Check, Clock, Crown, KeyRound, Plus, Swords, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
 import { useTableSessions } from '../hooks/useTableSessions.js';
+import { campaignTools } from '../lib/campaignTools.js';
 import { switchCampaign } from '../lib/campaignSwitch.js';
 import { useTableStore } from '../lib/tableStore.js';
 import { InviteSection } from './campaign/InviteSection.js';
@@ -55,12 +45,7 @@ export function CampaignSwitcher() {
     setExpander(null);
     setOpen(false);
   };
-  const tools: { id: Expander; label: string; icon: typeof Plus; show: boolean }[] = [
-    { id: 'invite', label: 'Invite players', icon: UserPlus, show: isCurrentDm },
-    { id: 'new', label: 'New campaign', icon: Plus, show: true },
-    { id: 'find', label: 'Find a table', icon: Compass, show: true },
-    { id: 'code', label: 'Enter an invite code', icon: KeyRound, show: true },
-  ];
+  const tools = campaignTools({ isDm: isCurrentDm, canCreate: status.canCreateCampaign });
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger>
@@ -83,6 +68,7 @@ export function CampaignSwitcher() {
                     key={t.id}
                     label={t.label}
                     pressed={expander === t.id}
+                    disabled={t.disabled}
                     onClick={() => toggle(t.id)}
                   >
                     <t.icon size={14} />
@@ -172,6 +158,9 @@ export function CampaignSwitcher() {
                   <span className="vtt-campaign-name">
                     {c.role === 'dm' && <Crown size={13} aria-label="You are the DM" />}
                     <span>{c.name}</span>
+                    {c.dmName && c.role !== 'dm' && (
+                      <span className="vtt-campaign-dm">· GM {c.dmName}</span>
+                    )}
                   </span>
                   {c.id === status.campaignId && (
                     <Check size={14} aria-label="Current" className="vtt-campaign-check" />

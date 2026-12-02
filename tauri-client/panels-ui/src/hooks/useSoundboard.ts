@@ -11,7 +11,7 @@ import { useAccount } from './useAccount.js';
 import { useActiveScene } from './useActiveScene.js';
 import { useConnected } from './useConnected.js';
 import { useCampaignQuery } from './useCampaignQuery.js';
-import { usePins } from './usePins.js';
+import { useFavourites } from './useFavourites.js';
 import { useRecentSounds } from './useRecentSounds.js';
 import { useSoundLevels } from './useSoundLevels.js';
 import { useVoiceCatalog } from './useVoiceCatalog.js';
@@ -34,7 +34,7 @@ export function useSoundboard() {
   const [actionError, setActionError] = useState<string>();
   const sounds = useMemo(() => flattenSounds(data?.boards ?? []), [data]);
   const fallback = useMemo(() => defaultPins(sounds), [sounds]);
-  const { pins, toggle: toggleFavourite } = usePins(campaignId, fallback);
+  const { pins, toggle: toggleFavourite } = useFavourites(campaignId, fallback);
   const scenes = useMemo(() => data?.scenes ?? [], [data]);
 
   async function send(t: string, d: Record<string, unknown>) {

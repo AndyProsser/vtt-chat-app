@@ -82,6 +82,7 @@ fn table_frames_keep_their_type_and_payload() {
         "campaign.updated",
         "join.request",
         "join.decided",
+        "sound.prefs",
     ] {
         let (e, _) = parse_server_frame(&server(t, json!({ "x": 1 }), None)).unwrap();
         assert_eq!(

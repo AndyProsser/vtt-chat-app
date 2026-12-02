@@ -965,6 +965,12 @@ body,
   gap: 3px;
 }
 /* A long name wraps inside its row (the tick keeps its own column) instead of pushing the tick out or overflowing. */
+.vtt-campaign-dm {
+  color: var(--gray-11);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
 .vtt-campaign-name {
   display: flex;
   align-items: flex-start;

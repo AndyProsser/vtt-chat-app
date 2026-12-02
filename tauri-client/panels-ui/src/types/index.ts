@@ -11,6 +11,8 @@ export interface AccountStatus {
   displayName: string | null;
   avatarUrl?: string | null;
   campaigns: CampaignSummary[];
+  /** Whether this account may make a new campaign; absent from an older app build or server, which reads as yes. */
+  canCreateCampaign?: boolean;
 }
 
 export interface CampaignSummary {
@@ -23,6 +25,8 @@ export interface CampaignSummary {
   allowJoin: boolean;
   /** The preset bard that tells this campaign's sessions (an id from BARD_PERSONAS); the Tavern Bard by default. */
   bard: string;
+  /** The Game Master's name, shown beside tables you play in; absent from an older server. */
+  dmName?: string | null;
 }
 
 export interface AccountError {

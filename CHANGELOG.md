@@ -10,6 +10,18 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Protocol 5 (0.7.0).** The server stores and serves the fields the next releases build on: unread chat and sessions,
+  handout tags and per-person pins, the Game Master's mute request and aside timer, the weekly digest setting, and
+  more. A 0.6 app and a 0.7 server (or the reverse) do not mix: update the whole stack together.
+- **Create campaign is greyed out, with the reason, on a server where only the admin can create campaigns** (desktop
+  app).
+- **The Game Master's name beside each table** you play in, in the campaign switcher (desktop app).
+- **History rows lead with the storyteller's title** for the session, with the date beside it (desktop app).
+- **Favourites follow your account** to every device, instead of living on one machine per campaign. Pins you already
+  had are kept: they are uploaded the first time.
+
 ### Fixed
 
 - The Voice and Scene pickers in the Sound drawer no longer open their lists on hover while voice is not

@@ -9,11 +9,21 @@ export interface RecordingItem {
   stoppedAt: number | null;
   status: string;
   summaries: string[];
+  /** The storyteller's title for the session; null before there is a tale, absent from an older server. */
+  title?: string | null;
   /** The DM's view of retention: is the raw audio still on the server? */
   audio?: 'kept' | 'purged' | 'partly' | 'none';
   /** When the server will delete the audio anyway to free disk space (DM only; set once the DM was warned). */
   audioDeletedOn?: number;
 }
+/** What a session's row leads with: its title when it has one (and then the date beside it), otherwise the date. */
+export function sessionHeading(
+  item: { title?: string | null },
+  date: string,
+): { heading: string; date: string | null } {
+  return item.title ? { heading: item.title, date } : { heading: date, date: null };
+}
+
 export interface SummaryView {
   kind: string;
   subject: string | null;

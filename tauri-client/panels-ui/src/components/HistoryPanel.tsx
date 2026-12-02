@@ -13,6 +13,7 @@ import {
   audioDeletionNote,
   clock,
   durationLabel,
+  sessionHeading,
   shownHits,
   snippetParts,
   speakerName,
@@ -202,13 +203,15 @@ function Recording({
   canDelete: boolean;
   onRemoved: () => void;
 }) {
+  const heading = sessionHeading(item, dateOf(item.startedAt));
   return (
     <section className="vtt-session">
       <div className="vtt-session-top">
         <button type="button" className="vtt-char-head" aria-expanded={open} onClick={onToggle}>
           <span className="vtt-char-text">
-            <b>{dateOf(item.startedAt)}</b>
+            <b>{heading.heading}</b>
             <span className="vtt-muted">
+              {heading.date ? `${heading.date} · ` : ''}
               {durationLabel(item.startedAt, item.stoppedAt)}
               {item.summaries.length === 0 && item.status !== 'processed'
                 ? ` · ${statusWord(item.status)}`

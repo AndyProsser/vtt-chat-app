@@ -589,6 +589,63 @@ async fn fetch_file_returns_mime_and_bytes_and_a_204_relay_is_null() {
 }
 
 #[test]
+fn the_campaign_list_reads_the_game_masters_name_and_whether_you_may_create() {
+    use super::parse_campaign_list;
+    let body = serde_json::json!({
+        "canCreateCampaign": false,
+        "campaigns": [
+            { "role": "player", "dmName": "Dana", "campaign": { "id": "c1", "name": "Lost Mine" } },
+            { "role": "dm", "campaign": { "id": "c2", "name": "Older server" } }
+        ]
+    });
+    let list = parse_campaign_list(&body);
+    assert!(!list.can_create);
+    assert_eq!(list.items[0].dm_name.as_deref(), Some("Dana"));
+    assert_eq!(list.items[1].dm_name, None);
+    // A server that predates the flag leaves creation allowed (it still refuses after submit).
+    let old = serde_json::json!({ "campaigns": [] });
+    assert!(parse_campaign_list(&old).can_create);
+}
+
+#[test]
+fn status_carries_whether_creation_is_allowed() {
+    let saved = Saved::default();
+    assert_eq!(
+        status_json(&saved, &[], false)["canCreateCampaign"],
+        serde_json::json!(false)
+    );
+    assert_eq!(
+        status_json(&saved, &[], true)["canCreateCampaign"],
+        serde_json::json!(true)
+    );
+}
+
+#[test]
+fn the_user_agent_names_the_app_and_the_operating_system() {
+    use super::{os_name_from_release, user_agent_for};
+    let ubuntu = "NAME=\"Ubuntu\"\nVERSION_ID=\"26.04\"\nPRETTY_NAME=\"Ubuntu 26.04 LTS\"\n";
+    assert_eq!(
+        os_name_from_release(ubuntu).as_deref(),
+        Some("Ubuntu 26.04")
+    );
+    // No version on the line: the name alone.
+    assert_eq!(
+        os_name_from_release("NAME=Arch Linux\n").as_deref(),
+        Some("Arch Linux")
+    );
+    assert_eq!(os_name_from_release("nothing useful"), None);
+    assert_eq!(
+        user_agent_for("0.7.0", Some("Ubuntu 26.04"), "x86_64"),
+        "vtt-chat-app/0.7.0 (Ubuntu 26.04; x86_64)"
+    );
+    // Unknown systems fall back to the compile-time name, never an empty bracket.
+    assert_eq!(
+        user_agent_for("0.7.0", None, "aarch64"),
+        format!("vtt-chat-app/0.7.0 ({}; aarch64)", std::env::consts::OS)
+    );
+}
+
+#[test]
 fn status_never_contains_the_token() {
     let saved = Saved {
         server: Some("https://h".into()),
@@ -596,7 +653,7 @@ fn status_never_contains_the_token() {
         campaign_id: None,
         ..Saved::default()
     };
-    let text = status_json(&saved, &[]).to_string();
+    let text = status_json(&saved, &[], true).to_string();
     assert!(!text.contains("SECRET"));
     assert!(text.contains("\"signedIn\":true"));
 }
@@ -612,7 +669,7 @@ async fn live_login_lists_campaigns_and_issues_a_voice_token() {
         .login(&var("VTT_TEST_EMAIL"), &var("VTT_TEST_PASSWORD"))
         .await
         .unwrap();
-    let campaigns = client.campaigns(&login.session_token).await.unwrap();
+    let campaigns = client.campaigns(&login.session_token).await.unwrap().items;
     assert!(!campaigns.is_empty());
     let (url, token) = client
         .voice_token(&login.session_token, &campaigns[0].id)

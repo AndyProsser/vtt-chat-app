@@ -22,6 +22,8 @@ fn notify_changed(app: &AppHandle) {
 struct Inner {
     saved: Saved,
     campaigns: Vec<CampaignItem>,
+    /// The server said this account may not make a new campaign (false until told, so older servers stay allowed).
+    creation_refused: bool,
 }
 
 #[derive(Default)]
@@ -97,7 +99,11 @@ pub fn dev_signin_enabled() -> bool {
 #[tauri::command]
 pub async fn account_status(state: State<'_, AccountState>) -> Result<Value, AccountError> {
     let inner = state.0.lock().await;
-    Ok(status_json(&inner.saved, &inner.campaigns))
+    Ok(status_json(
+        &inner.saved,
+        &inner.campaigns,
+        !inner.creation_refused,
+    ))
 }
 
 #[tauri::command]
@@ -282,7 +288,8 @@ async fn finish_sign_in(
     login: LoginOutcome,
 ) -> Result<Value, AccountError> {
     let client = AccountClient::new(&server);
-    let campaigns = client.campaigns(&login.session_token).await?;
+    let list = client.campaigns(&login.session_token).await?;
+    let campaigns = list.items;
 
     let mut inner = state.0.lock().await;
     inner.saved = Saved {
@@ -295,13 +302,18 @@ async fn finish_sign_in(
         campaign_id: (campaigns.len() == 1).then(|| campaigns[0].id.clone()),
     };
     inner.campaigns = campaigns;
+    inner.creation_refused = !list.can_create;
     persist(app, &inner.saved);
 
     if let Some(campaign_id) = inner.saved.campaign_id.clone() {
         go_live(app, sessions, &server, &login.session_token, &campaign_id).await?;
     }
     notify_changed(app);
-    Ok(status_json(&inner.saved, &inner.campaigns))
+    Ok(status_json(
+        &inner.saved,
+        &inner.campaigns,
+        !inner.creation_refused,
+    ))
 }
 
 /// The DM cannot leave a campaign that is recording: the recording is their session. Players come and go.
@@ -361,7 +373,11 @@ pub async fn account_select_campaign(
 ) -> Result<Value, AccountError> {
     let mut inner = state.0.lock().await;
     switch_to(&app, &sessions, &mut inner, &campaign_id).await?;
-    Ok(status_json(&inner.saved, &inner.campaigns))
+    Ok(status_json(
+        &inner.saved,
+        &inner.campaigns,
+        !inner.creation_refused,
+    ))
 }
 
 /// Joins a campaign with an invite code, or creates one (the server decides who may create), then
@@ -384,7 +400,9 @@ pub async fn account_add_campaign(
         ) else {
             return Err(error("signed_out", "sign in first"));
         };
-        inner.campaigns = AccountClient::new(&server).campaigns(&token).await?;
+        let list = AccountClient::new(&server).campaigns(&token).await?;
+        inner.campaigns = list.items;
+        inner.creation_refused = !list.can_create;
         let current = inner.saved.campaign_id.clone();
         let still_there = current
             .as_ref()
@@ -402,7 +420,11 @@ pub async fn account_add_campaign(
         } else {
             notify_changed(&app);
         }
-        return Ok(status_json(&inner.saved, &inner.campaigns));
+        return Ok(status_json(
+            &inner.saved,
+            &inner.campaigns,
+            !inner.creation_refused,
+        ));
     }
     let (path, body, id_at) = match action.as_str() {
         "join" => (
@@ -429,7 +451,9 @@ pub async fn account_add_campaign(
     };
     let client = AccountClient::new(&server);
     let response = client.relay(&token, "POST", path, Some(body)).await?;
-    inner.campaigns = client.campaigns(&token).await?;
+    let list = client.campaigns(&token).await?;
+    inner.campaigns = list.items;
+    inner.creation_refused = !list.can_create;
     let id = response
         .pointer(id_at)
         .and_then(Value::as_str)
@@ -438,7 +462,11 @@ pub async fn account_add_campaign(
         Some(id) => switch_to(&app, &sessions, &mut inner, &id).await?,
         None => notify_changed(&app),
     }
-    Ok(status_json(&inner.saved, &inner.campaigns))
+    Ok(status_json(
+        &inner.saved,
+        &inner.campaigns,
+        !inner.creation_refused,
+    ))
 }
 
 /// Changes the player's name (`PATCH /api/auth/me`) and updates what the app shows. The server does
@@ -472,7 +500,11 @@ pub async fn account_rename(
         persist(&app, &inner.saved);
     }
     notify_changed(&app);
-    Ok(status_json(&inner.saved, &inner.campaigns))
+    Ok(status_json(
+        &inner.saved,
+        &inner.campaigns,
+        !inner.creation_refused,
+    ))
 }
 
 /// Sets (or, with `None`, clears) the player's own portrait: an uploaded picture's `avatar:<id>` or an
@@ -504,7 +536,11 @@ pub async fn account_set_avatar(
         .map(str::to_string);
     persist(&app, &inner.saved);
     notify_changed(&app);
-    Ok(status_json(&inner.saved, &inner.campaigns))
+    Ok(status_json(
+        &inner.saved,
+        &inner.campaigns,
+        !inner.creation_refused,
+    ))
 }
 
 #[tauri::command]
@@ -530,7 +566,11 @@ pub async fn account_sign_out(
         let _ = inner.saved.save(&dir);
     }
     notify_changed(&app);
-    Ok(status_json(&inner.saved, &inner.campaigns))
+    Ok(status_json(
+        &inner.saved,
+        &inner.campaigns,
+        !inner.creation_refused,
+    ))
 }
 
 async fn teardown(app: &AppHandle, sessions: &SessionState) {
@@ -579,8 +619,9 @@ pub fn resume(app: &AppHandle) {
         };
         let client = AccountClient::new(&server);
         match client.campaigns(&token).await {
-            Ok(campaigns) if campaigns.iter().any(|c| c.id == campaign_id) => {
-                inner.campaigns = campaigns;
+            Ok(list) if list.items.iter().any(|c| c.id == campaign_id) => {
+                inner.creation_refused = !list.can_create;
+                inner.campaigns = list.items;
                 let _ = go_live(
                     &app,
                     &app.state::<SessionState>(),

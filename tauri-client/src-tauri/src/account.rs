@@ -548,6 +548,58 @@ fn is_host_and_port(authority: &str) -> bool {
     host_ok && port_ok
 }
 
+/// `GET /api/campaigns`: the tables the person is in, and whether they may make a new one (a server that predates the
+/// flag says nothing, which reads as allowed: it still refuses after submit).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CampaignList {
+    pub items: Vec<CampaignItem>,
+    pub can_create: bool,
+}
+
+pub fn parse_campaign_list(body: &Value) -> CampaignList {
+    let items = body
+        .get("campaigns")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| {
+                    Some(CampaignItem {
+                        id: item.pointer("/campaign/id")?.as_str()?.to_string(),
+                        name: item.pointer("/campaign/name")?.as_str()?.to_string(),
+                        role: item.get("role")?.as_str()?.to_string(),
+                        description: item
+                            .pointer("/campaign/description")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_string(),
+                        allow_join: item
+                            .pointer("/campaign/allowJoin")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(true),
+                        bard: item
+                            .pointer("/campaign/bard")
+                            .and_then(Value::as_str)
+                            .unwrap_or("tavern")
+                            .to_string(),
+                        dm_name: item
+                            .get("dmName")
+                            .and_then(Value::as_str)
+                            .map(str::to_string),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    CampaignList {
+        items,
+        can_create: body
+            .get("canCreateCampaign")
+            .and_then(Value::as_bool)
+            .unwrap_or(true),
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CampaignItem {
@@ -564,6 +616,9 @@ pub struct CampaignItem {
     /// that predates the setting.
     #[serde(default = "default_bard")]
     pub bard: String,
+    /// The Game Master's name, for the switcher; absent from a server that predates it.
+    #[serde(default)]
+    pub dm_name: Option<String>,
 }
 
 fn default_bard() -> String {
@@ -650,7 +705,11 @@ impl AccountClient {
         Self {
             http: reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(15))
-                .user_agent(concat!("vtt-chat-app/", env!("CARGO_PKG_VERSION")))
+                .user_agent(user_agent_for(
+                    env!("CARGO_PKG_VERSION"),
+                    os_name().as_deref(),
+                    std::env::consts::ARCH,
+                ))
                 // Tells the server which protocol this app speaks; a mismatch comes back as 426 and
                 // surfaces as the `update_required` error (see `read`).
                 .default_headers(reqwest::header::HeaderMap::from_iter([(
@@ -853,7 +912,7 @@ impl AccountClient {
         })
     }
 
-    pub async fn campaigns(&self, token: &str) -> Result<Vec<CampaignItem>, AccountError> {
+    pub async fn campaigns(&self, token: &str) -> Result<CampaignList, AccountError> {
         let response = self
             .http
             .get(format!("{}/api/campaigns", self.base))
@@ -862,36 +921,7 @@ impl AccountClient {
             .await
             .map_err(Self::unreachable)?;
         let body = Self::read(response).await?;
-        Ok(body
-            .get("campaigns")
-            .and_then(Value::as_array)
-            .map(|items| {
-                items
-                    .iter()
-                    .filter_map(|item| {
-                        Some(CampaignItem {
-                            id: item.pointer("/campaign/id")?.as_str()?.to_string(),
-                            name: item.pointer("/campaign/name")?.as_str()?.to_string(),
-                            role: item.get("role")?.as_str()?.to_string(),
-                            description: item
-                                .pointer("/campaign/description")
-                                .and_then(Value::as_str)
-                                .unwrap_or_default()
-                                .to_string(),
-                            allow_join: item
-                                .pointer("/campaign/allowJoin")
-                                .and_then(Value::as_bool)
-                                .unwrap_or(true),
-                            bard: item
-                                .pointer("/campaign/bard")
-                                .and_then(Value::as_str)
-                                .unwrap_or("tavern")
-                                .to_string(),
-                        })
-                    })
-                    .collect()
-            })
-            .unwrap_or_default())
+        Ok(parse_campaign_list(&body))
     }
 
     /// `(livekit url, token)` for the campaign's room.
@@ -1029,12 +1059,53 @@ impl AccountClient {
     }
 }
 
+/// What the Devices list shows for this app: it is "Desktop" there (the server adds the operating system from the
+/// user agent), not the old "Tray app".
 fn device_label() -> String {
-    format!("Tray app ({})", std::env::consts::OS)
+    "Desktop".to_string()
+}
+
+/// `vtt-chat-app/<version> (<operating system>; <architecture>)`: the server reads the system out of the brackets to
+/// tell this device from the others in the Devices list (nothing else about the machine is sent).
+pub fn user_agent_for(version: &str, os: Option<&str>, arch: &str) -> String {
+    format!(
+        "vtt-chat-app/{version} ({}; {arch})",
+        os.unwrap_or(std::env::consts::OS)
+    )
+}
+
+/// "Ubuntu 26.04" from the text of `/etc/os-release` (NAME and VERSION_ID), or just the name when it has no version.
+pub fn os_name_from_release(text: &str) -> Option<String> {
+    let field = |key: &str| {
+        text.lines().find_map(|line| {
+            let value = line.strip_prefix(key)?.strip_prefix('=')?;
+            Some(value.trim().trim_matches('"').to_string()).filter(|v| !v.is_empty())
+        })
+    };
+    let name = field("NAME")?;
+    Some(match field("VERSION_ID") {
+        Some(version) => format!("{name} {version}"),
+        None => name,
+    })
+}
+
+/// This machine's operating system and version, as well as it can be told cheaply: `/etc/os-release` on Linux, the
+/// compile-time name elsewhere (macOS and Windows versions need a system call and are left to a later patch).
+fn os_name() -> Option<String> {
+    if cfg!(target_os = "linux") {
+        return std::fs::read_to_string("/etc/os-release")
+            .ok()
+            .and_then(|text| os_name_from_release(&text));
+    }
+    match std::env::consts::OS {
+        "macos" => Some("macOS".to_string()),
+        "windows" => Some("Windows".to_string()),
+        _ => None,
+    }
 }
 
 /// The panel-facing summary: never includes the token.
-pub fn status_json(saved: &Saved, campaigns: &[CampaignItem]) -> Value {
+pub fn status_json(saved: &Saved, campaigns: &[CampaignItem], can_create: bool) -> Value {
     json!({
         "signedIn": saved.session_token.is_some(),
         "server": saved.server,
@@ -1043,6 +1114,7 @@ pub fn status_json(saved: &Saved, campaigns: &[CampaignItem]) -> Value {
         "displayName": saved.display_name,
         "avatarUrl": saved.avatar_url,
         "campaigns": campaigns,
+        "canCreateCampaign": can_create,
     })
 }
 
