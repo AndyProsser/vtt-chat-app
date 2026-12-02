@@ -379,11 +379,11 @@ export class HandoutService {
     campaignId: string,
     handoutId: string,
   ): Promise<{ handout: Handout; audience: Audience }> {
-    const handout = await this.get(user, campaignId, handoutId);
-    if (handout.visibility !== 'some') throw new DomainError('invalid_input', 'it is not private');
-    const next: Handout = { ...handout, visibility: 'all', recipients: [] };
-    await this.deps.table.putHandout(next);
-    return { handout: next, audience: { everyone: true, userIds: [] } };
+    await this.viewer(user, campaignId);
+    // One conditional update, not read-then-write: if the Game Master hides or changes it meanwhile, this does nothing.
+    const widened = await this.deps.table.widenHandoutToParty(campaignId, handoutId, user.id);
+    if (!widened) throw new DomainError('not_found');
+    return { handout: widened, audience: { everyone: true, userIds: [] } };
   }
 
   list(user: User, campaignId: string): Promise<Handout[]> {

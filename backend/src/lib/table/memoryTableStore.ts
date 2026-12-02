@@ -113,6 +113,14 @@ export class MemoryTableStore implements TableStore {
       .sort((a, b) => a.createdAt - b.createdAt)
       .map(copy);
   deleteHandout = async (id: string) => void this.handouts.delete(id);
+  widenHandoutToParty = async (campaignId: string, handoutId: string, userId: string) => {
+    const h = this.handouts.get(handoutId);
+    if (!h || h.campaignId !== campaignId) return undefined;
+    if (h.visibility !== 'some' || !h.recipients.includes(userId)) return undefined;
+    h.visibility = 'all';
+    h.recipients = [];
+    return copy(h);
+  };
   private readonly marks = new Map<string, HandoutMarks>();
   listHandoutMarks = async (campaignId: string, userId: string) => {
     const out = new Map<string, HandoutMarks>();

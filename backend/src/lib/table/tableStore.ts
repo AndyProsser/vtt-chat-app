@@ -152,6 +152,15 @@ export interface TableStore {
   /** The handouts this viewer may see: all of them for the DM, otherwise shared-with-everyone or shared-with-them. */
   listHandouts(campaignId: string, viewer: Viewer): Promise<Handout[]>;
   deleteHandout(id: string): Promise<void>;
+  /**
+   * Widens a handout shown to chosen players to the whole party, in one step and only if it is still shared with
+   * `userId` right now (so a Game Master hiding it meanwhile wins). Returns it, or `undefined` when it was not.
+   */
+  widenHandoutToParty(
+    campaignId: string,
+    handoutId: string,
+    userId: string,
+  ): Promise<Handout | undefined>;
   /** This person's marks on a campaign's handouts, keyed by handout id; a handout with none is absent. */
   listHandoutMarks(campaignId: string, userId: string): Promise<Map<string, HandoutMarks>>;
   setHandoutMarks(handoutId: string, userId: string, marks: HandoutMarks): Promise<void>;

@@ -324,6 +324,37 @@ export class PostgresTableStore implements TableStore {
     await this.pool.query('DELETE FROM handouts WHERE id = $1', [id]);
   }
 
+  async widenHandoutToParty(
+    campaignId: string,
+    handoutId: string,
+    userId: string,
+  ): Promise<Handout | undefined> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      // One conditional update decides it: still private, in this campaign, and still shared with this person.
+      const { rowCount } = await client.query(
+        `UPDATE handouts h SET visibility = 'all'
+          WHERE h.id = $1 AND h.campaign_id = $2 AND h.visibility = 'some'
+            AND EXISTS (SELECT 1 FROM handout_recipients x WHERE x.handout_id = h.id AND x.user_id = $3)`,
+        [handoutId, campaignId, userId],
+      );
+      if (!rowCount) {
+        await client.query('ROLLBACK');
+        return undefined;
+      }
+      await client.query('DELETE FROM handout_recipients WHERE handout_id = $1', [handoutId]);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      if ((error as { code?: string }).code === BAD_UUID) return undefined;
+      throw error;
+    } finally {
+      client.release();
+    }
+    return this.getHandout(handoutId);
+  }
+
   async listHandoutMarks(campaignId: string, userId: string): Promise<Map<string, HandoutMarks>> {
     const { rows } = await this.pool.query<Row>(
       `SELECT m.handout_id, m.pinned, m.archived FROM handout_marks m
