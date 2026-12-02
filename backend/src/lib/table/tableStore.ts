@@ -32,6 +32,14 @@ export interface Handout {
   recipients: string[];
   createdBy: string | null;
   createdAt: number;
+  /** The DM's tags (lowercase, at most 8): what History and the filters group by. */
+  tags: string[];
+}
+
+/** One person's own marks on a handout. */
+export interface HandoutMarks {
+  pinned: boolean;
+  archived: boolean;
 }
 
 /** Who is asking. The store applies visibility itself, so no caller can forget it. */
@@ -144,6 +152,9 @@ export interface TableStore {
   /** The handouts this viewer may see: all of them for the DM, otherwise shared-with-everyone or shared-with-them. */
   listHandouts(campaignId: string, viewer: Viewer): Promise<Handout[]>;
   deleteHandout(id: string): Promise<void>;
+  /** This person's marks on a campaign's handouts, keyed by handout id; a handout with none is absent. */
+  listHandoutMarks(campaignId: string, userId: string): Promise<Map<string, HandoutMarks>>;
+  setHandoutMarks(handoutId: string, userId: string, marks: HandoutMarks): Promise<void>;
 
   putLoot(item: LootItem): Promise<void>;
   getLoot(id: string): Promise<LootItem | undefined>;

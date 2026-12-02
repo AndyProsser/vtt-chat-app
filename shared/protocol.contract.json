@@ -1,6 +1,6 @@
 {
   "protocolVersion": 5,
-  "hash": "cf188ba90f49f0f97fc3a882687954b65169af6c9ec034c6011396a343e9eb38",
+  "hash": "e48654b4bcc2dc13505d7c5cbbd0756157e09f373b675f33d296c41038609296",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -139,9 +139,11 @@
       "http/handoutRoutes.ts POST /",
       "http/handoutRoutes.ts POST /:handoutId/hide",
       "http/handoutRoutes.ts POST /:handoutId/images",
+      "http/handoutRoutes.ts POST /:handoutId/share-party",
       "http/handoutRoutes.ts POST /:handoutId/show",
       "http/handoutRoutes.ts POST /upload",
       "http/handoutRoutes.ts PUT /:handoutId/files",
+      "http/handoutRoutes.ts PUT /:handoutId/me",
       "http/joinRequestRoutes.ts DELETE /:id/join-requests/mine",
       "http/joinRequestRoutes.ts GET /:id/join-requests",
       "http/joinRequestRoutes.ts GET /open",

@@ -5,7 +5,7 @@ import { MAX_HANDOUT_BYTES, MAX_HANDOUT_IMAGES } from '../../consts/index.js';
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
 import type { Audience, HandoutService } from '../table/handoutService.js';
-import type { Handout } from '../table/tableStore.js';
+import type { Handout, HandoutMarks } from '../table/tableStore.js';
 import { authOf, requireAuth } from './middleware.js';
 
 export interface HandoutRouteDeps {
@@ -23,7 +23,9 @@ const textBody = z.object({ title: z.string().max(200), text: z.string().max(20_
 const editBody = z.object({
   title: z.string().max(200).optional(),
   text: z.string().max(20_000).optional(),
+  tags: z.array(z.string().max(200)).max(50).optional(),
 });
+const marksBody = z.object({ pinned: z.boolean().optional(), archived: z.boolean().optional() });
 const imageQuery = z.object({ name: z.string().max(200).default('upload') });
 const fileQuery = z.object({
   title: z.string().min(1).max(200),
@@ -38,7 +40,7 @@ function param(value: string | string[] | undefined): string {
 }
 
 /** What a client may see of a handout. The file itself is fetched separately, with its own check. */
-const view = (h: Handout) => ({
+const view = (h: Handout, marks?: HandoutMarks) => ({
   id: h.id,
   title: h.title,
   kind: h.kind,
@@ -48,6 +50,10 @@ const view = (h: Handout) => ({
   visibility: h.visibility,
   recipients: h.recipients,
   createdAt: h.createdAt,
+  tags: h.tags,
+  // This person's own marks (pinned and archived are per person, never the DM's for everyone).
+  pinned: marks?.pinned ?? false,
+  archived: marks?.archived ?? false,
 });
 
 /** Mounted at `/api/campaigns/:campaignId/handouts`. */
@@ -59,8 +65,12 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
     param((req.params as { campaignId?: string }).campaignId);
 
   router.get('/', async (req, res) => {
-    const list = await handouts.list(authOf(res).user, campaign(req));
-    res.json({ handouts: list.map(view) });
+    const { user } = authOf(res);
+    const [list, marks] = await Promise.all([
+      handouts.list(user, campaign(req)),
+      handouts.marksFor(user, campaign(req)),
+    ]);
+    res.json({ handouts: list.map((h) => view(h, marks.get(h.id))) });
   });
 
   router.post('/', async (req, res) => {
@@ -92,11 +102,31 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
   );
 
   router.get('/:handoutId', async (req, res) => {
-    res.json({
-      handout: view(
-        await handouts.get(authOf(res).user, campaign(req), param(req.params.handoutId)),
-      ),
-    });
+    const { user } = authOf(res);
+    const h = await handouts.get(user, campaign(req), param(req.params.handoutId));
+    res.json({ handout: view(h, (await handouts.marksFor(user, campaign(req))).get(h.id)) });
+  });
+
+  // The caller's own pin and archive, for a handout they may see.
+  router.put('/:handoutId/me', async (req, res) => {
+    const marks = await handouts.setMarks(
+      authOf(res).user,
+      campaign(req),
+      param(req.params.handoutId),
+      marksBody.parse(req.body),
+    );
+    res.json(marks);
+  });
+
+  // Someone it was shown to passes it to the whole party.
+  router.post('/:handoutId/share-party', async (req, res) => {
+    const { handout, audience } = await handouts.shareWithParty(
+      authOf(res).user,
+      campaign(req),
+      param(req.params.handoutId),
+    );
+    deps.onShown?.(handout.campaignId, handout, audience);
+    res.json({ handout: view(handout) });
   });
 
   const sendFile = async (

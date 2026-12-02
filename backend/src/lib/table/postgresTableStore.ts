@@ -4,6 +4,7 @@ import type pg from 'pg';
 import type { MediaKind } from '../media/mediaStorage.js';
 import type {
   Handout,
+  HandoutMarks,
   HandoutKind,
   HandoutVisibility,
   ClaimedFor,
@@ -63,6 +64,7 @@ const toHandout = (r: Row): Handout => ({
   recipients: (r.recipients as string[] | null) ?? [],
   createdBy: (r.created_by as string | null) ?? null,
   createdAt: r.created_at as number,
+  tags: (r.tags as string[] | null) ?? [],
 });
 
 const toLoot = (r: Row): LootItem => ({
@@ -253,10 +255,20 @@ export class PostgresTableStore implements TableStore {
     try {
       await client.query('BEGIN');
       await client.query(
-        `INSERT INTO handouts (id, campaign_id, title, kind, body, visibility, created_by, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         ON CONFLICT (id) DO UPDATE SET title = $3, kind = $4, body = $5, visibility = $6`,
-        [h.id, h.campaignId, h.title, h.kind, h.body, h.visibility, h.createdBy, h.createdAt],
+        `INSERT INTO handouts (id, campaign_id, title, kind, body, visibility, created_by, created_at, tags)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (id) DO UPDATE SET title = $3, kind = $4, body = $5, visibility = $6, tags = $9`,
+        [
+          h.id,
+          h.campaignId,
+          h.title,
+          h.kind,
+          h.body,
+          h.visibility,
+          h.createdBy,
+          h.createdAt,
+          h.tags,
+        ],
       );
       await client.query('DELETE FROM handout_files WHERE handout_id = $1', [h.id]);
       for (const [position, mediaId] of h.mediaIds.entries()) {
@@ -310,6 +322,29 @@ export class PostgresTableStore implements TableStore {
 
   async deleteHandout(id: string): Promise<void> {
     await this.pool.query('DELETE FROM handouts WHERE id = $1', [id]);
+  }
+
+  async listHandoutMarks(campaignId: string, userId: string): Promise<Map<string, HandoutMarks>> {
+    const { rows } = await this.pool.query<Row>(
+      `SELECT m.handout_id, m.pinned, m.archived FROM handout_marks m
+         JOIN handouts h ON h.id = m.handout_id
+        WHERE h.campaign_id = $1 AND m.user_id = $2`,
+      [campaignId, userId],
+    );
+    return new Map(
+      rows.map((r) => [
+        r.handout_id as string,
+        { pinned: r.pinned as boolean, archived: r.archived as boolean },
+      ]),
+    );
+  }
+
+  async setHandoutMarks(handoutId: string, userId: string, marks: HandoutMarks): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO handout_marks (handout_id, user_id, pinned, archived) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (handout_id, user_id) DO UPDATE SET pinned = $3, archived = $4`,
+      [handoutId, userId, marks.pinned, marks.archived],
+    );
   }
 
   async putLoot(i: LootItem): Promise<void> {

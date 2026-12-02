@@ -1,6 +1,7 @@
 import {
   canSeeHandout,
   type Handout,
+  type HandoutMarks,
   type ClaimedFor,
   type GlossaryTerm,
   type GmNoteFile,
@@ -112,6 +113,17 @@ export class MemoryTableStore implements TableStore {
       .sort((a, b) => a.createdAt - b.createdAt)
       .map(copy);
   deleteHandout = async (id: string) => void this.handouts.delete(id);
+  private readonly marks = new Map<string, HandoutMarks>();
+  listHandoutMarks = async (campaignId: string, userId: string) => {
+    const out = new Map<string, HandoutMarks>();
+    for (const h of this.handouts.values()) {
+      const m = this.marks.get(`${h.id}:${userId}`);
+      if (h.campaignId === campaignId && m) out.set(h.id, { ...m });
+    }
+    return out;
+  };
+  setHandoutMarks = async (handoutId: string, userId: string, marks: HandoutMarks) =>
+    void this.marks.set(`${handoutId}:${userId}`, { ...marks });
 
   putLoot = async (item: LootItem) => void this.loot.set(item.id, copy(item));
   getLoot = async (id: string) => {

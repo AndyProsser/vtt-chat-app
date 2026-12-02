@@ -187,6 +187,49 @@ describe('drafts and showing', () => {
     expect(shown[0].a).toEqual({ everyone: false, userIds: [bob.id] });
   });
 
+  const H = (id: string) => `/api/campaigns/${campaign}/handouts/${id}`;
+  const showAll = async (id: string) => call('POST', `${H(id)}/show`, dm.token, { to: 'all' });
+  const mine = async (token: string, id: string) => (await call('GET', H(id), token)).body.handout;
+
+  it('keeps tags the DM sets, lowercased, de-duplicated, without # and capped', async () => {
+    const id = (await upload(dm.token)).body.handout.id;
+    const r = await call('PATCH', H(id), dm.token, {
+      tags: ['#Maps', 'maps', 'Act 1', ' ', ...Array.from({ length: 12 }, (_, i) => `t${i}`)],
+    });
+    expect(r.status).toBe(200);
+    expect(r.body.handout.tags).toEqual(['maps', 'act 1', 't0', 't1', 't2', 't3', 't4', 't5']);
+    expect((await call('PATCH', H(id), alice.token, { tags: ['x'] })).status).toBe(403);
+    expect((await call('PATCH', H(id), dm.token, { tags: ['x'.repeat(25)] })).status).toBe(400);
+  });
+
+  it('pins and archives per person, only for a handout you may see', async () => {
+    const id = (await upload(dm.token)).body.handout.id;
+    await showAll(id);
+    expect(
+      (await call('PUT', `${H(id)}/me`, alice.token, { pinned: true, archived: false })).status,
+    ).toBe(200);
+    expect(await mine(alice.token, id)).toMatchObject({ pinned: true, archived: false });
+    expect(await mine(bob.token, id)).toMatchObject({ pinned: false, archived: false });
+    expect(await mine(dm.token, id)).toMatchObject({ pinned: false, archived: false });
+    await call('PUT', `${H(id)}/me`, alice.token, { archived: true });
+    expect(await mine(alice.token, id)).toMatchObject({ pinned: true, archived: true });
+    const list = (await call('GET', `/api/campaigns/${campaign}/handouts`, alice.token)).body;
+    expect(list.handouts[0]).toMatchObject({ pinned: true, archived: true });
+
+    const draft = (await upload(dm.token)).body.handout.id;
+    expect((await call('PUT', `${H(draft)}/me`, alice.token, { pinned: true })).status).toBe(404);
+  });
+
+  it('lets someone it was shown to share it with the whole party, and nobody else', async () => {
+    const id = (await upload(dm.token)).body.handout.id;
+    await call('POST', `${H(id)}/show`, dm.token, { to: [bob.id] });
+    expect((await call('POST', `${H(id)}/share-party`, alice.token, {})).status).toBe(404);
+    expect((await call('GET', H(id), alice.token)).status).toBe(404);
+    expect((await call('POST', `${H(id)}/share-party`, bob.token, {})).status).toBe(200);
+    expect((await call('GET', H(id), alice.token)).status).toBe(200);
+    expect(shown.at(-1)?.a).toEqual({ everyone: true, userIds: [] });
+  });
+
   it('hiding takes it back to a draft and tells clients to drop it', async () => {
     const id = (await upload(dm.token)).body.handout.id;
     await call('POST', `/api/campaigns/${campaign}/handouts/${id}/show`, dm.token, { to: 'all' });

@@ -10,7 +10,28 @@ import { DomainError } from '../errors.js';
 import { detectMedia, type MediaStorage } from '../media/mediaStorage.js';
 import type { Store } from '../store/store.js';
 import type { User } from '../../types/index.js';
-import type { Handout, HandoutKind, MediaFile, TableStore, Viewer } from './tableStore.js';
+import type {
+  Handout,
+  HandoutKind,
+  HandoutMarks,
+  MediaFile,
+  TableStore,
+  Viewer,
+} from './tableStore.js';
+
+const MAX_TAGS = 8;
+const MAX_TAG_LENGTH = 24;
+
+/** Tags as the DM typed them: lowercase, without a leading #, no blanks or repeats, at most eight. */
+function cleanTags(tags: string[]): string[] {
+  const out = [
+    ...new Set(tags.map((t) => t.trim().replace(/^#+/, '').trim().toLowerCase()).filter(Boolean)),
+  ];
+  if (out.some((t) => [...t].length > MAX_TAG_LENGTH)) {
+    throw new DomainError('invalid_input', `a tag is at most ${MAX_TAG_LENGTH} characters`);
+  }
+  return out.slice(0, MAX_TAGS);
+}
 
 export interface HandoutDeps {
   store: Store;
@@ -75,6 +96,7 @@ export class HandoutService {
       recipients: [],
       createdBy: user.id,
       createdAt: this.now(),
+      tags: [],
     };
     await this.deps.table.putHandout(handout);
     return handout;
@@ -113,6 +135,7 @@ export class HandoutService {
         recipients: [],
         createdBy: user.id,
         createdAt: this.now(),
+        tags: [],
       };
       await this.deps.table.putHandout(handout);
       return handout;
@@ -297,7 +320,7 @@ export class HandoutService {
     user: User,
     campaignId: string,
     handoutId: string,
-    changes: { title?: string; text?: string },
+    changes: { title?: string; text?: string; tags?: string[] },
   ): Promise<Handout> {
     await this.requireDm(user, campaignId);
     const current = await this.own(campaignId, handoutId);
@@ -319,8 +342,48 @@ export class HandoutService {
       }
       next.body = optional && changes.text.trim() === '' ? null : changes.text;
     }
+    if (changes.tags !== undefined) next.tags = cleanTags(changes.tags);
     await this.deps.table.putHandout(next);
     return next;
+  }
+
+  /** This person's pin and archive marks on a campaign's handouts, by handout id. */
+  async marksFor(user: User, campaignId: string): Promise<Map<string, HandoutMarks>> {
+    await this.viewer(user, campaignId);
+    return this.deps.table.listHandoutMarks(campaignId, user.id);
+  }
+
+  /** Pins or archives a handout for this person only; they must be able to see it. */
+  async setMarks(
+    user: User,
+    campaignId: string,
+    handoutId: string,
+    changes: Partial<HandoutMarks>,
+  ): Promise<HandoutMarks> {
+    const handout = await this.get(user, campaignId, handoutId);
+    const current = (await this.deps.table.listHandoutMarks(campaignId, user.id)).get(handout.id);
+    const next: HandoutMarks = {
+      pinned: changes.pinned ?? current?.pinned ?? false,
+      archived: changes.archived ?? current?.archived ?? false,
+    };
+    await this.deps.table.setHandoutMarks(handout.id, user.id, next);
+    return next;
+  }
+
+  /**
+   * Someone a handout was shown to passes it to the whole party (all or nothing). Anyone who may not see it
+   * gets the same not-found as for a handout that does not exist.
+   */
+  async shareWithParty(
+    user: User,
+    campaignId: string,
+    handoutId: string,
+  ): Promise<{ handout: Handout; audience: Audience }> {
+    const handout = await this.get(user, campaignId, handoutId);
+    if (handout.visibility !== 'some') throw new DomainError('invalid_input', 'it is not private');
+    const next: Handout = { ...handout, visibility: 'all', recipients: [] };
+    await this.deps.table.putHandout(next);
+    return { handout: next, audience: { everyone: true, userIds: [] } };
   }
 
   list(user: User, campaignId: string): Promise<Handout[]> {
