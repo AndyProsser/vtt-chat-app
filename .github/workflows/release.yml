@@ -168,6 +168,7 @@ jobs:
           files=()
           while IFS= read -r f; do files+=("$f"); done < <(
             find . -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*-setup.exe' -o -name '*.msi' \
-              -o -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.sig' \) )
+              -o -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.sig' \) ! -name 'linuxdeploy*' )
+          # (Tauri's AppImage bundler leaves its own linuxdeploy tools in the bundle folder; they are not ours to publish.)
           [ "${#files[@]}" -gt 0 ] || { echo "the bundler produced nothing" >&2; exit 1; }
           gh release upload "$TAG" "${files[@]}" --clobber
