@@ -1,6 +1,6 @@
 import { HoverCard } from '@radix-ui/themes';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export interface PickerChoice {
   id: string;
@@ -36,21 +36,30 @@ export function HoverPicker({
   side?: 'right' | 'bottom';
   /** One line, for the drawer. */
   compact?: boolean;
-  /** Not usable now (effects are off): dimmed, and a choice does nothing. */
+  /** Not usable now (effects are off): dimmed, and the list does not open. */
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // No list while effects are off (voice not connected): nothing in it would work, so hovering shows nothing.
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
   const active = choices.find((c) => c.id === activeId);
   const Icon = active?.icon ?? idleIcon;
   return (
-    <HoverCard.Root open={open} onOpenChange={setOpen} openDelay={80} closeDelay={150}>
+    <HoverCard.Root
+      open={open && !disabled}
+      onOpenChange={(next) => setOpen(next && !disabled)}
+      openDelay={80}
+      closeDelay={150}
+    >
       <HoverCard.Trigger>
         <button
           type="button"
           className={`vtt-hpick${active ? ' vtt-hpick-on' : ''}${compact ? ' vtt-hpick-compact' : ''}${disabled ? ' vtt-tool-dim' : ''}`}
           aria-disabled={disabled}
           aria-haspopup="listbox"
-          aria-expanded={open}
+          aria-expanded={open && !disabled}
           aria-label={active ? `${title}: ${active.name}. Click to stop` : `${title}: ${idle}`}
           onClick={() => (active ? onStop() : disabled ? undefined : setOpen((o) => !o))}
         >

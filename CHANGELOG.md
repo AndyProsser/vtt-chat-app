@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Fixed
+
+- The Voice and Scene pickers in the Sound drawer no longer open their lists on hover while voice is not
+  connected (they were dimmed, but still showed choices that could not work).
+
 ## [0.6.7] - 2026-12-02
 
 The table's layout. The desktop app's screens now drop down inside the main window, the soundboard is a compact
