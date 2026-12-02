@@ -2,8 +2,6 @@ import { Popover, TextArea, TextField } from '@radix-ui/themes';
 import {
   ClipboardPaste,
   Check,
-  Eye,
-  EyeOff,
   FileText,
   ImagePlus,
   ExternalLink,
@@ -26,7 +24,6 @@ import {
   fileFromBase64,
   fileToBase64,
   imageFromClipboard,
-  isShared,
   pastedTitle,
   type NewHandoutMode,
   removalWarning,
@@ -43,10 +40,11 @@ import {
   handoutUpload,
   handoutViewOpen,
 } from '../lib/tauriBridge.js';
-import type { Handout } from '../types/index.js';
+import type { Handout, Member } from '../types/index.js';
 import { PictureEditor } from './HandoutViewer.js';
 import { MarkdownEditor } from './MarkdownEditor.js';
 import { MarkdownView } from './MarkdownView.js';
+import { ShareButton } from './ShareButton.js';
 import { ToolButton } from './ToolButton.js';
 import { EmptyState } from './EmptyState.js';
 
@@ -77,7 +75,7 @@ function Picture({ id, title, count }: { id: string; title: string; count: numbe
 function Item({
   h,
   dm,
-  act,
+  players,
   remove,
   save,
   changed,
@@ -85,7 +83,8 @@ function Item({
 }: {
   h: Handout;
   dm: boolean;
-  act: (path: string) => void;
+  /** The other players at the table, for the Game Master's share menu. */
+  players: Member[];
   remove: (h: Handout) => void;
   /** Saves an edited note; resolves when done (the panel reports a failure itself). */
   save: (h: Handout, edit: { title: string; text: string }) => Promise<boolean>;
@@ -166,22 +165,13 @@ function Item({
           {h.fileCount > 1 ? ` (${h.fileCount} pictures)` : ''}
         </b>
         <span className="vtt-form-row">
-          {dm &&
-            (isShared(h) ? (
-              <ToolButton
-                label="Hide it from the players"
-                onClick={() => act(`handouts/${h.id}/hide`)}
-              >
-                <EyeOff size={14} />
-              </ToolButton>
-            ) : (
-              <ToolButton
-                label="Show it to all players"
-                onClick={() => act(`handouts/${h.id}/show`)}
-              >
-                <Eye size={14} />
-              </ToolButton>
-            ))}
+          <ShareButton
+            handout={h}
+            players={players}
+            isDm={dm}
+            onChanged={changed}
+            onError={onError}
+          />
           <ToolButton
             label="Open it in its own window"
             onClick={() => void handoutViewOpen(h.id).catch(console.error)}
@@ -510,20 +500,11 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
   const [query, setQuery] = useState('');
   const [actionError, setActionError] = useState<string>();
   const [adding, setAdding] = useState(false);
+  const players = useMemo(() => members.filter((m) => m.role !== 'dm'), [members]);
   const shown = useMemo(
     () => newestFirst(searchHandouts(data?.handouts ?? [], query)),
     [data, query],
   );
-
-  async function act(path: string) {
-    try {
-      setActionError(undefined);
-      await campaignApi('POST', path, path.endsWith('/show') ? { to: 'all' } : {});
-      reload();
-    } catch (e) {
-      setActionError(accountErrorMessage(e));
-    }
-  }
 
   async function remove(h: Handout) {
     try {
@@ -603,7 +584,7 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
           key={h.id}
           h={h}
           dm={dm}
-          act={(p) => void act(p)}
+          players={players}
           remove={(x) => void remove(x)}
           save={save}
           changed={reload}

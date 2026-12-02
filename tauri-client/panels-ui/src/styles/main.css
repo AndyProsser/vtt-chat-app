@@ -3869,3 +3869,17 @@ html.vtt-popout #root {
     animation: none;
   }
 }
+
+/* Who has a handout: nobody, some players, or the whole party. The icon's shape differs too, so colour is never alone. */
+.vtt-share-wrap {
+  display: inline-flex;
+}
+.vtt-share-none {
+  color: var(--gray-10);
+}
+.vtt-share-some {
+  color: var(--amber-11);
+}
+.vtt-share-all {
+  color: var(--green-11);
+}
