@@ -81,3 +81,38 @@ describe('BottomSheet, as used', () => {
     expect(document.activeElement).toBe(buttons.at(-1));
   });
 });
+
+describe('BottomSheet, giving focus back', () => {
+  it('returns focus to the opener without popping its tooltip', async () => {
+    const { useState } = await import('react');
+    const { IconTool } = await import('../../../src/components/phone/IconTool.js');
+    const Harness = () => {
+      const [open, setOpen] = useState(false);
+      return createElement(
+        Theme,
+        null,
+        createElement(IconTool, {
+          label: 'Contents',
+          icon: 'contents',
+          id: 'opener',
+          onClick: () => setOpen(true),
+        }),
+        createElement(BottomSheet, {
+          open,
+          title: 'Contents',
+          onClose: () => setOpen(false),
+          children: createElement('button', null, 'A'),
+        }),
+      );
+    };
+    act(() => root.render(createElement(Harness)));
+    const opener = document.getElementById('opener')!;
+    act(() => opener.focus());
+    act(() => opener.click());
+    expect(document.querySelector('.phone-bsheet')).not.toBeNull();
+    key('Escape');
+    expect(document.querySelector('.phone-bsheet')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+  });
+});

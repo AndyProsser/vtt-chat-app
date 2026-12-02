@@ -1,7 +1,7 @@
 import { Heading } from '@radix-ui/themes';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 
-import { IconTool } from './IconTool.js';
+import { focusQuietly, IconTool } from './IconTool.js';
 
 /**
  * A panel that rises from the bottom of the screen over the page: a title, a close button and the content. Tapping
@@ -55,7 +55,7 @@ export function BottomSheet({
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      opener?.focus?.();
+      focusQuietly(opener);
     };
   }, [open, onClose]);
 

@@ -1,5 +1,5 @@
 import { Tooltip } from '@radix-ui/themes';
-import { type ButtonHTMLAttributes, forwardRef } from 'react';
+import { type ButtonHTMLAttributes, forwardRef, useState } from 'react';
 
 import { Icon, type IconName } from '@vtt-chat-app/ui-kit';
 
@@ -17,13 +17,35 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'
   small?: boolean;
 }
 
+/** True only while a sheet is handing focus back to the button that opened it. */
+let restoringFocus = false;
+
+/** Focuses `el` without popping its tooltip (the tip is for hover and for the person's own keyboard focus). */
+export function focusQuietly(el: HTMLElement | null | undefined): void {
+  restoringFocus = true;
+  try {
+    el?.focus?.();
+  } finally {
+    restoringFocus = false;
+  }
+}
+
 /** An icon button with a tip: the same gold-outline control the desktop app uses (its ToolButton). */
 export const IconTool = forwardRef<HTMLButtonElement, Props>(function IconTool(
   { label, icon, text, danger, submit, pressed, small, className, ...rest },
   ref,
 ) {
+  const [tip, setTip] = useState(false);
   return (
-    <Tooltip content={label}>
+    <Tooltip
+      content={label}
+      open={tip}
+      // Focus handed back by a closing sheet (BottomSheet) is not a request for the tip.
+      onOpenChange={(next) => {
+        if (next && restoringFocus) return;
+        setTip(next);
+      }}
+    >
       <button
         {...rest}
         ref={ref}

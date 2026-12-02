@@ -133,6 +133,10 @@ Moved here from the ideas list: it is the main candidate for this bump, with Ste
 
 Wire: new fields for pins, archive, audience and re-share, plus the tag list, on the handout routes. **Open:** whether a hidden handout shows the others "something was shown", and whether History keeps it for the people it was shown to.
 
+### Disable "Create a table" when the server has creation closed (Andy, 2026-12-02; wire, rides this bump)
+
+The server's `campaignCreation` setting (closed: Admin only; open: anyone) is not told to clients, so today a non-Admin can open the create form and is refused after submitting (0.6.7 shows a plain-words message). Here the server reports whether **this account** may create a campaign (for example a `canCreateCampaign` flag on the account or campaign list, true when creation is open or the account is the Admin), and **both the desktop app and the phone web app disable the Create button** with a short reason. An older server that omits the field leaves the button enabled, so a new app still works against it. Touches: backend (`campaignCreation`, `actor.isAdmin`), `shared/` type, desktop `CampaignSwitcher` ("New campaign"), web `TableSwitcher`/`CreateTable`.
+
 ### Soundboard favourites and hot slots, per account (Andy, 2026-11-30; wire, rides this bump)
 
 **Favourites** and the **hot slots** (user-defined quick slots on the number keys 1 to 5, configurable; Andy, 2026-12-01) are **per account**, so they are stored on the server and follow a player between devices. **Recent** (last 20 played) is cached locally on the device from 0.6.7 (no wire change), and may move to the server here so it follows the player too. The other soundboard work is in the patches after 0.7.0 below.
