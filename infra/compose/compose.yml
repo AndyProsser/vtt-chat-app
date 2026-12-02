@@ -33,13 +33,16 @@ services:
   postgres:
     <<: *hardened
     cap_add: *drops-to-user
-    image: postgres:17-alpine
+    # 18 keeps its data under /var/lib/postgresql (a version folder inside), so the volume is mounted there and is a NEW
+    # volume, `postgres18-data`. An instance that ran 17 is moved over by ./upgrade-postgres-18.sh, which the installer
+    # runs before starting anything; the old `postgres-data` volume is left untouched (0.7.0).
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: vtt
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./setup.sh first}
       POSTGRES_DB: vtt
-    volumes: [postgres-data:/var/lib/postgresql/data]
+    volumes: [postgres18-data:/var/lib/postgresql]
     healthcheck:
       <<: *healthcheck
       test: ['CMD-SHELL', 'pg_isready -U vtt -d vtt']
@@ -47,9 +50,10 @@ services:
   valkey:
     <<: *hardened
     cap_add: *drops-to-user
-    # An exact patch, not the floating `8`: 8.1.12 (2026-11-18) is a security release, and a floating tag only updates when
-    # someone pulls. Moves to 9.1 with 0.7.0 (docs/architecture/DEPENDENCY-VERSIONS.md).
-    image: valkey/valkey:8.1.12-alpine
+    # An exact patch, not a floating tag: a floating tag only updates when someone pulls. 9.1.4 since 0.7.0 (8.1.12 before);
+    # Valkey holds only ephemeral state (chat replay, LiveKit rooms), so there is nothing to migrate
+    # (docs/architecture/DEPENDENCY-VERSIONS.md).
+    image: valkey/valkey:9.1.4-alpine
     restart: unless-stopped
     # LiveKit runs on the host network (below) and reaches Valkey through this loopback-only port.
     ports: ['127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379']
@@ -361,7 +365,7 @@ volumes:
   recordings:
   whisper-models:
   ollama-data:
-  postgres-data:
+  postgres18-data:
   valkey-data:
   caddy-data:
   caddy-config:

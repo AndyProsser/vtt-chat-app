@@ -8,8 +8,8 @@ A review of the third-party services the Docker Compose stack runs (Postgres, Va
 
 | Service        | Decision                                                                                                                                     | When                                                         |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Valkey         | Pin the **security fix now** (`8.1.12-alpine`); move to **9.1.4** with 0.7.0. 9.2 needs time                                                 | Pin: done in the repo; 9.1.4: 0.7.0                          |
-| Postgres       | Move to **18** with 0.7.0 (dump and restore into a new volume; the data directory moves to `/var/lib/postgresql`)                            | 0.7.0                                                        |
+| Valkey         | Pin the **security fix now** (`8.1.12-alpine`); move to **9.1.4** with 0.7.0. 9.2 needs time                                                 | Pin: done; **9.1.4: done in 0.7.0 (2026-12-02)**             |
+| Postgres       | Move to **18** with 0.7.0 (dump and restore into a new volume; the data directory moves to `/var/lib/postgresql`)                            | **Done in 0.7.0 (2026-12-02)**: `upgrade-postgres-18.sh`     |
 | Ollama         | **0.40.17**                                                                                                                                  | Done in the repo                                             |
 | whisper.cpp    | **v1.9.5**: the CUDA build is pinned to the release tag (it floated on `master`); the no-AVX build and the native installer already build it | Done in the repo                                             |
 | LiveKit server | **v1.13.11** (six patch releases of deadlock, leak, crash and reconnect fixes)                                                               | Done in the repo, and in the native installer (`install.sh`) |

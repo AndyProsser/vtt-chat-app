@@ -536,6 +536,13 @@ if getent group docker >/dev/null 2>&1 && [[ -f .env ]]; then chgrp docker .env 
 step "Downloading the server images"
 docker compose pull
 
+# 0.7.0 moved the database to Postgres 18, which needs the data dumped and restored into a new volume. This does nothing
+# on a fresh install or an instance already on 18; on an older one it must run BEFORE the stack starts, or the new
+# Postgres would start on an empty volume. The old volume is kept. See docs/guides/OPERATOR-GUIDE.md.
+if [[ -x ./upgrade-postgres-18.sh ]]; then
+  ./upgrade-postgres-18.sh --if-needed --no-start || die "the database upgrade to Postgres 18 stopped; your data is untouched (see above). Fix it and run this installer again"
+fi
+
 step "Starting VTT Chat"
 # --remove-orphans: an update from before 0.5.2 leaves behind the stopped one-shot containers (media-init, models-init...)
 # that the bundle no longer has. The models now download in the background, so this no longer waits for them.

@@ -754,7 +754,9 @@ cd vtt-chat-app && git pull
 cd infra/compose
 ./backup.sh --to /mnt/backups                  # first: migrations only move forward
 grep VTT_VERSION .env                          # which images are pinned (edit it to move to a new patch or line)
-docker compose pull && docker compose up -d --wait --remove-orphans   # add --profile records if you use it
+docker compose pull
+./upgrade-postgres-18.sh --if-needed --no-start   # does nothing unless you are coming from 0.6 (see below)
+docker compose up -d --wait --remove-orphans   # add --profile records if you use it
 ./vtt-admin status
 ```
 
@@ -786,6 +788,24 @@ X.Y.Z --base-url https://your-domain/updates --notes "…"`. A version like `0.4
 ready") and update when they click; the app never restarts by itself mid-game. Keep the signing key
 (`~/.tauri/vtt-chat-updater.key`) safe and backed up: if it is lost, installed apps can never update again
 ([CLIENT-UPDATES.md](../architecture/CLIENT-UPDATES.md)).
+
+### Updating to 0.7: Postgres 18 and Valkey 9.1
+
+0.7.0 moves the database from Postgres 17 to **18**. The new image keeps its files in a different place, so the data
+cannot simply be re-used: `upgrade-postgres-18.sh` dumps the database from the old volume, restores it into a new one
+(`postgres18-data`), and checks that the number of accounts, campaigns and recordings matches before it goes on. It
+refuses to continue on an empty or schema-less dump. **The old volume (`vtt_postgres-data`) is never changed or deleted**,
+and the dump is kept in `backups/`, so going back is possible until you remove them yourself. Valkey needs nothing: it holds only
+short-lived state (the chat replay buffer and LiveKit's rooms).
+
+- `vtt-admin update` (and the one-line installer) run the script for you, before anything starts.
+- If you update by hand (`git pull`, `docker compose pull`, `up`), **run `./upgrade-postgres-18.sh --if-needed --no-start`
+  between `pull` and `up`**. Skipping it starts Postgres 18 on an empty volume: the server would look like a fresh install
+  (the first account to sign up would become its Admin), with your data still safe in the old volume. If that happens,
+  stop the stack, run the script, and start it again.
+- A **native** install takes Postgres and Valkey from Ubuntu's packages, so nothing changes there.
+- Take a normal backup first (`./backup.sh`); the script also keeps its own dump. It needs room for the dump and a second
+  copy of the database on disk.
 
 ## 11. Fix it
 

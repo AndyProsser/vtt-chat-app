@@ -26,6 +26,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **Favourites follow your account** to every device, instead of living on one machine per campaign. Pins you already
   had are kept: they are uploaded the first time.
 
+### Changed
+
+- **Postgres 18 and Valkey 9.1.4** (were 17 and 8.1). Updating with `vtt-admin update` or the installer moves the
+  database over for you: it is dumped from the old volume and restored into a new one, the counts are checked, and
+  the old volume is kept. If you update by hand, run `./upgrade-postgres-18.sh --if-needed --no-start` between
+  `docker compose pull` and `up` (see the Operator Guide, section 10). Valkey needs nothing.
+
 ### Fixed
 
 - The Voice and Scene pickers in the Sound drawer no longer open their lists on hover while voice is not
