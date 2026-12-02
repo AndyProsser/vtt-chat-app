@@ -52,6 +52,10 @@ export interface Store {
   getDeviceRequest(id: string): Promise<DeviceRequest | undefined>;
   getDeviceRequestByCodeHash(userCodeHash: string): Promise<DeviceRequest | undefined>;
   deleteExpiredDeviceRequests(now: number): Promise<void>;
+
+  /** Which of these recordings this person has marked read. */
+  listSessionReads(userId: string, recordingIds: string[]): Promise<Set<string>>;
+  setSessionRead(userId: string, recordingId: string, read: boolean, at: number): Promise<void>;
   /** Records the approver if the request is still unexpired and unapproved; true for exactly one caller. */
   markDeviceRequestApproved(id: string, userId: string, now: number): Promise<boolean>;
   /** Marks the request delivered if it was not already; true for exactly one caller. */

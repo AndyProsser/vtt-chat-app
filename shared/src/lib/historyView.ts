@@ -32,6 +32,17 @@ const TAB_LABELS: Record<HistoryTabId, string> = {
   notes: 'The Notes',
 };
 
+/** The tab a summary of this kind is shown on; a kind this build does not know stays with the tale. */
+export function historyTabOf(kind: string): HistoryTabId {
+  return kind === 'character'
+    ? 'heroes'
+    : kind === 'chapter'
+      ? 'story'
+      : kind === 'dm-only' || kind === 'notes'
+        ? 'notes'
+        : 'tale';
+}
+
 /**
  * A session's summaries as tabs (Andy, 2026-11-23, built 2026-11-25): The Tale, The Heroes (one summary for each
  * hero), The Story (the chapters) and The Notes (the Game Master's brief, then the scribe's notes). One section is
@@ -39,16 +50,8 @@ const TAB_LABELS: Record<HistoryTabId, string> = {
  * sends them what they may read. A kind this build does not know stays with the tale rather than vanishing.
  */
 export function historyTabs<T extends { kind: string }>(list: readonly T[]): HistoryTab<T>[] {
-  const tabOf = (kind: string): HistoryTabId =>
-    kind === 'character'
-      ? 'heroes'
-      : kind === 'chapter'
-        ? 'story'
-        : kind === 'dm-only' || kind === 'notes'
-          ? 'notes'
-          : 'tale';
   const items: Record<HistoryTabId, T[]> = { tale: [], heroes: [], story: [], notes: [] };
-  for (const s of list) items[tabOf(s.kind)].push(s);
+  for (const s of list) items[historyTabOf(s.kind)].push(s);
   items.notes.sort((a, b) => Number(a.kind === 'notes') - Number(b.kind === 'notes'));
   return (['tale', 'heroes', 'story', 'notes'] as const)
     .filter((id) => items[id].length > 0)

@@ -211,6 +211,68 @@ describe('the title in the list', () => {
   });
 });
 
+describe('read and unread sessions', () => {
+  const R = (id: string, tail: string) => `/api/campaigns/${campaign}/recordings/${id}${tail}`;
+  const readOf = async (token: string, id: string) =>
+    (
+      (await call('GET', `/api/campaigns/${campaign}/recordings`, token)).body.recordings as {
+        id: string;
+        read: boolean;
+      }[]
+    ).find((r) => r.id === id)?.read;
+
+  it('starts unread, and marking changes only the person who marked it', async () => {
+    const id = await seed();
+    expect(await readOf(player.token, id)).toBe(false);
+    expect((await call('POST', R(id, '/read'), player.token)).status).toBe(204);
+    expect(await readOf(player.token, id)).toBe(true);
+    expect(await readOf(dm.token, id)).toBe(false);
+    expect((await call('POST', R(id, '/read'), player.token)).status).toBe(204); // idempotent
+    expect((await call('POST', R(id, '/unread'), player.token)).status).toBe(204);
+    expect(await readOf(player.token, id)).toBe(false);
+  });
+
+  it('is for members of the recording’s own campaign only', async () => {
+    const id = await seed();
+    expect((await call('POST', R(id, '/read'), outsider.token)).status).toBe(403);
+    const elsewhere = await seed(otherCampaign);
+    expect((await call('POST', R(elsewhere, '/read'), player.token)).status).toBe(404);
+  });
+});
+
+describe('search hits name their session', () => {
+  it('carry the session’s title, start and the tab to open on', async () => {
+    const id = await seed(campaign, 4_000);
+    await records.putSummary({
+      recordingId: id,
+      kind: 'session',
+      subject: '',
+      visibility: 'members',
+      text: '# The Weeping Anchor\n\nThe party opened a door and woke a dragon.',
+      modelCalls: 1,
+      createdAt: 10,
+    });
+    const asPlayer = await call(
+      'GET',
+      `/api/campaigns/${campaign}/recordings/search?q=dragon`,
+      player.token,
+    );
+    expect(asPlayer.body.hits[0]).toMatchObject({
+      recordingId: id,
+      title: 'The Weeping Anchor',
+      startedAt: 4_000,
+      tab: 'tale',
+    });
+    const asDm = await call(
+      'GET',
+      `/api/campaigns/${campaign}/recordings/search?q=dragon`,
+      dm.token,
+    );
+    const spoken = asDm.body.hits.find((h: { source: string }) => h.source === 'transcript');
+    expect(spoken.tab).toBe('transcript');
+  });
+});
+
 describe('reading history', () => {
   it('lists a campaign’s recordings, newest first, with only the summaries you may read', async () => {
     const older = await seed(campaign, 1_000);

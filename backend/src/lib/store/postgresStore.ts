@@ -395,6 +395,35 @@ export class PostgresStore implements Store {
           [status],
         );
 
+  async listSessionReads(userId: string, recordingIds: string[]): Promise<Set<string>> {
+    if (recordingIds.length === 0) return new Set();
+    const { rows } = await this.db.query(
+      'SELECT recording_id FROM session_reads WHERE user_id = $1 AND recording_id = ANY($2::uuid[])',
+      [userId, recordingIds],
+    );
+    return new Set(rows.map((r) => r.recording_id as string));
+  }
+
+  async setSessionRead(
+    userId: string,
+    recordingId: string,
+    read: boolean,
+    at: number,
+  ): Promise<void> {
+    if (read) {
+      await this.db.query(
+        `INSERT INTO session_reads (user_id, recording_id, read_at) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, recording_id) DO NOTHING`,
+        [userId, recordingId, at],
+      );
+    } else {
+      await this.db.query('DELETE FROM session_reads WHERE user_id = $1 AND recording_id = $2', [
+        userId,
+        recordingId,
+      ]);
+    }
+  }
+
   async deleteExpiredDeviceRequests(now: number): Promise<void> {
     await this.db.query('DELETE FROM device_requests WHERE expires_at <= $1', [now]);
   }

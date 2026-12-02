@@ -147,6 +147,17 @@ if (isEntryPoint) {
       capture?.onTableEvent(campaignId, type, data, only),
     onPublicChat: (campaignId, line) => capture?.onChat(campaignId, line),
     onLoot: (campaignId, event, item) => capture?.onLoot(campaignId, event, item),
+    // A session counts once its tale exists (processed), and until this person marks it read.
+    unreadSessions: async (campaignId, userId) => {
+      const done = (await records.listRecordingsForCampaign(campaignId)).filter(
+        (r) => r.status === 'processed',
+      );
+      const read = await store.listSessionReads(
+        userId,
+        done.map((r) => r.id),
+      );
+      return done.filter((r) => !read.has(r.id)).length;
+    },
     recordingGraceMs: config.recordingGraceSeconds * 1000,
   });
   hubRef.current = hub;

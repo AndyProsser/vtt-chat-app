@@ -12,6 +12,7 @@ import {
 import {
   canReadSummary,
   DM_DELETE_MAX_MINUTES,
+  historyTabOf,
   splitTaleTitle,
   summaryRank,
 } from '@vtt-chat-app/shared';
@@ -117,6 +118,10 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
   router.get('/', async (req, res) => {
     const { campaignId, isDm } = await membership(req, authOf(res).user.id);
     const list = await records.listRecordingsForCampaign(campaignId);
+    const readIds = await store.listSessionReads(
+      authOf(res).user.id,
+      list.map((r) => r.id),
+    );
     const items = [];
     for (const r of list) {
       // The list names what there is to read; the scribe's notes are folded away in the detail, so not here.
@@ -128,6 +133,8 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
         startedAt: r.startedAt,
         stoppedAt: r.stoppedAt,
         status: r.status,
+        // Whether this person has read the session (per account, so every device agrees).
+        read: readIds.has(r.id),
         summaries: summaries.map((s) => s.kind),
         // The storyteller's title for the session, so the list can name it instead of dating it; null before a tale.
         title:
@@ -158,6 +165,20 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
     res.status(204).end();
   });
 
+  // Marks a session read or unread for the caller only. Safe to repeat.
+  for (const [action, read] of [
+    ['read', true],
+    ['unread', false],
+  ] as const) {
+    router.post(`/:recordingId/${action}`, async (req, res) => {
+      const { user } = authOf(res);
+      const { campaignId } = await membership(req, user.id);
+      const recording = await ownRecording(campaignId, param(req.params.recordingId));
+      await store.setSessionRead(user.id, recording.id, read, Date.now());
+      res.status(204).end();
+    });
+  }
+
   // Declared before '/:recordingId' so "search" is not taken for an id.
   router.get('/search', async (req, res) => {
     const { campaignId, isDm } = await membership(req, authOf(res).user.id);
@@ -168,7 +189,24 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
       includeTranscript: isDm,
       limit: parsed.data.limit,
     });
-    res.json({ hits });
+    // Each hit names its session (title and date) and the tab to open it on, so the list can say where it is from.
+    const sessions = new Map<string, { startedAt: number; title: string | null }>();
+    for (const id of new Set(hits.map((h) => h.recordingId))) {
+      const recording = await records.getRecording(id);
+      if (!recording) continue;
+      const tale = (await records.listSummaries(id)).filter((s) => s.kind === 'session');
+      sessions.set(id, {
+        startedAt: recording.startedAt,
+        title: tale.map((s) => splitTaleTitle(s.text).title).find((t) => t !== null) ?? null,
+      });
+    }
+    res.json({
+      hits: hits.map((h) => ({
+        ...h,
+        ...sessions.get(h.recordingId),
+        tab: h.source === 'summary' ? historyTabOf(h.kind ?? 'session') : 'transcript',
+      })),
+    });
   });
 
   router.get('/:recordingId', async (req, res) => {

@@ -105,6 +105,14 @@ export class MemoryStore implements Store {
     copyOrUndefined(this.data.deviceRequests.get(id));
   getDeviceRequestByCodeHash = async (hash: string): Promise<DeviceRequest | undefined> =>
     copyOrUndefined([...this.data.deviceRequests.values()].find((r) => r.userCodeHash === hash));
+  private readonly sessionReads = new Set<string>();
+  listSessionReads = async (userId: string, recordingIds: string[]): Promise<Set<string>> =>
+    new Set(recordingIds.filter((id) => this.sessionReads.has(`${userId}:${id}`)));
+  setSessionRead = async (userId: string, recordingId: string, read: boolean): Promise<void> => {
+    if (read) this.sessionReads.add(`${userId}:${recordingId}`);
+    else this.sessionReads.delete(`${userId}:${recordingId}`);
+  };
+
   deleteExpiredDeviceRequests = async (now: number): Promise<void> => {
     for (const [id, r] of this.data.deviceRequests) {
       if (r.expiresAt <= now) this.data.deviceRequests.delete(id);

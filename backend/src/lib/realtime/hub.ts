@@ -85,6 +85,11 @@ export interface HubOptions {
    * connected before it stops by itself. Default 30 s (RECORDING_GRACE_SECONDS).
    */
   recordingGraceMs?: number;
+  /**
+   * How many finished sessions at this table this person has not read, for the snapshot. Omit it and the
+   * snapshot carries no count (an app then shows none).
+   */
+  unreadSessions?: (campaignId: string, userId: string) => Promise<number>;
   /** Told about every line typed into the public chat (never a whisper), for a recording's transcript. */
   onPublicChat?: (
     campaignId: string,
@@ -1156,6 +1161,9 @@ export class Hub {
         ...(m.lang ? { lang: m.lang } : {}),
         ...(m.speaker ? { speaker: m.speaker } : {}),
       })),
+      ...(this.options.unreadSessions
+        ? { unreadSessions: await this.options.unreadSessions(campaignId, viewerId) }
+        : {}),
       // Unread notifications, the viewer's own (missed while the app was closed).
       notifications: this.options.schedule
         ? (
