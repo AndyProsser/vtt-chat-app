@@ -168,7 +168,7 @@ Mark each session in the history as **read or unread**, like email. It is **per 
 
 ### Activity on the tables you are not in (Andy, 2026-11-21; wanted, not designed)
 
-Andy now plays in two tables and has to remember to switch. He wants **some sign of activity on the tables he is not connected to**, so he knows to switch (a dot or count in the campaign switcher, and perhaps an optional notification). It needs the server to count or push chat for a person's other tables, which is a wire change (today the socket carries one table at a time), so it belongs in this bump. Open: what counts as activity (any chat, only whispers and the Game Master's lines, a recording starting), whether a count or a dot, and how it stays quiet (the project's rule that playing comes first). Needs a short design with Andy first.
+Andy now plays in two tables and has to remember to switch. He wants **some sign of activity on the tables he is not connected to**, so he knows to switch (a dot or count in the campaign switcher, and perhaps an optional notification). It needs the server to count or push chat for a person's other tables, which is a wire change (today the socket carries one table at a time), so it belongs in this bump. Open: what counts as activity (any chat, only whispers and the Game Master's lines, a recording starting), whether a count or a dot, and how it stays quiet (the project's rule that playing comes first). **Decided 2026-12-02:** a silent dot in the switcher, for a recording starting or a whisper to you only; nothing stored, so no count and nothing shown for what happened while the app was closed. One event, `table.activity` (wire inventory row 10).
 
 ### Who the Game Master is, on every table (Andy, 2026-11-21; wanted)
 
