@@ -204,6 +204,14 @@ export interface Handout {
   /** Pictures in a picture handout (1 for a PDF, 0 for a note). */
   fileCount: number;
   visibility: 'dm' | 'all' | 'some';
+  /** Players it was shown to (when `visibility` is `some`). Absent from an older server. */
+  recipients?: string[];
+  /** `#tag`s, lower-case and without the `#`. Absent from an older server. */
+  tags?: string[];
+  /** This person's own pin and archive (per person, never the Game Master's for everyone). */
+  pinned?: boolean;
+  archived?: boolean;
+  createdAt?: number;
 }
 
 export type ClaimedFor = 'self' | 'party' | 'split' | 'assigned';
