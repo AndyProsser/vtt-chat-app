@@ -10,15 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
-### Changed
+## [0.6.7] - 2026-12-02
 
-- **The phone menu follows the desktop app.** The campaign name at the top now opens a full-page **Tables**
-  screen (your tables with their next session, find an open table, join with a code, create a table). The menu
-  leads with the campaign itself: **Campaign**, **Characters** (players), **Invites & Requests** and **Notes**
-  (the Game Master). Invites and join requests share one page.
-- **Game Master notes on the phone have a bar that stays at the top.** **Contents** opens a list of the page's
-  headings (tap one to jump), and the paperclip opens the attachments (tap to open, delete, or attach another),
-  so neither is a long scroll away at the bottom of the page.
+The table's layout. The desktop app's screens now drop down inside the main window, the soundboard is a compact
+drawer plus a small Soundboard window, the Campaign window gathers everything about a table in one place, and the
+phone web app gets the same shape: a campaign-first menu, a full-page table switcher, and a Game Master Notes bar
+with Contents and Attachments sheets. Handouts and notes can hold tables and checklists, and the text boxes
+spell-check. A **PATCH** release: no protocol change, so 0.6.6 apps and servers work together. **Players:** update
+the app. **Operators:** update the server (`vtt-admin update`) for the phone page and the rule that a DM cannot
+remove an item already on a character sheet, then `vtt-admin updates sync`.
 
 ### Added
 
@@ -41,6 +41,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **The phone menu follows the desktop app.** The campaign name at the top now opens a full-page **Tables**
+  screen (your tables with their next session, find an open table, join with a code, create a table). The menu
+  leads with the campaign itself: **Campaign**, **Characters** (players), **Invites & Requests** and **Notes**
+  (the Game Master). Invites and join requests share one page.
+- **Game Master notes on the phone have a bar that stays at the top.** **Contents** opens a list of the page's
+  headings (tap one to jump), and the paperclip opens the attachments (tap to open, delete, or attach another),
+  so neither is a long scroll away at the bottom of the page.
 - **Voice and tone settings are now one data file.** The DM's character voices and the voice-tone presets are defined
   in `rust-livekit/voices.json` instead of being spread over code, and the panels read the list from the app. They
   sound exactly as before (checked sample for sample), and nothing about the settings changes.
@@ -49,7 +56,6 @@ the GitHub release notes and refuses to build a release without one. How to writ
   had. A **pop-out button** at the top right of each opens it in its own window as before (Settings has none), and a
   handout opened from chat or the Handouts list shows large over the main window with the same button. **Settings,
   Appearance, "Always pop screens out"** brings back the old behaviour everywhere (kept on this device only).
-
 - **Soundboard tidy-up.** In the drawer, Favourites and Recent are two small cards side by side (a name on top, up to
   two rows of buttons), and a long scene name is cut short with the full name as the tip. Every slider in the app is
   now a thick rounded track with a rounded-square thumb. In the Soundboard window, Scenes are cards: the eye (or
@@ -63,7 +69,6 @@ the GitHub release notes and refuses to build a release without one. How to writ
   a note at the top of the drawer and the Soundboard window says why. Scenes, favourites and your own sounds can
   still be edited.
 - **Stingers are now called FX** (the label only). The old cog popover is replaced by the Soundboard window.
-
 - **A Campaign window.** The old GM notes window is now **Campaign**, a button after Session history that everyone
   has. Tabs: **General** (name, description, storyteller), **Characters** (players: your characters, and leave
   the campaign), **Sessions** (upcoming; past ones on request), and for the DM **Manage** (invites, join requests,
@@ -90,6 +95,20 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **One themed dropdown everywhere.** Every dropdown in the desktop app and the phone page is now the same
   themed control (the app's colours, an optional icon and a quieter second line in the open list), instead of
   thirty separately styled copies. No behaviour change.
+
+### Fixed
+
+- **A DM could delete a loot item a player had already put on their character sheet.** The server now refuses it.
+- **Closing a phone sheet no longer pops a tooltip** on the button that opened it.
+
+### Known limits
+
+- **The phone web app's new menu, table switcher and Notes bar are unit-tested but were not tried on a real phone
+  before this release.** Tell us what feels wrong.
+- **Anyone can open "Create a table" even when the server limits creation to its Admin.** They get a plain
+  "not open to everyone" message after submitting. Greying the button out needs the server to say so; that is planned
+  for 0.7.0.
+- **Spell check relies on the system's dictionary.** On Linux install one (e.g. `hunspell-en-au`).
 
 ## [0.6.6] - 2026-11-27
 
