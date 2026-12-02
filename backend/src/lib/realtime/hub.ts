@@ -1039,6 +1039,13 @@ export class Hub {
     const auth = state.auth;
     if (!auth) return;
     state.campaigns.delete(campaignId);
+    // The DM's own last connection closing ends their sounds, whoever else is still at the table.
+    if (
+      ![...this.connections.values()].some(
+        (s) => s !== state && s.auth?.user.id === auth.user.id && s.campaigns.has(campaignId),
+      )
+    )
+      this.soundboard?.dmLeft(campaignId, auth.user.id);
     // Nobody left at this table: stop its scene timers rather than let them run for no one.
     if (![...this.connections.values()].some((s) => s !== state && s.campaigns.has(campaignId))) {
       this.soundboard?.reset(campaignId);

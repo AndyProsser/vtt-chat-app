@@ -14,6 +14,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - The Voice and Scene pickers in the Sound drawer no longer open their lists on hover while voice is not
   connected (they were dimmed, but still showed choices that could not work).
+- Sound effects stop when the Game Master disconnects or switches tables. The server ends the scene and any loops
+  when the Game Master's last connection to the table closes, and the app stops what it is playing when its
+  connection drops.
 
 ## [0.6.7] - 2026-12-02
 

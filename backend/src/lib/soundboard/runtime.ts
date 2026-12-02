@@ -52,6 +52,8 @@ interface CampaignState {
   scene: ActiveScene | null;
   master: number;
   gains: Map<string, number>;
+  /** Who started what is sounding: when they leave, it stops (their app is what plays it). */
+  dmId: string | null;
 }
 
 /**
@@ -89,7 +91,7 @@ export class SoundboardRuntime {
   private state(campaignId: string): CampaignState {
     let s = this.campaigns.get(campaignId);
     if (!s) {
-      s = { loops: new Map(), scene: null, master: 1, gains: new Map() };
+      s = { loops: new Map(), scene: null, master: 1, gains: new Map(), dmId: null };
       this.campaigns.set(campaignId, s);
     }
     return s;
@@ -139,6 +141,7 @@ export class SoundboardRuntime {
     },
   ): Promise<PlayRecord> {
     const sound = await this.ownedSound(dmId, input.soundId);
+    this.state(campaignId).dmId = dmId;
     const take = this.pickTake(sound, input.takeId);
     if (input.playId !== undefined && this.state(campaignId).loops.has(input.playId))
       throw new DomainError('conflict', 'that play id is already in use');
@@ -177,6 +180,7 @@ export class SoundboardRuntime {
       throw new DomainError('not_found', 'that scene is not in your library');
     this.stopScene(campaignId);
     const s = this.state(campaignId);
+    s.dmId = dmId;
     const active: ActiveScene = { scene, timers: new Map(), loopPlayIds: [] };
     s.scene = active;
     this.deps.events.emit(campaignId, 'scene.started', {
@@ -281,6 +285,15 @@ export class SoundboardRuntime {
       master: s.master,
       gains: Object.fromEntries(s.gains),
     };
+  }
+
+  /**
+   * The DM's last connection to the table closed. Their app is what plays the sounds into the call, so with
+   * them gone everything stops (and the table's panels clear) instead of showing a scene nobody can hear.
+   */
+  dmLeft(campaignId: string, userId: string): void {
+    if (this.campaigns.get(campaignId)?.dmId !== userId) return;
+    this.stop(campaignId);
   }
 
   /** Forgets a campaign (nobody is connected any more): timers stop, state goes. */

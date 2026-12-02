@@ -126,6 +126,11 @@ impl Platform for TauriPlatform {
             .unwrap()
             .connected = connected;
         let _ = self.app.emit(SYNC_CONNECTION_EVENT, connected);
+        // Effects are heard through the call, so with the link down there is nothing to hear them: stop them
+        // here too, rather than let a scene run on silently until the link comes back.
+        if !connected {
+            crate::soundboard::stop_all(&self.app);
+        }
         refresh_tray(&self.app);
     }
 

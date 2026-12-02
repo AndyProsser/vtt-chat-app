@@ -256,3 +256,40 @@ describe('a play the caller can stop by its own id', () => {
     expect(stops[0]?.data.playId).toBe('held-1111');
   });
 });
+
+describe('when the DM leaves the table', () => {
+  it('stops the scene and every loop, and tells the table', async () => {
+    await sounds.putScene({
+      id: 'cave',
+      ownerId: DM,
+      name: 'Cave',
+      layers: [
+        {
+          id: 'l2',
+          soundId: 'drip',
+          mode: 'random',
+          volume: 1,
+          minIntervalSec: 10,
+          maxIntervalSec: 30,
+        },
+      ],
+      createdAt: 1,
+    });
+    await runtime.startScene('c', DM, 'cave');
+    await runtime.play('c', DM, { soundId: 'rain', mode: 'loop' });
+    events.length = 0;
+    runtime.dmLeft('c', DM);
+    expect(types()).toEqual(expect.arrayContaining(['scene.stopped', 'sound.stop']));
+    expect(timers.every((t) => t.cleared)).toBe(true);
+    expect(runtime.snapshot('c', 'p').loops).toEqual([]);
+    expect(runtime.snapshot('c', 'p').scene).toBeNull();
+  });
+
+  it('ignores anyone who is not the DM who started the sounds', async () => {
+    await runtime.play('c', DM, { soundId: 'rain', mode: 'loop' });
+    events.length = 0;
+    runtime.dmLeft('c', 'some-player');
+    expect(events).toEqual([]);
+    expect(runtime.snapshot('c', 'p').loops).toHaveLength(1);
+  });
+});
