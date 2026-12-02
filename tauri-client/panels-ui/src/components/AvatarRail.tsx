@@ -16,7 +16,7 @@ import { RailAvatar } from './RailAvatar.js';
 /**
  * Everyone at the table, stacked: the DM pinned on top, then the groups with a horizontal rule between
  * them. The DM drags a player onto another group, or onto the new-group target at the foot, and one
- * button there brings everyone back together. A GROUP pill above each group renames or removes it (the Voice Groups
+ * button there brings everyone back together. A SPLIT pill above each group renames or removes it (the Voice Groups
  * window is gone). Players just see who is with whom.
  */
 export function AvatarRail({ dm }: { dm: boolean }) {

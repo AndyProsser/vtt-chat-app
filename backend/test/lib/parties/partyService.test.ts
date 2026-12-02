@@ -187,7 +187,10 @@ describe('who can be moved', () => {
     const g = await service.create(C, 'Plan B', ['alice', 'bob']);
     expect(service.snapshot(C).assignments).toEqual({ alice: g.id, bob: g.id });
     expect(events.map((e) => e.type)).toEqual(['party.state']);
-    expect(events[0]?.data).toMatchObject({ split: true, parties: [{ name: 'Plan B', colour: 0 }] });
+    expect(events[0]?.data).toMatchObject({
+      split: true,
+      parties: [{ name: 'Plan B', colour: 0 }],
+    });
   });
 
   it('creates nothing if any of those players cannot be moved', async () => {

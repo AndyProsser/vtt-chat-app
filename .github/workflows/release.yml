@@ -36,6 +36,8 @@ jobs:
   draft:
     name: Check the version and open a draft release
     runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.channel.outputs.channel }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,6 +65,9 @@ jobs:
   build:
     name: Build (${{ matrix.name }})
     needs: draft
+    # The Intel Mac build is always the slowest, so only a release gets it; a dev build ships Apple silicon, Windows
+    # and Linux (which is all the server's update sync needs to offer it).
+    if: matrix.name != 'macOS (Intel)' || needs.draft.outputs.channel == 'release'
     strategy:
       fail-fast: false
       matrix:

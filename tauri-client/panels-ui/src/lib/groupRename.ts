@@ -7,6 +7,9 @@ export function nextGroupName(current: string, typed: string): string | undefine
   return next !== '' && next !== current ? next : undefined;
 }
 
+/** The word on a voice group's pill (and in its tooltip). */
+export const GROUP_PILL_WORD = 'SPLIT';
+
 const GROUP_PILL_COLOURS = [
   '#4f9cf0',
   '#b07cf0',

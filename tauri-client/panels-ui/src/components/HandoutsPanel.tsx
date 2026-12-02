@@ -6,7 +6,7 @@ import {
   EyeOff,
   FileText,
   ImagePlus,
-  Maximize2,
+  ExternalLink,
   Paperclip,
   Pencil,
   Plus,
@@ -32,7 +32,6 @@ import {
   removalWarning,
   searchHandouts,
 } from '../lib/handoutTools.js';
-import { showHandout } from '../lib/panelHost.js';
 import { HeaderActions } from './HeaderActions.js';
 import { isDm } from '../lib/tableModel.js';
 import { useTableStore } from '../lib/tableStore.js';
@@ -42,6 +41,7 @@ import {
   clipboardPicture,
   handoutAddImage,
   handoutUpload,
+  handoutViewOpen,
 } from '../lib/tauriBridge.js';
 import type { Handout } from '../types/index.js';
 import { PictureEditor } from './HandoutViewer.js';
@@ -182,8 +182,11 @@ function Item({
                 <Eye size={14} />
               </ToolButton>
             ))}
-          <ToolButton label="Open it large" onClick={() => showHandout(h.id)}>
-            <Maximize2 size={14} />
+          <ToolButton
+            label="Open it in its own window"
+            onClick={() => void handoutViewOpen(h.id).catch(console.error)}
+          >
+            <ExternalLink size={14} />
           </ToolButton>
           {dm && (
             <ToolButton

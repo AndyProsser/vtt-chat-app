@@ -67,7 +67,16 @@ export function SessionTabs({
           </div>
         </Tabs.Content>
       ))}
-      {transcript && <Tabs.Content value={TRANSCRIPT}>{transcript}</Tabs.Content>}
+      {transcript && (
+        <Tabs.Content value={TRANSCRIPT}>
+          <div className="vtt-sessions">
+            <article className="vtt-session">
+              <b>Transcript</b>
+              {transcript}
+            </article>
+          </div>
+        </Tabs.Content>
+      )}
     </Tabs.Root>
   );
 }

@@ -10,13 +10,21 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+A **MINOR** release: the wire protocol moves to **5** and the database engine to Postgres 18, so **a 0.6 app and
+a 0.7 server do not mix: update the whole stack together.** **Players:** update the app (it offers itself once the
+server is updated and has synced). **Operators:** take a backup, then update the server (`vtt-admin update`, or run
+the installer again). The installer moves your database from Postgres 17 to 18 for you, checks the counts and keeps
+the old volume; the stack is down for a few minutes while it does (Operator Guide, section 10). Then run
+`vtt-admin updates sync` so the apps are offered.
+
 ### Added
 
 - **Group changes are kept in the chat.** "Mira joined Cellar", "The table is together again" and the private-talk lines are now written by the server, so they stay after the app closes or you switch tables, for everyone (desktop and phone). They never count as unread chat. (The recording's timeline already notes group changes for the storyteller.)
-- **Each voice group keeps its pill colour.** The server gives a group a colour slot when it is made (part of protocol 5), so removing another group never recolours it.
-- **Protocol 5 (0.7.0).** The server stores and serves the fields the next releases build on: unread chat and sessions,
+- **Protocol 5.** The server now stores and serves the fields the next releases build on: unread chat and sessions,
   handout tags and per-person pins, the Game Master's mute request and aside timer, the weekly digest setting, and
-  more. A 0.6 app and a 0.7 server (or the reverse) do not mix: update the whole stack together.
+  more. Most of these have no screen yet (see Known limits).
 - **Create campaign is greyed out, with the reason, on a server where only the admin can create campaigns** (desktop
   app).
 - **The Game Master's name beside each table** you play in, in the campaign switcher (desktop app).
@@ -30,12 +38,14 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **The Handouts list opens a handout in its own window** and keeps the list open (it no longer opens the large view over the table). The Transcript tab is a card like The Notes (desktop app).
+- **Dev builds no longer build for Intel Macs** (releases still do): the Intel build is always the slowest, and it was holding up dev builds. The RPM was already release-only.
 - **The Handouts list can edit picture and map handouts**, not only notes: title, caption, and adding, moving or
   removing pictures, as the large view already could (desktop app).
 - **The handout window over the table has its title and pop-out button on one line**, with even padding (desktop app).
 - **The private-talk strip now sits above the chat only**, so the people on the left do not move (desktop app).
-- **Voice groups: a coloured GROUP pill replaces the tag icon**, with "Group: name" on hover; rename has a tick and a
-  remove button beside the name. The "bring everyone back together" icon is a dashed REUNITE pill (desktop app).
+- **Voice groups: a coloured SPLIT pill replaces the tag icon**, with the group's name on hover; rename has a tick and a
+  remove button beside the name. Each group keeps its colour while others come and go. The "bring everyone back together" icon is a dashed REUNITE pill (desktop app).
 - **The Storyteller box shows the chosen bard's one-line description inside it** (desktop app).
 - **The Manage tab** (Game Master): the "Leave this campaign" card is gone (a Game Master cannot leave; the hand-over
   card now says so), Join requests come before Invite someone, and the Join requests heading sits inside its card.
@@ -59,6 +69,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - Sound effects stop when the Game Master disconnects or switches tables. The server ends the scene and any loops
   when the Game Master's last connection to the table closes, and the app stops what it is playing when its
   connection drops.
+
+### Known limits
+
+- Several things this release's server stores have no screen yet; they arrive in 0.7.1 and 0.7.2: unread markers
+  and the notification level, the weekly email digest, the Game Master's mute request, the aside timer and an end
+  button for the player, handout tags, favourites hot slots, and the character-sheet link.
+- Group lines written before this release were never stored, so only splits from now on appear in the history.
 
 ## [0.6.7] - 2026-12-02
 

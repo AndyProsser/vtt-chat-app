@@ -246,6 +246,38 @@ describe('the handouts list', () => {
   });
 });
 
+describe('opening a handout from the Handouts list', () => {
+  it('always opens its own window and never the large view over the table', async () => {
+    const { HandoutsPanel } = await import('../../src/components/HandoutsPanel.js');
+    const { usePanelHost } = await import('../../src/lib/panelHost.js');
+    const { invoke } = await import('@tauri-apps/api/core');
+    vi.mocked(invoke).mockClear();
+    usePanelHost.setState({ open: 'handouts', handoutId: null });
+    const host = document.createElement('div');
+    document.body.append(host);
+    mounted.push(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(
+        <Theme>
+          <HandoutsPanel />
+        </Theme>,
+      );
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    const open = host.querySelector<HTMLElement>('[aria-label="Open it in its own window"]');
+    expect(open).not.toBeNull();
+    await act(async () => open!.click());
+    expect(invoke).toHaveBeenCalledWith('handout_view_open', { id: 'h1' });
+    expect(usePanelHost.getState().handoutId).toBeNull();
+    expect(usePanelHost.getState().open).toBe('handouts');
+    await act(async () => root.unmount());
+    usePanelHost.setState({ open: null });
+  });
+});
+
 describe('secondary windows draw', () => {
   it('the session history shows the recorded session', async () => {
     const { HistoryPanel } = await import('../../src/components/HistoryPanel.js');

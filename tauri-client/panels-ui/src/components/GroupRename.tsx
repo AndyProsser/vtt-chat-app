@@ -2,11 +2,16 @@ import { Popover, TextField, Tooltip } from '@radix-ui/themes';
 import { Check, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { GROUP_NAME_MAX, groupPillColor, nextGroupName } from '../lib/groupRename.js';
+import {
+  GROUP_NAME_MAX,
+  GROUP_PILL_WORD,
+  groupPillColor,
+  nextGroupName,
+} from '../lib/groupRename.js';
 import { ToolButton } from './ToolButton.js';
 
 /**
- * The DM's handle on one voice group in the left panel: a GROUP pill (its own colour, "Group: <name>" on hover) that
+ * The DM's handle on one voice group in the left panel: a SPLIT pill (its own colour, the group's name on hover) that
  * opens the group's name (change it, Enter or the tick saves) beside a button to remove the group, whose players go
  * back to the Main Party. It replaces the old Voice Groups window, which held the same two controls and a copy of
  * the rail's drag lanes.
@@ -34,16 +39,16 @@ export function GroupRename({
   const canSave = nextGroupName(name, text) !== undefined;
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <Tooltip content={`Group: ${name}`}>
+      <Tooltip content={name}>
         <Popover.Trigger>
           <button
             type="button"
             className="vtt-pill-status vtt-pill-group"
             style={{ color: groupPillColor(colour) }}
-            aria-label={`Group: ${name}. Rename or remove it`}
+            aria-label={`${name}. Rename or remove it`}
             aria-expanded={open}
           >
-            GROUP
+            {GROUP_PILL_WORD}
           </button>
         </Popover.Trigger>
       </Tooltip>
