@@ -28,7 +28,7 @@
     "dev": "node scripts/dev.ts",
     "dev:seed": "node scripts/dev/seed.ts",
     "build:libs": "npm run build -w @vtt-chat-app/shared && npm run build -w @vtt-chat-app/ui-kit",
-    "app": "npm run build:libs && npm run build -w @vtt-chat-app/panels-ui && cargo run --manifest-path tauri-client/Cargo.toml -p src-tauri",
+    "app": "npm run build:libs && npm run build -w @vtt-chat-app/panels-ui && cd tauri-client && cargo run -p src-tauri",
     "dev:mock": "node scripts/dev/mock-table.ts",
     "protocol:update": "node scripts/protocol-update.ts",
     "srd:build": "node scripts/srd/build.ts",
