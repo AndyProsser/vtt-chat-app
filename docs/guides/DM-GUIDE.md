@@ -1,0 +1,85 @@
+# DM guide
+
+For the Dungeon Master (DM) of a table that runs on VTT Chat App: the controls only the DM sees. Everything a player
+can do is in the [Player guide](PLAYER-GUIDE.md); this guide adds to it. **Draft.** Where a screen looks different from
+what is written, trust the screen and tell us.
+
+> **About the pictures.** The screenshots are simulated, as in the Player guide.
+
+
+<img src="../images/screens/desktop-soundboard.png" alt="The sound drawer: character voices, stingers and scenes" width="380"> <img src="../images/screens/desktop-groups.png" alt="Voice groups: the Main Party and a place to start a new group" width="380">
+
+<img src="../images/screens/desktop-history-gm.png" alt="Session history as the DM sees it: the tale split into tabs (The Tale, The Heroes, The Story, The Notes), here on The Heroes" width="300"> <img src="../images/screens/desktop-loot.png" alt="The party inventory as the DM sees it, with the tools to drop items and coin" width="300"> <img src="../images/screens/desktop-quality.png" alt="Settings, Players: each player’s latency over the last two minutes" width="300">
+
+_Top: the sound drawer (voices, stingers, scenes) and the voice groups, which live on the left panel. Bottom: a session's heroes on their own tab (the DM also has The Notes), the inventory with the DM's drop tools, and each player's connection quality (Elowen's link is the slow one). The campaign's own settings (invites, handing over the DM role, join requests) are in Settings → Campaign:_
+
+<img src="../images/screens/desktop-settings-campaign.png" alt="Settings, Campaign: the description, invite links, handing over the DM role, and join requests" width="380"> <img src="../images/screens/desktop-history-notes.png" alt="The Notes tab, with the DM brief and the scribe’s notes" width="380">
+
+**DM notes and the glossary**
+
+- The **Campaign** button in the top bar (a book, after Session history) opens the Campaign window; its **Notes** and **Glossary** tabs are yours only. In it, there are two tabs for this. **Notes** is one page of
+  Markdown for the whole campaign: secrets, non-player characters, places, whatever you need. A new page starts with a few
+  headings to prompt you; delete any you do not want. **Reading** shows the page with a list of its headings on the right
+  (click to jump) and the attachments under it (click one to preview a picture or PDF). **Editing** (the pencil) is the
+  Markdown editor, where you can also attach pictures and PDFs. Links open in your normal browser, never inside the app.
+  **On the phone** the DM has the same page (menu, **DM notes**): read it, tap the pencil to edit, jump to a
+  heading, and attach or open pictures and PDFs. The glossary is the desktop app's.
+- **Glossary** is your campaign's words: names, places, items, spells, with the other ways each is said. Players never see
+  either tab, and the server refuses them if they ask.
+- The notes and attachments are part of a campaign's export. The server's operator sets how large one attachment may be.
+
+**Start and end a session**
+
+- **Record**: the record button in the bar starts, pauses, resumes and stops. A recording protects the
+  session: you cannot switch campaigns or hand over the role until it stops.
+- **Audio is the server operator's to clean up, not yours.** The raw recordings are large, so whoever runs your server
+  decides how long they are kept and clears them by a schedule (and warns you on the session before the disk runs short).
+  The transcript and summaries always stay. The one thing you can delete yourself is a **short test session**: a session shorter than **30 minutes** has a bin button on its card that removes
+  it, its audio and its notes for everyone. A longer session shows the button only with "Include dev builds" on (Settings → App), and
+  then only works if your server's operator has put the server in dev mode; otherwise the server refuses and the operator removes it.
+- The first time, **invite your players**: **Campaign → Manage → Invite someone** (or the invite button in the campaign switcher) makes one link for the whole group. Press **Copy invite message** and paste it into your group chat. If a link leaks, **Reset invite links** stops them all. Write a short description of the campaign first (the pencil next to its name): new players see it on the invite page.
+
+**Voices and groups**
+
+- **Character voices**: pick one in the effects drawer (the wave button) or type `/voice giant`. Choices:
+  normal, giant, imp, robot, demon, dragon, god, drunk, authoritative. They change only your outgoing voice.
+  Echo cancellation still works with them; headphones are best.
+- **Voice groups**: the left panel splits the table into rooms (a split party). Drag portraits between
+  groups, or focus one and press Enter for a menu. The small tag button above a group renames it or removes it
+  (its players go back to the Main Party). You are in every group.
+- **Talk to one player privately**: **double-click** their portrait on the rail (double-click again, or press **End** in the banner, to stop). Only you and that player hear each other; the rest of the table cannot hear either of you, and you cannot hear the table, so there are no distractions. Chat still works. Everyone sees a banner saying what is happening, so nobody wonders why you went quiet. It is **not recorded**, and it ends by itself if either of you disconnects.
+- **Everyone sees group changes**: when someone is moved into or out of a group, a line appears in the chat.
+
+**The soundboard and scenes** (the effects drawer)
+
+- **Sounds and boards**: your own library of clips (several takes each), as big buttons: one-shot or looping.
+- **Scenes**: looping beds (rain) plus random drop-ins (chains, creaks, drips, a rat), started together. **FX** (called Stingers before 0.6.7) are short effects.
+- **The deck holds 8 stingers and 8 scenes** (since 0.6.1): the plus button finds any sound or scene, and once a row is full its add buttons grey out until you remove one. A new deck starts with the **Unease** board (chains, footsteps, rats, bats, rockfall, a distant shriek, a water drip, a metal scrape) for background noises that keep the table on edge. A scene you start from the picker that is not on the deck joins it with a **dashed outline** and leaves when it stops.
+- **Volume** (everyone, since 0.6.0): **Settings, Players** has a slider for each person (up to 400%), saved on that machine, for a quiet microphone.
+  Players hear them through the call. They are **not** recorded; the recording's timeline just notes what played.
+- **The sound drawer** (since 0.6.7): **Voice** and **Scene** pickers on the left (hover for the list, click one to switch, click the lit one to stop it) with the scene volume; **FX** on the right: a search box, the FX volume, then your **Favourites** and **Recent** (the last 20 played, kept on this computer) as icon buttons. Click to play, hold to loop until you let go, right-click to favourite. **Reset** stops everything and returns your own voice.
+- **The Soundboard window** (since 0.6.7): the sliders button on the drawer opens it, with tabs **FX** (search, and filters: All, Recent, Favourites, Combat, Creatures, Horror, Environment, Magic, Mood; the star favourites a sound), **Scenes** and **My sounds**. In **Scenes**, open a scene to see its layers, start or stop it, or **duplicate** it (an included scene too) to make a copy you can edit. Categories are worked out from the board and sound names, so a sound of your own may land under Environment.
+- **Your own sounds** (since 0.5.4): the Soundboard window, tab **My sounds**. **Add** a clip (OGG, WAV, MP3 or
+  FLAC, up to 5 MB), name it and say whether it is an effect, ambience or music. An **effect** appears under FX by
+  itself (on a board called "My sounds"); ambience and music are chosen when you make a **scene**. Each sound can take
+  **another take** (so a button does not repeat), be **renamed** or **deleted**. The sounds that ship with the server are
+  not listed there: they are not yours to change.
+- **Bulk import** with `npm run sounds:import -- --from <folder> --category ambience` (operators and DMs who run the
+  repository); ask your operator.
+
+**Handouts and loot**
+
+- **Handouts** button → add a note, pictures or a PDF; **show** it to everyone or hide it. Click a handout
+  card in the chat to read or edit it.
+- **Party inventory** → drop items from the SRD catalogue, roll treasure, or write your own; **give** to a
+  named player, **split** coin, **remove** anything.
+
+**From your phone (the web app)**: you can run the table's notes and schedule from `/app` too. On **Handouts**, tap
+**+** (New note) to write a note with a title and Markdown text; the **Preview** switch shows what players will read.
+A new note is a draft only you can see, unless you switch on **Show it to the table now**. Open any handout to **Show**
+or **Hide** it, and a note to **Edit** it; **Delete** asks you to press again. On **Sessions**, tap the calendar button
+(Schedule a session) to set a title, date and time (in your phone's time zone, which the form names), a length and
+optional notes; each upcoming session has **Edit** and **Cancel session**. Players are notified as usual. Adding
+pictures and PDFs is still done in the desktop app.
+
+**Connection screen**: the activity button shows each player's delay, jitter and loss, to see who is struggling.

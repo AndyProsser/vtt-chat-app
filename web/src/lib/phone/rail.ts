@@ -1,7 +1,7 @@
 import type { Member } from '../../types/phone.js';
 
 /**
- * How a person shows on the members strip. Same meanings as the desktop rail's dot (USER-GUIDE section 3),
+ * How a person shows on the members strip. Same meanings as the desktop rail's dot (PLAYER-GUIDE section 3),
  * minus voice: disconnected = app closed or signed out, offline = their own choice (chat still works),
  * away = amber, online = connected.
  */

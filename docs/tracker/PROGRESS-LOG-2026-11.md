@@ -99,7 +99,7 @@ flowchart LR
 - **Polish:** four new DM voices (Dragon, God, Drunk, Authoritative: **tuned by tests on synthetic tones, not by ear**), a keyboard way to move people between groups (Enter on a focused person in the rail), `--category` and `ambience/` or `music/` folders in the sound importer, and a daily sweep of portraits nobody uses.
 - **Emailed sign-in codes** (`SMTP_URL`), **single sign-on** (OIDC) and a **code sign-in** in the app ([SIGN-IN-OPTIONS.md](../architecture/SIGN-IN-OPTIONS.md)). SSO was tested against a fake provider only.
 
-**Guides (started 2026-11-10):** an [Operator guide](../guides/OPERATOR-GUIDE.md) (install, first run, configure, operate, back up, update, fix) and a [User guide](../guides/USER-GUIDE.md) (players and DMs) are drafted in [docs/guides/](../guides/README.md). They describe what is built; the steps nobody but the author has run are marked. **They are kept true in the same commit as any feature that changes them**, and the second-person deploy test (the server core) is also the test of the operator guide.
+**Guides (started 2026-11-10):** an [Operator guide](../guides/OPERATOR-GUIDE.md) (install, first run, configure, operate, back up, update, fix) and a [User guide](../guides/PLAYER-GUIDE.md) (players and DMs) are drafted in [docs/guides/](../guides/README.md). They describe what is built; the steps nobody but the author has run are marked. **They are kept true in the same commit as any feature that changes them**, and the second-person deploy test (the server core) is also the test of the operator guide.
 
 **Build queue (worked through 2026-11-10 onward, one commit each, tests first):**
 

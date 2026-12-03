@@ -28,7 +28,7 @@ Where the project stands is in the [roadmap](ROADMAP.md) (the first releases to 
   <img src="docs/images/screens/operator-console.png" alt="The operator's console: vtt-admin status and listings" width="470">
 </p>
 
-<sub>Simulated screenshots: the real screens, drawn from a test table and set in a plain frame; the tale is real output of the local AI. More in the <a href="docs/guides/USER-GUIDE.md">user guide</a>; how they are made: <a href="scripts/screenshots/README.md">scripts/screenshots</a>.</sub>
+<sub>Simulated screenshots: the real screens, drawn from a test table and set in a plain frame; the tale is real output of the local AI. More in the <a href="docs/guides/PLAYER-GUIDE.md">player guide</a>; how they are made: <a href="scripts/screenshots/README.md">scripts/screenshots</a>.</sub>
 
 ---
 
@@ -132,7 +132,7 @@ Each module has its own `README.md` describing its purpose and current status.
 ## Documentation
 
 - [docs/guides/OPERATOR-GUIDE.md](docs/guides/OPERATOR-GUIDE.md) — install, configure, operate, back up, update and fix a server (draft)
-- [docs/guides/USER-GUIDE.md](docs/guides/USER-GUIDE.md) — joining a table, voice, chat, handouts, loot, recording, the DM's tools (draft)
+- [docs/guides/PLAYER-GUIDE.md](docs/guides/PLAYER-GUIDE.md) and [DM-GUIDE.md](docs/guides/DM-GUIDE.md) — joining a table, voice, chat, handouts, loot, recording, and the DM's tools (draft)
 - [CLAUDE.md](.claude/CLAUDE.md) — full architecture spec and build constraints
 - [ROADMAP.md](ROADMAP.md) — staged build order
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute, PR process

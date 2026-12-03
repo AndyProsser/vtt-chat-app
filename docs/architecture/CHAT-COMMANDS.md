@@ -165,4 +165,4 @@ flowchart LR
    for `/late` `/cant` `/work`, tests.
 3. Web app (`/app`): composer with autocomplete, the kind styles and language captions.
 4. Desktop app: the same composer behaviour and styles in the panels (Rust only carries the fields).
-5. Docs: RECORDING-AND-SUMMARIES.md (OOC is not recorded), SYNC-PROTOCOL.md (the fields), USER-GUIDE.md (the commands).
+5. Docs: RECORDING-AND-SUMMARIES.md (OOC is not recorded), SYNC-PROTOCOL.md (the fields), PLAYER-GUIDE.md (the commands).

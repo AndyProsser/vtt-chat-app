@@ -91,4 +91,4 @@ sequenceDiagram
    access matrix and the DM-swap handover.
 2. Web app: the list and request screen; the DM's pending list and Allow-join switch; notifications.
 3. Desktop app: the same.
-4. Docs: OPERATOR-GUIDE (the master switch), USER-GUIDE, SYNC-PROTOCOL, TABLE-FEATURES.
+4. Docs: OPERATOR-GUIDE (the master switch), PLAYER-GUIDE and DM-GUIDE, SYNC-PROTOCOL, TABLE-FEATURES.
