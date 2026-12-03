@@ -1,4 +1,15 @@
-import { Badge, Button, Callout, Card, Flex, Heading, Text, TextField } from '@radix-ui/themes';
+import {
+  Badge,
+  Button,
+  Callout,
+  Card,
+  Flex,
+  Heading,
+  IconButton,
+  Text,
+  TextField,
+} from '@radix-ui/themes';
+import { Icon } from '@vtt-chat-app/ui-kit';
 import type { HistoryTabId } from '@vtt-chat-app/shared';
 import { useEffect, useRef, useState } from 'react';
 
@@ -63,7 +74,25 @@ export function HistoryTab({ campaignId }: { campaignId: string }) {
   }
   return (
     <Flex direction="column" gap="3" className="phone-pad">
-      <Heading size="5">History</Heading>
+      <Flex align="center" justify="between" className="phone-history-head">
+        <Heading size="5">History</Heading>
+        {unread > 0 && (
+          <IconButton
+            variant="soft"
+            size="2"
+            aria-label="Mark every session as read"
+            title="Mark every session as read"
+            onClick={() =>
+              void setRead(
+                list.filter((r) => r.read === false).map((r) => r.id),
+                true,
+              )
+            }
+          >
+            <Icon name="mailOpen" size={18} />
+          </IconButton>
+        )}
+      </Flex>
       <HistorySearch
         campaignId={campaignId}
         note={searchNote}
@@ -75,22 +104,6 @@ export function HistoryTab({ campaignId }: { campaignId: string }) {
           setOpen({ item: found, tab: hit.tab ?? 'tale', ...(mark ? { mark } : {}) });
         }}
       />
-      {unread > 0 && (
-        <Button
-          variant="soft"
-          size="1"
-          aria-label="Mark every session as read"
-          style={{ alignSelf: 'flex-start' }}
-          onClick={() =>
-            void setRead(
-              list.filter((r) => r.read === false).map((r) => r.id),
-              true,
-            )
-          }
-        >
-          Read all ({unread})
-        </Button>
-      )}
       {error && (
         <Callout.Root color="red">
           <Callout.Text>{error}</Callout.Text>

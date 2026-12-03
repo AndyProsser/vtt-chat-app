@@ -118,6 +118,16 @@ describe('unread sessions on the phone', () => {
     expect(posts.sort()).toEqual(['recordings/r1/read', 'recordings/r3/read']);
   });
 
+  it('has Read all as an icon in the heading row, with no words and a tooltip', async () => {
+    list = [rec('r1', false)];
+    await draw();
+    const button = byLabel('Mark every session as read');
+    expect(button?.textContent?.trim()).toBe('');
+    expect(button?.getAttribute('title')).toBe('Mark every session as read');
+    expect(button?.closest('.phone-history-head')?.textContent).toContain('History');
+    expect(host.textContent).not.toContain('Read all');
+  });
+
   it('has no Read all when everything is read', async () => {
     list = [rec('r1', true)];
     await draw();
