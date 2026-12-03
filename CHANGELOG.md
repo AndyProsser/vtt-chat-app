@@ -10,6 +10,19 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Help guides that match your server.** Three guides, **Player**, **DM** and **Operator**, are held by the server as
+  Markdown and drawn by each app, so a guide always matches the version of the server you use. The old user guide is
+  split in two (the DM's tools are now the DM guide). **Web app:** **Help** in the menu (before Status), opening at your
+  role, with the Player and DM guides a tab apart. **Desktop:** type `/help` in chat for a help window at your role (a DM
+  can switch to the player's page); it downloads the guide from your server, keeps the last copy, and shows that copy if
+  the server cannot be reached. **`/help` in the web chat** opens the same page in a new tab.
+- **The Operator guide has its own address, `/help/operator`**, with no link anywhere in the apps. `vtt-admin help` and
+  the installers print it. Like the other guides it needs no sign-in and holds no secrets. A new server setting,
+  `HELP_DIR`, points at the built guides (set for you by the installers and the container image; an existing native
+  install gets it added the next time the installer runs).
+
 ## [0.7.1] - 2026-12-03
 
 A **PATCH** release on protocol 5: a 0.7.0 app and a 0.7.1 server mix freely, in either direction. **Players:** update

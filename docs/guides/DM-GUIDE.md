@@ -6,7 +6,6 @@ what is written, trust the screen and tell us.
 
 > **About the pictures.** The screenshots are simulated, as in the Player guide.
 
-
 <img src="../images/screens/desktop-soundboard.png" alt="The sound drawer: character voices, stingers and scenes" width="380"> <img src="../images/screens/desktop-groups.png" alt="Voice groups: the Main Party and a place to start a new group" width="380">
 
 <img src="../images/screens/desktop-history-gm.png" alt="Session history as the DM sees it: the tale split into tabs (The Tale, The Heroes, The Story, The Notes), here on The Heroes" width="300"> <img src="../images/screens/desktop-loot.png" alt="The party inventory as the DM sees it, with the tools to drop items and coin" width="300"> <img src="../images/screens/desktop-quality.png" alt="Settings, Players: each player’s latency over the last two minutes" width="300">
