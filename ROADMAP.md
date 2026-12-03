@@ -12,7 +12,7 @@
 
 ## Where we are (2026-12-03)
 
-**Stages 0 to 14 are built and closed:** a problem found in any of them is a bug, fixed in a patch. The latest release is **0.7.0** (2026-12-02, protocol 5). **0.7.1** is built and out as the dev build `0.7.1-dev.3`, waiting for a real test before it is tagged. Next: **0.7.2**, then the soundboard patches. What each release changed is in [CHANGELOG.md](CHANGELOG.md); what has really run is in [BUILD-STATUS.md](docs/BUILD-STATUS.md); the long notes of finished work (stages 13 to 15) are in [the tracker](docs/tracker/0.6.3-TO-0.7.1-ROADMAP-DETAIL.md).
+**Stages 0 to 14 are built and closed:** a problem found in any of them is a bug, fixed in a patch. The latest release is **0.7.1** (2026-12-03, protocol 5): handouts, history and the table cards. Next: **0.7.2**, then the soundboard patches. What each release changed is in [CHANGELOG.md](CHANGELOG.md); what has really run is in [BUILD-STATUS.md](docs/BUILD-STATUS.md); the long notes of finished work (stages 13 to 15) are in [the tracker](docs/tracker/0.6.3-TO-0.7.1-ROADMAP-DETAIL.md).
 
 | Stage                          | State | What was delivered                                                                                                                                                                                           | Detail                                                                                                                            |
 | ------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,7 +33,7 @@
 | 12 Storytelling                | 🟢    | The Claude and OpenAI connectors, a glossary into Whisper and corrections, a structured scribe, the Chronicler, campaign memory and five storytellers. **Unit-tested only; none has met a real session.**    | [detail](docs/tracker/0.6.2-STORYTELLING.md#storytelling-roles-personas-and-campaign-memory-idea-2026-11-17-scheduled-2026-11-18) |
 | 13 Quality validation          | 🟢    | Closed 2026-11-24 (Andy). The demo campaign run end to end on real hardware, the manual sweep accepted, chunking built; problems from here are bugs.                                                         | [detail](docs/tracker/0.6-QUALITY-VALIDATION.md)                                                                                  |
 | 14 Polish on protocol 4        | 🟢    | 0.6.3 to 0.6.7, no wire change: a font for every language, one icon set, language spans, History tabs, the voice tone presets, the table's new layout and the soundboard window.                             | [detail](docs/tracker/0.6.3-TO-0.7.1-ROADMAP-DETAIL.md)                                                                           |
-| 15 Protocol 5 (0.7.x)          | 🟡    | 0.7.0 (the wire contract, Postgres 18, Valkey 9.1) is released; 0.7.1 (handouts, history, table cards, the update screen) is in dev builds; 0.7.2 and the soundboard patches are to do.                      | [below](#stage-15-protocol-5-07x)                                                                                                 |
+| 15 Protocol 5 (0.7.x)          | 🟡    | 0.7.0 (the wire contract, Postgres 18, Valkey 9.1) is released; 0.7.1 (handouts, history, table cards, the update screen) is released; 0.7.2 and the soundboard patches are to do.                           | [below](#stage-15-protocol-5-07x)                                                                                                 |
 | 16 Campaign memory (0.8.0)     | ⚪    | The knowledge graph, the lore pipeline and memory in the glossary, on their own protocol 6 bump after a design pass.                                                                                         | [below](#stage-16-campaign-memory-protocol-6-080)                                                                                 |
 | 17 to 19                       | ⚪    | Ideas, not scheduled: Linux package repositories; a pinned self-signed certificate; several workers.                                                                                                         | [below](#stages-17-to-19-ideas-not-scheduled)                                                                                     |
 | Future ideas                   | ⚪    | Parked, undesigned.                                                                                                                                                                                          | [below](#future-ideas)                                                                                                            |
@@ -55,16 +55,16 @@ flowchart LR
 
 The frozen contract and the server side of every row, the small uses in both apps, the five 0.6.7 findings, **Postgres 18 and Valkey 9.1**.
 
-### 0.7.1: handouts, history and the table (dev builds; not yet tagged)
+### 0.7.1: handouts, history and the table ✅ (released 2026-12-03)
 
-| Item                                                                                                                             | State        |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Handouts: pins, archive, sharing with chosen players, filters, tags                                                              | ✅ both apps |
-| History: read and unread, the title in the list, search that opens at its match                                                  | ✅ both apps |
-| The table card (one card for every table selector, answer counts, DM and role)                                                   | ✅ both apps |
-| The "Update needed" screen (a protocol change blocks the desktop app until updated)                                              | ✅ desktop   |
-| DM wording everywhere; top-bar count badges                                                                                      | ✅           |
-| **Test on real screens**: the Windows and macOS menus, the phone's picture upload, the update screen against a real newer server | ⚪ to do     |
+| Item                                                                                                                                                                         | State        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Handouts: pins, archive, sharing with chosen players, filters, tags                                                                                                          | ✅ both apps |
+| History: read and unread, the title in the list, search that opens at its match                                                                                              | ✅ both apps |
+| The table card (one card for every table selector, answer counts, DM and role)                                                                                               | ✅ both apps |
+| The "Update needed" screen (a protocol change blocks the desktop app until updated)                                                                                          | ✅ desktop   |
+| DM wording everywhere; top-bar count badges                                                                                                                                  | ✅           |
+| Tried on a real desktop and phone (dev.3). Still unproven: the Windows and macOS right-click menu, the phone's picture upload, the update screen against a real newer server | ⚪ watch     |
 
 ### 0.7.2: the DM's hand (to do)
 
@@ -91,7 +91,7 @@ All of its wire is already in protocol 5, so it needs no bump.
 - ⚪ **Real progress-watching for a local LLM call** (stream the tokens, so a slow call is extended and only a silent one is stuck). Likely designed with Stage 16's call shape.
 - ⚪ Anything found in testing that needs no field. A fix that does need one waits for 0.8.0.
 
-**Done when:** 0.7.1 is tagged after a real test, the DM's aside, mute and other-table activity work with visible consent, and the patches above are built.
+**Done when:** the DM's aside, mute and other-table activity work with visible consent, and the patches above are built.
 
 ---
 

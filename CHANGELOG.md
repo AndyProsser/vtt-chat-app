@@ -10,60 +10,71 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-03
+
+A **PATCH** release on protocol 5: a 0.7.0 app and a 0.7.1 server mix freely, in either direction. **Players:** update
+the app (it offers itself once the server is updated and has synced). **Operators:** update the server
+(`vtt-admin update`, or run the installer again), then run `vtt-admin updates sync` so the apps are offered. The table
+list gains three fields that an older app ignores; a new app on a 0.7.0 server shows initials and no player count.
+
 ### Added
 
-- **Giving out a handout (desktop).** The share button on a handout shows who has it by its icon and colour:
-  nobody (grey), some players (amber), the whole party (green). The DM **left-clicks to share with the party**
+- **Giving out a handout (desktop).** The share button on a handout shows who has it by its icon and colour: nobody
+  (the crossed-out eye), some players (amber), the whole party (green). The DM **left-clicks to share with the party**
   and **right-clicks to pick players**: tick a player to give it to them privately, tick again to take it back; **Hide
   handout** sits under the list. A player sees the button only on a handout shown to them privately, and left-click
   passes it to the whole party.
-- **Pins, archive, tags and filters on handouts.** Pin and archive are yours alone (pinned ones sit on top; Archived is a
-  counted section that is hidden when empty, and a search still finds archived handouts). The DM adds `#tags` when
-  editing; filters are Pinned, Hidden, Private and Party (players have no Hidden), plus any tag in use.
-- **Unread sessions in History (desktop and phone).** A session you have had open for 5 seconds counts as read.
-  Unread ones are marked, a count shows on the History icon and tab, **Read all** clears them, and a session can be
-  marked unread again. After the update every past session starts unread; Read all clears it in one click.
-- **Search results name their session and open at the match**, on the tab they belong to (The Tale, The Story and so on),
-  with the matched words marked.
-- **The phone shows handout pins, tags and share state** (read-only) and the DM can **add a picture or map
-  handout** from the phone (one picture; more can be added on the desktop).
+- **Pins, archive, tags and filters on handouts.** Pin and archive are yours alone (pinned ones sit on top and wear a
+  small pin on their corner; Archived is a counted section that is hidden when empty, and a search still finds archived
+  handouts). The DM adds `#tags` when editing; filters are Pinned, Hidden, Private and Party (players have no Hidden),
+  plus any tag in use. Each handout now has three controls: Share, open in its own window, and a menu (Edit, Pin,
+  Archive and, apart, Delete). Long names are cut short and never wrap.
+- **Unread sessions in History (desktop and phone).** A session you have had open for 5 seconds counts as read. Every
+  session has a dot in front of its title, filled when unread and hollow once read; press it to switch. A count shows
+  on the History button and tab, and an icon at the top marks every session read. After the update every past session
+  starts unread; one press clears them.
+- **Search results name their session and open at the match**, on the tab they belong to, with the matched words
+  marked. Results are drawn as Markdown in the same size as the tabs. Search covers the tales and notes only: the
+  transcript is no longer searched.
+- **One table card, everywhere you pick a table.** The switcher is now **Tables** (the top bar's info panel stays
+  Campaign). Each table is a card with your role as a badge (crown for DM, person for player), the table's name (long
+  ones are cut short), how many players sit at it, and the DM with their picture (initials without one). The next
+  session sits joined underneath with your answer; **answering a session no longer chooses the table**, and the table
+  you are at is highlighted, not ticked. Each answer button carries a badge with how many players gave it (`9+` above
+  nine); once you have answered, the other two fade (they still work), and at a table you run they are disabled.
+  Hovering the session shows its description, if it has one; on the phone an expander does the same. The sign-in
+  chooser and the phone use the same card.
+- **An "Update needed" screen replaces the version banner (desktop).** When your server moves to a new version (a
+  protocol change), the app stops, finds the matching update by itself and installs it **only when you press Update
+  now** (on a Linux `.deb` or `.rpm` it opens the download page). If the server is running a dev build, you are offered
+  that dev build even if you never turned on "Include dev builds". It cannot help apps older than 0.7.1, which update
+  by hand once.
+- **The phone shows handout pins, tags and share state** (read-only), and the DM can **add a picture or map handout**
+  from the phone (one picture; more can be added on the desktop).
 
 ### Changed
 
-- **Handouts have three controls**: Share, open in its own window, and a menu (Edit, Pin, Archive, and apart, Delete, each
-  with its icon). A handout nobody has uses the crossed-out eye, as "Hide handout" does. Long names are cut short and never
-  wrap. A pinned handout wears a small pin on its top-left corner; pressing it unpins.
-- **The History dot is the read switch.** Every session has a dot in front of its title, filled when unread and hollow once
-  read; press it to toggle. The "mark as unread" icon is gone, and **Read all** is an icon beside the pop-out button.
-- **Search only looks at the tales and notes**, and shows its results as Markdown in the same size as the tabs. The
-  transcript is no longer searched (a hit there could not be opened at its match), and the transcript text now matches the
-  other tabs' size.
-- **The table list carries three new fields** (`dmUserId`, `dmAvatarUrl`, `playerCount`), added after protocol 5's freeze
-  on purpose. They are additive: an older app ignores them, and a new app on a 0.7.0 server shows initials and no count.
-- **Ollama is now 0.40.19** in the Compose bundle and the remote AI bundle (was 0.40.17). Update with `vtt-admin updates` or by pulling the new image; the first load of a model afterwards may be slow.
+- **"DM" everywhere, never "GM" or "Game Master"**, in the apps and the docs.
+- **Counts on the top bar are badges** on the button's top-right corner (`9+` above nine): unread sessions, items not
+  claimed on your sheet, and effects playing.
+- **The Sound Effects header:** its Soundboard button is fixed hard right, and the notice when you are not in voice is
+  centred and reads "Effects Disabled. Connect to Voice". The transcript text now matches the other History tabs' size.
+- **Ollama is now 0.40.19** in the Compose bundle and the remote AI bundle (was 0.40.17). The first load of a model after
+  the update may be slow.
 
-- **An "Update needed" screen replaces the version banner.** When your server moves to a new version (a protocol change),
-  the desktop app stops, finds the matching update by itself and installs it **only when you press Update now** (on a
-  Linux `.deb` or `.rpm` it opens the download page). If the server is running a dev build, you are offered that dev build
-  even if you never turned on "Include dev builds". It cannot help apps older than 0.7.1, which update by hand once.
+### Fixed
 
-- **One table card, everywhere you pick a table.** The switcher is now **Tables** (the top bar's info panel stays
-  Campaign). Each table is a card with your role as a badge (crown for DM, person for player), the table's name (long ones
-  are cut short), how many players sit at it, and the DM with their picture (initials without one). The next session sits
-  joined underneath with your answer; **answering a session no longer chooses the table**, and the table you are at is
-  shown by its highlight, not a tick. Each answer button carries a badge with how many players gave it (`9+` above nine); once you have answered, the
-  other two fade (they still work), and at a table you run they are disabled. Hovering the session shows its description,
-  if it has one; on the phone an expander does the same. The sign-in chooser and the phone use the same card.
-- **The Sound Effects header**: its Soundboard button is fixed hard right, and the notice when you are not in voice is centred and reads "Effects Disabled. Connect to Voice".
-- **Counts on the top bar are badges** on the button's top-right corner (`9+` above nine): unread sessions, items not claimed on your sheet, and effects playing.
-- **The History count catches up** with sessions read on another device: the phone page looks again when you return to it (and once a minute while in view), and the desktop app when its window is focused.
+- **The History count catches up** with sessions read on another device: the phone page looks again when you return to
+  it (and once a minute while in view), and the desktop app when its window is focused.
 - **Opening the table switcher no longer pops a tooltip open** over its first button; tips show on hover only.
-- **"DM" everywhere, never "GM" or "Game Master"** in the apps and the docs.
+- **`npm run app` and `npm run dev` work on a fresh checkout** (developers): they now build the shared libraries first.
 
 ### Known limits
 
 - Players can share a handout with the whole party only; sharing with one chosen player is not planned.
 - The phone cannot share, pin or archive handouts yet (it shows them); do that on the desktop.
+- The Windows and macOS right-click menu on the share button, and the phone's picture upload, have been tried on Linux and
+  in tests only.
 
 ## [0.7.0] - 2026-12-02
 

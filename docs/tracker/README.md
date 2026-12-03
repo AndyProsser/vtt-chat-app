@@ -31,7 +31,7 @@ Each is a section of the roadmap (written when the work was organised in numbere
 
 ## Completed plans and specs
 
-Implementation plans and design specs written while building, kept once the work shipped. The checkboxes in the plans were never ticked as the work went; the work is built (see the release files and [BUILD-STATUS.md](../BUILD-STATUS.md)). New plans and specs are written under `docs/superpowers/` while the work is open, and **moved here when it ships** (0.7.1's are still in `docs/superpowers/` until its release is published).
+Implementation plans and design specs written while building, kept once the work shipped. The checkboxes in the plans were never ticked as the work went; the work is built (see the release files and [BUILD-STATUS.md](../BUILD-STATUS.md)). New plans and specs are written under `docs/superpowers/` while the work is open, and **moved here when it ships**.
 
 | Date       | Plan                                                                                           | Spec                                                                                                       | Built as          |
 | ---------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------- |
@@ -49,6 +49,7 @@ Implementation plans and design specs written while building, kept once the work
 | 2026-11-26 | [Pipeline reliability, interim fix](plans/2026-11-26-ai-pipeline-reliability-interim-fix.md)   | [Reliability design](specs/2026-11-26-ai-pipeline-reliability-design.md)                                   | 0.6.5             |
 | 2026-12-01 | [Phone menu and table switcher](plans/2026-12-01-phone-menu-and-table-switcher.md)             | [Phone menu design](specs/2026-12-01-phone-menu-and-table-switcher-design.md)                              | 0.6.7             |
 | 2026-12-02 | [Protocol 5, 0.7.0](plans/2026-12-02-protocol-5-070.md)                                        | [Protocol 5 wire inventory](specs/2026-12-02-protocol-5-wire-inventory.md) (the 0.7.2 rows are still open) | 0.7.0, protocol 5 |
+| 2026-12-03 | [0.7.1 handouts and history](plans/2026-12-03-0.7.1-handouts-and-history.md)                   | [Handouts and history design](specs/2026-12-03-0.7.1-handouts-and-history-design.md)                       | 0.7.1             |
 
 The older plans and specs of the abandoned design are in [docs/archive/superpowers/](../archive/superpowers/).
 

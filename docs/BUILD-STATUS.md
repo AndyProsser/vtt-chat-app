@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-03 · **Latest release:** 0.7.0 (protocol 5, published 2026-12-02); 0.7.1 is out as `0.7.1-dev.1` (2026-12-03) · **Branch:** `main`
+- **As of:** 2026-12-03 · **Latest release:** 0.7.1 (protocol 5), tagged 2026-12-03 (a draft until published); 0.7.0 was published 2026-12-02 · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -17,9 +17,9 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
-## 0.7.1 (in progress), 2026-12-03: handouts and history screens — built and unit-tested, not yet seen in the running apps
+## 0.7.1 (released), 2026-12-03: handouts, history, the table card and the update screen — tried by Andy on dev.3, except the points below
 
-Client only, apart from three additive fields on the table list (`dmUserId`, `dmAvatarUrl`, `playerCount`; see SYNC-PROTOCOL.md) and the `sessionTally` helper in `shared/`. Built: the share button and the DM's right-click player list, player pass-to-party, pins, archive, tags and filters on the desktop; read-only versions plus picture upload on the phone; unread sessions, Read all, Mark unread, the 5-second read, and search that opens at the match (both apps). Tested: panels-ui and web suites, typecheck, lint, Prettier. **Not verified:** any of it in the real running apps, the right-click menu on Windows and macOS (WebView differences), and the phone's picture upload from a real camera roll. Design: `docs/superpowers/specs/2026-12-03-0.7.1-handouts-and-history-design.md`.
+Client only, apart from three additive fields on the table list (`dmUserId`, `dmAvatarUrl`, `playerCount`; see SYNC-PROTOCOL.md) and the `sessionTally` helper in `shared/`. Built: the share button and the DM's right-click player list, player pass-to-party, pins, archive, tags and filters on the desktop; read-only versions plus picture upload on the phone; unread sessions, Read all, Mark unread, the 5-second read, and search that opens at the match (both apps). Tested: panels-ui and web suites, typecheck, lint, Prettier. **Not verified:** any of it in the real running apps, the right-click menu on Windows and macOS (WebView differences), and the phone's picture upload from a real camera roll. Design: `docs/tracker/specs/2026-12-03-0.7.1-handouts-and-history-design.md`.
 
 **Also in 0.7.1: the table card** (one `TableCard` for the switcher, the first-run chooser and the phone: role badge, name and player count, the DM, the next session joined underneath with the answer counts on its buttons and a hover or expander for its description; the DM and "Tables" naming everywhere). Unit-tested, **not yet seen in the running apps**.
 
