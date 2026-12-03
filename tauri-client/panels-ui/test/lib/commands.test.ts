@@ -63,6 +63,11 @@ describe('parseCommand', () => {
     expect(parseCommand('/me', player)).toMatchObject({ kind: 'error' });
   });
 
+  it('opens the help window for /help, for anyone', () => {
+    expect(parseCommand('/help', dm)).toEqual({ kind: 'open', target: 'help' });
+    expect(parseCommand('/HELP', player)).toEqual({ kind: 'open', target: 'help' });
+  });
+
   it('opens the inventory for /loot', () => {
     expect(parseCommand('/loot', dm)).toEqual({ kind: 'open', target: 'inventory' });
   });

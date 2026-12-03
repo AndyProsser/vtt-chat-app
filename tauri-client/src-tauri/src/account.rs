@@ -1070,6 +1070,41 @@ impl AccountClient {
         Ok((mime, bytes.to_vec()))
     }
 
+    /// A public file (no sign-in), as `(mime, bytes)`: `Ok(None)` when the server has no such file (404). Capped like
+    /// `fetch_file`, so a bad server can't fill memory.
+    pub async fn fetch_public(
+        &self,
+        path: &str,
+    ) -> Result<Option<(String, Vec<u8>)>, AccountError> {
+        const MAX: u64 = 8 * 1024 * 1024;
+        let response = self
+            .http
+            .get(format!("{}{path}", self.base))
+            .send()
+            .await
+            .map_err(Self::unreachable)?;
+        if response.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        if !response.status().is_success() {
+            return Err(AccountError::new("error", "the server refused the request"));
+        }
+        if response.content_length().is_some_and(|n| n > MAX) {
+            return Err(AccountError::new("too_large", "that file is too large"));
+        }
+        let mime = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream")
+            .to_string();
+        let bytes = response.bytes().await.map_err(Self::unreachable)?;
+        if bytes.len() as u64 > MAX {
+            return Err(AccountError::new("too_large", "that file is too large"));
+        }
+        Ok(Some((mime, bytes.to_vec())))
+    }
+
     pub async fn logout(&self, token: &str) {
         let _ = self
             .http

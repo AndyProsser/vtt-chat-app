@@ -97,6 +97,10 @@ export const parseComposerInput = (input: string, ctx: ChatContext): ParsedCompo
       return send('do', rest);
     case 'ooc':
       return send('ooc', rest);
+    case 'help': {
+      const self = ctx.members.find((x) => x.id === ctx.selfId);
+      return { type: 'help', role: self?.role === 'dm' ? 'dm' : 'player' };
+    }
     case 'take':
     case 'stash': {
       const action = command.name;

@@ -6,7 +6,7 @@ export type Parsed =
   | { kind: 'say'; text: string }
   | { kind: 'whisper'; toUserId: string; text: string }
   | { kind: 'voice'; name: string }
-  | { kind: 'open'; target: 'inventory' }
+  | { kind: 'open'; target: 'inventory' | 'help' }
   | { kind: 'error'; message: string };
 
 export interface CommandContext {
@@ -41,6 +41,7 @@ export const COMMANDS: readonly CommandInfo[] = [
     help: 'Change your voice',
     roles: ['dm'],
   },
+  { name: '/help', usage: '/help', help: 'Open the help guide', roles: ['dm', 'player'] },
   { name: '/loot', usage: '/loot', help: 'Open the party inventory', roles: ['dm', 'player'] },
 ];
 
@@ -91,6 +92,8 @@ export function parseCommand(input: string, ctx: CommandContext): Parsed {
         : err('Do what? Try /me waves');
     case '/loot':
       return { kind: 'open', target: 'inventory' };
+    case '/help':
+      return { kind: 'open', target: 'help' };
     case '/voice': {
       if (ctx.role !== 'dm') return err('Only the DM can change voices.');
       const name = rest[0]?.toLowerCase();

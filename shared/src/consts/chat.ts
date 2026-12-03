@@ -122,4 +122,11 @@ export const BASE_CHAT_COMMANDS: readonly ChatCommand[] = [
     description: 'Back at the keyboard',
     kind: 'ooc',
   },
+  {
+    name: 'help',
+    aliases: [],
+    usage: '/help',
+    description: 'Open the help guide for your role',
+    kind: 'help',
+  },
 ];

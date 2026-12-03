@@ -107,6 +107,12 @@ export function Composer({
       setProblem(parsed.message);
       return;
     }
+    if (parsed.type === 'help') {
+      // The guide for your role, in its own tab so the chat stays as it is.
+      window.open(`/help?role=${parsed.role}`, '_blank', 'noopener');
+      edit('');
+      return;
+    }
     if (parsed.type === 'loot') {
       if (!parsed.itemId) {
         usePhoneStore.getState().setTab('inventory');

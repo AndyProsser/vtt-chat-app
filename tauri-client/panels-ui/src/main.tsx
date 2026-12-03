@@ -1,6 +1,7 @@
 import '@radix-ui/themes/styles.css';
 import '@vtt-chat-app/ui-kit/fonts/core';
 import '@vtt-chat-app/ui-kit/tokens.css';
+import '@vtt-chat-app/ui-kit/guide.css';
 import './styles/tokens.css';
 import './styles/theme.css';
 import './styles/main.css';

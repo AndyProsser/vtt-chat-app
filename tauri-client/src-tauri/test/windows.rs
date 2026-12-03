@@ -37,6 +37,7 @@ fn secondary_panels_are_exactly_the_closed_set() {
             "history",
             "inventory",
             "campaign",
+            "help",
             "soundboard"
         ]
     );

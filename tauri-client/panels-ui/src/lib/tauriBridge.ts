@@ -313,6 +313,13 @@ export function onSoundboardActive(handler: (stingers: number) => void): Promise
 export const autostartEnabled = () => invoke<boolean>('autostart_enabled');
 export const autostartSet = (enabled: boolean) => invoke<void>('autostart_set', { enabled });
 
+/** A help guide for this server (the server holds the Markdown; pictures arrive as data URLs). */
+export type HelpResult =
+  | { state: 'ready'; text: string; images: Record<string, string>; fromCache: boolean }
+  | { state: 'missing' }
+  | { state: 'failed' };
+export const helpFetch = (guide: 'player' | 'dm') => invoke<HelpResult>('help_fetch', { guide });
+
 export const panelOpen = (name: string) => invoke<void>('panel_open', { name });
 /** Closes every open panel window (not the main one): switching campaign leaves none of the old campaign open. */
 export const panelCloseAll = () => invoke<void>('panel_close_all');

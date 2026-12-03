@@ -9,6 +9,7 @@ mod clipboard;
 mod commands;
 mod consts;
 mod deeplink;
+mod help;
 mod hotkeys;
 mod main_layout;
 mod mic_gate;
@@ -140,6 +141,7 @@ pub fn run() {
             deeplink::take_pending_connect,
             updater::update_check,
             version_check::server_version_check,
+            help::help_fetch,
             updater::update_install,
             updater::update_dev_builds_get,
             updater::update_dev_builds_set,

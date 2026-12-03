@@ -34,6 +34,7 @@ commands.allow = [
   "gm_note_upload",
   "open_external_link",
   "server_version_check",
+  "help_fetch",
   "update_install",
   "update_dev_builds_get",
   "update_dev_builds_set",

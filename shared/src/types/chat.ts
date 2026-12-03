@@ -55,6 +55,8 @@ export type ParsedComposerInput =
   | { type: 'quick'; kind: 'ooc'; text: string; rsvp?: ChatRsvp }
   /** `/take` (for yourself) or `/stash` (for the party); with no `itemId`, open the inventory on what is available. */
   | { type: 'loot'; action: 'take' | 'stash'; itemId?: string }
+  /** `/help`: open the help guide for this role (nothing is sent). */
+  | { type: 'help'; role: 'dm' | 'player' }
   | { type: 'error'; message: string };
 
 export interface ChatCommand {
@@ -64,7 +66,7 @@ export interface ChatCommand {
   usage: string;
   description: string;
   /** `whisper` commands become private lines; the rest set the kind of a public line. */
-  kind: ChatKind | 'whisper' | 'loot';
+  kind: ChatKind | 'whisper' | 'loot' | 'help';
 }
 
 export interface ChatSuggestion {

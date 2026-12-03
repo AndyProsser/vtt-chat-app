@@ -41,6 +41,11 @@ pub const PANELS: &[Panel] = &[
         size: (520.0, 700.0),
     },
     Panel {
+        name: "help",
+        title: "Help — VTT Chat",
+        size: (560.0, 760.0),
+    },
+    Panel {
         name: "soundboard",
         title: "Soundboard — VTT Chat",
         size: (520.0, 560.0),

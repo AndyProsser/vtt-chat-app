@@ -16,12 +16,18 @@ import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
 import { useVoiceCatalog } from '../hooks/useVoiceCatalog.js';
 import { commandPalette, parseCommand, type Role } from '../lib/commands.js';
-import { accountErrorMessage, campaignApi, chatSend, voiceEffectSet } from '../lib/tauriBridge.js';
+import {
+  accountErrorMessage,
+  campaignApi,
+  chatSend,
+  panelOpen,
+  voiceEffectSet,
+} from '../lib/tauriBridge.js';
 import { useTableStore } from '../lib/tableStore.js';
 import type { RsvpStatus, SessionView } from '../types/index.js';
 
 /** Commands the shared table does not know: they act on this app, not on chat. */
-const LOCAL = ['/voice', '/loot'];
+const LOCAL = ['/voice', '/loot', '/help'];
 const isLocal = (text: string) => LOCAL.includes(text.trim().split(/\s+/)[0]!.toLowerCase());
 
 /** The message box: `/` autocomplete, kinds (say, do, ooc), whispers and quick messages. Errors show here. */
@@ -96,8 +102,11 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
       if (isLocal(text)) {
         const parsed = parseCommand(text, { role, selfId, selfName, members, voices });
         if (parsed.kind === 'error') return setError(parsed.message);
-        if (parsed.kind === 'open') showPanel(parsed.target);
-        else if (parsed.kind === 'voice') await voiceEffectSet(parsed.name);
+        // Help is always its own window; the inventory drops down (or pops out, by preference).
+        if (parsed.kind === 'open') {
+          if (parsed.target === 'help') void panelOpen('help').catch(console.error);
+          else showPanel(parsed.target);
+        } else if (parsed.kind === 'voice') await voiceEffectSet(parsed.name);
         setText('');
         return;
       }

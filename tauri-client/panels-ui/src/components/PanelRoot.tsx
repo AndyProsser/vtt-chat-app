@@ -2,6 +2,7 @@ import { panelFromHash } from '../lib/panelName.js';
 import { CampaignPanel } from './campaign/CampaignPanel.js';
 import { HandoutsPanel } from './HandoutsPanel.js';
 import { HandoutViewer } from './HandoutViewer.js';
+import { HelpWindow } from './HelpWindow.js';
 import { HistoryPanel } from './HistoryPanel.js';
 import { LootPanel } from './LootPanel.js';
 import { MainWindow } from './MainWindow.js';
@@ -41,6 +42,8 @@ export function PanelRoot() {
           <CampaignPanel />
         </div>
       );
+    case 'help':
+      return <HelpWindow />;
     case 'soundboard':
       return (
         <div className="vtt-settings vtt-panel-pad vtt-panel-tight">

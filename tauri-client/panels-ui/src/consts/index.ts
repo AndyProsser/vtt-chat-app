@@ -13,6 +13,7 @@ export const PANEL_NAMES = [
   'handout',
   'session',
   'campaign',
+  'help',
   'soundboard',
 ] as const;
 export type PanelName = (typeof PANEL_NAMES)[number];

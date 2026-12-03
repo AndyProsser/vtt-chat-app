@@ -108,6 +108,12 @@ describe('parseComposerInput', () => {
       type: 'error',
     });
   });
+  it('opens help with /help, for the role you have, and never sends it as chat', () => {
+    expect(p('/help')).toEqual({ type: 'help', role: 'player' });
+    expect(p('/HELP  now', dmCtx)).toEqual({ type: 'help', role: 'dm' });
+    expect(chatCommands().map((c) => c.name)).toContain('help');
+  });
+
   it('builds quick OOC lines with the RSVP side effect', () => {
     expect(p('/late 20 min')).toEqual({
       type: 'quick',
