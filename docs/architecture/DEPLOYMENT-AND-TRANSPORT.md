@@ -272,7 +272,7 @@ Three hardening changes for 0.5.2, each chosen so a deployment that worked befor
   publishes only a moving `main`, is pinned by digest to the build tested on 2026-11-14. Each has an override in `.env`.
   The cost is that upstream fixes arrive with our releases, not by themselves; the gain is that an update never changes
   the AI stack under a release that was not tested with it. Since 2026-11-21 `whisper-cuda.Dockerfile` builds the release tag
-  `v1.9.5` (it floated on `master`), Valkey is pinned to an exact patch (`9.1.4-alpine` since 0.7.0), and Ollama is `0.40.17`. Still
+  `v1.9.5` (it floated on `master`), Valkey is pinned to an exact patch (`9.1.4-alpine` since 0.7.0), and Ollama is `0.40.19`. Still
   floating: the base images follow their major version (`postgres:18-alpine`, `node:26-alpine`, `caddy:2`). The version
   review and the plan are in [DEPENDENCY-VERSIONS.md](DEPENDENCY-VERSIONS.md).
 

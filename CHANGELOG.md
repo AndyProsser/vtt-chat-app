@@ -28,6 +28,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **The phone shows handout pins, tags and share state** (read-only) and the Game Master can **add a picture or map
   handout** from the phone (one picture; more can be added on the desktop).
 
+### Changed
+
+- **Ollama is now 0.40.19** in the Compose bundle and the remote AI bundle (was 0.40.17). Update with `vtt-admin updates` or by pulling the new image; the first load of a model afterwards may be slow.
+
 ### Known limits
 
 - Players can share a handout with the whole party only; sharing with one chosen player is not planned.
