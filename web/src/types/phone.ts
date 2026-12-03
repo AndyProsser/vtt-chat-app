@@ -96,6 +96,10 @@ export interface RecordingItem {
   stoppedAt: number | null;
   status: string;
   summaries: string[];
+  /** The storyteller's title for the session; null before there is a tale. Absent from an older server. */
+  title?: string | null;
+  /** Whether this person has read it. Absent from an older server. */
+  read?: boolean;
 }
 
 export interface SummaryItem {
@@ -118,6 +122,10 @@ export interface SearchHit {
   speakerName?: string;
   atMs?: number;
   snippet: string;
+  /** The session's title and start, and the tab the hit belongs to. Absent from an older server. */
+  title?: string | null;
+  startedAt?: number;
+  tab?: 'tale' | 'heroes' | 'story' | 'notes';
 }
 
 export type LootClaimedFor = 'self' | 'party' | 'split' | 'assigned';

@@ -43,6 +43,9 @@ interface PhoneState {
   /** Bumped when a live frame says the handouts / sessions changed; the tabs read their list again. */
   handoutsRev: number;
   sessionsRev: number;
+  /** Bumped when this person changes a session's read mark, so the History tab's count is read again. */
+  readsRev: number;
+  bumpReads: () => void;
   /** Bumped when a live `loot.*` frame arrives; the Loot tab reads its list again. */
   lootRev: number;
   /** Bumped when the DM changed the campaign's name, description or storyteller; the campaign list is read again. */
@@ -87,6 +90,8 @@ export const usePhoneStore = create<PhoneState>((set, get) => ({
   decision: undefined,
   handoutsRev: 0,
   sessionsRev: 0,
+  readsRev: 0,
+  bumpReads: () => set((s) => ({ readsRev: s.readsRev + 1 })),
   lootRev: 0,
   campaignRev: 0,
   ...FRESH,

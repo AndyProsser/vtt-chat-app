@@ -31,9 +31,16 @@ function SummaryCard({ s }: { s: SummaryItem }) {
  * A recorded session as tabs, one part at a time: The Tale, The Heroes, The Story and, for the Game Master, The Notes
  * (the brief, then the scribe's notes). The same parts as the desktop app's History.
  */
-export function SessionTabs({ summaries }: { summaries: SummaryItem[] }) {
+export function SessionTabs({
+  summaries,
+  initialTab,
+}: {
+  summaries: SummaryItem[];
+  /** Opened from a search result: the tab it belongs to. */
+  initialTab?: HistoryTabId;
+}) {
   const tabs = historyTabs(summaries);
-  const [chosen, setChosen] = useState<HistoryTabId>();
+  const [chosen, setChosen] = useState<HistoryTabId | undefined>(initialTab);
   if (tabs.length === 0) return null;
   const value = tabs.some((t) => t.id === chosen) ? chosen : tabs[0]!.id;
   return (

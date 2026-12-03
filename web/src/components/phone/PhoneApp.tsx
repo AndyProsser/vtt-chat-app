@@ -8,7 +8,8 @@ import { useTypingOnTouch } from '../../hooks/useTypingOnTouch.js';
 import { takeHandoffToken } from '../../lib/handoff.js';
 import { appPromoHref } from '../../lib/phone/promo.js';
 import { isMobile } from '../../lib/platform.js';
-import { campaigns, joinRequests, me, redeemCode } from '../../lib/phone/phoneApi.js';
+import { campaigns, joinRequests, me, recordings, redeemCode } from '../../lib/phone/phoneApi.js';
+import { unreadCount } from '../../lib/phone/sessionReads.js';
 import { type Tab, usePhoneStore } from '../../lib/phone/phoneStore.js';
 import { forgetLegacyToken, saveCampaign, savedCampaign } from '../../lib/phone/storage.js';
 import { markSignedIn, markSignedOut, signOut as endSession } from '../../lib/session.js';
@@ -24,6 +25,7 @@ import { InstallHint } from './InstallHint.js';
 import { HandoutsTab } from './HandoutsTab.js';
 import { HistoryTab } from './HistoryTab.js';
 import { InventoryTab } from './InventoryTab.js';
+import { useLoad } from '../../hooks/useLoad.js';
 import { useUnconfirmed } from '../../hooks/useUnconfirmed.js';
 import { CampaignInfoScreen } from './CampaignInfoScreen.js';
 import { GmNotesScreen } from './GmNotesScreen.js';
@@ -195,6 +197,11 @@ function Shell({
   const tab = usePhoneStore((s) => s.tab);
   const unread = usePhoneStore((s) => s.unread);
   const toConfirm = useUnconfirmed(campaignId);
+  const readsRev = usePhoneStore((s) => s.readsRev);
+  const sessionsRev = usePhoneStore((s) => s.sessionsRev);
+  const unreadSessions = unreadCount(
+    useLoad(() => recordings(campaignId), `${campaignId}:${readsRev}:${sessionsRev}`).data ?? [],
+  );
   const live = usePhoneStore((s) => s.live);
   const allTables = usePhoneStore((s) => s.campaigns);
   const campaign = usePhoneStore((s) => s.campaigns.find((c) => c.id === campaignId));
@@ -404,6 +411,11 @@ function Shell({
                 {t.id === 'inventory' && toConfirm > 0 && (
                   <Badge color="orange" variant="solid" radius="full" className="phone-tab-badge">
                     {toConfirm}
+                  </Badge>
+                )}
+                {t.id === 'history' && unreadSessions > 0 && (
+                  <Badge color="violet" variant="solid" radius="full" className="phone-tab-badge">
+                    {unreadSessions}
                   </Badge>
                 )}
                 {t.id === 'chat' && unread > 0 && (

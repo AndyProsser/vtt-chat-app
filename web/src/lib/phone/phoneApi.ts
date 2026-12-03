@@ -269,6 +269,10 @@ export async function recordings(campaignId: string): Promise<RecordingItem[]> {
   return res.recordings;
 }
 
+/** Marks a session read or unread for this person only (safe to repeat). */
+export const markSession = (campaignId: string, id: string, read: boolean) =>
+  request('POST', `/api/campaigns/${campaignId}/recordings/${id}/${read ? 'read' : 'unread'}`);
+
 export async function recording(campaignId: string, id: string) {
   return request<{ summaries: SummaryItem[] }>(
     'GET',

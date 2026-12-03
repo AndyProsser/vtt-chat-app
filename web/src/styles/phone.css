@@ -1552,3 +1552,17 @@ button.phone-picture-button {
   font-style: italic;
   opacity: 0.7;
 }
+
+.phone-unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent-10);
+}
+.vtt-hit-mark {
+  background: var(--amber-a5);
+  color: inherit;
+  border-radius: 2px;
+}

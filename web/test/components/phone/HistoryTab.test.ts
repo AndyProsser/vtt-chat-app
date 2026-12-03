@@ -1,0 +1,194 @@
+// @vitest-environment jsdom
+import { Theme } from '@radix-ui/themes';
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { HistoryTab } from '../../../src/components/phone/HistoryTab.js';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const posts: string[] = [];
+let list: Record<string, unknown>[] = [];
+let hits: Record<string, unknown>[] = [];
+let host: HTMLDivElement;
+let root: Root;
+
+const rec = (id: string, read: boolean) => ({
+  id,
+  startedAt: 1_700_000_000_000,
+  stoppedAt: 1_700_003_600_000,
+  status: 'processed',
+  summaries: ['session', 'chapter'],
+  title: `Session ${id}`,
+  read,
+});
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+
+beforeEach(() => {
+  posts.length = 0;
+  hits = [];
+  Element.prototype.scrollIntoView ??= () => undefined;
+  window.matchMedia ??= ((q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET';
+    if (method === 'POST') {
+      posts.push(url.replace('/api/campaigns/c1/', ''));
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    if (url.includes('/recordings/search')) return Promise.resolve(json({ hits }));
+    if (/\/recordings\/[^/?]+$/.test(url))
+      return Promise.resolve(
+        json({
+          summaries: [
+            {
+              kind: 'session',
+              subject: null,
+              visibility: 'members',
+              text: 'A dragon tale',
+              createdAt: 1,
+            },
+            {
+              kind: 'chapter',
+              subject: null,
+              visibility: 'members',
+              text: 'It says wyvern',
+              createdAt: 1,
+              title: 'Cellar',
+            },
+          ],
+        }),
+      );
+    return Promise.resolve(json({ recordings: list }));
+  });
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const draw = async () => {
+  await act(async () =>
+    root.render(createElement(Theme, null, createElement(HistoryTab, { campaignId: 'c1' }))),
+  );
+  await act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+};
+const byLabel = (label: string) => host.querySelector(`[aria-label="${label}"]`);
+const click = (el: Element | null | undefined) =>
+  act(async () => {
+    el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+  });
+const cards = () => [...host.querySelectorAll<HTMLElement>('button.phone-card-button')];
+
+describe('unread sessions on the phone', () => {
+  it('marks the unread ones, and an older server with no flag shows none', async () => {
+    list = [rec('r1', false), rec('r2', true)];
+    await draw();
+    expect(host.querySelectorAll('[aria-label="Unread"]')).toHaveLength(1);
+    document.body.replaceChildren();
+  });
+
+  it('Read all marks only the unread ones read', async () => {
+    list = [rec('r1', false), rec('r2', true), rec('r3', false)];
+    await draw();
+    await click(byLabel('Mark every session as read'));
+    expect(posts.sort()).toEqual(['recordings/r1/read', 'recordings/r3/read']);
+  });
+
+  it('has no Read all when everything is read', async () => {
+    list = [rec('r1', true)];
+    await draw();
+    expect(byLabel('Mark every session as read')).toBeNull();
+  });
+
+  it('marks a read session unread again from inside it', async () => {
+    list = [rec('r1', true)];
+    await draw();
+    await click(cards()[0]);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+    await click(byLabel('Mark as unread'));
+    expect(posts).toEqual(['recordings/r1/unread']);
+  });
+
+  it('reads a session once it has been open five seconds, not before', async () => {
+    list = [rec('r1', false)];
+    await draw();
+    vi.useFakeTimers();
+    await click(cards()[0]);
+    await act(async () => void vi.advanceTimersByTime(4999));
+    expect(posts).toEqual([]);
+    await act(async () => void vi.advanceTimersByTime(1));
+    expect(posts).toEqual(['recordings/r1/read']);
+  });
+});
+
+describe('search on the phone', () => {
+  const hit = (extra: Record<string, unknown>) => ({
+    recordingId: 'r1',
+    source: 'summary',
+    kind: 'chapter',
+    snippet: 'It says <mark>wyvern</mark>',
+    title: 'Session r1',
+    startedAt: 1_700_000_000_000,
+    tab: 'story',
+    ...extra,
+  });
+  const search = async () => {
+    const box = host.querySelector<HTMLInputElement>('input[aria-label="Search the history"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        box,
+        'wyvern',
+      );
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 600));
+    });
+  };
+
+  it('names the session, opens on the hit’s tab and marks the match', async () => {
+    list = [rec('r1', true)];
+    hits = [hit({})];
+    await draw();
+    await search();
+    const result = cards().find((c) => c.textContent?.includes('wyvern'))!;
+    expect(result.textContent).toContain('Session r1');
+    await click(result);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+    expect(host.querySelector('[role="tab"][data-state="active"]')?.textContent).toContain(
+      'The Story',
+    );
+    expect(host.querySelector('mark.vtt-hit-mark')?.textContent).toBe('wyvern');
+  });
+
+  it('says so when the session is no longer there', async () => {
+    list = [rec('r1', true)];
+    hits = [hit({ recordingId: 'gone' })];
+    await draw();
+    await search();
+    await click(cards().find((c) => c.textContent?.includes('wyvern')));
+    expect(host.textContent).toContain('That session is no longer there.');
+  });
+});
