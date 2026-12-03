@@ -907,6 +907,27 @@ body,
 .vtt-tool-text {
   font-variant-numeric: tabular-nums;
 }
+/* A count on a button's top-right corner, like a phone's app badge. */
+.vtt-tool {
+  position: relative;
+}
+.vtt-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--vtt-gold);
+  color: var(--vtt-bubble);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 .vtt-select,
 .vtt-date {
   height: 28px;

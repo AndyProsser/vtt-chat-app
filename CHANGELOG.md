@@ -54,6 +54,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
   shown by its highlight, not a tick. Each answer button shows how many players gave it; once you have answered, the
   other two fade (they still work), and at a table you run they are disabled. Hovering the session shows its description,
   if it has one; on the phone an expander does the same. The sign-in chooser and the phone use the same card.
+- **Counts on the top bar are badges** on the button's top-right corner (`9+` above nine): unread sessions, items not claimed on your sheet, and effects playing.
 - **Opening the table switcher no longer pops a tooltip open** over its first button; tips show on hover only.
 - **"DM" everywhere, never "GM" or "Game Master"** in the apps and the docs.
 

@@ -42,7 +42,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
               : 'Sound effects and voices'
           }
           pressed={effectsOpen}
-          {...(!effectsOpen && playing > 0 ? { text: String(playing) } : {})}
+          badge={effectsOpen ? 0 : playing}
           onClick={onToggleEffects}
         >
           <AudioLines size={15} />
@@ -71,7 +71,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
                 ? `Party inventory: ${toConfirm} not claimed on your sheet yet`
                 : 'Party inventory'
             }
-            {...(toConfirm > 0 ? { text: String(toConfirm) } : {})}
+            badge={toConfirm}
           >
             <Backpack size={15} />
           </ToolButton>
@@ -88,7 +88,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
             label={
               unreadSessions > 0 ? `Session history: ${unreadSessions} unread` : 'Session history'
             }
-            {...(unreadSessions > 0 ? { text: String(unreadSessions) } : {})}
+            badge={unreadSessions}
           >
             <ScrollText size={15} />
           </ToolButton>
