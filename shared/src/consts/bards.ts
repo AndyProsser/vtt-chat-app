@@ -1,12 +1,12 @@
 /**
- * The bard presets a Game Master picks from, per campaign (Stage 11 item 4; decided by Andy 2026-11-18: a preset
+ * The bard presets a DM picks from, per campaign (Stage 11 item 4; decided by Andy 2026-11-18: a preset
  * list, no free text, one bard per campaign, not per session). Stored and shown from 0.6.0; Stage 12 G makes it
  * change how the tale is told (`STYLES` in ai/src/lib/prompts.ts). The ids are also the database's CHECK list (migration 0040): change both.
  */
 export const BARD_IDS = ['tavern', 'dry', 'drunken', 'sarcastic', 'bored'] as const;
 export type BardId = (typeof BARD_IDS)[number];
 
-/** The bard a campaign has until its Game Master chooses another. */
+/** The bard a campaign has until its DM chooses another. */
 export const DEFAULT_BARD: BardId = 'tavern';
 
 export interface BardPersona {
@@ -34,7 +34,7 @@ export const BARD_PERSONAS: readonly BardPersona[] = [
     name: 'The Tipsy Minstrel',
     blurb: 'An unreliable narrator: forgets, jokes, credits the wrong hero.',
     warning:
-      'An agent of chaos with an insider’s view: any Game Master secret may slip into the tale, and some of it will be made up. You are choosing that.',
+      'An agent of chaos with an insider’s view: any DM secret may slip into the tale, and some of it will be made up. You are choosing that.',
   },
   {
     id: 'sarcastic',
@@ -50,7 +50,7 @@ export const BARD_PERSONAS: readonly BardPersona[] = [
 
 /**
  * Operator controls over the tales (decided by Andy 2026-11-20). They are server settings (`vtt-admin settings`), not
- * a Game Master choice: the Game Master picks only a storyteller's style. They are stored and shown now; the
+ * a DM choice: the DM picks only a storyteller's style. They are stored and shown now; the
  * persona work (0.6.4) makes the prompts use them.
  */
 export const TALE_LENGTHS = ['short', 'default', 'long'] as const;

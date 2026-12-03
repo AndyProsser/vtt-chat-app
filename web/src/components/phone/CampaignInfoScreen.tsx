@@ -26,7 +26,7 @@ import { StorytellerPicker } from './StorytellerPicker.js';
 
 /**
  * The table's own page, opened by tapping its name: the name, the description, who tells the tales, and what you
- * can do about it. Everyone reads it. The Game Master edits the name and description and picks the storyteller; a
+ * can do about it. Everyone reads it. The DM edits the name and description and picks the storyteller; a
  * player can leave. Handing over the DM role and the rest stay in the desktop app.
  */
 export function CampaignInfoScreen({
@@ -168,12 +168,11 @@ export function CampaignInfoScreen({
             <Text color="gray" size="2">
               {dm
                 ? 'Add a description so players know what this table is about.'
-                : 'The Game Master has not written a description yet.'}
+                : 'The DM has not written a description yet.'}
             </Text>
           )}
           <Text size="1" color="gray">
-            {dm ? 'You are the Game Master here.' : 'You are a player here.'} Roles belong to each
-            table.
+            {dm ? 'You are the DM here.' : 'You are a player here.'} Roles belong to each table.
           </Text>
         </section>
       )}
@@ -239,7 +238,7 @@ export function CampaignInfoScreen({
       )}
       {dm && (
         <Text size="1" color="gray">
-          The Game Master cannot leave: hand over the DM role in the desktop app first.
+          The DM cannot leave: hand over the DM role in the desktop app first.
         </Text>
       )}
     </Flex>

@@ -10,7 +10,7 @@ import { GlossaryTab } from './GlossaryTab.js';
 import { NotesPage } from './NotesPage.js';
 
 /**
- * The Game Master's window: their notes page and the campaign glossary. Both are the Game Master's alone; the
+ * The DM's window: their notes page and the campaign glossary. Both are the DM's alone; the
  * server refuses anyone else, and this window says so rather than showing an error to a player who somehow opens it.
  */
 export function GmNotesPanel() {
@@ -21,7 +21,7 @@ export function GmNotesPanel() {
   const notes = useCampaignQuery<GmNotesData>('gm/notes', []);
   const glossary = useCampaignQuery<{ terms: GlossaryTerm[] }>('gm/glossary', []);
   if (members.length > 0 && !dm)
-    return <span className="vtt-muted">The notes are the Game Master&apos;s alone.</span>;
+    return <span className="vtt-muted">The notes are the DM&apos;s alone.</span>;
   return (
     <Tabs.Root defaultValue="notes" className="vtt-notes-window">
       <Tabs.List size="1">

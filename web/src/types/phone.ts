@@ -34,10 +34,16 @@ export interface CampaignItem {
   allowJoin?: boolean;
   /** The DM's Markdown description of the table; empty when there is none. */
   description?: string;
-  /** The storyteller the Game Master chose (an id from the shared list). */
+  /** The storyteller the DM chose (an id from the shared list). */
   bard?: string;
-  /** The Game Master's name, shown beside tables you play in; absent from an older server. */
+  /** The DM's name, shown on each table's card; absent from an older server. */
   dmName?: string | null;
+  /** Who the DM is, so a session's answers can leave them out; absent from an older server. */
+  dmUserId?: string | null;
+  /** The DM's picture (initials are shown without one); absent from an older server. */
+  dmAvatarUrl?: string | null;
+  /** How many players sit at the table (the DM not counted); absent from an older server. */
+  playerCount?: number | null;
 }
 
 /** One line of the chat, public or whisper, from history or from the live stream. */
@@ -67,6 +73,8 @@ export interface SessionItem {
     cancelledAt: number | null;
   };
   counts: Record<RsvpStatus, number>;
+  /** Who answered what, the DM's own answer included. */
+  rsvps?: { userId: string; status: RsvpStatus }[];
   mine: RsvpStatus | null;
 }
 
@@ -146,13 +154,13 @@ export interface LootItem {
     shares: { userId: string; amount: number; confirmed?: boolean }[];
     remainder: number;
   } | null;
-  /** The Game Master's view only: a player has claimed it on their sheet, so it cannot be removed (no names). */
+  /** The DM's view only: a player has claimed it on their sheet, so it cannot be removed (no names). */
   locked?: boolean;
   /** "Claimed" (added to my sheet): yours, or the party stash's. The server leaves it out for the DM. */
   confirmed?: boolean;
 }
 
-/** One picture or PDF attached to the Game Master's notes. */
+/** One picture or PDF attached to the DM's notes. */
 export interface GmNoteFileItem {
   id: string;
   name: string;
@@ -162,7 +170,7 @@ export interface GmNoteFileItem {
   createdAt: number;
 }
 
-/** The Game Master's notes page. */
+/** The DM's notes page. */
 export interface GmNotesData {
   body: string;
   updatedAt: number | null;

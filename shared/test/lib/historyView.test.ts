@@ -51,7 +51,7 @@ describe('historyTabs', () => {
     expect(tabs.map((t) => t.id)).toEqual(['tale', 'heroes', 'story', 'notes']);
   });
 
-  it('puts the tale, the heroes, the chapters and the Game Master’s material under the right tab', () => {
+  it('puts the tale, the heroes, the chapters and the DM’s material under the right tab', () => {
     const byId = Object.fromEntries(
       historyTabs([ch1, ch2, hero, tale, notes, brief]).map((t) => [t.id, t.items]),
     );

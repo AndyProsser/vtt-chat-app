@@ -24,7 +24,7 @@ npm run campaign:dry -- --target vm          # walk the plan compressed while me
 node infra/records-smoke/campaign-run.ts live --target local --glossary both     # play the sessions for real and score them
 node infra/records-smoke/campaign-run.ts live --target local --sessions 1 --max-lines 45 --no-observer   # a quick smoke test of the machinery
 node infra/records-smoke/campaign-run.ts report <run dir>                        # write report.md again from a finished run
-node infra/records-smoke/campaign-run.ts pack <run dir>                          # a reading pack: tales, the Game Master's brief and notes, memory, the callbacks table
+node infra/records-smoke/campaign-run.ts pack <run dir>                          # a reading pack: tales, the DM's brief and notes, memory, the callbacks table
 ```
 
 A **dry run** needs nothing but the server's address: it measures the server at idle and shows the report's shape. A **live run** creates five accounts (`lanterns-*@example.com`) and a campaign on the target and leaves them (delete the campaign with `vtt-admin campaign delete <id>`), prints an **invite code for player 5** and waits up to ten minutes for the developer's own client to join (skip with `--no-observer`), then plays each session in real time with piper voices (the five voices are listed in the campaign README), waits for the records, and scores them: facts, canaries, glossary terms, word accuracy, memory and callbacks. Results go to `~/.local/state/vtt-validation/<time>-<target>-<label>/` (outside the repo): `report.md` (read this), `summary.json`, `samples.jsonl` (every sample), `events.jsonl` (phases, actions, error lines) and `outputs/` (each session's transcript, summaries and memory). The remote host's address is never written to a file.
@@ -82,7 +82,7 @@ install will do; **do not point it at a server you care about**: it makes three 
 campaign "E2E: Protocol 4", and puts back every setting it touches). 39 checks: the handshake (protocol 4 accepted,
 3 told to update), the storyteller (default, DM-only change, live `campaign.updated`, the operator switches and the
 Tavern Bard that cannot be turned off, where tales are processed), loot (re-drop moves one card, "added to my sheet"
-per person, resets, announced only to who may see it, never shown to the DM), GM notes and the glossary (a picture
+per person, resets, announced only to who may see it, never shown to the DM), DM notes and the glossary (a picture
 attached, every route refused to players, only pictures and PDFs accepted) and deleting a character.
 
 ```bash

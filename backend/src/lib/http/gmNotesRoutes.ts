@@ -41,7 +41,7 @@ const termView = (t: GlossaryTerm) => ({
 });
 
 /**
- * The Game Master's notes and glossary, mounted at `/api/campaigns/:campaignId/gm`. **Everything here is the Game
+ * The DM's notes and glossary, mounted at `/api/campaigns/:campaignId/gm`. **Everything here is the Game
  * Master's alone**; the service refuses a player, and a campaign's file is indistinguishable from a missing one
  * when asked for through another campaign.
  */

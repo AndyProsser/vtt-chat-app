@@ -37,7 +37,7 @@ export interface GmNoteFileView {
 }
 
 /**
- * The Game Master's notes and the campaign glossary (Stage 11 items 5 and 6). **Both are the Game Master's alone**:
+ * The DM's notes and the campaign glossary (Stage 11 items 5 and 6). **Both are the DM's alone**:
  * every method refuses anyone who is not the DM of that campaign, a player included. The notes are one Markdown page
  * per campaign with picture and PDF attachments (checked by their bytes, like handouts); the glossary is a list of
  * terms, with room for suggestions that wait for approval.
@@ -54,7 +54,7 @@ export class GmNotesService {
   private async requireDm(user: User, campaignId: string): Promise<void> {
     const m = await this.deps.store.getMembership(campaignId, user.id);
     if (!m) throw new DomainError('forbidden', 'not a member of this campaign');
-    if (m.role !== 'dm') throw new DomainError('forbidden', 'only the Game Master can read this');
+    if (m.role !== 'dm') throw new DomainError('forbidden', 'only the DM can read this');
   }
 
   // ── Notes ──────────────────────────────────────────────────────────────

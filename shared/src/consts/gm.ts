@@ -1,5 +1,5 @@
 /**
- * The Game Master's notes and the campaign glossary (Stage 11 items 5 and 6). Both are the Game Master's alone at
+ * The DM's notes and the campaign glossary (Stage 11 items 5 and 6). Both are the DM's alone at
  * the API. The notes are one freeform Markdown page per campaign with picture and PDF attachments; the glossary is
  * the vocabulary a campaign uses (names, places, items, spells), which transcription will be told about in Stage 12.
  */

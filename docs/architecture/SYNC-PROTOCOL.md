@@ -166,11 +166,16 @@ instead of "Offline (chat only)". It is an additive field, so the old wording is
 
 ## Protocol 5 (0.7.0): what was added
 
+**Added in 0.7.1, deliberately after the freeze (Andy, 2026-12-03):** three more additive fields on each item of
+`GET /api/campaigns`: `dmUserId`, `dmAvatarUrl` (null when the DM has no picture) and `playerCount` (the DM not counted),
+for the table cards. `PROTOCOL_VERSION` stays 5 because nothing breaks either way: an older app ignores them, and a
+newer app on a 0.7.0 server finds them missing and shows initials and no count.
+
 Every item is **additive**: an app that does not know a field ignores it, and an app talking to a server that lacks one
 treats it as the old behaviour (a missing `canCreateCampaign` means allowed). The protocol number still changes, so a 0.6
 app and a 0.7 server do not mix. The decisions behind each item are in
 [PROTOCOL-5-WIRE-INVENTORY.md](../tracker/specs/2026-12-02-protocol-5-wire-inventory.md); the 0.7.0 server **stores and serves** them, and
-the screens for handouts and history are built in 0.7.1 (no further wire change), and the rest (the Game Master's aside, mute, activity) arrive in 0.7.2.
+the screens for handouts and history are built in 0.7.1 (no further wire change), and the rest (the DM's aside, mute, activity) arrive in 0.7.2.
 
 | Where                                                                        | What                                                                                                                                                                 | Notes                                                                                                                                                                                                                |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

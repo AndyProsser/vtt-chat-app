@@ -26,11 +26,12 @@ const render = (campaigns: CampaignItem[], currentId?: string, canCreate?: boole
   );
 
 describe('TableSwitcher', () => {
-  it('lists each table, with a crown only on the one you run', () => {
+  it('lists each table, with the DM role only on the one you run', () => {
     const html = render(tables);
     expect(html).toContain('Cellar');
     expect(html).toContain('Harbour');
-    expect(html.match(/class="phone-dm-crown"/g)).toHaveLength(1);
+    expect(html.match(/You are the DM here/g)).toHaveLength(1);
+    expect(html.match(/You are a player here/g)).toHaveLength(1);
   });
 
   it('marks the table you are in', () => {
@@ -47,17 +48,18 @@ describe('TableSwitcher', () => {
 
   it('with no tables, says so and still offers the three actions', () => {
     const html = render([]);
-    expect(html).toContain('not in a campaign yet');
+    expect(html).toContain('not at a table yet');
     expect(html).toContain('Create a table');
   });
 
-  it('names the Game Master beside the tables you play in, not the ones you run', () => {
+  it('names the DM on every table, including the ones you run', () => {
     const html = render([
       { id: 'a', name: 'Cellar', role: 'dm', dmName: 'Me' },
       { id: 'b', name: 'Harbour', role: 'player', dmName: 'Dana' },
     ]);
-    expect(html).toContain('GM Dana');
-    expect(html).not.toContain('GM Me');
+    expect(html).toContain('Dana');
+    expect(html).toContain('>Me<');
+    expect(html).not.toContain('GM ');
   });
 
   it('greys out Create a table, with the reason, when the server keeps creation for its admin', () => {

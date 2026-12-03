@@ -401,11 +401,11 @@ pub fn handout_upload_path(
     ))
 }
 
-/// The largest GM-notes attachment the app will read into memory to send (the operator's own ceiling, default
+/// The largest DM-notes attachment the app will read into memory to send (the operator's own ceiling, default
 /// 100 MB, is the real gate); only a sanity bound against a runaway file.
 pub const MAX_GM_UPLOAD_BYTES: usize = 512 * 1024 * 1024;
 
-/// `/api/campaigns/<id>/gm/notes/files?name=…`: an attachment to the Game Master's notes, the name percent-encoded.
+/// `/api/campaigns/<id>/gm/notes/files?name=…`: an attachment to the DM's notes, the name percent-encoded.
 pub fn gm_note_upload_path(campaign_id: &str, name: &str) -> Result<String, AccountError> {
     if campaign_id.is_empty()
         || !campaign_id
@@ -586,6 +586,18 @@ pub fn parse_campaign_list(body: &Value) -> CampaignList {
                             .get("dmName")
                             .and_then(Value::as_str)
                             .map(str::to_string),
+                        dm_user_id: item
+                            .get("dmUserId")
+                            .and_then(Value::as_str)
+                            .map(str::to_string),
+                        dm_avatar_url: item
+                            .get("dmAvatarUrl")
+                            .and_then(Value::as_str)
+                            .map(str::to_string),
+                        player_count: item
+                            .get("playerCount")
+                            .and_then(Value::as_u64)
+                            .and_then(|n| u32::try_from(n).ok()),
                     })
                 })
                 .collect()
@@ -616,9 +628,18 @@ pub struct CampaignItem {
     /// that predates the setting.
     #[serde(default = "default_bard")]
     pub bard: String,
-    /// The Game Master's name, for the switcher; absent from a server that predates it.
+    /// The DM's name, for the switcher; absent from a server that predates it.
     #[serde(default)]
     pub dm_name: Option<String>,
+    /// Who the DM is, so the switcher can leave them out of a session's player answers; absent from an older server.
+    #[serde(default)]
+    pub dm_user_id: Option<String>,
+    /// The DM's picture; absent when they have none or the server predates it (the switcher shows initials).
+    #[serde(default)]
+    pub dm_avatar_url: Option<String>,
+    /// How many players sit at the table (the DM is not counted); absent from an older server.
+    #[serde(default)]
+    pub player_count: Option<u32>,
 }
 
 fn default_bard() -> String {

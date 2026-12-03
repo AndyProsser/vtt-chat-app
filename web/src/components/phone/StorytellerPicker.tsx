@@ -4,7 +4,7 @@ import { BARD_PERSONAS, type BardId } from '@vtt-chat-app/shared';
 import { BardBadge } from './BardBadge.js';
 
 /**
- * The Game Master's choice of who tells this table's tales: one row for each storyteller the server offers (the
+ * The DM's choice of who tells this table's tales: one row for each storyteller the server offers (the
  * operator may turn some off), the chosen one marked. Picking one changes it at once.
  */
 export function StorytellerPicker({

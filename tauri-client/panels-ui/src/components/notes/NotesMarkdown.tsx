@@ -6,7 +6,7 @@ import { isWebLink } from '../../lib/gmNotes.js';
 import { openExternalLink } from '../../lib/tauriBridge.js';
 
 /**
- * The Game Master's notes, drawn, with tables and `- [ ]` checklists (GitHub-flavoured Markdown). Raw HTML is dropped and pictures are not fetched (the app never loads from the
+ * The DM's notes, drawn, with tables and `- [ ]` checklists (GitHub-flavoured Markdown). Raw HTML is dropped and pictures are not fetched (the app never loads from the
  * web), but links work: a web link opens in the system's default browser and never inside the app; any other
  * link is plain text.
  */

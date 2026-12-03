@@ -8,7 +8,7 @@ import { SummaryCard } from './SummaryCard.js';
 import { ToolButton } from './ToolButton.js';
 
 /**
- * A recorded session as tabs, one part at a time: The Tale, The Heroes, The Story and, for the Game Master, The Notes
+ * A recorded session as tabs, one part at a time: The Tale, The Heroes, The Story and, for the DM, The Notes
  * (the brief, then the scribe's notes). `onPopout` adds a button that opens the same view in its own window.
  */
 export function SessionTabs({
@@ -22,7 +22,7 @@ export function SessionTabs({
   initialTab?: HistoryTabId;
   onTabChange?: (tab: HistoryTabId) => void;
   onPopout?: () => void;
-  /** The Game Master's raw transcript, as one more tab at the end; its content mounts only when the tab is opened. */
+  /** The DM's raw transcript, as one more tab at the end; its content mounts only when the tab is opened. */
   transcript?: ReactNode;
 }) {
   const tabs = historyTabs(summaries);

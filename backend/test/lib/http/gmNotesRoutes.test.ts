@@ -119,7 +119,7 @@ afterEach(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
-describe('GM notes: the Game Master’s alone (protocol 4)', () => {
+describe('DM notes: the DM’s alone (protocol 4)', () => {
   it('starts empty, saves Markdown, and reads it back', async () => {
     const empty = (await call('GET', `${gm()}/notes`, dm.token)).body;
     expect(empty).toMatchObject({ body: '', updatedAt: null, files: [], maxFileBytes: 1024 });
@@ -252,7 +252,7 @@ describe('the glossary (protocol 4)', () => {
       (await call('PATCH', `${gm(other)}/glossary/${id}`, dm.token, { term: 'Hijack' })).status,
     ).toBe(404);
     expect((await call('GET', `${gm(other)}/glossary`, dm.token)).body.terms).toEqual([]);
-    // a suggestion (as the AI work will leave one) waits until the Game Master approves it
+    // a suggestion (as the AI work will leave one) waits until the DM approves it
     await table.putGlossaryTerm({
       id: '00000000-0000-4000-8000-000000000001',
       campaignId: campaign,

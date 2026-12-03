@@ -1,6 +1,5 @@
 import { Popover, TextField } from '@radix-ui/themes';
-import { RSVP_CHOICES, whenLabel, type RsvpChoice } from '@vtt-chat-app/shared';
-import { CalendarClock, Check, Clock, Crown, KeyRound, Plus, Swords, X } from 'lucide-react';
+import { KeyRound, Plus, Swords } from 'lucide-react';
 import { useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
@@ -10,9 +9,8 @@ import { switchCampaign } from '../lib/campaignSwitch.js';
 import { useTableStore } from '../lib/tableStore.js';
 import { InviteSection } from './campaign/InviteSection.js';
 import { OpenCampaigns } from './settings/OpenCampaigns.js';
+import { TableCard } from './TableCard.js';
 import { ToolButton } from './ToolButton.js';
-
-const ICONS: Record<RsvpChoice, typeof Check> = { yes: Check, late: Clock, no: X };
 
 /** The four things the switcher can unfold. Only one is open at a time; its button again closes it. */
 type Expander = 'invite' | 'new' | 'find' | 'code';
@@ -31,13 +29,13 @@ export function CampaignSwitcher() {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const recording = useTableStore((s) => s.recording !== null);
-  const { next, rsvp } = useTableSessions(status?.campaigns.map((c) => c.id) ?? [], open);
+  const { next, rsvp } = useTableSessions(status?.campaigns ?? [], open);
   const [rsvpError, setRsvpError] = useState<string>();
   if (!status) return null;
   const current = status.campaigns.find((c) => c.id === status.campaignId);
   // A DM cannot leave a campaign that is recording; players come and go.
   const held = recording && current?.role === 'dm';
-  const label = current?.name ?? 'Campaign';
+  const label = current?.name ?? 'Tables';
   const isCurrentDm = current?.role === 'dm';
   const toggle = (which: Expander) => setExpander((now) => (now === which ? null : which));
   const closeDown = (switched: boolean) => {
@@ -50,7 +48,7 @@ export function CampaignSwitcher() {
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger>
         <ToolButton
-          label={held ? 'Stop the recording before switching campaigns' : 'Switch campaign'}
+          label={held ? 'Stop the recording before switching tables' : 'Switch table'}
           text={label}
         >
           <Swords size={15} />
@@ -59,8 +57,8 @@ export function CampaignSwitcher() {
       <Popover.Content size="1" width="360px" align="start">
         <div className="vtt-groups">
           <div className="vtt-switch-head">
-            <b>Campaigns</b>
-            <span className="vtt-switch-tools" role="toolbar" aria-label="Campaign actions">
+            <b>Tables</b>
+            <span className="vtt-switch-tools" role="toolbar" aria-label="Table actions">
               {tools
                 .filter((t) => t.show)
                 .map((t) => (
@@ -100,8 +98,8 @@ export function CampaignSwitcher() {
               <TextField.Root
                 size="2"
                 style={{ flex: 1 }}
-                aria-label="New campaign"
-                placeholder="New campaign (you will be its DM)…"
+                aria-label="New table"
+                placeholder="New table (you will be its DM)…"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -142,71 +140,29 @@ export function CampaignSwitcher() {
               </ToolButton>
             </form>
           )}
-          {status.campaigns.map((c) => {
-            const n = next[c.id];
-            return (
-              <div key={c.id} className="vtt-campaign-row">
-                <button
-                  type="button"
-                  className="vtt-campaign"
-                  title={c.name}
-                  disabled={account.busy || held || c.id === status.campaignId}
-                  onClick={() =>
-                    void switchCampaign(() => account.selectCampaign(c.id)).then(closeDown)
-                  }
-                >
-                  <span className="vtt-campaign-name">
-                    {c.role === 'dm' && <Crown size={13} aria-label="You are the DM" />}
-                    <span>{c.name}</span>
-                    {c.dmName && c.role !== 'dm' && (
-                      <span className="vtt-campaign-dm">· GM {c.dmName}</span>
-                    )}
-                  </span>
-                  {c.id === status.campaignId && (
-                    <Check size={14} aria-label="Current" className="vtt-campaign-check" />
-                  )}
-                </button>
-                {n && (
-                  <div className="vtt-campaign-next">
-                    <CalendarClock size={12} aria-hidden="true" />
-                    <span className="vtt-campaign-when" title={n.title}>
-                      {n.title} · {whenLabel(n.startsAt, Date.now())}
-                    </span>
-                    <span
-                      className="vtt-rsvp"
-                      role="group"
-                      aria-label={`Your answer for ${n.title}`}
-                    >
-                      {RSVP_CHOICES.map((choice) => {
-                        const Icon = ICONS[choice.status];
-                        return (
-                          <button
-                            key={choice.status}
-                            type="button"
-                            className="vtt-rsvp-button"
-                            aria-label={choice.label}
-                            title={choice.label}
-                            aria-pressed={n.mine === choice.status}
-                            onClick={() => {
-                              setRsvpError(undefined);
-                              void rsvp(c.id, n.id, choice.status).catch(() =>
-                                setRsvpError('Could not save your answer.'),
-                              );
-                            }}
-                          >
-                            <Icon size={12} />
-                          </button>
-                        );
-                      })}
-                    </span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {status.campaigns.map((c) => (
+            <TableCard
+              key={c.id}
+              table={c}
+              current={c.id === status.campaignId}
+              busy={account.busy || held}
+              session={next[c.id]}
+              onChoose={() =>
+                void switchCampaign(() => account.selectCampaign(c.id)).then(closeDown)
+              }
+              onRsvp={(choice) => {
+                const n = next[c.id];
+                if (!n) return;
+                setRsvpError(undefined);
+                void rsvp(c.id, n.id, choice).catch(() =>
+                  setRsvpError('Could not save your answer.'),
+                );
+              }}
+            />
+          ))}
           {held && (
             <span className="vtt-muted">
-              A recording is running. Stop it before switching campaigns.
+              A recording is running. Stop it before switching tables.
             </span>
           )}
           {rsvpError && (

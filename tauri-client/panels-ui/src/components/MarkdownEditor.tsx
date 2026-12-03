@@ -36,7 +36,7 @@ export function MarkdownEditor({
   previewLabel?: string;
   /** The preview shows tables and checklists (handouts); descriptions and session notes stay simple. */
   rich?: boolean;
-  /** How the preview draws the text (the GM notes draw links and headings their own way). */
+  /** How the preview draws the text (the DM notes draw links and headings their own way). */
   renderPreview?: (text: string) => React.ReactNode;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);

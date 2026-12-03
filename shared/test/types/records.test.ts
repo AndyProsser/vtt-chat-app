@@ -15,7 +15,7 @@ describe('the records vocabulary', () => {
     expect(summaryLabel('notes')).toBe('Scribe’s notes');
     expect(summaryLabel('odd')).toBe('odd');
   });
-  it('ranks the tale first, the Game Master’s working material last, unknown kinds after', () => {
+  it('ranks the tale first, the DM’s working material last, unknown kinds after', () => {
     expect([...SUMMARY_KINDS].sort((a, b) => summaryRank(b) - summaryRank(a))).toEqual([
       'notes',
       'dm-only',

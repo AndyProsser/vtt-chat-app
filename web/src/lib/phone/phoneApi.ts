@@ -66,6 +66,9 @@ export async function campaigns(): Promise<CampaignItem[]> {
       };
       role: 'dm' | 'player';
       dmName?: string | null;
+      dmUserId?: string | null;
+      dmAvatarUrl?: string | null;
+      playerCount?: number | null;
     }[];
   }>('GET', '/api/campaigns');
   return res.campaigns.map((c) => ({
@@ -76,6 +79,9 @@ export async function campaigns(): Promise<CampaignItem[]> {
     ...(c.campaign.description === undefined ? {} : { description: c.campaign.description }),
     ...(c.campaign.bard === undefined ? {} : { bard: c.campaign.bard }),
     ...(c.dmName ? { dmName: c.dmName } : {}),
+    ...(c.dmUserId ? { dmUserId: c.dmUserId } : {}),
+    ...(c.dmAvatarUrl ? { dmAvatarUrl: c.dmAvatarUrl } : {}),
+    ...(typeof c.playerCount === 'number' ? { playerCount: c.playerCount } : {}),
   }));
 }
 
@@ -348,7 +354,7 @@ export const ddbCall = (
     body: { campaignId, characterId, ...(url ? { url } : {}) },
   });
 
-// ---- The Game Master's notes (the Game Master's alone; the same endpoints as the desktop app) -------------------
+// ---- The DM's notes (the DM's alone; the same endpoints as the desktop app) -------------------
 
 /** The notes page, its attachments, and the largest file this server takes. */
 export const gmNotes = (campaignId: string) =>
@@ -395,7 +401,7 @@ export async function addGmNoteFile(campaignId: string, file: File): Promise<GmN
   return data.file as GmNoteFileItem;
 }
 
-/** Makes a picture or map handout from one picture (the Game Master's alone; more pictures are added on the desktop). */
+/** Makes a picture or map handout from one picture (the DM's alone; more pictures are added on the desktop). */
 export async function uploadHandout(
   campaignId: string,
   { title, kind, file }: { title: string; kind: 'image' | 'map'; file: File },

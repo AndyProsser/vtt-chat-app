@@ -96,7 +96,7 @@ function Item({
 }: {
   h: Handout;
   dm: boolean;
-  /** The other players at the table, for the Game Master's share menu. */
+  /** The other players at the table, for the DM's share menu. */
   players: Member[];
   remove: (h: Handout) => void;
   /** Saves an edited note; resolves when done (the panel reports a failure itself). */

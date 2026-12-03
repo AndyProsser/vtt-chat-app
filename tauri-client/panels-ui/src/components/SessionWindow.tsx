@@ -8,7 +8,7 @@ import { SessionTabs } from './SessionTabs.js';
 
 /**
  * One recorded session in a window of its own (`#session/<id>`, optionally `/<tab>`), opened by the pop-out button in
- * History: the same tabs, so a Game Master can keep a tale or the notes beside the chat. The title bar carries the
+ * History: the same tabs, so a DM can keep a tale or the notes beside the chat. The title bar carries the
  * storyteller's title for the session.
  */
 export function SessionWindow() {

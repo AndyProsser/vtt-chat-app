@@ -121,7 +121,7 @@ export const SERVER_SECTIONS: HelpSection[] = [
         usage: 'memory show <campaign-id>',
         summary:
           'what the campaign has already met (people, creatures, places, groups, quests, items) as kept ' +
-          'from its sessions, for the tale and the Game Master brief to refer back to',
+          'from its sessions, for the tale and the DM brief to refer back to',
       },
       {
         usage: 'memory forget <campaign-id> <name>',

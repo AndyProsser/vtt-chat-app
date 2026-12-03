@@ -43,7 +43,7 @@ function FileRow({
 }
 
 /**
- * The Game Master's notes page as it is read: the page, a list to jump to its headings, and the attachments below.
+ * The DM's notes page as it is read: the page, a list to jump to its headings, and the attachments below.
  * Presentation only; `GmNotesScreen` loads the page and does the saving, opening and uploading.
  */
 export function GmNotesView({

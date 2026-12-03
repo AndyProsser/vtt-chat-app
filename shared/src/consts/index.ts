@@ -27,7 +27,7 @@ export const PROTOCOL_VERSION = 5;
 export const PROTOCOL_HEADER = 'x-vtt-protocol';
 
 /**
- * A Game Master may delete a recorded session only when it is shorter than this (a test or a mistake); the server
+ * A DM may delete a recorded session only when it is shorter than this (a test or a mistake); the server
  * enforces it, and the desktop app also shows the button only with dev builds on (Andy, 2026-11-18). Everything
  * else (audio, old sessions) is the operator's: retention settings and `vtt-admin`.
  */

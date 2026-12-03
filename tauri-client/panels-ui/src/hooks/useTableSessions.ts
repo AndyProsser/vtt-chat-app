@@ -1,14 +1,23 @@
-import { nextSession, type RsvpChoice } from '@vtt-chat-app/shared';
+import {
+  nextSession,
+  sessionTally,
+  type RsvpChoice,
+  type SessionTally,
+} from '@vtt-chat-app/shared';
 import { useCallback, useEffect, useState } from 'react';
 
 import { tableRsvp, tableSessions } from '../lib/tauriBridge.js';
-import type { SessionView } from '../types/index.js';
+import type { CampaignSummary, SessionView } from '../types/index.js';
 
 export interface NextSession {
   id: string;
   title: string;
   startsAt: number;
   mine: RsvpChoice | null;
+  /** The DM's description of the session (may be empty). */
+  notes: string;
+  /** How the table's players answered, the DM left out. */
+  tally: SessionTally;
 }
 
 /**
@@ -16,9 +25,13 @@ export interface NextSession {
  * request per table, through `table_api`, which is not tied to the table the app is in) and answerable from there.
  * A table whose sessions cannot be read just shows none: the switcher must work without them.
  */
-export function useTableSessions(campaignIds: readonly string[], enabled: boolean) {
+export function useTableSessions(
+  campaigns: readonly Pick<CampaignSummary, 'id' | 'dmUserId' | 'playerCount'>[],
+  enabled: boolean,
+) {
   const [next, setNext] = useState<Record<string, NextSession | undefined>>({});
-  const key = campaignIds.join(',');
+  const campaignIds = campaigns.map((c) => c.id);
+  const key = campaigns.map((c) => `${c.id}:${c.dmUserId}:${c.playerCount}`).join(',');
 
   useEffect(() => {
     if (!enabled) return;
@@ -30,8 +43,16 @@ export function useTableSessions(campaignIds: readonly string[], enabled: boolea
         const id = campaignIds[i] as string;
         const s: SessionView | undefined =
           r.status === 'fulfilled' ? nextSession(r.value.sessions, Date.now()) : undefined;
+        const t = campaigns[i];
         out[id] = s
-          ? { id: s.session.id, title: s.session.title, startsAt: s.session.startsAt, mine: s.mine }
+          ? {
+              id: s.session.id,
+              title: s.session.title,
+              startsAt: s.session.startsAt,
+              mine: s.mine,
+              notes: s.session.notes,
+              tally: sessionTally(s.rsvps, t?.dmUserId, t?.playerCount),
+            }
           : undefined;
       });
       setNext(out);

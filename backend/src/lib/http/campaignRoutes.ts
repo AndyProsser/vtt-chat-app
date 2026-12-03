@@ -90,7 +90,8 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
     for (const membership of memberships) {
       const campaign = await store.getCampaign(membership.campaignId);
       if (!campaign) continue;
-      const dm = (await store.listMemberships(campaign.id)).find((m) => m.role === 'dm');
+      const seats = await store.listMemberships(campaign.id);
+      const dm = seats.find((m) => m.role === 'dm');
       const dmUser = dm ? await store.getUser(dm.userId) : undefined;
       // New chat since this person last read it (capped for display). The first time a table is listed there is no
       // marker yet, so one is set now and counting starts from here rather than from the whole history.
@@ -105,6 +106,11 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
         campaign,
         role: membership.role,
         dmName: dmUser?.displayName ?? null,
+        // For the table switcher: who the DM is (so a session's answers can leave them out), their picture, and
+        // how many players sit at the table. Older apps ignore all three.
+        dmUserId: dm?.userId ?? null,
+        dmAvatarUrl: dmUser?.avatarUrl ?? null,
+        playerCount: seats.filter((m) => m.role === 'player').length,
         unreadChat: Math.min(unread.chat, MAX_UNREAD_COUNT),
         unreadWhispers: Math.min(unread.whispers, MAX_UNREAD_COUNT),
       });

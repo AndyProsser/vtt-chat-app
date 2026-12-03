@@ -291,7 +291,7 @@ describe('secondary windows draw', () => {
     const { HandoutsPanel } = await import('../../src/components/HandoutsPanel.js');
     expect((await draw(<HandoutsPanel />)).length).toBeGreaterThan(0);
   });
-  it('the GM notes and glossary', async () => {
+  it('the DM notes and glossary', async () => {
     const { GmNotesPanel } = await import('../../src/components/notes/GmNotesPanel.js');
     expect(await draw(<GmNotesPanel />)).toMatch(/Notes/);
   });

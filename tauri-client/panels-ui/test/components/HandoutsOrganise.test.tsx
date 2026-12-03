@@ -164,7 +164,7 @@ describe('pins and archive', () => {
 });
 
 describe('filters and tags', () => {
-  it('gives the Game Master a Hidden filter and a player none', async () => {
+  it('gives the DM a Hidden filter and a player none', async () => {
     handouts = [item('h1')];
     expect(await draw().then((h) => h.querySelector('[data-filter="hidden"]'))).not.toBeNull();
     document.body.replaceChildren();

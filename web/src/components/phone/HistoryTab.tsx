@@ -20,7 +20,7 @@ const STATUS_NOTE: Record<string, string> = {
   failed: 'Could not be summarised',
 };
 
-/** Past sessions and their tales. The Game Master also sees the brief and the scribe's notes. */
+/** Past sessions and their tales. The DM also sees the brief and the scribe's notes. */
 export function HistoryTab({ campaignId }: { campaignId: string }) {
   const rev = usePhoneStore((s) => s.readsRev);
   const bumpReads = usePhoneStore((s) => s.bumpReads);

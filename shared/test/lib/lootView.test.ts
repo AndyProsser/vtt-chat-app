@@ -111,7 +111,7 @@ describe('lootGroups', () => {
       'Party stash:s:false',
     ]);
   });
-  it('leaves out an empty group, and groups no other list and nothing for the Game Master', () => {
+  it('leaves out an empty group, and groups no other list and nothing for the DM', () => {
     expect(names(lootGroups('all', [open], false))).toEqual(['Available:o:false']);
     expect(lootGroups('own', [mine], false)).toBeUndefined();
     expect(lootGroups('all', [open, mine], true)).toBeUndefined();
@@ -132,7 +132,7 @@ describe('smartLootFilter: open where there is something to do', () => {
     expect(smartLootFilter([mine], 'p1', false)).toBe('own');
     expect(smartLootFilter([], 'p1', false)).toBe('own');
   });
-  it('opens the Game Master on what is left to give out', () => {
+  it('opens the DM on what is left to give out', () => {
     expect(smartLootFilter([unticked, mine], 'dm', true)).toBe('available');
   });
 });

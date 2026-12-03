@@ -76,7 +76,7 @@ export interface BackendConfig {
   /** Directory for uploaded files (handouts, soundboard clips). Unset: only text snippets work. */
   mediaDir: string | undefined;
   /**
-   * The largest single file the Game Master may attach to their notes, in bytes (`GM_NOTES_MAX_MB`, default 100).
+   * The largest single file the DM may attach to their notes, in bytes (`GM_NOTES_MAX_MB`, default 100).
    * A technical ceiling so one upload cannot fill the disk, in the operator's hands (Stage 11 item 5): the product
    * puts no limit on notes or attachments. Pictures and PDFs only; the campaign's overall file quota still applies.
    */

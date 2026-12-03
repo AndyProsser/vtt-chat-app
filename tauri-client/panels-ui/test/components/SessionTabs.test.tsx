@@ -104,7 +104,7 @@ describe('SessionTabs', () => {
     expect(host.querySelector('[role="tablist"]')).toBeNull();
   });
 
-  it('adds a Transcript tab at the end for the Game Master, which mounts only when opened', () => {
+  it('adds a Transcript tab at the end for the DM, which mounts only when opened', () => {
     const mounted = vi.fn();
     const Transcript = () => {
       mounted();

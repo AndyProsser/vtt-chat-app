@@ -19,9 +19,9 @@ interface Heading {
 }
 
 /**
- * The Game Master's one page of notes. **View** mode reads it, with a book button that lists every heading on hover
+ * The DM's one page of notes. **View** mode reads it, with a book button that lists every heading on hover
  * (click to jump) and a paperclip for the attachments (add or remove any time); **edit** mode is the Markdown editor, with the starter headings on a
- * page that has never had text. Only the Game Master ever sees this.
+ * page that has never had text. Only the DM ever sees this.
  */
 export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => void }) {
   const [editing, setEditing] = useState(false);
@@ -139,7 +139,7 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
               value={draft}
               onChange={setDraft}
               maxLength={GM_NOTES_BODY_MAX}
-              label="Game Master notes"
+              label="DM notes"
               placeholder="Anything you want to remember, in Markdown…"
               previewLabel="Preview the notes"
               renderPreview={(text) => <NotesMarkdown text={text} />}

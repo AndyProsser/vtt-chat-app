@@ -88,7 +88,7 @@ export interface LootItem {
   confirmed: boolean;
 }
 
-/** The Game Master's notes for one campaign (Stage 11 item 5): Markdown, the Game Master's alone. */
+/** The DM's notes for one campaign (Stage 11 item 5): Markdown, the DM's alone. */
 export interface GmNotes {
   campaignId: string;
   body: string;
@@ -105,7 +105,7 @@ export interface GmNoteFile {
   createdAt: number;
 }
 
-/** One term of a campaign's glossary (Stage 11 item 6). `suggested` terms wait for the Game Master's approval. */
+/** One term of a campaign's glossary (Stage 11 item 6). `suggested` terms wait for the DM's approval. */
 export interface GlossaryTerm {
   id: string;
   campaignId: string;
@@ -134,7 +134,7 @@ export interface TableStore {
   /** Bytes of files attached to a campaign's handouts, for its storage quota. */
   campaignHandoutBytes(campaignId: string): Promise<number>;
 
-  /** The notes page; `undefined` until the Game Master has saved one. */
+  /** The notes page; `undefined` until the DM has saved one. */
   getGmNotes(campaignId: string): Promise<GmNotes | undefined>;
   putGmNotes(notes: GmNotes): Promise<void>;
   listGmNoteFiles(campaignId: string): Promise<GmNoteFile[]>;
@@ -156,7 +156,7 @@ export interface TableStore {
   deleteHandout(id: string): Promise<void>;
   /**
    * Widens a handout shown to chosen players to the whole party, in one step and only if it is still shared with
-   * `userId` right now (so a Game Master hiding it meanwhile wins). Returns it, or `undefined` when it was not.
+   * `userId` right now (so a DM hiding it meanwhile wins). Returns it, or `undefined` when it was not.
    */
   widenHandoutToParty(
     campaignId: string,

@@ -13,7 +13,7 @@ import { ToolButton } from './ToolButton.js';
 
 const ICON: Record<ShareState, typeof Send> = { none: Send, some: UserPlus, all: Users };
 
-/** Who has it, in words, for the tooltip. Only the Game Master is told the names. */
+/** Who has it, in words, for the tooltip. Only the DM is told the names. */
 function describe(state: ShareState, isDm: boolean, names: string[]): string {
   if (!isDm) return 'Shared with you. Click to share it with the party';
   if (state === 'all') return 'Shared with the party';
@@ -24,7 +24,7 @@ function describe(state: ShareState, isDm: boolean, names: string[]): string {
 }
 
 /**
- * The share button on a handout. The Game Master's left-click shares it with the party and its right-click lists the
+ * The share button on a handout. The DM's left-click shares it with the party and its right-click lists the
  * players (tick one to give it to them, tick again to take it back), with "Hide handout" under a separator. A player
  * sees the button only on a handout shown to them privately, and passes it to the whole party; nothing finer.
  * Its icon and colour say who has it: nobody, some, or all.
@@ -37,7 +37,7 @@ export function ShareButton({
   onError,
 }: {
   handout: Handout;
-  /** The other players at the table (not the Game Master). */
+  /** The other players at the table (not the DM). */
   players: Member[];
   isDm: boolean;
   /** The list should be fetched again. */

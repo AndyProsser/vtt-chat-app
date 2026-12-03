@@ -807,7 +807,7 @@ export class Hub {
     if (speaker !== undefined && !(await this.dmUserIds(data.campaignId)).has(auth.user.id)) {
       this.send(state, 'error', {
         code: 'forbidden',
-        message: 'only the Game Master can speak as someone else',
+        message: 'only the DM can speak as someone else',
       });
       return;
     }
@@ -1017,7 +1017,7 @@ export class Hub {
   }
 
   /**
-   * The Game Master asks a player's app to mute their microphone, the way a forgotten open mic is handled at a real
+   * The DM asks a player's app to mute their microphone, the way a forgotten open mic is handled at a real
    * table. It is a request and nothing more: only that player's connections at this table are told, the server keeps
    * no mute state, and there is no frame that unmutes anyone (the player can unmute themselves at once).
    */

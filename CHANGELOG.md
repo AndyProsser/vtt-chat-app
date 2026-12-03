@@ -13,29 +13,40 @@ the GitHub release notes and refuses to build a release without one. How to writ
 ### Added
 
 - **Giving out a handout (desktop).** The share button on a handout shows who has it by its icon and colour:
-  nobody (grey), some players (amber), the whole party (green). The Game Master **left-clicks to share with the party**
+  nobody (grey), some players (amber), the whole party (green). The DM **left-clicks to share with the party**
   and **right-clicks to pick players**: tick a player to give it to them privately, tick again to take it back; **Hide
   handout** sits under the list. A player sees the button only on a handout shown to them privately, and left-click
   passes it to the whole party.
 - **Pins, archive, tags and filters on handouts.** Pin and archive are yours alone (pinned ones sit on top; Archived is a
-  counted section that is hidden when empty, and a search still finds archived handouts). The Game Master adds `#tags` when
+  counted section that is hidden when empty, and a search still finds archived handouts). The DM adds `#tags` when
   editing; filters are Pinned, Hidden, Private and Party (players have no Hidden), plus any tag in use.
 - **Unread sessions in History (desktop and phone).** A session you have had open for 5 seconds counts as read.
   Unread ones are marked, a count shows on the History icon and tab, **Read all** clears them, and a session can be
   marked unread again. After the update every past session starts unread; Read all clears it in one click.
 - **Search results name their session and open at the match**, on the tab they belong to (The Tale, The Story and so on),
   with the matched words marked.
-- **The phone shows handout pins, tags and share state** (read-only) and the Game Master can **add a picture or map
+- **The phone shows handout pins, tags and share state** (read-only) and the DM can **add a picture or map
   handout** from the phone (one picture; more can be added on the desktop).
 
 ### Changed
 
+- **The table list carries three new fields** (`dmUserId`, `dmAvatarUrl`, `playerCount`), added after protocol 5's freeze
+  on purpose. They are additive: an older app ignores them, and a new app on a 0.7.0 server shows initials and no count.
 - **Ollama is now 0.40.19** in the Compose bundle and the remote AI bundle (was 0.40.17). Update with `vtt-admin updates` or by pulling the new image; the first load of a model afterwards may be slow.
 
 - **An "Update needed" screen replaces the version banner.** When your server moves to a new version (a protocol change),
   the desktop app stops, finds the matching update by itself and installs it **only when you press Update now** (on a
   Linux `.deb` or `.rpm` it opens the download page). If the server is running a dev build, you are offered that dev build
   even if you never turned on "Include dev builds". It cannot help apps older than 0.7.1, which update by hand once.
+
+- **One table card, everywhere you pick a table.** The switcher is now **Tables** (the top bar's info panel stays
+  Campaign). Each table is a card with your role as a badge (crown for DM, person for player), the table's name (long ones
+  are cut short), how many players sit at it, and the DM with their picture (initials without one). The next session sits
+  joined underneath with your answer; **answering a session no longer chooses the table**, and the table you are at is
+  shown by its highlight, not a tick. On desktop, hovering the session shows its description and how many players are going,
+  late, declined or not confirmed; on the phone an expander does the same. The sign-in chooser and the phone use the same
+  card.
+- **"DM" everywhere, never "GM" or "Game Master"** in the apps and the docs.
 
 ### Known limits
 

@@ -11,7 +11,7 @@ import { LootButtons } from './LootButtons.js';
 
 /**
  * A loot item in the chat: its name, who has it, and the buttons that fit you (take, store, return; for the
- * Game Master a Give list). The same rules as the Loot tab (`lootActions`), so the two cannot disagree.
+ * DM a Give list). The same rules as the Loot tab (`lootActions`), so the two cannot disagree.
  */
 export function LootChatCard({
   item,

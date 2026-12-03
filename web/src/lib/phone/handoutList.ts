@@ -8,12 +8,12 @@ import type { HandoutItem as Handout } from '../../types/phone.js';
 
 export type ShareState = 'none' | 'some' | 'all';
 
-/** Who has it: nobody (a draft only the Game Master sees), chosen players, or the whole party. */
+/** Who has it: nobody (a draft only the DM sees), chosen players, or the whole party. */
 export function shareState(h: Pick<Handout, 'visibility'>): ShareState {
   return h.visibility === 'all' ? 'all' : h.visibility === 'some' ? 'some' : 'none';
 }
 
-/** The recipient list after the Game Master ticks or unticks one player. */
+/** The recipient list after the DM ticks or unticks one player. */
 export function toggleRecipient(current: readonly string[], userId: string): string[] {
   return current.includes(userId) ? current.filter((id) => id !== userId) : [...current, userId];
 }
@@ -68,7 +68,7 @@ export function allTags(list: readonly Handout[]): string[] {
   return [...new Set(list.flatMap((h) => h.tags ?? []))].sort();
 }
 
-/** The Game Master's tag field ("#map #act1", or "map, act1") as the tag list the server keeps. */
+/** The DM's tag field ("#map #act1", or "map, act1") as the tag list the server keeps. */
 export function parseTags(text: string): string[] {
   return [
     ...new Set(
@@ -80,7 +80,7 @@ export function parseTags(text: string): string[] {
   ];
 }
 
-/** Who has it, in words (read-only on the phone). Only the Game Master is told how many; a player is told no more. */
+/** Who has it, in words (read-only on the phone). Only the DM is told how many; a player is told no more. */
 export function shareLabel(h: Pick<Handout, 'visibility' | 'recipients'>, isDm: boolean): string {
   const state = shareState(h);
   if (state === 'all') return 'Shared with the party';

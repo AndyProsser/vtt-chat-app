@@ -71,7 +71,7 @@ describe('GmNotesView', () => {
     expect(render(data({ files: [] }))).toContain('aria-label="Attachments (0)"');
   });
 
-  it('invites the Game Master to write when the page is empty', () => {
+  it('invites the DM to write when the page is empty', () => {
     const html = render(data({ body: '  ', files: [] }));
     expect(html).toMatch(/Nothing here yet/);
   });

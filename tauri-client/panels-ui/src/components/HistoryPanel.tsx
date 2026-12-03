@@ -373,7 +373,7 @@ function Detail({
   );
 }
 
-/** The raw transcript, loaded when its tab is opened (the Game Master's, and only with "Include dev builds" on). */
+/** The raw transcript, loaded when its tab is opened (the DM's, and only with "Include dev builds" on). */
 function TranscriptTab({ id }: { id: string }) {
   const [rows, setRows] = useState<TranscriptRow[]>();
   const [error, setError] = useState<string>();

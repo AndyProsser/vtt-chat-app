@@ -25,8 +25,14 @@ export interface CampaignSummary {
   allowJoin: boolean;
   /** The preset bard that tells this campaign's sessions (an id from BARD_PERSONAS); the Tavern Bard by default. */
   bard: string;
-  /** The Game Master's name, shown beside tables you play in; absent from an older server. */
+  /** The DM's name, shown on each table's card; absent from an older server. */
   dmName?: string | null;
+  /** Who the DM is, so a session's answers can leave them out; absent from an older server. */
+  dmUserId?: string | null;
+  /** The DM's picture; absent when they have none (initials are shown) or from an older server. */
+  dmAvatarUrl?: string | null;
+  /** How many players sit at the table (the DM not counted); absent from an older server. */
+  playerCount?: number | null;
 }
 
 export interface AccountError {
@@ -208,7 +214,7 @@ export interface Handout {
   recipients?: string[];
   /** `#tag`s, lower-case and without the `#`. Absent from an older server. */
   tags?: string[];
-  /** This person's own pin and archive (per person, never the Game Master's for everyone). */
+  /** This person's own pin and archive (per person, never the DM's for everyone). */
   pinned?: boolean;
   archived?: boolean;
   createdAt?: number;
@@ -232,7 +238,7 @@ export interface LootItem {
   claimedBy: string | null;
   claimedFor: ClaimedFor | null;
   split: LootSplit | null;
-  /** The Game Master's view only: a player has claimed it on their sheet, so it cannot be removed (no names). */
+  /** The DM's view only: a player has claimed it on their sheet, so it cannot be removed (no names). */
   locked?: boolean;
   /** "Claimed" (added to my sheet): yours, or the party stash's. The server leaves it out for the DM. */
   confirmed?: boolean;
@@ -312,7 +318,7 @@ export interface JoinInbox {
   requests: JoinRequestRow[];
 }
 
-/** An attachment to the Game Master's notes (a picture or a PDF). */
+/** An attachment to the DM's notes (a picture or a PDF). */
 export interface GmNoteFile {
   id: string;
   name: string;
@@ -322,7 +328,7 @@ export interface GmNoteFile {
   createdAt: number;
 }
 
-/** `GET gm/notes`: the Game Master's notes page, its attachments and the largest attachment this server takes. */
+/** `GET gm/notes`: the DM's notes page, its attachments and the largest attachment this server takes. */
 export interface GmNotesData {
   body: string;
   updatedAt: number | null;

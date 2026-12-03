@@ -44,7 +44,7 @@ try {
   const original = mine.find((c) => c.campaign.id === campaignId).campaign;
 
   for (const scheme of ['light', 'dark']) {
-    // ---- the Game Master ----
+    // ---- the DM ----
     const dm = await newPage(browser, {
       view: 'mobile',
       scheme,

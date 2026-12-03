@@ -10,9 +10,9 @@ import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
 import type { CampaignSummary } from '../../types/index.js';
 
 /**
- * Who tells this campaign's tales: one of five preset bards, the same for every session. The Game Master chooses;
+ * Who tells this campaign's tales: one of five preset bards, the same for every session. The DM chooses;
  * everyone else reads the choice. Stored and shown from 0.6.0 (the AI work makes it do something). The tipsy minstrel
- * says what it means right where it is chosen, and needs a second click: that persona may let Game Master secrets
+ * says what it means right where it is chosen, and needs a second click: that persona may let DM secrets
  * slip into the tale on purpose.
  */
 export function BardPicker({

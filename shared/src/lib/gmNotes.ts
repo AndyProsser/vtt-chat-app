@@ -1,6 +1,6 @@
 import { GM_NOTES_STARTER } from '../consts/index.js';
 
-// The Game Master's notes page, shared by the desktop app and the phone app (docs/tracker/0.6.0-PROTOCOL-4.md, GM Notes).
+// The DM's notes page, shared by the desktop app and the phone app (docs/tracker/0.6.0-PROTOCOL-4.md, DM Notes).
 
 /** "3.2 MB", "840 KB", "12 B": a file's size for the attachment list. */
 export function sizeLabel(bytes: number): string {

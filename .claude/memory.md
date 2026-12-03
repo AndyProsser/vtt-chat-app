@@ -37,7 +37,7 @@ pattern and its reconciliation conventions.
   as if they were core — that framing is wrong now.)
 
 - **Summaries: the bar is "better than the table's memory, and fun", not accuracy.** (Andy,
-  2026-11-17, after Step A model measurements.) A Game Master remembers 3 or 4 details; the AI only
+  2026-11-17, after Step A model measurements.) A DM remembers 3 or 4 details; the AI only
   has to beat that and tell a story that makes the table laugh (or cry). A wrong detail in a tale
   is storytelling, not a failure.
   **How to apply:** measure enough to choose and to catch something broken (a scribe that loses the
@@ -47,7 +47,7 @@ pattern and its reconciliation conventions.
   scribe notes ≤ ~2,000 words (down from 3,000; a whole-session cap, now shared across a chaptered
   session's chapters instead of each one reaching it alone), a 250–500 word tale (500 only for a long
   or eventful session — a 1–3 minute read, not the 300–800 first tried), and a 150–250 word structured
-  GM/Chronicler brief (down from 200–300). Notes stay the most detailed of the three and should read
+  DM/Chronicler brief (down from 200–300). Notes stay the most detailed of the three and should read
   as a summary of events and actions, never a line-by-line retelling.
 
 - **Ask before designing identity, sync, or records details.** (CLAUDE.md §14, restated 2026-11-05

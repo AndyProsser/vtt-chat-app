@@ -1292,20 +1292,6 @@ button.phone-picture-button {
 }
 
 /* The table picker: a long name wraps; the crown marks a table you run; the next session and a quick answer sit under the card. */
-.phone-picker-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.phone-picker-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.phone-dm-crown {
-  display: inline-flex;
-  flex: none;
-  color: var(--violet-9, currentColor);
-}
 .phone-visually-hidden {
   position: absolute;
   width: 1px;
@@ -1314,16 +1300,162 @@ button.phone-picture-button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.phone-next-session {
-  padding: 0 4px;
+/* A table card: the role badge, name and count, the DM, and the next session joined underneath. */
+.phone-table {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--gray-a6);
+  border-radius: var(--radius-3);
+  background: var(--color-panel-solid);
+}
+.phone-table[data-current='true'] {
+  border-color: var(--vtt-gold);
+  background: color-mix(in srgb, var(--vtt-gold) 12%, var(--color-panel-solid));
+}
+.phone-table-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.phone-table-main[aria-current='true'] {
+  cursor: default;
+}
+.phone-table-role {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--gray-a6);
+  background: var(--gray-a3);
+  color: var(--gray-11);
+}
+.phone-table[data-role='dm'] .phone-table-role {
+  border-color: var(--vtt-gold);
+  color: var(--vtt-gold);
+}
+.phone-table-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
   min-width: 0;
 }
-.phone-next-when {
+.phone-table-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.phone-table-name {
+  overflow: hidden;
+  min-width: 0;
+  font-size: var(--font-size-4);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-table-count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-2);
+  color: var(--gray-11);
+}
+.phone-table-dm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--font-size-2);
+  color: var(--gray-11);
+}
+.phone-table-av {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--gray-a5);
+  font-size: 9px;
+  font-weight: 600;
+}
+.phone-table-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.phone-table-session {
+  padding: 6px 12px 8px 64px;
+  border-top: 1px dashed var(--gray-a6);
+}
+.phone-table[data-current='true'] .phone-table-session {
+  border-top-color: var(--vtt-gold);
+}
+.phone-table-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.phone-table-strip > svg:first-child {
+  flex: none;
+  margin-left: -20px;
+}
+.phone-table-when {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.phone-table-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--gray-11);
+  cursor: pointer;
+}
+.phone-table-expand[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.phone-table-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0 0;
+  font-size: var(--font-size-2);
+}
+.phone-table-notes {
+  margin: 0 0 4px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.phone-table-tally {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
 }
 .phone-rsvp {
   display: inline-flex;
@@ -1387,7 +1519,7 @@ button.phone-picture-button {
   min-width: 0;
 }
 
-/* The Game Master's notes: the heading list, and the attachments. */
+/* The DM's notes: the heading list, and the attachments. */
 .phone-note-jump,
 .phone-note-files {
   display: flex;

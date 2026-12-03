@@ -17,8 +17,8 @@ import { MarkdownField } from './MarkdownField.js';
 import { PictureViewer } from './PictureViewer.js';
 
 /**
- * The Game Master's notes on the phone (the same one page, and the same attachments, as the desktop app's notes
- * window; only the Game Master can open it, the server refuses anyone else). Read, edit, attach pictures and PDFs.
+ * The DM's notes on the phone (the same one page, and the same attachments, as the desktop app's notes
+ * window; only the DM can open it, the server refuses anyone else). Read, edit, attach pictures and PDFs.
  */
 export function GmNotesScreen({ campaignId }: { campaignId: string }) {
   const notes = useLoad(() => gmNotes(campaignId), campaignId);

@@ -403,7 +403,7 @@ pub fn open_handout(app: &AppHandle, id: &str) -> Result<(), String> {
 
 /// A window for one recorded session's history (its tale, heroes, story and notes), opened from the History
 /// list's pop-out button. Labelled by the recording's id, so opening the same session again focuses the first
-/// window and a Game Master can keep several beside each other, as with handouts.
+/// window and a DM can keep several beside each other, as with handouts.
 pub fn open_session(app: &AppHandle, id: &str, tab: Option<&str>) -> Result<(), String> {
     if !is_plain_id(id) {
         return Err("not a session id".into());

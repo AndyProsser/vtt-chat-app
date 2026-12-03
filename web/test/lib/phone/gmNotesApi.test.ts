@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('the Game Master’s notes, on the phone', () => {
+describe('the DM’s notes, on the phone', () => {
   it('reads the page, with its attachments and the server’s file ceiling', async () => {
     next = reply({ body: '# Notes', updatedAt: 5, files: [], maxFileBytes: 1024 });
     const data = await gmNotes('c1');

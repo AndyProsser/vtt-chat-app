@@ -148,7 +148,7 @@ export class CampaignService {
   /**
    * Which storytellers this server offers and which one will actually tell this campaign's tales. The operator can
    * turn storytellers off (never the Tavern Bard), so a campaign whose choice was turned off is told by the Tavern
-   * Bard until its Game Master picks another. Any member may read it.
+   * Bard until its DM picks another. Any member may read it.
    */
   async storytellers(
     actor: User,

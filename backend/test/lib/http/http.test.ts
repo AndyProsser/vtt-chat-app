@@ -734,7 +734,7 @@ describe('campaigns over HTTP', () => {
     expect(await flag(player.token)).toBe(true);
   });
 
-  it('names the Game Master on each table in the list', async () => {
+  it('names the DM on each table in the list', async () => {
     await signUp('admin');
     const dm = await signUp('dm');
     await store.putSettings({ ...(await store.getSettings()), campaignCreation: 'open' });
@@ -747,6 +747,33 @@ describe('campaigns over HTTP', () => {
     );
     expect(item.dmName).toBe(user?.displayName);
     expect(item.dmName).toBeTruthy();
+  });
+
+  it('tells the switcher who the DM is, their picture and how many players sit at each table', async () => {
+    await signUp('admin');
+    const dm = await signUp('dm');
+    const player = await signUp('pat');
+    await store.putSettings({ ...(await store.getSettings()), campaignCreation: 'open' });
+    const campaignId = (
+      await api.call('POST', '/api/campaigns', { token: dm.token, body: { name: 'Counted' } })
+    ).body.campaign.id as string;
+    const invite = await api.call('POST', `/api/campaigns/${campaignId}/invites`, {
+      token: dm.token,
+      body: {},
+    });
+    await api.call('POST', '/api/campaigns/join', {
+      token: player.token,
+      body: { code: invite.body.code },
+    });
+    const find = (body: { campaigns: { campaign: { id: string } }[] }) =>
+      body.campaigns.find((c) => c.campaign.id === campaignId) as Record<string, unknown>;
+    const asDm = find((await api.call('GET', '/api/campaigns', { token: dm.token })).body);
+    expect(asDm.dmUserId).toBe(dm.id);
+    expect(asDm.dmAvatarUrl).toBeNull();
+    expect(asDm.playerCount).toBe(1);
+    const asPlayer = find((await api.call('GET', '/api/campaigns', { token: player.token })).body);
+    expect(asPlayer.dmUserId).toBe(dm.id);
+    expect(asPlayer.playerCount).toBe(1);
   });
 
   it('rejects a bad invite code with 400 and does not reveal which part was wrong', async () => {

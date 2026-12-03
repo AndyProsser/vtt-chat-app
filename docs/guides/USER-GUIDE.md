@@ -5,7 +5,7 @@ steps have only been tried by the author; where a screen may look different from
 screen and tell us.
 
 > **About the pictures.** The screenshots in this guide are **simulated**: the real screens, drawn from a test
-> table ("The Sunken Temple", a Game Master and five players) and placed in a plain window or phone outline. Your
+> table ("The Sunken Temple", a DM and five players) and placed in a plain window or phone outline. Your
 > window's title bar will look like your own computer's. The tales, the DM brief and the scribe's notes shown are
 > real output of the local AI on a short test recording. They are made by [`scripts/screenshots/`](../../scripts/screenshots/README.md).
 
@@ -65,7 +65,7 @@ _A player's window in light mode: Bram is talking (the ring), Dorn is muted, and
 
 The window has, from top to bottom:
 
-- **The bar**: the campaign (click to switch), a red **recording timer** (a dot and the time) when a session is being recorded, then
+- **The bar**: the table (click to switch), a red **recording timer** (a dot and the time) when a session is being recorded, then
   small buttons for handouts and the party inventory (and, for the DM, groups and sound effects) and **session history**, then a **Settings** cog (a dot shows when join requests are waiting). It drops the Settings panel down; it includes a **Players** tab (each person's volume; the DM also sees each player's connection). There is no Quit button in the window: the app is meant to keep running, so quit from the **tray icon**. Your **status** is the coloured pill above the microphone button (ONLINE green, AWAY amber, OFFLINE grey): click it to change it.
 - **The rail** (the round portraits on the left): everyone at the table. Their portrait glows while they
   speak. Hover over one for a card with their character, small icon chips for armour class, hit points and special senses (when their character is linked to D&D Beyond), and a **Details** button for the full breakdown; for the DM it also shows how good their connection is. On the phone web app, tap a portrait.
@@ -121,7 +121,7 @@ item in the tray menu, and **Settings → Profile → Status**.
   (crackling, no sound, the wrong device), switch it on and join voice again: the system's own audio layer takes
   over, without each person's volume, the microphone volume, or echo removal for character voices. If the app
   cannot open your sound card it uses compatibility audio for that call by itself.
-- **Each campaign is its own voice room.** If you switch campaigns, you leave one room; choose Online to join
+- **Each table is its own voice room.** If you switch tables, you leave one room; choose Online to join
   the next.
 
 ## 5. Chat and whispers
@@ -220,13 +220,13 @@ you hear it first.
 - Each person is recorded separately; the server turns it into a **transcript** and **summaries** after the
   session. Lines typed in the **public chat** during a recording are included, marked "(typed)".
 - **Never recorded or transcribed:** whispers, sound effects from the DM's soundboard, and anything private.
-- **Who tells the tale** (Game Master): **Campaign, General, Storyteller** picks one of the storytellers the server offers (on the phone: tap the table's name, then pick one under **Storyteller**) (the Tavern Bard by default). Everyone can see who it is. Your server's operator decides which storytellers, how long the tales may be and how strong the language may be.
-- **Read them later** with the **session history** button: the tale of the session, its heroes and its chapters as tabs (**The Tale, The Heroes, The Story**, and for the Game Master **The Notes**), and a search across them. Sessions you have not read are marked and counted on the History button; one counts as read after 5 seconds open, **Read all** clears the marks and **Mark as unread** brings one back. A search result names its session and opens at the match. On the desktop the pop-out button beside the tabs opens a session in a window of its own.
+- **Who tells the tale** (DM): **Campaign, General, Storyteller** picks one of the storytellers the server offers (on the phone: tap the table's name, then pick one under **Storyteller**) (the Tavern Bard by default). Everyone can see who it is. Your server's operator decides which storytellers, how long the tales may be and how strong the language may be.
+- **Read them later** with the **session history** button: the tale of the session, its heroes and its chapters as tabs (**The Tale, The Heroes, The Story**, and for the DM **The Notes**), and a search across them. Sessions you have not read are marked and counted on the History button; one counts as read after 5 seconds open, **Read all** clears the marks and **Mark as unread** brings one back. A search result names its session and opens at the match. On the desktop the pop-out button beside the tabs opens a session in a window of its own.
   The DM also sees a private brief and the scribe's notes (the plain list of what happened that the tales were told from) on **The Notes** tab. The word-for-word transcript is not shown to players; a DM can read it in the desktop app, as a **Transcript** tab, after turning on **Settings → App → Include dev builds**.
 - **If the DM drops** (their computer crashes or their network goes), the recording carries on for a short
   grace period (30 seconds by default). After that **any player** can pause, resume or stop it from the top
   bar. If everyone disconnects, it stops by itself.
-- While a recording runs the DM cannot switch campaigns or hand over the DM role; stop it first.
+- While a recording runs the DM cannot switch tables or hand over the DM role; stop it first.
 
 ## 9. Sessions and reminders
 
@@ -234,6 +234,15 @@ you hear it first.
 
 The DM schedules sessions (date, time, length). You see the next one in **Campaign → Sessions** (the book button in the top bar), and you can
 answer **Can make it / Late / Can't**. The server sends reminders 24 hours and 1 hour before. They also show as a desktop notification, even when the app is hidden. Choose what you want to hear about, and set **quiet hours** (no pop-ups, for example overnight), in **Settings → Notifications**.
+
+### Choosing a table
+
+The table switcher (the table's name in the top bar) lists every table you are at as a card: a round badge for your role
+(a crown when you run it, a person when you play), the table's name, how many players sit at it, and the DM with their
+picture. The next session sits joined under its card with your answer (**Can make it / Late / Can't**); answering never
+changes tables. The table you are at is highlighted. Hover the session to read its description and how many players are
+going, late, declined or not confirmed; on a phone, open the arrow at the end of the strip. The same card appears on the
+first-run chooser and on the phone.
 
 ### On your phone
 
@@ -275,7 +284,7 @@ Open **Settings** (the cog). It has five tabs:
 - **Notifications**: what you are told about (chat, whispers, handouts and loot, sessions) and **quiet hours**.
 
 **Finding a table.** If you are not in a campaign yet, or want to join another, open Settings, then Campaign, then
-**Find** in the campaign switcher (the compass button at its top right; it also shows on the Profile tab when you are in no campaign). Tables that are open to requests
+**Find** in the table switcher (the compass button at its top right; it also shows on the Profile tab when you are in no campaign). Tables that are open to requests
 are listed with their DM and player count. Choose **Request to join**, add a short note if you like (up to 280
 characters) and send it. The card then reads **Request sent**, and you can **Withdraw** until the DM answers. If the DM
 says no, the card reads **Not this time** and shows the date you can ask again, a week later. You get a pop-up when
@@ -305,14 +314,14 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 
 <img src="../images/screens/desktop-settings-campaign.png" alt="Settings, Campaign: the description, invite links, handing over the DM role, and join requests" width="380"> <img src="../images/screens/desktop-history-notes.png" alt="The Notes tab, with the DM brief and the scribe’s notes" width="380">
 
-**GM notes and the glossary**
+**DM notes and the glossary**
 
 - The **Campaign** button in the top bar (a book, after Session history) opens the Campaign window; its **Notes** and **Glossary** tabs are yours only. In it, there are two tabs for this. **Notes** is one page of
   Markdown for the whole campaign: secrets, non-player characters, places, whatever you need. A new page starts with a few
   headings to prompt you; delete any you do not want. **Reading** shows the page with a list of its headings on the right
   (click to jump) and the attachments under it (click one to preview a picture or PDF). **Editing** (the pencil) is the
   Markdown editor, where you can also attach pictures and PDFs. Links open in your normal browser, never inside the app.
-  **On the phone** the Game Master has the same page (menu, **Game Master notes**): read it, tap the pencil to edit, jump to a
+  **On the phone** the DM has the same page (menu, **DM notes**): read it, tap the pencil to edit, jump to a
   heading, and attach or open pictures and PDFs. The glossary is the desktop app's.
 - **Glossary** is your campaign's words: names, places, items, spells, with the other ways each is said. Players never see
   either tab, and the server refuses them if they ask.

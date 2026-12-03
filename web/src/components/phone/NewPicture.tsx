@@ -7,7 +7,7 @@ import type { HandoutItem } from '../../types/phone.js';
 import { BackButton } from '../BackButton.js';
 
 /**
- * The Game Master makes a picture or map handout from the phone's camera roll: a title and one picture, kept as a
+ * The DM makes a picture or map handout from the phone's camera roll: a title and one picture, kept as a
  * draft only they see. More pictures, a caption and sharing are done on the desktop.
  */
 export function NewPicture({

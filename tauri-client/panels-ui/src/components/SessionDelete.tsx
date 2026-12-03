@@ -6,7 +6,7 @@ import { accountErrorMessage, campaignApi } from '../lib/tauriBridge.js';
 import { ToolButton } from './ToolButton.js';
 
 /**
- * Deletes a short test session, for the Game Master, with dev builds on (the panel decides when to show it; the
+ * Deletes a short test session, for the DM, with dev builds on (the panel decides when to show it; the
  * server refuses anything of 30 minutes or more). It removes the recording, its audio, transcript and summaries,
  * for everyone, and asks once. Cleaning up real sessions and their audio is the server operator's job.
  */

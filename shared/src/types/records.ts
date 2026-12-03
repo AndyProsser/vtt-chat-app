@@ -5,14 +5,14 @@
  * docs/architecture/RECORDING-AND-SUMMARIES.md "Access & retention".
  */
 
-/** In the order they are listed: the tale first, the Game Master's working material last. */
+/** In the order they are listed: the tale first, the DM's working material last. */
 export const SUMMARY_KINDS = ['session', 'chapter', 'character', 'dm-only', 'notes'] as const;
 export type SummaryKind = (typeof SUMMARY_KINDS)[number];
 
-/** `members` is every player of the campaign and the Game Master; `dm` is the Game Master alone. */
+/** `members` is every player of the campaign and the DM; `dm` is the DM alone. */
 export type SummaryVisibility = 'members' | 'dm';
 
-/** The kinds only the Game Master reads: their brief and the scribe's notes. Everything else is a tale. */
+/** The kinds only the DM reads: their brief and the scribe's notes. Everything else is a tale. */
 export const DM_ONLY_SUMMARY_KINDS: readonly SummaryKind[] = ['dm-only', 'notes'];
 
 export const SUMMARY_LABELS: Record<SummaryKind, string> = {

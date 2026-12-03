@@ -141,15 +141,15 @@ flowchart LR
   C --> E[(recording_events: loot)]
   E --> Q[eventCues: loot cue<br/>+ notable flag]
   Q --> N["Scribe: (loot) lines, facts to note"]
-  Q --> B[GM brief: the whole record, under Loot]
+  Q --> B[DM brief: the whole record, under Loot]
   Q --> T[Players' tale: notable items only]
 ```
 
-The worker turns each into a `(loot)` line in the transcript ("The Game Master gave Vorpal Sword (legendary) to
+The worker turns each into a `(loot)` line in the transcript ("The DM gave Vorpal Sword (legendary) to
 Aria"; "240 gp was split: Aria 120, Bram 120"). The scribe is told they are facts to note. Who reads what
 (decided by Andy, 2026-11-17):
 
-- **The Game Master's brief** gets the **complete** loot record, to list under a "Loot" heading.
+- **The DM's brief** gets the **complete** loot record, to list under a "Loot" heading.
 - **The players' tale** (session, chapter, character) gets **only notable** treasure, and is told to leave all other
   loot out, so the story is not a shopping list. Notable means someone **received** it (given, taken, stored, a
   split share) **and** it is a magic item (uncommon or rarer), or coin or a valuable worth **100 gp or more** (a
@@ -181,17 +181,17 @@ and the timeline event, and records whether a summary names the scene as a metri
 
 - **Who reads what (decided 2026-11-17).** The tale is the record the table reads; the rest is working material.
 
-  | What                                              | Players | Game Master                | Operator        |
+  | What                                              | Players | DM                         | Operator        |
   | ------------------------------------------------- | ------- | -------------------------- | --------------- |
   | The tales (session, each part, each hero)         | yes     | yes                        | in the database |
-  | The scribe's notes, the Game Master's brief       | no      | yes                        | in the database |
+  | The scribe's notes, the DM's brief                | no      | yes                        | in the database |
   | The transcript (spoken and typed lines), searched | no      | desktop app, dev builds on | in the database |
 
   The API enforces the first two columns: a player asking for the transcript gets `forbidden`, and a player's
   search covers the tales only. "Dev builds on" is the desktop app's own setting (Settings → App → Include dev
   builds), so that last step is a display choice made by the app, not an access rule: the server gives the
-  transcript to any Game Master who asks. The reason is that the transcript is a diagnostic view (is Whisper
-  hearing the table?), and a Game Master is already trusted with everything said at their table. The phone app
+  transcript to any DM who asks. The reason is that the transcript is a diagnostic view (is Whisper
+  hearing the table?), and a DM is already trusted with everything said at their table. The phone app
   has no transcript view. The operator needs the transcript only so a recording can be reprocessed, which works
   from the database; there is no CLI command that prints one.
 
@@ -453,8 +453,8 @@ What it showed, and what changed:
   made accuracy worse (0.930) and was dropped. **Parakeet** (reported about 4× Whisper `small` on CPU) was not measured:
   it needs a third-party server we have not vetted, and it takes no vocabulary hints.
 - **Campaign vocabulary (the glossary into Whisper and corrections (0.6.2), built 2026-11-20, not yet measured on speech).** `RecordsStore.campaignVocabulary`
-  gathers the names the server holds, ranked so the Game Master's approved glossary comes first, then characters, players,
-  the Game Master's scene names, handout titles and loot names (a title over five words is a sentence and is skipped).
+  gathers the names the server holds, ranked so the DM's approved glossary comes first, then characters, players,
+  the DM's scene names, handout titles and loot names (a title over five words is a sentence and is skipped).
   `ai.transcription.glossary` chooses what they are used for: **corrections** (default) fix the text after Whisper, **prompt**
   sends the best 600 characters as Whisper's `prompt` (a whisper.cpp server and the OpenAI API both take one), **both**, or
   **off**. Corrections are the safe half: a dictionary pass for the glossary's aliases, then a fuzzy pass that needs a
@@ -474,15 +474,15 @@ What it showed, and what changed:
   session's notes read as a retelling rather than a summary) is shortened by the scribe, up to four rounds, stopping when
   a round does not make it shorter. A chaptered session shares that budget across its chapters instead of letting each one
   reach it on its own (`NotesOptions.maxWords`, `processRecording.ts`) — the gap the first live run found (see
-  QUALITY-VALIDATION.md). Secrets here are what came out **during play**; Game Master-only material never reaches the
+  QUALITY-VALIDATION.md). Secrets here are what came out **during play**; DM-only material never reaches the
   scribe. Cost: a model that obeys the layout costs nothing extra; one that does not costs up to two more calls a reading.
 - **The Chronicler and the storytellers (the Chronicler and storytellers (0.6.2), built 2026-11-20, not yet read on a real session).** The `dm-only`
   summary (labelled "DM brief" in the apps, unchanged on the wire) is now the **Chronicler's**: 150 to 250 words
   (retuned down from 200 to 300 on 2026-11-22) under
   Non-player characters, Open threads, Items, Locations, Hooks and Continuity warnings, from the scribe's notes and the start of
-  the Game Master's own notes (`GM_NOTES_PROMPT_CHARS`, 6,000), with the exact loot record kept. The tales are told by the campaign's
+  the DM's own notes (`GM_NOTES_PROMPT_CHARS`, 6,000), with the exact loot record kept. The tales are told by the campaign's
   storyteller, `effectiveBard(campaign.bard, ai.tale.storytellersOff)`, read once per job; a voice is a `STYLES` entry in
-  `ai/src/lib/prompts.ts`, never different facts. **Who may read the Game Master's notes:** the Chronicler and the Tipsy
+  `ai/src/lib/prompts.ts`, never different facts. **Who may read the DM's notes:** the Chronicler and the Tipsy
   Minstrel only. The job fetches them only for those two, and the prompt builder ignores `gmNotes` for every other
   storyteller and for the scribe, so a mistake in one place does not leak (tests in `pipeline.test.ts` and
   `processRecording.test.ts`). `ai.tale.length` sets the ceiling (250, 350, 500 words, retuned down from 400, 800, 1,200
@@ -491,7 +491,7 @@ What it showed, and what changed:
   read the notes as plain text (not section by section), and campaign memory (F) is not used yet.
 - **Campaign memory (campaign memory (0.6.2), built 2026-11-20, not yet run on two real sessions).** Decided with Andy: **a step of its own**
   after the scribe (not the scribe's job: that stays "what happened"), **named entries with a one-line gist**, and **server-only
-  with an operator CLI** (a Game Master screen needs a wire change and waits for a later bump). Table `campaign_memory`
+  with an operator CLI** (a DM screen needs a wire change and waits for a later bump). Table `campaign_memory`
   (migration 0042): kind (`npc`, `creature`, `location`, `faction`, `quest`, `item`), name, aliases, a gist of at most 25 words,
   first and last seen, and how many sessions. After a session's tales are written, one scribe-model call (`buildMemoryPrompt`)
   gets the session's notes and the known entries the notes mention (plus open quests), up to 40, and answers one line per new or
@@ -503,8 +503,8 @@ What it showed, and what changed:
   tales are written; an unreadable answer is asked for once more, then logged, and the next run tries again. **Once per
   session:** `campaign_memory_applied` marks a recording (no foreign key, like the entries, so deleting a session does not
   unlearn the campaign). **Privacy:** it is built from the notes, so only from what was said and typed at the table; the
-  Game Master's own notes are not an input. **Limits:** travels in a `.vttcampaign` export; the models will get names wrong, so
-  `vtt-admin memory forget` exists; the Game Master cannot yet read or correct it in the app. Switch: `ai.memory.enabled`.
+  DM's own notes are not an input. **Limits:** travels in a `.vttcampaign` export; the models will get names wrong, so
+  `vtt-admin memory forget` exists; the DM cannot yet read or correct it in the app. Switch: `ai.memory.enabled`.
 - 280 words of clean TTS: a difference of one point is three words. Compare rows, do not predict a real table.
 
 | Summary model on CPU (2014 desktop, one summary of the scene) | Time      | Judged                                                             |
@@ -528,11 +528,11 @@ transcript is searchable, but the story is what will be remembered."_ So a summa
 ```mermaid
 flowchart LR
     T["Transcript\n(one stretch of recording)"] --> S["Scribe\nnotes: every event, big or small"]
-    S --> N[("Notes\n(stored for the Game Master)")]
+    S --> N[("Notes\n(stored for the DM)")]
     N --> B1["Bard: the session's tale (250–500 words, more if the story needs it)"]
     N --> B2["Bard: each part's tale (≤200)"]
     N --> B3["Bard: each hero's tale (≤200)"]
-    N --> G["Scribe: the Game Master's brief (plain)"]
+    N --> G["Scribe: the DM's brief (plain)"]
 ```
 
 - **The scribe** reads the transcript, a piece at a time, and writes plain notes in whole sentences: who did what and
@@ -541,16 +541,16 @@ flowchart LR
 - **The bard** never sees the transcript, only the notes. It may embellish _how_ a thing happened and may not change
   _what_ happened, who did it, or a name. Fumbles are told as proudly as feats. An unresolved thread ends the tale with
   "Next time:"; an empty one is removed.
-- **The Game Master's summary is not a tale**: a plain brief from the same notes (what happened, secrets, hooks,
+- **The DM's summary is not a tale**: a plain brief from the same notes (what happened, secrets, hooks,
   promises, preparation), written by the scribe.
 - **Notes are taken once and shared.** With chapters, each chapter is noted once and the session's notes are the
   chapters' notes in order. Before, every summary re-read the whole transcript: for five players, about eight readings;
   now one, plus one short call per summary. Notes too long for one call are shortened by the scribe first.
-- **The Game Master's brief is a summary of key points** (Andy, 2026-11-17): to recall the last session and prepare
+- **The DM's brief is a summary of key points** (Andy, 2026-11-17): to recall the last session and prepare
   the next, never the scribe's notes again. At most 250 words (less when the notes are short): last session, where
-  things stand, open threads, promises, what to prepare. So the Game Master reads the tale and the brief; the notes and
+  things stand, open threads, promises, what to prepare. So the DM reads the tale and the brief; the notes and
   the transcript are the hidden items, the notes behind a "Scribe's notes" button and the transcript in dev mode.
-- **The notes are stored for the Game Master** (2026-11-17): one `summaries` row per recording, kind `notes`,
+- **The notes are stored for the DM** (2026-11-17): one `summaries` row per recording, kind `notes`,
   visibility `dm`, as Markdown (a bullet per event, a heading per part). They are for reading: a job that dies still
   takes its notes again (the transcripts, the slow part, are kept).
 - **The tale is about the people who mattered.** The bard is told that not everyone in the notes belongs in the tale:
@@ -561,7 +561,7 @@ flowchart LR
   word count, whichever is less (floor 30). Given six lines of notes and "at most 350 words", a bard fills the space
   with invention: the end-to-end test's four-line recap came back as a dungeon crawl. The scribe is likewise told that
   notes never run past the transcript. Still seen after both rules: `qwen3:8b` adds a small invented beat to a
-  four-line recording, and a bard may name the Game Master's account when the notes do.
+  four-line recording, and a bard may name the DM's account when the notes do.
 - **A piece is 6,000 characters** (was 24,000, then 12,000; halved again 2026-11-26 as part of the pipeline-reliability
   fix below, to bound a single CPU call's worst-case time): notes run nearly as long as what they describe, and both
   must fit the 8k context the worker asks Ollama for.
@@ -722,7 +722,7 @@ flowchart LR
     T --> S["Scribe<br/>key events, quotes"]
     S --> N["Notes<br/>≤ ~2,000 words"]
     N --> B["Bard<br/>one tale, 250–500 words (longer if the story needs it)"]
-    N --> C["Chronicler<br/>GM brief, 150–250 words,<br/>under headings"]
+    N --> C["Chronicler<br/>DM brief, 150–250 words,<br/>under headings"]
 ```
 
 A session is mostly talk, thinking and waiting for dice, with one or two fights: the scribe's job is to find the

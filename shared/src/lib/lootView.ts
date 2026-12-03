@@ -88,7 +88,7 @@ export function needsConfirming(item: Filterable, selfId: string | null): boolea
 
 /**
  * The filter a player's list opens on, once the items are known: what still needs adding to their sheet, else what is left
- * to take, else what they own (fewest clicks to something useful). The Game Master opens on what is left to give out.
+ * to take, else what they own (fewest clicks to something useful). The DM opens on what is left to give out.
  */
 export function smartLootFilter(
   items: readonly Filterable[],
@@ -101,7 +101,7 @@ export function smartLootFilter(
   return 'own';
 }
 
-/** The tab names, as people read them: the Game Master's and a player's. */
+/** The tab names, as people read them: the DM's and a player's. */
 export const LOOT_FILTER_LABEL: Record<LootFilter, string> = {
   unconfirmed: 'New',
   available: 'Available',

@@ -111,7 +111,7 @@ describe('parseTags', () => {
 });
 
 describe('shareLabel', () => {
-  it('says who has it, to the Game Master', () => {
+  it('says who has it, to the DM', () => {
     expect(shareLabel(h('a'), true)).toBe('Not shared');
     expect(shareLabel(h('a', { visibility: 'some', recipients: ['x'] }), true)).toBe(
       'Shared with 1 player',

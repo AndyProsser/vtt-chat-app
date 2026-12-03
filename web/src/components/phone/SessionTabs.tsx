@@ -28,7 +28,7 @@ function SummaryCard({ s }: { s: SummaryItem }) {
 }
 
 /**
- * A recorded session as tabs, one part at a time: The Tale, The Heroes, The Story and, for the Game Master, The Notes
+ * A recorded session as tabs, one part at a time: The Tale, The Heroes, The Story and, for the DM, The Notes
  * (the brief, then the scribe's notes). The same parts as the desktop app's History.
  */
 export function SessionTabs({

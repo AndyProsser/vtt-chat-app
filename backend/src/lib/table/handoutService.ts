@@ -380,7 +380,7 @@ export class HandoutService {
     handoutId: string,
   ): Promise<{ handout: Handout; audience: Audience }> {
     await this.viewer(user, campaignId);
-    // One conditional update, not read-then-write: if the Game Master hides or changes it meanwhile, this does nothing.
+    // One conditional update, not read-then-write: if the DM hides or changes it meanwhile, this does nothing.
     const widened = await this.deps.table.widenHandoutToParty(campaignId, handoutId, user.id);
     if (!widened) throw new DomainError('not_found');
     return { handout: widened, audience: { everyone: true, userIds: [] } };

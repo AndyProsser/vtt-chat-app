@@ -227,7 +227,7 @@ export const joinDecide = (campaignId: string, requestId: string, approve: boole
 export const joinAllow = (campaignId: string, allow: boolean) =>
   invoke<unknown>('join_api', { action: 'allow', campaignId, flag: allow });
 
-/** Attaches a picture or PDF to the Game Master's notes (`gm_note_upload`); `data` is the file as base64. */
+/** Attaches a picture or PDF to the DM's notes (`gm_note_upload`); `data` is the file as base64. */
 export const gmNoteUpload = (name: string, data: string) =>
   invoke<{ file: GmNoteFile }>('gm_note_upload', { name, data });
 

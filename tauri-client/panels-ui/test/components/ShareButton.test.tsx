@@ -119,7 +119,7 @@ async function rightClick(el: Element | null) {
 const menuItems = () => [...document.body.querySelectorAll('[role^="menuitem"]')];
 const itemFor = (text: string) => menuItems().find((i) => i.textContent?.includes(text)) ?? null;
 
-describe('the Game Master', () => {
+describe('the DM', () => {
   it('shares with the party on left-click of a hidden handout', async () => {
     const host = await draw({ handout: handout(), isDm: true });
     await click(share(host));

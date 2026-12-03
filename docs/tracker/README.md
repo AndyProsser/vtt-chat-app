@@ -24,7 +24,7 @@ Each is a section of the roadmap (written when the work was organised in numbere
 | [0.2-to-0.4-FOUNDATIONS-TO-OPERATIONS.md](0.2-to-0.4-FOUNDATIONS-TO-OPERATIONS.md) | Foundations, state and resilience, audio spike, server core, deployment, tray client, records, table features, web app, operations |
 | [0.5-HARDENING.md](0.5-HARDENING.md)                                               | Hardening and production readiness (0.5.1 to 0.5.3)                                                                                |
 | [0.5-INTEGRATIONS-AND-LOOT.md](0.5-INTEGRATIONS-AND-LOOT.md)                       | Optional integrations, and the loot and chat-history spec                                                                          |
-| [0.6.0-PROTOCOL-4.md](0.6.0-PROTOCOL-4.md)                                         | Protocol 4 (0.6.0), verification (0.6.1), GM Notes spec                                                                            |
+| [0.6.0-PROTOCOL-4.md](0.6.0-PROTOCOL-4.md)                                         | Protocol 4 (0.6.0), verification (0.6.1), DM Notes spec                                                                            |
 | [0.6.2-STORYTELLING.md](0.6.2-STORYTELLING.md)                                     | The AI roles, personas, campaign memory, the Claude and OpenAI connectors                                                          |
 | [0.6-QUALITY-VALIDATION.md](0.6-QUALITY-VALIDATION.md)                             | The end-to-end validation: the demo campaign, its runs, the manual sweep (closed 2026-11-24)                                       |
 

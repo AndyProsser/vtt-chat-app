@@ -21,7 +21,7 @@ const plugins = [remarkGfm];
  * link, or a fenced block named for a language, is set in that language's font instead.
  *
  * `rich` adds tables, `- [ ]` checklists and ~~strikethrough~~ (GitHub-flavoured Markdown). Only handouts and
- * the Game Master's notes ask for it; descriptions, session notes and tales stay simple.
+ * the DM's notes ask for it; descriptions, session notes and tales stay simple.
  */
 export function MarkdownView({ text, rich = false }: { text: string; rich?: boolean }) {
   return (

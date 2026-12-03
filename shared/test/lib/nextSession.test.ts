@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { nextSession, whenLabel, type SessionLike } from '../../src/lib/nextSession.js';
+import {
+  nextSession,
+  sessionTally,
+  whenLabel,
+  type SessionLike,
+} from '../../src/lib/nextSession.js';
 
 const at = (iso: string) => new Date(iso).getTime();
 const s = (id: string, startsAt: number, cancelledAt: number | null = null): SessionLike => ({
@@ -43,5 +48,30 @@ describe('whenLabel', () => {
   });
   it('says Now for a session in progress', () => {
     expect(whenLabel(now - 1000, now, l)).toBe('Now');
+  });
+});
+
+describe('sessionTally', () => {
+  const rsvps = [
+    { userId: 'dm', status: 'yes' as const },
+    { userId: 'a', status: 'yes' as const },
+    { userId: 'b', status: 'late' as const },
+    { userId: 'c', status: 'no' as const },
+  ];
+  it('counts the players only: the DM answering does not change the numbers', () => {
+    expect(sessionTally(rsvps, 'dm', 5)).toEqual({
+      going: 1,
+      late: 1,
+      declined: 1,
+      unconfirmed: 2,
+    });
+  });
+  it('has no unconfirmed figure when the table size is unknown (an older server)', () => {
+    expect(sessionTally(rsvps, 'dm', undefined).unconfirmed).toBeNull();
+    expect(sessionTally(rsvps, null, null).unconfirmed).toBeNull();
+  });
+  it('never goes below zero, and counts everyone when the DM is unknown', () => {
+    expect(sessionTally(rsvps, 'dm', 1).unconfirmed).toBe(0);
+    expect(sessionTally(rsvps, undefined, 9).going).toBe(2);
   });
 });

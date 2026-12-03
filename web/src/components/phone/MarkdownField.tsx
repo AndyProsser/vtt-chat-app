@@ -25,7 +25,7 @@ export function MarkdownField({
   rows: number;
   placeholder: string;
   error?: string | undefined;
-  /** The preview shows tables and checklists (handouts, GM notes); other fields stay simple. */
+  /** The preview shows tables and checklists (handouts, DM notes); other fields stay simple. */
   rich?: boolean;
 }) {
   const [mode, setMode] = useState<'write' | 'preview'>('write');

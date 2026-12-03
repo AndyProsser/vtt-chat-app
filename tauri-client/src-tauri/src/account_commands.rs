@@ -883,7 +883,7 @@ pub async fn handout_upload(
         .await
 }
 
-/// Attaches a picture or PDF to the Game Master's notes. `data` is the file, base64; the server checks what it really
+/// Attaches a picture or PDF to the DM's notes. `data` is the file, base64; the server checks what it really
 /// is and how big it may be (the operator's ceiling).
 #[tauri::command]
 pub async fn gm_note_upload(
@@ -905,7 +905,7 @@ pub async fn gm_note_upload(
         .await
 }
 
-/// Opens a link from the Game Master's notes in the system's default browser, never inside the app. Only `http`
+/// Opens a link from the DM's notes in the system's default browser, never inside the app. Only `http`
 /// and `https` addresses are accepted (no `file:`, no custom schemes).
 #[tauri::command]
 pub async fn open_external_link(app: AppHandle, url: String) -> Result<(), AccountError> {

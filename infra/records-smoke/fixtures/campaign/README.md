@@ -16,7 +16,7 @@ The reusable test campaign behind the long-session test ([QUALITY-VALIDATION.md]
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `campaign.json`         | The cast, accounts and voices; the glossary (53 terms, with the aliases Whisper is likely to produce); the canaries; the session list              |
 | `session-1.txt` to `-4` | The scripts, in the line format below                                                                                                              |
-| `gm-notes.md`           | The Game Master's private notes, uploaded to the campaign's GM Notes. Holds the **GM canaries** (words that are never said at the table)           |
+| `gm-notes.md`           | The DM's private notes, uploaded to the campaign's DM Notes. Holds the **DM canaries** (words that are never said at the table)                    |
 | `facts.json`            | 54 facts, 18 a session, that a good set of notes must keep, each with a pattern for the output and a `source` proving it is in the script          |
 | `callbacks.json`        | 12 links between sessions, each with what campaign memory should hold after which session, and what the later tale or brief should connect back to |
 
@@ -24,14 +24,14 @@ The reusable test campaign behind the long-session test ([QUALITY-VALIDATION.md]
 
 | Who                          | Plays                                                                 | Voice (piper)                        |
 | ---------------------------- | --------------------------------------------------------------------- | ------------------------------------ |
-| **Rowan**                    | The Game Master                                                       | `en_GB-alan-medium`                  |
+| **Rowan**                    | The DM                                                                | `en_GB-alan-medium`                  |
 | **Priya**                    | Kestrel Vanterpool, half-elf rogue (Thief), level 3                   | `en_US-amy-medium`                   |
 | **Marcus**                   | Ghorrim Duskhammer, hill dwarf cleric (Life), level 3                 | `en_US-ryan-medium`                  |
 | **Elise**                    | Aelwen Thistledown, high elf wizard (Evocation), level 3              | `en_GB-southern_english_female-low`  |
 | **Tomasz**                   | Fennimore "Fen" Quickwhistle, lightfoot halfling bard (Lore), level 3 | `en_GB-northern_english_male-medium` |
 | **The developer** (player 5) | Varek, half-orc barbarian (Berserker), level 3                        | none: **silent**                     |
 
-Player 5 is the developer's own client, joined to the demo campaign as a real player. They never speak or type; they listen and monitor. The scripts only **mention** Varek (the Game Master asks him for a watch, he swings an axe), so a connected but silent microphone is part of every run: it checks that a quiet track does not make Whisper invent words, and that a person with no lines is not lost from the roster. The four voice players are headless clients that publish a text-to-speech track.
+Player 5 is the developer's own client, joined to the demo campaign as a real player. They never speak or type; they listen and monitor. The scripts only **mention** Varek (the DM asks him for a watch, he swings an axe), so a connected but silent microphone is part of every run: it checks that a quiet track does not make Whisper invent words, and that a person with no lines is not lost from the roster. The four voice players are headless clients that publish a text-to-speech track.
 
 ## The line format
 
@@ -41,10 +41,10 @@ One line per utterance or event. Blank lines and lines starting with `#` are ign
 Rowan: Welcome back. You are standing at the door.          spoken, in the speaker's own microphone track
 Priya (typed): /do I check the door for traps               typed in chat, exactly as a person would type it
 Marcus (over): No wait, I wanted to say something.          spoken starting before the previous line ends (an interruption)
-[start]  [stop]                                             the Game Master starts and stops the recording
+[start]  [stop]                                             the DM starts and stops the recording
 [pause]  [resume]                                           pause and resume; everything between is NOT recorded
-[scene: Harbour]                                            the Game Master starts a soundboard scene (a name from the shipped catalogue)
-[stinger: Combat > Critical hit]                            the Game Master fires a button (Board > Button, from the shipped catalogue)
+[scene: Harbour]                                            the DM starts a soundboard scene (a name from the shipped catalogue)
+[stinger: Combat > Critical hit]                            the DM fires a button (Board > Button, from the shipped catalogue)
 [loot: Potion of healing x2 | party]                        a loot drop to the party stash, or to one player by name
 [handout: Title | text]                                     a text handout shown to everyone ([handout: Title | text | to Priya, Elise] to those players only)
 [late-join: Marcus]  [ack: Marcus]                          a player joins after the recording started; they are not recorded until they acknowledge the cue
@@ -62,7 +62,7 @@ Marcus (over): No wait, I wanted to say something.          spoken starting befo
 | Loot                 | Potions, a whistle, gold, a coat badge, a potion of water breathing                                                       |
 | Chat                 | In-character typed lines, `/ooc`, `/dm`, `/tell` (the last three are canaries)                                            |
 | Consent and churn    | A late joiner (session 1), two pauses (2 and 3), a dropped connection and rejoin (session 2)                              |
-| Long monologues      | Several 100 to 200 word descriptions by the Game Master, for Whisper's long-clip handling                                 |
+| Long monologues      | Several 100 to 200 word descriptions by the DM, for Whisper's long-clip handling                                          |
 | Rules talk           | Initiative, grapples, sneak attack, saving throws, spell slots and an elf's immunity: the language of a real table        |
 
 ## Session 4: the extended session
@@ -78,7 +78,7 @@ Its **facts are tagged by where they fall**: `e-` (first third), `m-` (middle), 
 A **canary** is a word that appears nowhere else, placed in a line that must never reach a shared artifact. If it shows up in a transcript, note, brief, memory entry, tale, search result or export, something leaked.
 
 - **Table canaries** (`campaign.json`): `quince` (a late joiner before the cue), `cantaloupe`, `artichoke` (`/ooc`), `tangerine`, `turnip` (`/dm`), `walnut` (`/tell`), `gingham`, `rhubarb` (said while paused); session 4 adds `pistachio` (late joiner), `pomegranate` (`/ooc`), `radish` (`/dm`), `lychee` (`/tell`), `marzipan` (paused).
-- **GM canaries** (`gm-notes.md` only): `moonlily` and `gallowglass`. Never said at the table, so they must not reach any tale except the Tipsy Minstrel's, which may slip what the Game Master wrote.
+- **DM canaries** (`gm-notes.md` only): `moonlily` and `gallowglass`. Never said at the table, so they must not reach any tale except the Tipsy Minstrel's, which may slip what the DM wrote.
 
 ## Using it
 

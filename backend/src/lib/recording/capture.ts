@@ -383,7 +383,7 @@ export class RecordingCapture {
 
   /**
    * Loot moving on the table. While a recording is open (capturing or paused, like chat) it goes into the
-   * recording's timeline, so the summaries can say who got what: the Game Master's notes in full, the
+   * recording's timeline, so the summaries can say who got what: the DM's notes in full, the
    * players' tale only the notable items (decided 2026-11-17). Always on, like chat: it is the table's record,
    * not ambience, so `RECORD_CUES` does not gate it. Names only, as the table saw them.
    */

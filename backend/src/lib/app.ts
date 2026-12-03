@@ -183,7 +183,7 @@ export function createApp({
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
-  // The Game Master's notes page reads its own, larger JSON body (gmNotesRoutes.ts); everything else stays small.
+  // The DM's notes page reads its own, larger JSON body (gmNotesRoutes.ts); everything else stays small.
   const smallJson = express.json({ limit: '100kb' });
   app.use((req, res, next) =>
     /^\/api\/campaigns\/[^/]+\/gm\/notes$/.test(req.path) ? next() : smallJson(req, res, next),

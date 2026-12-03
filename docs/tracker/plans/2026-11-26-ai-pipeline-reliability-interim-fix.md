@@ -725,7 +725,7 @@ as the gate: red if the edit drops something they check, green once it doesn't.
 
 Re-read `pipeline.test.ts`'s `'asks the scribe for the record and the bard for the tale'` test
 (the one exercising `buildNotesPrompt`). It requires the result to match `/one bullet per thing/`
-and `/fumbles/`, and to contain `## Memorable quotes`, the Game Master line, and the transcript
+and `/fumbles/`, and to contain `## Memorable quotes`, the DM line, and the transcript
 line. None of these are in the instructions being changed below, but note them before editing so
 the edit is written around them, not discovered to have broken them afterward.
 
@@ -746,7 +746,7 @@ with consequences, named NPCs/places/items, memorable lines, and dice results th
 (critical hits, natural ones, fumbles — keep "fumbles" as a literal word so the existing test
 still matches), while explicitly allowing routine or minor beats to be condensed to one line or
 left out rather than insisting none be dropped. Keep every other instruction (layout, headings,
-"one bullet per thing", ground rules, GM/cue/loot rules) unchanged.
+"one bullet per thing", ground rules, DM/cue/loot rules) unchanged.
 
 Add a one-line code comment directly above the changed lines: this is a deliberate, 0.6.5-only
 relaxation of Stage 12 D's "never a weaker fallback" decision, to keep note-taking calls short

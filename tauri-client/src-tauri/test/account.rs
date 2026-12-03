@@ -683,3 +683,26 @@ async fn live_login_lists_campaigns_and_issues_a_voice_token() {
     client.logout(&login.session_token).await;
     assert!(client.campaigns(&login.session_token).await.is_err());
 }
+
+#[test]
+fn the_campaign_list_reads_the_dm_and_the_player_count_for_the_switcher() {
+    use super::parse_campaign_list;
+    let body = serde_json::json!({
+        "campaigns": [
+            { "role": "player", "dmName": "Dana", "dmUserId": "u1", "dmAvatarUrl": "/api/avatars/a", "playerCount": 4,
+              "campaign": { "id": "c1", "name": "Lost Mine" } },
+            { "role": "dm", "campaign": { "id": "c2", "name": "Older server" } }
+        ]
+    });
+    let list = parse_campaign_list(&body);
+    assert_eq!(list.items[0].dm_user_id.as_deref(), Some("u1"));
+    assert_eq!(
+        list.items[0].dm_avatar_url.as_deref(),
+        Some("/api/avatars/a")
+    );
+    assert_eq!(list.items[0].player_count, Some(4));
+    // A server that predates the fields sends none: the switcher then shows initials and no count.
+    assert_eq!(list.items[1].dm_user_id, None);
+    assert_eq!(list.items[1].dm_avatar_url, None);
+    assert_eq!(list.items[1].player_count, None);
+}

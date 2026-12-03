@@ -45,7 +45,7 @@ export function historyTabOf(kind: string): HistoryTabId {
 
 /**
  * A session's summaries as tabs (Andy, 2026-11-23, built 2026-11-25): The Tale, The Heroes (one summary for each
- * hero), The Story (the chapters) and The Notes (the Game Master's brief, then the scribe's notes). One section is
+ * hero), The Story (the chapters) and The Notes (the DM's brief, then the scribe's notes). One section is
  * shown at a time. A tab with nothing in it is left out, which is how a player never sees The Notes: the server only
  * sends them what they may read. A kind this build does not know stays with the tale rather than vanishing.
  */

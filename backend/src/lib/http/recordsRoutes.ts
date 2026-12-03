@@ -106,7 +106,7 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
   };
 
   // The session's tale leads (it is what most people open the history for), then its parts and each hero's
-  // tale; the Game Master's working material (brief, scribe's notes) comes after them.
+  // tale; the DM's working material (brief, scribe's notes) comes after them.
   // The order and the visibility rule are the shared records vocabulary (shared/src/types/records.ts).
   const visible = (summaries: StoredSummary[], isDm: boolean) =>
     summaries
