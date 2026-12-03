@@ -67,3 +67,15 @@ export function splitHandouts(
 export function allTags(list: readonly Handout[]): string[] {
   return [...new Set(list.flatMap((h) => h.tags ?? []))].sort();
 }
+
+/** The Game Master's tag field ("#map #act1", or "map, act1") as the tag list the server keeps. */
+export function parseTags(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .split(/[\s,]+/)
+        .map((t) => t.replace(/^#+/, '').toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+}

@@ -3883,3 +3883,32 @@ html.vtt-popout #root {
 .vtt-share-all {
   color: var(--green-11);
 }
+
+.vtt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vtt-chip {
+  border: 1px solid var(--gray-a6);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gray-11);
+  font-size: 11px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.vtt-chip[aria-pressed='true'] {
+  background: var(--accent-a4);
+  color: var(--accent-11);
+  border-color: var(--accent-a7);
+}
+.vtt-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vtt-tag {
+  font-size: 11px;
+  color: var(--gray-11);
+}

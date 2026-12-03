@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allTags,
   filtersFor,
+  parseTags,
   shareState,
   splitHandouts,
   toggleRecipient,
@@ -97,5 +98,13 @@ describe('allTags', () => {
       'a',
       'b',
     ]);
+  });
+});
+
+describe('parseTags', () => {
+  it('reads #tags separated by spaces or commas, with or without the #', () => {
+    expect(parseTags('#map #act1')).toEqual(['map', 'act1']);
+    expect(parseTags('map, Act1 ,,#MAP')).toEqual(['map', 'act1']);
+    expect(parseTags('   ')).toEqual([]);
   });
 });

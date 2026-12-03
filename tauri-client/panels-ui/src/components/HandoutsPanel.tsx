@@ -1,12 +1,18 @@
 import { Popover, TextArea, TextField } from '@radix-ui/themes';
 import {
   ClipboardPaste,
+  Archive,
+  ArchiveRestore,
   Check,
+  ChevronDown,
+  ChevronRight,
   FileText,
   ImagePlus,
   ExternalLink,
   Paperclip,
   Pencil,
+  Pin,
+  PinOff,
   Plus,
   Search,
   Trash2,
@@ -20,6 +26,13 @@ import { useCampaignQuery } from '../hooks/useCampaignQuery.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
 import { handoutPicture } from '../lib/handoutPicture.js';
 import {
+  allTags,
+  filtersFor,
+  parseTags,
+  splitHandouts,
+  type HandoutFilter,
+} from '../lib/handoutList.js';
+import {
   canCreateHandout,
   fileFromBase64,
   fileToBase64,
@@ -27,7 +40,6 @@ import {
   pastedTitle,
   type NewHandoutMode,
   removalWarning,
-  searchHandouts,
 } from '../lib/handoutTools.js';
 import { HeaderActions } from './HeaderActions.js';
 import { isDm } from '../lib/tableModel.js';
@@ -78,6 +90,7 @@ function Item({
   players,
   remove,
   save,
+  mark,
   changed,
   onError,
 }: {
@@ -87,7 +100,9 @@ function Item({
   players: Member[];
   remove: (h: Handout) => void;
   /** Saves an edited note; resolves when done (the panel reports a failure itself). */
-  save: (h: Handout, edit: { title: string; text: string }) => Promise<boolean>;
+  save: (h: Handout, edit: { title: string; text: string; tags: string[] }) => Promise<boolean>;
+  /** This person's own pin or archive. */
+  mark: (h: Handout, change: { pinned?: boolean; archived?: boolean }) => void;
   /** Called after a picture was added, moved or removed, so the list shows the new set. */
   changed: () => void;
   /** Called with a problem to show above the list. */
@@ -97,6 +112,7 @@ function Item({
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(h.title);
   const [text, setText] = useState(h.body ?? '');
+  const [tagText, setTagText] = useState('');
   const [saving, setSaving] = useState(false);
   // Bumped when the pictures change, so the small preview in the list is fetched again.
   const [pictureVersion, setPictureVersion] = useState(0);
@@ -123,6 +139,13 @@ function Item({
             onChange={(e) => setText(e.target.value)}
           />
         )}
+        <TextField.Root
+          size="1"
+          aria-label="Tags"
+          placeholder="#tags, to find it again (optional)"
+          value={tagText}
+          onChange={(e) => setTagText(e.target.value)}
+        />
         {(h.kind === 'image' || h.kind === 'map') && (
           <PictureEditor
             handout={h}
@@ -140,7 +163,7 @@ function Item({
             disabled={saving || title.trim() === ''}
             onClick={() => {
               setSaving(true);
-              void save(h, { title: title.trim(), text }).then((ok) => {
+              void save(h, { title: title.trim(), text, tags: parseTags(tagText) }).then((ok) => {
                 setSaving(false);
                 if (ok) setEditing(false);
               });
@@ -165,6 +188,19 @@ function Item({
           {h.fileCount > 1 ? ` (${h.fileCount} pictures)` : ''}
         </b>
         <span className="vtt-form-row">
+          <ToolButton
+            label={h.pinned ? 'Unpin this handout' : 'Pin this handout'}
+            pressed={!!h.pinned}
+            onClick={() => mark(h, { pinned: !h.pinned })}
+          >
+            {h.pinned ? <PinOff size={14} /> : <Pin size={14} />}
+          </ToolButton>
+          <ToolButton
+            label={h.archived ? 'Bring it back from the archive' : 'Archive this handout'}
+            onClick={() => mark(h, { archived: !h.archived })}
+          >
+            {h.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+          </ToolButton>
           <ShareButton
             handout={h}
             players={players}
@@ -184,6 +220,7 @@ function Item({
               onClick={() => {
                 setTitle(h.title);
                 setText(h.body ?? '');
+                setTagText((h.tags ?? []).map((t) => `#${t}`).join(' '));
                 setEditing(true);
               }}
             >
@@ -197,6 +234,15 @@ function Item({
           )}
         </span>
       </div>
+      {(h.tags ?? []).length > 0 && (
+        <span className="vtt-tags">
+          {(h.tags ?? []).map((t) => (
+            <span key={t} className="vtt-tag">
+              #{t}
+            </span>
+          ))}
+        </span>
+      )}
       {confirming && (
         <div className="vtt-warning" role="alert">
           <span>{warning ?? 'Remove this handout? Only you have seen it.'}</span>
@@ -501,10 +547,16 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
   const [actionError, setActionError] = useState<string>();
   const [adding, setAdding] = useState(false);
   const players = useMemo(() => members.filter((m) => m.role !== 'dm'), [members]);
-  const shown = useMemo(
-    () => newestFirst(searchHandouts(data?.handouts ?? [], query)),
-    [data, query],
+  const [filter, setFilter] = useState<HandoutFilter>('all');
+  const [tag, setTag] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const everything = useMemo(() => newestFirst(data?.handouts ?? []), [data]);
+  const groups = useMemo(
+    () => splitHandouts(everything, { filter, tag, query }),
+    [everything, filter, tag, query],
   );
+  const tags = useMemo(() => allTags(everything), [everything]);
+  const nothingShown = groups.pinned.length + groups.rest.length + groups.archived.length === 0;
 
   async function remove(h: Handout) {
     try {
@@ -516,7 +568,20 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
     }
   }
 
-  async function save(h: Handout, edit: { title: string; text: string }): Promise<boolean> {
+  async function mark(h: Handout, change: { pinned?: boolean; archived?: boolean }) {
+    try {
+      setActionError(undefined);
+      await campaignApi('PUT', `handouts/${h.id}/me`, change);
+      reload();
+    } catch (e) {
+      setActionError(accountErrorMessage(e));
+    }
+  }
+
+  async function save(
+    h: Handout,
+    edit: { title: string; text: string; tags: string[] },
+  ): Promise<boolean> {
     try {
       setActionError(undefined);
       await campaignApi('PATCH', `handouts/${h.id}`, edit);
@@ -572,14 +637,42 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
           />
         </div>
       )}
+      {(data?.handouts.length ?? 0) > 0 && (
+        <div className="vtt-filters">
+          {filtersFor(dm).map((f) => (
+            <button
+              key={f}
+              type="button"
+              data-filter={f}
+              className="vtt-chip"
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+            >
+              {f === 'all' ? 'All' : f[0]!.toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+          {tags.map((t) => (
+            <button
+              key={t}
+              type="button"
+              data-tag={t}
+              className="vtt-chip"
+              aria-pressed={tag === t}
+              onClick={() => setTag(tag === t ? null : t)}
+            >
+              #{t}
+            </button>
+          ))}
+        </div>
+      )}
       {data &&
-        shown.length === 0 &&
+        nothingShown &&
         (data.handouts.length === 0 ? (
           <EmptyState>Nothing has been shared yet.</EmptyState>
         ) : (
           <span className="vtt-muted">No handout matches.</span>
         ))}
-      {shown.map((h) => (
+      {[...groups.pinned, ...groups.rest].map((h) => (
         <Item
           key={h.id}
           h={h}
@@ -587,10 +680,40 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
           players={players}
           remove={(x) => void remove(x)}
           save={save}
+          mark={(x, c) => void mark(x, c)}
           changed={reload}
           onError={setActionError}
         />
       ))}
+      {groups.archived.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="vtt-char-head"
+            aria-expanded={showArchived}
+            onClick={() => setShowArchived((v) => !v)}
+          >
+            <span className="vtt-char-text">
+              <b>Archived ({groups.archived.length})</b>
+            </span>
+            {showArchived ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          </button>
+          {(showArchived || query.trim() !== '') &&
+            groups.archived.map((h) => (
+              <Item
+                key={h.id}
+                h={h}
+                dm={dm}
+                players={players}
+                remove={(x) => void remove(x)}
+                save={save}
+                mark={(x, c) => void mark(x, c)}
+                changed={reload}
+                onError={setActionError}
+              />
+            ))}
+        </>
+      )}
     </div>
   );
 }
