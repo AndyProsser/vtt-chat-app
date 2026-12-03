@@ -124,6 +124,9 @@ async function main(): Promise<void> {
     );
   }
 
+  // The backend and the panels import the built `shared` and `ui-kit` packages, which a fresh checkout does not have.
+  await run('libs', 'npm', ['run', 'build:libs'], ROOT);
+
   const backendDir = path.join(ROOT, 'backend');
   await run('backend-build', 'npm', ['run', 'build'], backendDir);
   spawnBackground('backend', 'npm', ['start'], backendDir);
