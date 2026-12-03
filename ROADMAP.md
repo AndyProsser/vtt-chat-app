@@ -75,6 +75,11 @@ All of its wire is already in protocol 5, so it needs no bump.
 - ⚪ **Activity on the tables you are not in.** A calm unread count per table in the switcher and a live dot for a recording starting; no sound or popup. The server already sends it; the screens are to do. A None, Own or Default notification level is an app setting, and an optional weekly email digest of counts.
 - ⚪ **`/npc`: the DM speaks as a character.** `/npc <language> <name> "message"`, `/npc do <name> "action"`, DM only (the `speaker` field is already on the wire). Picking from the NPCs met so far waits for Stage 16.
 - ⚪ **Open a player's D&D Beyond sheet** from their card, in the default browser. The link is already served; open: who may open whose, and the phone.
+- ⚪ **Help guides that ship with each version (Andy, 2026-12-03).** Three guides, each version free to change them: **Player**, **DM** and **Operator** (the current user guide is split in two).
+  - **Web app:** a **Help** item in the phone menu before **Status**, and a divider before **Sign out**. Outside chat the Player and DM guides are both reachable from the Help page (nothing sensitive in them); the guides are served by the server, so they match its version.
+  - **`/help` in chat, both apps:** the desktop opens a help window showing **just the page for your role** (a DM can switch to the player's page to guide someone); the web app detects the role from the table you are in and opens the same page.
+  - **Operator guide:** not in any menu. `vtt-admin` prints a direct link to it at the end of its set-up output and again from `vtt-admin help`, replacing today's link to the file on GitHub.
+  - **Open:** the desktop window may only show the app's own local pages, so either **bundle the guides in each app release** (works offline, always the app's version; my recommendation) or fetch the Markdown from the server and draw it locally. And what "hidden" means for the Operator guide: an **unlisted address** anyone with the link can read (it has no secrets), or **Admin sign-in required**.
 
 ### 0.7.x patches (no wire change; to do)
 
