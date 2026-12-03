@@ -3,7 +3,7 @@
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
 - **As of:** 2026-12-03 · **Latest release:** 0.7.0 (protocol 5, published 2026-12-02); 0.7.1 is out as `0.7.1-dev.1` (2026-12-03) · **Branch:** `main`
-- **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](../ROADMAP.md#stage-13--quality-validation-closed-2026-11-24). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
+- **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
 
@@ -294,14 +294,14 @@ Firefox and Chrome all tested and work; the Linux AppImage works; the macOS Inte
 audio both work; the Linux WebKitGTK "white box" render glitch (logged 2026-11-19) has not reoccurred. The app
 itself: no performance or memory-leak issues over days of real use, and the soundboard works well.
 
-**Where this leaves quality validation (0.6):** everything in [READINESS.md](READINESS.md) and the [quality validation (0.6) checklist](../ROADMAP.md#stage-13--quality-validation-closed-2026-11-24)
+**Where this leaves quality validation (0.6):** everything in [READINESS.md](READINESS.md) and the [quality validation (0.6) checklist](tracker/0.6-QUALITY-VALIDATION.md)
 is closed or accepted except **chunking for a long session** (the design is written, not built — see
 [QUALITY-VALIDATION.md](architecture/QUALITY-VALIDATION.md#fitting-a-long-session-in-the-models-window)), which
 Andy confirms is the one remaining gate.
 
 ## Stocktake 2026-11-21: what is built, and what is not yet proven
 
-Written when protocol 4 and storytelling (0.6.0 to 0.6.2) closed for building. "Proven" means it ran for real (a real server, real hardware or a real person), not that tests pass. Everything in the right-hand column is [quality validation (0.6)](../ROADMAP.md#stage-13--quality-validation-closed-2026-11-24) work, unless it names protocol 5 (0.7.x) (the next protocol bump).
+Written when protocol 4 and storytelling (0.6.0 to 0.6.2) closed for building. "Proven" means it ran for real (a real server, real hardware or a real person), not that tests pass. Everything in the right-hand column is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md) work, unless it names protocol 5 (0.7.x) (the next protocol bump).
 
 | Area                                                                   | Proven                                                                                                                                                                           | Not yet proven (the gap)                                                                                                                                                                              |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -747,7 +747,7 @@ Everything else is unit/integration-tested against fakes or in-memory stand-ins.
 
 ## Needs the DEV box (do these first when back) — historic, 2026-11-07
 
-_Kept as a record. Most of it has since been done or superseded; the live list of what is unproven is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) and [quality validation (0.6)](../ROADMAP.md#stage-13--quality-validation-closed-2026-11-24)._
+_Kept as a record. Most of it has since been done or superseded; the live list of what is unproven is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) and [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md)._
 
 _Update 2026-11-07: the dev PC is back. Items 1–2 are done and a first LiveKit join has run; the rest are still open._
 

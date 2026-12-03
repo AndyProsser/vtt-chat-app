@@ -18,15 +18,16 @@ The record of how the project was built: the design, the decisions and who made 
 
 Each is a section of the roadmap (written when the work was organised in numbered stages), moved here **verbatim on 2026-11-21**, so its wording, dates and "decided by Andy" notes are as they were written. Where a later decision changed something, the stage file says so in place; the current design is in `docs/architecture/`.
 
-| File                                                                               | Covers                                                                                                                             |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [PROGRESS-LOG-2026-11.md](PROGRESS-LOG-2026-11.md)                                 | The roadmap's "where we are" narrative to 2026-11-18: build queues, stock-takes, the 0.4 to 0.5 releases                           |
-| [0.2-to-0.4-FOUNDATIONS-TO-OPERATIONS.md](0.2-to-0.4-FOUNDATIONS-TO-OPERATIONS.md) | Foundations, state and resilience, audio spike, server core, deployment, tray client, records, table features, web app, operations |
-| [0.5-HARDENING.md](0.5-HARDENING.md)                                               | Hardening and production readiness (0.5.1 to 0.5.3)                                                                                |
-| [0.5-INTEGRATIONS-AND-LOOT.md](0.5-INTEGRATIONS-AND-LOOT.md)                       | Optional integrations, and the loot and chat-history spec                                                                          |
-| [0.6.0-PROTOCOL-4.md](0.6.0-PROTOCOL-4.md)                                         | Protocol 4 (0.6.0), verification (0.6.1), DM Notes spec                                                                            |
-| [0.6.2-STORYTELLING.md](0.6.2-STORYTELLING.md)                                     | The AI roles, personas, campaign memory, the Claude and OpenAI connectors                                                          |
-| [0.6-QUALITY-VALIDATION.md](0.6-QUALITY-VALIDATION.md)                             | The end-to-end validation: the demo campaign, its runs, the manual sweep (closed 2026-11-24)                                       |
+| File                                                                               | Covers                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [PROGRESS-LOG-2026-11.md](PROGRESS-LOG-2026-11.md)                                 | The roadmap's "where we are" narrative to 2026-11-18: build queues, stock-takes, the 0.4 to 0.5 releases                                                                        |
+| [0.2-to-0.4-FOUNDATIONS-TO-OPERATIONS.md](0.2-to-0.4-FOUNDATIONS-TO-OPERATIONS.md) | Foundations, state and resilience, audio spike, server core, deployment, tray client, records, table features, web app, operations                                              |
+| [0.5-HARDENING.md](0.5-HARDENING.md)                                               | Hardening and production readiness (0.5.1 to 0.5.3)                                                                                                                             |
+| [0.5-INTEGRATIONS-AND-LOOT.md](0.5-INTEGRATIONS-AND-LOOT.md)                       | Optional integrations, and the loot and chat-history spec                                                                                                                       |
+| [0.6.0-PROTOCOL-4.md](0.6.0-PROTOCOL-4.md)                                         | Protocol 4 (0.6.0), verification (0.6.1), DM Notes spec                                                                                                                         |
+| [0.6.2-STORYTELLING.md](0.6.2-STORYTELLING.md)                                     | The AI roles, personas, campaign memory, the Claude and OpenAI connectors                                                                                                       |
+| [0.6-QUALITY-VALIDATION.md](0.6-QUALITY-VALIDATION.md)                             | The end-to-end validation: the demo campaign, its runs, the manual sweep (closed 2026-11-24)                                                                                    |
+| [0.6.3-TO-0.7.1-ROADMAP-DETAIL.md](0.6.3-TO-0.7.1-ROADMAP-DETAIL.md)               | The roadmap's long notes for quality validation, the 0.6.3 to 0.6.7 polish and protocol 5, and the original wording of the stages still to do (cut from the roadmap 2026-12-03) |
 
 ## Completed plans and specs
 
