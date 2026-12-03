@@ -9,6 +9,7 @@ import { JoinRequestService } from './campaigns/joinRequests.js';
 import { joinRequestRoutes } from './http/joinRequestRoutes.js';
 import { DEFAULT_TRUST_PROXY, type BackendConfig } from './config.js';
 import { signupRoutes } from './http/signupRoutes.js';
+import { helpFiles } from './http/helpRoutes.js';
 import { inviteRoutes, webNotFound, webPages } from './http/joinRoutes.js';
 import type { User } from '../types/index.js';
 import type { DdbSyncService } from './ddb/ddbSyncService.js';
@@ -216,6 +217,7 @@ export function createApp({
     const page = statusPage(config.statusDir);
     if (page) app.use(page);
   }
+  if (config.helpDir) app.use(helpFiles(config.helpDir));
   if (config.webDir) {
     const pages = webPages(config.webDir, {
       campaigns,

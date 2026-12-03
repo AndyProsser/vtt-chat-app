@@ -179,6 +179,8 @@ setup_secrets_and_database() {
   log "Generating secrets and the database"
   if [[ -f "$ENV_FILE" && $REGENERATE -eq 0 ]]; then
     log "  keeping the existing $ENV_FILE"
+    # 0.7.2 serves the help guides; an install from before it has no HELP_DIR yet.
+    if ! ((DRY_RUN)) && ! grep -q '^HELP_DIR=' "$ENV_FILE"; then echo "HELP_DIR=$APP_DIR/help/dist" >> "$ENV_FILE"; fi
     return
   fi
   if ((DRY_RUN)); then echo "  [dry-run] create role/database '$APP_USER' and write $ENV_FILE"; return; fi
@@ -201,6 +203,7 @@ MEDIA_DIR=$STATE_DIR/media
 UPDATES_DIR=$STATE_DIR/updates
 WEB_DIR=$APP_DIR/web/dist
 STATUS_DIR=$APP_DIR/status/dist
+HELP_DIR=$APP_DIR/help/dist
 DATABASE_URL=postgres://$APP_USER:$pg_pass@127.0.0.1:5432/$APP_USER
 VALKEY_URL=redis://127.0.0.1:6379
 LIVEKIT_URL=wss://$DOMAIN/livekit
@@ -248,6 +251,7 @@ deploy_app() {
     cp -r backend/migrations "$APP_DIR.new/backend/"
     cp -r web/dist "$APP_DIR.new/web/"
     cp -r status/dist "$APP_DIR.new/status/"
+    bash scripts/build-help.sh "$APP_DIR.new/help/dist"
   )
   (
     export PATH="$NODE_DIR/bin:$PATH" HOME="$build" npm_config_update_notifier=false npm_config_fund=false

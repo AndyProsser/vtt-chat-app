@@ -8,3 +8,6 @@ tauri-client/src-tauri/target
 docs
 infra/compose/.env
 infra/compose/livekit.yaml
+# The help guides and their pictures are built into the image (scripts/build-help.sh).
+!docs/guides
+!docs/images/screens

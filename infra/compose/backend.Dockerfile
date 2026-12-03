@@ -41,6 +41,15 @@ RUN npm ci -w status
 COPY status status
 RUN npm run build -w status
 
+FROM alpine:3 AS help
+# The guides and their pictures, served at /help (0.7.2). The script keeps the docs/ folder layout.
+RUN apk add --no-cache bash
+WORKDIR /src
+COPY scripts/build-help.sh scripts/
+COPY docs/guides docs/guides
+COPY docs/images/screens docs/images/screens
+RUN bash scripts/build-help.sh /out
+
 FROM manifests AS deps
 RUN npm ci --omit=dev -w backend -w ai -w ddb -w shared && npm cache clean --force
 
@@ -63,6 +72,8 @@ COPY backend/assets backend/assets
 COPY --from=web /app/web/dist web/dist
 # The public status page, served at /status.
 COPY --from=statuspage /app/status/dist status/dist
+# The Player, DM and Operator guides, served at /help.
+COPY --from=help /out help/dist
 
 FROM app AS worker
 # ffmpeg/ffprobe cut each track into speech windows; Whisper and the LLM are separate services.
@@ -83,7 +94,7 @@ ENV VTT_VERSION=$VTT_VERSION
 RUN mkdir -p /data/media && chown node:node /data/media
 USER node
 EXPOSE 3000
-ENV PORT=3000 WEB_DIR=/app/web/dist STATUS_DIR=/app/status/dist
+ENV PORT=3000 WEB_DIR=/app/web/dist STATUS_DIR=/app/status/dist HELP_DIR=/app/help/dist
 # Every 2 s while starting, then once a minute, with busybox wget: starting a second Node for each check, every 10 s,
 # was the largest single cost on an idle server (compose.yml has the measurements). --start-interval needs Docker 25+.
 HEALTHCHECK --interval=60s --timeout=5s --retries=3 --start-period=60s --start-interval=2s \

@@ -86,6 +86,11 @@ export interface BackendConfig {
   /** Built status page (`status/dist`), served at `/status`. Unset: only `/api/status` (the data) exists. */
   statusDir: string | undefined;
   /**
+   * The built help files (`help/dist`: the Player, DM and Operator guides as Markdown, and their pictures), served at
+   * `/help` for both apps to draw. Unset: no help files, and the apps say the server has none. Nothing in them is secret.
+   */
+  helpDir?: string | undefined;
+  /**
    * Directory of client updates (`latest.json` plus the signed installers), served at `/updates`.
    * Unset: no update endpoint, and tray apps pointed at this server simply find no update.
    */
@@ -145,6 +150,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BackendConfig 
     gmNotesMaxBytes: megabytes(env.GM_NOTES_MAX_MB, 100),
     webDir: env.WEB_DIR || undefined,
     statusDir: env.STATUS_DIR || undefined,
+    helpDir: env.HELP_DIR || undefined,
     updatesDir: env.UPDATES_DIR || undefined,
     updatesSync: updatesSync(env),
     clientDownloads: {
