@@ -14,5 +14,11 @@ export function useUnreadSessions(): number {
   useEffect(() => {
     if (rev > 0) reload();
   }, [rev, reload]);
+  // A session read on another device (the phone) sends no live signal, so look again when the window is focused.
+  // No timer: the app stays quiet while hidden.
+  useEffect(() => {
+    window.addEventListener('focus', reload);
+    return () => window.removeEventListener('focus', reload);
+  }, [reload]);
   return unreadCount(data?.recordings ?? []);
 }

@@ -56,6 +56,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
   if it has one; on the phone an expander does the same. The sign-in chooser and the phone use the same card.
 - **The Sound Effects header**: its Soundboard button is fixed hard right, and the notice when you are not in voice is centred and reads "Effects Disabled. Connect to Voice".
 - **Counts on the top bar are badges** on the button's top-right corner (`9+` above nine): unread sessions, items not claimed on your sheet, and effects playing.
+- **The History count catches up** with sessions read on another device: the phone page looks again when you return to it (and once a minute while in view), and the desktop app when its window is focused.
 - **Opening the table switcher no longer pops a tooltip open** over its first button; tips show on hover only.
 - **"DM" everywhere, never "GM" or "Game Master"** in the apps and the docs.
 

@@ -289,8 +289,7 @@ describe('search that opens at the match', () => {
 });
 
 describe('the unread count', () => {
-  it('counts the unread sessions for the History icon', async () => {
-    recordings = [rec('r1', false), rec('r2', true), rec('r3', false)];
+  async function probe() {
     const { useUnreadSessions } = await import('../../src/hooks/useUnreadSessions.js');
     function Probe() {
       return <span data-testid="n">{useUnreadSessions()}</span>;
@@ -307,6 +306,24 @@ describe('the unread count', () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 40));
     });
-    expect(host.querySelector('[data-testid="n"]')?.textContent).toBe('2');
+    return host;
+  }
+  const shown = (host: HTMLElement) => host.querySelector('[data-testid="n"]')?.textContent;
+
+  it('counts the unread sessions for the History icon', async () => {
+    recordings = [rec('r1', false), rec('r2', true), rec('r3', false)];
+    expect(shown(await probe())).toBe('2');
+  });
+
+  it('looks again when the window is focused, for sessions read on the phone meanwhile', async () => {
+    recordings = [rec('r1', false), rec('r2', false)];
+    const host = await probe();
+    expect(shown(host)).toBe('2');
+    recordings = [rec('r1', true), rec('r2', false)];
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(shown(host)).toBe('1');
   });
 });

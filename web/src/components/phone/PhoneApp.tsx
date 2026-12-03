@@ -26,6 +26,7 @@ import { HandoutsTab } from './HandoutsTab.js';
 import { HistoryTab } from './HistoryTab.js';
 import { InventoryTab } from './InventoryTab.js';
 import { useLoad } from '../../hooks/useLoad.js';
+import { useRefreshWhileVisible } from '../../hooks/useRefreshWhileVisible.js';
 import { useUnconfirmed } from '../../hooks/useUnconfirmed.js';
 import { CampaignInfoScreen } from './CampaignInfoScreen.js';
 import { GmNotesScreen } from './GmNotesScreen.js';
@@ -36,6 +37,9 @@ import { BackButton } from '../BackButton.js';
 type Boot = 'checking' | 'ready';
 
 /** The phone app: sign in, choose a table, then four tabs. */
+/** How often the tab bar's unread count looks again while the page is in view (sessions read on another device). */
+const UNREAD_REFRESH_MS = 60_000;
+
 export function PhoneApp() {
   const authed = usePhoneStore((s) => s.authed);
   const campaignId = usePhoneStore((s) => s.campaignId);
@@ -199,8 +203,12 @@ function Shell({
   const toConfirm = useUnconfirmed(campaignId);
   const readsRev = usePhoneStore((s) => s.readsRev);
   const sessionsRev = usePhoneStore((s) => s.sessionsRev);
+  // Sessions read on another device (the desktop app) send no live signal, so look again when the page is in view.
+  const [looks, setLooks] = useState(0);
+  useRefreshWhileVisible(() => setLooks((n) => n + 1), UNREAD_REFRESH_MS);
   const unreadSessions = unreadCount(
-    useLoad(() => recordings(campaignId), `${campaignId}:${readsRev}:${sessionsRev}`).data ?? [],
+    useLoad(() => recordings(campaignId), `${campaignId}:${readsRev}:${sessionsRev}:${looks}`)
+      .data ?? [],
   );
   const live = usePhoneStore((s) => s.live);
   const allTables = usePhoneStore((s) => s.campaigns);
