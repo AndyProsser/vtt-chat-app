@@ -80,6 +80,13 @@ export interface HandoutItem {
   fileCount: number;
   /** Who can see it: only the DM (a draft), everyone, or chosen players. Absent from an older server. */
   visibility?: 'dm' | 'all' | 'some';
+  /** Players it was shown to. Absent from an older server. */
+  recipients?: string[];
+  /** `#tag`s without the `#`. Absent from an older server. */
+  tags?: string[];
+  /** This person's own pin and archive. Absent from an older server. */
+  pinned?: boolean;
+  archived?: boolean;
   createdAt: number;
 }
 

@@ -362,17 +362,14 @@ export async function gmNoteFile(campaignId: string, fileId: string): Promise<Bl
   return response.blob();
 }
 
-/** Attaches a picture or PDF: the file's own bytes in the body, its name in the query (the server decides the type from the bytes). */
-export async function addGmNoteFile(campaignId: string, file: File): Promise<GmNoteFileItem> {
-  const response = await fetch(
-    `/api/campaigns/${campaignId}/gm/notes/files?name=${encodeURIComponent(file.name)}`,
-    {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'X-VTT-Client': 'web', 'Content-Type': 'application/octet-stream' },
-      body: file,
-    },
-  );
+/** POSTs a file's own bytes (the server decides the type from the bytes) and returns the reply's JSON. */
+async function postFile(url: string, file: File): Promise<Record<string, unknown>> {
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'X-VTT-Client': 'web', 'Content-Type': 'application/octet-stream' },
+    body: file,
+  });
   const text = await response.text();
   const data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
   if (!response.ok) {
@@ -382,7 +379,26 @@ export async function addGmNoteFile(campaignId: string, file: File): Promise<GmN
       response.status,
     );
   }
+  return data;
+}
+
+/** Attaches a picture or PDF: the file's own bytes in the body, its name in the query. */
+export async function addGmNoteFile(campaignId: string, file: File): Promise<GmNoteFileItem> {
+  const data = await postFile(
+    `/api/campaigns/${campaignId}/gm/notes/files?name=${encodeURIComponent(file.name)}`,
+    file,
+  );
   return data.file as GmNoteFileItem;
+}
+
+/** Makes a picture or map handout from one picture (the Game Master's alone; more pictures are added on the desktop). */
+export async function uploadHandout(
+  campaignId: string,
+  { title, kind, file }: { title: string; kind: 'image' | 'map'; file: File },
+): Promise<HandoutItem> {
+  const query = `title=${encodeURIComponent(title)}&kind=${kind}&name=${encodeURIComponent(file.name)}`;
+  const data = await postFile(`/api/campaigns/${campaignId}/handouts/upload?${query}`, file);
+  return data.handout as HandoutItem;
 }
 
 export const deleteGmNoteFile = (campaignId: string, fileId: string) =>

@@ -1,6 +1,6 @@
 import { Badge, Button, Callout, Card, Flex, Heading, Text } from '@radix-ui/themes';
 import { newestFirst, plainPreview } from '@vtt-chat-app/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useConfirmClick } from '../../hooks/useConfirmClick.js';
 import { useIsDm } from '../../hooks/useIsDm.js';
@@ -8,6 +8,13 @@ import { useLoad } from '../../hooks/useLoad.js';
 import { useReturnFocus } from '../../hooks/useReturnFocus.js';
 import { ApiError } from '../../lib/api.js';
 import { isShared } from '../../lib/phone/noteForm.js';
+import {
+  allTags,
+  filtersFor,
+  shareLabel,
+  splitHandouts,
+  type HandoutFilter,
+} from '../../lib/phone/handoutList.js';
 import { blobToDataUrl } from '../../lib/phone/dataUrl.js';
 import {
   deleteHandout,
@@ -21,13 +28,18 @@ import { usePhoneStore } from '../../lib/phone/phoneStore.js';
 import type { HandoutItem } from '../../types/phone.js';
 import { IconTool } from './IconTool.js';
 import { LazyMarkdown } from './LazyMarkdown.js';
+import { NewPicture } from './NewPicture.js';
 import { NoteEditor } from './NoteEditor.js';
 import { PictureViewer } from './PictureViewer.js';
 import { BackButton } from '../BackButton.js';
 
 const KIND_LABEL = { text: 'Note', image: 'Pictures', map: 'Map', pdf: 'PDF' } as const;
 
-type View = { page: 'list' } | { page: 'open'; id: string } | { page: 'write'; id?: string };
+type View =
+  | { page: 'list' }
+  | { page: 'open'; id: string }
+  | { page: 'write'; id?: string }
+  | { page: 'picture' };
 
 /** What the DM has shared with you. Tap one to read or look at it. The DM also writes and manages notes here. */
 export function HandoutsTab({ campaignId }: { campaignId: string }) {
@@ -44,7 +56,19 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
     focus.current ? { page: 'open', id: focus.current } : { page: 'list' },
   );
   const [notice, setNotice] = useState<string>();
-  const open = view.page !== 'list' && view.id ? data?.find((h) => h.id === view.id) : undefined;
+  const [filter, setFilter] = useState<HandoutFilter>('all');
+  const [tag, setTag] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const everything = useMemo(() => newestFirst(data ?? []), [data]);
+  const groups = useMemo(
+    () => splitHandouts(everything, { filter, tag, query: '' }),
+    [everything, filter, tag],
+  );
+  const tags = useMemo(() => allTags(everything), [everything]);
+  const open =
+    (view.page === 'open' || view.page === 'write') && view.id
+      ? data?.find((h) => h.id === view.id)
+      : undefined;
   useReturnFocus(view.page === 'list', 'new-note');
   /** Leave a handout: back to the chat when it was opened from there, else to the list. */
   const leave = () => {
@@ -58,7 +82,7 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
 
   // Someone took the handout back (or deleted it) while it was open.
   useEffect(() => {
-    if (view.page !== 'list' && view.id && data && !open) {
+    if ((view.page === 'open' || view.page === 'write') && view.id && data && !open) {
       if (focus.current) {
         focus.current = undefined;
         setTab('chat');
@@ -82,6 +106,18 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
       />
     );
   }
+  if (view.page === 'picture' && isDm) {
+    return (
+      <NewPicture
+        campaignId={campaignId}
+        onCancel={() => setView({ page: 'list' })}
+        onDone={() => {
+          reload();
+          setView({ page: 'list' });
+        }}
+      />
+    );
+  }
   if (view.page === 'open' && open) {
     return (
       <HandoutView
@@ -99,20 +135,67 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
       />
     );
   }
+  const card = (h: HandoutItem) => (
+    <Card key={h.id} asChild size="2">
+      <button
+        type="button"
+        className="phone-card-button"
+        onClick={() => {
+          setNotice(undefined);
+          setView({ page: 'open', id: h.id });
+        }}
+      >
+        <Flex justify="between" align="center" gap="3">
+          <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+            <Text size="3" weight="medium">
+              {h.title}
+            </Text>
+            {h.kind === 'text' && h.body && (
+              <Text size="2" color="gray" className="phone-clamp">
+                {plainPreview(h.body)}
+              </Text>
+            )}
+            {(h.tags ?? []).length > 0 && (
+              <Text size="1" color="gray">
+                {(h.tags ?? []).map((t) => `#${t}`).join(' ')}
+              </Text>
+            )}
+          </Flex>
+          <Flex gap="1" align="center" wrap="wrap" justify="end">
+            {h.pinned && <Badge color="gold">Pinned</Badge>}
+            {(isDm || isShared(h)) && (
+              <Badge color={isShared(h) ? 'green' : 'amber'}>{shareLabel(h, isDm)}</Badge>
+            )}
+            <Badge color="gray">{KIND_LABEL[h.kind]}</Badge>
+          </Flex>
+        </Flex>
+      </button>
+    </Card>
+  );
   return (
     <Flex direction="column" gap="3" className="phone-pad">
       <div className="phone-head-row">
         <Heading size="5">Handouts</Heading>
         {isDm && (
-          <IconTool
-            label="New note"
-            icon="plus"
-            data-focus="new-note"
-            onClick={() => {
-              setNotice(undefined);
-              setView({ page: 'write' });
-            }}
-          />
+          <Flex gap="2" align="center">
+            <IconTool
+              label="New picture"
+              icon="imagePlus"
+              onClick={() => {
+                setNotice(undefined);
+                setView({ page: 'picture' });
+              }}
+            />
+            <IconTool
+              label="New note"
+              icon="plus"
+              data-focus="new-note"
+              onClick={() => {
+                setNotice(undefined);
+                setView({ page: 'write' });
+              }}
+            />
+          </Flex>
         )}
       </div>
       {notice && (
@@ -132,39 +215,45 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
             : 'Nothing shared yet. Handouts the DM shows you appear here.'}
         </Text>
       )}
-      {newestFirst(data ?? []).map((h) => (
-        <Card key={h.id} asChild size="2">
-          <button
-            type="button"
-            className="phone-card-button"
-            onClick={() => {
-              setNotice(undefined);
-              setView({ page: 'open', id: h.id });
-            }}
+      {(data?.length ?? 0) > 0 && (
+        <Flex gap="2" wrap="wrap" role="group" aria-label="Filter handouts">
+          {filtersFor(isDm).map((f) => (
+            <Button
+              key={f}
+              size="1"
+              variant={filter === f ? 'solid' : 'soft'}
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+            >
+              {f === 'all' ? 'All' : f[0]!.toUpperCase() + f.slice(1)}
+            </Button>
+          ))}
+          {tags.map((t) => (
+            <Button
+              key={t}
+              size="1"
+              variant={tag === t ? 'solid' : 'outline'}
+              aria-pressed={tag === t}
+              onClick={() => setTag(tag === t ? null : t)}
+            >
+              #{t}
+            </Button>
+          ))}
+        </Flex>
+      )}
+      {[...groups.pinned, ...groups.rest].map(card)}
+      {groups.archived.length > 0 && (
+        <>
+          <Button
+            variant="ghost"
+            aria-expanded={showArchived}
+            onClick={() => setShowArchived((v) => !v)}
           >
-            <Flex justify="between" align="center" gap="3">
-              <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
-                <Text size="3" weight="medium">
-                  {h.title}
-                </Text>
-                {h.kind === 'text' && h.body && (
-                  <Text size="2" color="gray" className="phone-clamp">
-                    {plainPreview(h.body)}
-                  </Text>
-                )}
-              </Flex>
-              <Flex gap="1" align="center" wrap="wrap" justify="end">
-                {isDm && (
-                  <Badge color={isShared(h) ? 'green' : 'amber'}>
-                    {isShared(h) ? 'Shown' : 'Draft'}
-                  </Badge>
-                )}
-                <Badge color="gray">{KIND_LABEL[h.kind]}</Badge>
-              </Flex>
-            </Flex>
-          </button>
-        </Card>
-      ))}
+            Archived ({groups.archived.length})
+          </Button>
+          {showArchived && groups.archived.map(card)}
+        </>
+      )}
     </Flex>
   );
 }
