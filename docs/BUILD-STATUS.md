@@ -17,6 +17,10 @@ Last full TypeScript run (2026-11-21, after the OpenAI connector): backend 825 p
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (Stage 12): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.7.1 (in progress), 2026-12-03: handouts and history screens — built and unit-tested, not yet seen in the running apps
+
+Client only; no wire change (`backend/` and `shared/` untouched). Built: the share button and the Game Master's right-click player list, player pass-to-party, pins, archive, tags and filters on the desktop; read-only versions plus picture upload on the phone; unread sessions, Read all, Mark unread, the 5-second read, and search that opens at the match (both apps). Tested: panels-ui and web suites, typecheck, lint, Prettier. **Not verified:** any of it in the real running apps, the right-click menu on Windows and macOS (WebView differences), and the phone's picture upload from a real camera roll. Design: `docs/superpowers/specs/2026-12-03-0.7.1-handouts-and-history-design.md`.
+
 ## 0.7.0 (in progress), 2026-12-02: protocol 5, Postgres 18 and Valkey 9.1 — built; verified on a scratch stack, not yet on the VM
 
 What is built: the fourteen wire rows of [the protocol 5 inventory](architecture/proposals/PROTOCOL-5-WIRE-INVENTORY.md) on the server (rows 1 to 14: the fields, routes and events, not the screens that come in 0.7.1 and 0.7.2), the small uses of them in the desktop and phone apps, the Postgres 18 and Valkey 9.1.4 move, and an upgrade script for it.

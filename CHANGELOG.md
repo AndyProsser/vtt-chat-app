@@ -10,6 +10,29 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Giving out a handout (desktop).** The share button on a handout shows who has it by its icon and colour:
+  nobody (grey), some players (amber), the whole party (green). The Game Master **left-clicks to share with the party**
+  and **right-clicks to pick players**: tick a player to give it to them privately, tick again to take it back; **Hide
+  handout** sits under the list. A player sees the button only on a handout shown to them privately, and left-click
+  passes it to the whole party.
+- **Pins, archive, tags and filters on handouts.** Pin and archive are yours alone (pinned ones sit on top; Archived is a
+  counted section that is hidden when empty, and a search still finds archived handouts). The Game Master adds `#tags` when
+  editing; filters are Pinned, Hidden, Private and Party (players have no Hidden), plus any tag in use.
+- **Unread sessions in History (desktop and phone).** A session you have had open for 5 seconds counts as read.
+  Unread ones are marked, a count shows on the History icon and tab, **Read all** clears them, and a session can be
+  marked unread again. After the update every past session starts unread; Read all clears it in one click.
+- **Search results name their session and open at the match**, on the tab they belong to (The Tale, The Story and so on),
+  with the matched words marked.
+- **The phone shows handout pins, tags and share state** (read-only) and the Game Master can **add a picture or map
+  handout** from the phone (one picture; more can be added on the desktop).
+
+### Known limits
+
+- Players can share a handout with the whole party only; sharing with one chosen player is not planned.
+- The phone cannot share, pin or archive handouts yet (it shows them); do that on the desktop.
+
 ## [0.7.0] - 2026-12-02
 
 A **MINOR** release: the wire protocol moves to **5** and the database engine to Postgres 18, so **a 0.6 app and
