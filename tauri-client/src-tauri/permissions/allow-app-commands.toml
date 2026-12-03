@@ -39,6 +39,7 @@ commands.allow = [
   "update_dev_builds_set",
   "update_can_install",
   "update_open_download",
+  "app_quit",
   "autostart_enabled",
   "autostart_set",
   "account_status",

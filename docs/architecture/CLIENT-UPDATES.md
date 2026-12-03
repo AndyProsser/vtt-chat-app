@@ -36,6 +36,14 @@ sequenceDiagram
 - **With crash recovery:** after installing, the app exits with code 75; the supervisor
   (`supervisor.rs`) treats that as "start the new build now", not a crash.
 
+## When an update is required (0.7.1)
+
+The rule above ("never restarts on its own") stands. When the app and its server are on different MAJOR.MINOR, a
+blocking screen stops the app and offers the matching update, and still installs only on the player's click; see
+[VERSIONING-AND-DEPLOYMENT.md](VERSIONING-AND-DEPLOYMENT.md#the-app-stops-and-asks-for-the-update-071). The choice of feed also changes: an app that is a MAJOR.MINOR behind a
+server running a pre-release reads the dev feed whether or not the player opted in to dev builds (`use_dev_feed` in
+`updater.rs`), because only a dev build matches it.
+
 ## Channels: releases and dev builds (decided 2026-11-11)
 
 Everyone is on the **release** channel unless they opt in. The channel is carried by the version name:

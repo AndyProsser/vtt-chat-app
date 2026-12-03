@@ -54,6 +54,34 @@ impl UpdatePrefs {
     }
 }
 
+/// Which feed to read. A player who opted in reads the dev feed. So does a player whose app is too old
+/// for a server running a pre-release (`0.6.7` against `0.7.0-dev.1`): only a dev build speaks that
+/// server's protocol, so they are offered it whether or not they opted in. Within the same MAJOR.MINOR
+/// there is nothing to force, so a dev server does not pull release players onto dev builds.
+pub fn use_dev_feed(opted_in: bool, app_version: &str, server_version: Option<&str>) -> bool {
+    use crate::version_check::{compare_versions, VersionRelation};
+    if opted_in {
+        return true;
+    }
+    let Some(server) = server_version else {
+        return false;
+    };
+    let pre_release = server.trim().contains('-');
+    pre_release && compare_versions(app_version, server) == VersionRelation::AppOlder
+}
+
+/// The feed choice for the signed-in server: asks it for its version (a failure means "unknown").
+async fn dev_feed_for(app: &AppHandle, server: &str) -> bool {
+    let server_version = crate::account::AccountClient::new(server)
+        .server_version()
+        .await;
+    use_dev_feed(
+        dev_builds_wanted(app),
+        env!("CARGO_PKG_VERSION"),
+        server_version.as_deref(),
+    )
+}
+
 fn dev_builds_wanted(app: &AppHandle) -> bool {
     crate::account::data_dir(app)
         .map(|dir| UpdatePrefs::load(&dir).include_dev_builds)
@@ -115,7 +143,7 @@ pub async fn update_open_download(
         .ok_or("sign in to a server first: the download page is on it")?;
     app.opener()
         .open_url(
-            download_page_url(&server, dev_builds_wanted(&app)),
+            download_page_url(&server, dev_feed_for(&app, &server).await),
             None::<&str>,
         )
         .map_err(|_| "could not open your browser".to_string())
@@ -159,7 +187,7 @@ pub async fn update_check(
         .server()
         .await
         .ok_or("sign in to a server first: updates come from it")?;
-    let dev_builds = dev_builds_wanted(&app);
+    let dev_builds = dev_feed_for(&app, &server).await;
     eprintln!(
         "[updater] checking {}",
         update_endpoint(&server, dev_builds)
@@ -206,6 +234,12 @@ pub async fn update_install(
         .map_err(|e| e.to_string())?;
     restart_after_update(&app);
     Ok(())
+}
+
+/// Quits the app (the update-needed screen's way out). The tray's Quit does the same.
+#[tauri::command]
+pub fn app_quit(app: AppHandle) {
+    app.exit(0);
 }
 
 /// Under the crash-recovery supervisor the app must exit with the restart code (a plain restart

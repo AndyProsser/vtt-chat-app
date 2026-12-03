@@ -145,6 +145,7 @@ pub fn run() {
             updater::update_dev_builds_set,
             updater::update_can_install,
             updater::update_open_download,
+            updater::app_quit,
             autostart::autostart_enabled,
             autostart::autostart_set,
             account_commands::account_status,

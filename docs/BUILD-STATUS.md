@@ -21,6 +21,8 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 Client only; no wire change (`backend/` and `shared/` untouched). Built: the share button and the Game Master's right-click player list, player pass-to-party, pins, archive, tags and filters on the desktop; read-only versions plus picture upload on the phone; unread sessions, Read all, Mark unread, the 5-second read, and search that opens at the match (both apps). Tested: panels-ui and web suites, typecheck, lint, Prettier. **Not verified:** any of it in the real running apps, the right-click menu on Windows and macOS (WebView differences), and the phone's picture upload from a real camera roll. Design: `docs/superpowers/specs/2026-12-03-0.7.1-handouts-and-history-design.md`.
 
+**Also in 0.7.1: the "Update needed" screen** (`UpdateRequiredModal`, `use_dev_feed`, `app_quit`). Unit-tested (a Rust test for the feed rule, 9 and 10 panel tests); **not yet run through a real update**, nor against a real server on a different MAJOR.MINOR. Only the main window is blocked; Settings and the other windows are reachable only through it or the tray.
+
 ## 0.7.0 (in progress), 2026-12-02: protocol 5, Postgres 18 and Valkey 9.1 — built; verified on a scratch stack, not yet on the VM
 
 What is built: the fourteen wire rows of [the protocol 5 inventory](tracker/specs/2026-12-02-protocol-5-wire-inventory.md) on the server (rows 1 to 14: the fields, routes and events, not the screens that come in 0.7.1 and 0.7.2), the small uses of them in the desktop and phone apps, the Postgres 18 and Valkey 9.1.4 move, and an upgrade script for it.

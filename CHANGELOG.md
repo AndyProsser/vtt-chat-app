@@ -32,6 +32,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **Ollama is now 0.40.19** in the Compose bundle and the remote AI bundle (was 0.40.17). Update with `vtt-admin updates` or by pulling the new image; the first load of a model afterwards may be slow.
 
+- **An "Update needed" screen replaces the version banner.** When your server moves to a new version (a protocol change),
+  the desktop app stops, finds the matching update by itself and installs it **only when you press Update now** (on a
+  Linux `.deb` or `.rpm` it opens the download page). If the server is running a dev build, you are offered that dev build
+  even if you never turned on "Include dev builds". It cannot help apps older than 0.7.1, which update by hand once.
+
 ### Known limits
 
 - Players can share a handout with the whole party only; sharing with one chosen player is not planned.

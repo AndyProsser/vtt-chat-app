@@ -44,13 +44,28 @@ When they disagree:
 - **Client newer than the server:** the app says the server needs updating and tells the player to ask their
   operator. It does not guess.
 
-### The app warns about a mismatch
+### The app stops and asks for the update (0.7.1)
 
-After sign-in, and again whenever voice reconnects, the desktop app reads the public `GET /api/version` and compares
-MAJOR.MINOR with its own (pre-release suffixes ignored, so 0.4.0 and 0.4.0-dev.2 do not warn). If the app is older it
-shows a banner with an Update now button; if it is newer, it tells the player to ask their DM to update the server.
-A server too old to have `/api/version`, or an unreachable one, shows no warning. The Settings account section also
-shows "App x · Server y". This is advisory and sits beside, not in place of, the protocol-integer enforcement (426).
+When the app is on a different MAJOR.MINOR from its server, or the server refuses it (`426 update_required`), the
+main window shows a **blocking "Update needed" screen** instead of a dismissible banner. The check runs at launch
+(against the saved server, even before sign-in) and again whenever voice reconnects, from the public
+`GET /api/version`. What the screen does:
+
+- **App older than the server:** it looks for the matching build at once, then **asks**: "Update now" installs and
+  restarts, and nothing installs until that button is pressed. On a `.deb` or `.rpm` install (which cannot replace
+  itself) the button opens the download page instead. If the server has no matching build, or the check fails, it says
+  so and offers "Check again".
+- **App newer than the server:** it says to ask whoever runs the server to update it. There is nothing to install.
+- **Never a trap:** Quit is always there, and on the sign-in screen "Use another server" closes the screen.
+- **Dev-only protocol changes:** if the server runs a pre-release (`0.7.0-dev.1`) and the app is a MAJOR.MINOR behind,
+  only a dev build speaks to it, so the app reads the **dev feed (and the `?dev=1` download page) even if the player
+  never opted in**. Within the same MAJOR.MINOR a dev server does not pull release players onto dev builds. The
+  server must be syncing dev builds (`UPDATES_INCLUDE_DEV`, or `updates publish`) for the dev feed to exist.
+- **It protects only apps that already have it.** An app older than 0.7.1 still shows its old banner and updates
+  by hand once; from 0.7.1 on, a protocol jump (0.8.0) is handled by this screen.
+
+A server too old to have `/api/version`, or an unreachable one, blocks nothing. The Settings account section also
+shows "App x · Server y". The 426 enforcement remains the real gate.
 
 ## 2. The server decides which client build players use (built 2026-11-11)
 

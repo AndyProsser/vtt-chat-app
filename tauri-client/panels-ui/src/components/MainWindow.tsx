@@ -20,15 +20,23 @@ import { SignInGate } from './SignInGate.js';
 import { TopBar } from './TopBar.js';
 import { JoinNotice } from './JoinNotice.js';
 import { UpdateBanner } from './UpdateBanner.js';
-import { VersionBanner } from './VersionBanner.js';
+import { UpdateRequiredModal } from './UpdateRequiredModal.js';
 
 /** The one window used during play. It is the sign-in screen until there is a table to show. */
 export function MainWindow() {
   const { status } = useAccount();
   const gate = gateState(status);
   if (gate === 'loading') return <div className="vtt-main" aria-busy="true" />;
-  if (gate !== 'ready') return <SignInGate />;
-  return <Table key={status?.campaignId ?? ''} selfId={status?.userId ?? null} />;
+  return (
+    <>
+      {gate !== 'ready' ? (
+        <SignInGate />
+      ) : (
+        <Table key={status?.campaignId ?? ''} selfId={status?.userId ?? null} />
+      )}
+      <UpdateRequiredModal signedIn={gate === 'ready'} />
+    </>
+  );
 }
 
 function Table({ selfId }: { selfId: string | null }) {
@@ -46,7 +54,6 @@ function Table({ selfId }: { selfId: string | null }) {
   return (
     <div className="vtt-main">
       <TopBar dm={dm} effectsOpen={drawer} onToggleEffects={() => setDrawer((d) => !d)} />
-      <VersionBanner />
       <UpdateBanner />
       <JoinNotice />
       <div className="vtt-body">

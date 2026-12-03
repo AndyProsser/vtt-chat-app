@@ -431,3 +431,6 @@ export const soundboardPreviewPlay = (
 /** Stops one preview sound, or every preview sound with no id. */
 export const soundboardPreviewStop = (playId?: string) =>
   invoke<void>('soundboard_preview_stop', { playId: playId ?? null });
+
+/** Quits the app (the update-needed screen's way out; the tray's Quit does the same). */
+export const appQuit = () => invoke<void>('app_quit');

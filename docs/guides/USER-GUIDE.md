@@ -290,8 +290,10 @@ Notifications.
 
 By default you only get finished releases. To try early versions, turn on **Settings → Profile → App → Include dev
 builds**; they may be rough. When a new version is available a banner says so; it installs only when you click
-"Restart to update", and never in the middle of a game on its own. If a banner says the app and your server are on
-different versions, update the app, or ask your DM to update the server if the app is the newer one.
+"Restart to update", and never in the middle of a game on its own. If your server moves to a new version, the app shows
+an **Update needed** screen until you update: it finds the update itself, and installs it only when you press
+**Update now** (on a Linux `.deb` or `.rpm` it opens the download page instead). If the app is the newer one, it tells
+you to ask whoever runs your server. **Quit** is always available.
 
 ## 11. For the DM
 

@@ -86,3 +86,28 @@ fn players_get_releases_only_until_they_opt_in() {
     assert!(UpdatePrefs::load(&dir).include_dev_builds);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[test]
+fn a_release_player_follows_a_dev_server_they_are_too_old_for() {
+    // 0.6.7 cannot talk to a 0.7.0-dev.1 server, and only a dev build matches it.
+    assert!(use_dev_feed(false, "0.6.7", Some("0.7.0-dev.1")));
+    assert!(use_dev_feed(false, "0.6.7", Some("0.7.0-rc.2")));
+}
+
+#[test]
+fn a_release_player_stays_on_releases_when_nothing_forces_otherwise() {
+    // Same line, so no protocol mismatch: a dev server does not pull its players onto dev builds.
+    assert!(!use_dev_feed(false, "0.7.0", Some("0.7.1-dev.1")));
+    // A release server has a release for them.
+    assert!(!use_dev_feed(false, "0.6.7", Some("0.7.0")));
+    // Unknown server version: stay on the safe channel.
+    assert!(!use_dev_feed(false, "0.6.7", None));
+    // A newer app is not helped by an older dev feed.
+    assert!(!use_dev_feed(false, "0.8.0", Some("0.7.0-dev.1")));
+}
+
+#[test]
+fn opting_in_always_reads_the_dev_feed() {
+    assert!(use_dev_feed(true, "0.7.0", None));
+    assert!(use_dev_feed(true, "0.7.0", Some("0.7.0")));
+}
