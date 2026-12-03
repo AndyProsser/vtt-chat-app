@@ -1461,16 +1461,32 @@ button.phone-picture-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  min-width: 36px;
+  position: relative;
+  width: 36px;
   height: 32px;
   border-radius: 8px;
   border: 1px solid var(--gray-a7, currentColor);
   background: transparent;
   color: inherit;
   cursor: pointer;
-  padding: 0 8px;
-  font-size: var(--font-size-2);
+  padding: 0;
+}
+/* A count on a corner of the button, like a phone's app badge. */
+.phone-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--vtt-gold);
+  color: var(--color-background);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
 }
 .phone-rsvp-button[data-dim='true'] {
   opacity: 0.45;

@@ -149,15 +149,23 @@ describe('the session strip', () => {
   it('has no strip when there is no session', async () => {
     expect((await draw({})).querySelector('.vtt-table-session')).toBeNull();
   });
-  it('puts the count of players who answered on each answer button', async () => {
+  it('shows the count of players who answered as a badge on each answer button, and none for zero', async () => {
     const host = await draw({ session });
-    const count = (label: string) =>
-      host.querySelector(`button[aria-label="${label}"]`)?.textContent?.trim();
-    expect(count('Can make it')).toBe('2');
-    expect(count('Running late')).toBe('1');
-    expect(count("Can't make it")).toBe('0');
+    const badge = (label: string) =>
+      host.querySelector(`button[aria-label="${label}"] .vtt-badge`)?.textContent;
+    expect(badge('Can make it')).toBe('2');
+    expect(badge('Running late')).toBe('1');
+    expect(badge("Can't make it")).toBeUndefined();
     expect(host.querySelector('button[aria-label="Can make it"]')?.getAttribute('title')).toBe(
       'Can make it: 2',
+    );
+  });
+  it('says 9+ for a big table', async () => {
+    const host = await draw({
+      session: { ...session, tally: { going: 14, late: 0, declined: 0 } },
+    });
+    expect(host.querySelector('button[aria-label="Can make it"] .vtt-badge')?.textContent).toBe(
+      '9+',
     );
   });
   it('dims the answers you did not give, which still work', async () => {
@@ -180,7 +188,7 @@ describe('the session strip', () => {
     const buttons = host.querySelectorAll<HTMLButtonElement>('.vtt-rsvp button');
     expect(buttons).toHaveLength(3);
     expect([...buttons].every((b) => b.disabled)).toBe(true);
-    expect(buttons[0]?.textContent?.trim()).toBe('2');
+    expect(buttons[0]?.querySelector('.vtt-badge')?.textContent).toBe('2');
   });
 });
 

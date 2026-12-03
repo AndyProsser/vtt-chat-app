@@ -148,7 +148,7 @@ export function SessionCard({
               }
               disabled={!open || (dm && s === 'no')}
               pressed={view.mine === s}
-              text={String(view.counts[s])}
+              badge={view.counts[s]}
               onClick={() => onRsvp(s)}
             >
               <Icon size={14} />

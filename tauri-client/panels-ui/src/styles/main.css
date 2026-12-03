@@ -911,6 +911,16 @@ body,
 .vtt-tool {
   position: relative;
 }
+.vtt-badge-sm {
+  top: -7px;
+  right: -7px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  font-size: 9px;
+  line-height: 14px;
+}
 .vtt-badge {
   position: absolute;
   top: -6px;
@@ -1154,16 +1164,15 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  min-width: 22px;
-  padding: 0 5px;
-  font-size: 11px;
+  position: relative;
+  width: 22px;
   height: 20px;
   border-radius: var(--vtt-radius-control);
   border: 1px solid var(--vtt-edge);
   background: var(--vtt-bubble);
   color: var(--vtt-ink);
   cursor: pointer;
+  padding: 0;
 }
 .vtt-rsvp-button[data-dim='true'] {
   opacity: 0.45;

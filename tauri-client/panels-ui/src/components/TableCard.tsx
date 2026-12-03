@@ -4,6 +4,7 @@ import { CalendarClock, Check, Clock, Crown, User, Users, X } from 'lucide-react
 
 import type { NextSession } from '../hooks/useTableSessions.js';
 import { avatarColor } from '../lib/avatarColor.js';
+import { badgeText } from '../lib/badge.js';
 import { initials } from '../lib/rail.js';
 import type { CampaignSummary } from '../types/index.js';
 import { Portrait } from './Portrait.js';
@@ -102,7 +103,11 @@ export function TableCard({
                   onClick={() => onRsvp(choice.status)}
                 >
                   <Icon size={12} />
-                  <span>{n}</span>
+                  {badgeText(n) && (
+                    <span className="vtt-badge vtt-badge-sm" aria-hidden="true">
+                      {badgeText(n)}
+                    </span>
+                  )}
                 </button>
               );
             })}

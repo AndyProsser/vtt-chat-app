@@ -143,13 +143,13 @@ describe('the session', () => {
     session.session.notes = 'Bring the lantern map.';
     expect(host.querySelector('button[aria-expanded]')).toBeNull();
   });
-  it('puts the count of players who answered on each answer button', async () => {
+  it('shows the count of players who answered as a badge on each answer button', async () => {
     await draw(table());
-    const count = (label: string) =>
-      host.querySelector(`button[aria-label="${label}"]`)?.textContent?.trim();
-    expect(count('Can make it')).toBe('2');
-    expect(count('Running late')).toBe('1');
-    expect(count("Can't make it")).toBe('0');
+    const badge = (label: string) =>
+      host.querySelector(`button[aria-label="${label}"] .phone-badge`)?.textContent;
+    expect(badge('Can make it')).toBe('2');
+    expect(badge('Running late')).toBe('1');
+    expect(badge("Can't make it")).toBeUndefined();
   });
   it('dims the answers you did not give, which still work', async () => {
     await draw(table());

@@ -51,7 +51,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
   Campaign). Each table is a card with your role as a badge (crown for DM, person for player), the table's name (long ones
   are cut short), how many players sit at it, and the DM with their picture (initials without one). The next session sits
   joined underneath with your answer; **answering a session no longer chooses the table**, and the table you are at is
-  shown by its highlight, not a tick. Each answer button shows how many players gave it; once you have answered, the
+  shown by its highlight, not a tick. Each answer button carries a badge with how many players gave it (`9+` above nine); once you have answered, the
   other two fade (they still work), and at a table you run they are disabled. Hovering the session shows its description,
   if it has one; on the phone an expander does the same. The sign-in chooser and the phone use the same card.
 - **The Sound Effects header**: its Soundboard button is fixed hard right, and the notice when you are not in voice is centred and reads "Effects Disabled. Connect to Voice".

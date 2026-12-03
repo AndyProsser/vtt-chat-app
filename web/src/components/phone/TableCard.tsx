@@ -10,6 +10,7 @@ import { Icon, type IconName } from '@vtt-chat-app/ui-kit';
 import { useEffect, useState } from 'react';
 
 import { avatarSrc } from '../../lib/account.js';
+import { badgeText } from '../../lib/phone/badge.js';
 import { answerRsvp, sessions } from '../../lib/phone/phoneApi.js';
 import { initials } from '../../lib/phone/rail.js';
 import type { CampaignItem, SessionItem } from '../../types/phone.js';
@@ -137,7 +138,11 @@ function TableSession({ table }: { table: CampaignItem }) {
               onClick={() => answer(c.status)}
             >
               <Icon name={ICON[c.status]} size={16} />
-              <span>{count[c.status]}</span>
+              {badgeText(count[c.status]) && (
+                <span className="phone-badge" aria-hidden="true">
+                  {badgeText(count[c.status])}
+                </span>
+              )}
             </button>
           ))}
         </span>
