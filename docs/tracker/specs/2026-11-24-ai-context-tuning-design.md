@@ -1,6 +1,6 @@
 # AI context-window tuning via `vtt-admin status` — Design
 
-**Status:** draft, awaiting approval
+**Status:** approved and built (0.6.3, 2026-11-24); see [BUILD-STATUS.md](../../BUILD-STATUS.md) and the [plan](../plans/2026-11-24-ai-context-tuning.md).
 **Author:** Claude, with Andy, 2026-11-24
 **Spec it argues from:** no formal spec; this grew out of a conversation following the
 [chunking-long-sessions](../plans/2026-11-23-chunking-long-sessions.md) plan, whose final review found that

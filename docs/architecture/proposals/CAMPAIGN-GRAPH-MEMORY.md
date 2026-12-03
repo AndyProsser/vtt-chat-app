@@ -19,7 +19,7 @@ author's, not vetted against this codebase.
 
 The pitch: instead of asking a model to re-read and re-condense a growing pile of notes every time it
 writes something (what `ai/src/lib/summarise.ts`'s condense loop and the chunking plan
-[2026-11-23](../../superpowers/plans/2026-11-23-chunking-long-sessions.md) do today), extract **events**
+[2026-11-23](../../tracker/plans/2026-11-23-chunking-long-sessions.md) do today), extract **events**
 from each session once, resolve them into a **persistent, structured state** (entities, relationships,
 story threads), and have every later AI call read a small, _already-resolved_ slice of that state instead
 of the raw history. The source specs' own stated success test: "Session 200 costs roughly the same to
@@ -456,7 +456,7 @@ Not an exhaustive list — just what jumped out on a first read, for whoever pic
 ## Hints noticed while fixing the pipeline's reliability (0.6.5, 2026-11-26)
 
 Not design work — just what fell out of chasing why a CPU-only job burned hours then failed
-anyway ([2026-11-26-ai-pipeline-reliability-design.md](../../superpowers/specs/2026-11-26-ai-pipeline-reliability-design.md)),
+anyway ([2026-11-26-ai-pipeline-reliability-design.md](../../tracker/specs/2026-11-26-ai-pipeline-reliability-design.md)),
 worth having in front of whoever does the real design pass:
 
 - `ai/src/lib/notes.ts`'s `NOTE_SECTIONS` (events, decisions, combat, npcs, locations, loot, quests, secrets,

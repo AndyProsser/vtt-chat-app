@@ -17,7 +17,7 @@ itself — no setting to tune, just a fact about the model.
 
 **Tech Stack:** TypeScript, Vitest, the existing `ai`/`backend` npm workspaces; no new dependencies.
 
-**Spec:** [docs/superpowers/specs/2026-11-24-ai-context-tuning-design.md](../specs/2026-11-24-ai-context-tuning-design.md)
+**Spec:** [docs/tracker/specs/2026-11-24-ai-context-tuning-design.md](../specs/2026-11-24-ai-context-tuning-design.md)
 
 ## Global Constraints
 

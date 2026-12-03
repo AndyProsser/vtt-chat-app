@@ -1,4 +1,4 @@
-// The icon audit (docs/superpowers/plans/2026-11-24-typography-and-icons.md, Task 8): which screens use a lucide
+// The icon audit (docs/tracker/plans/2026-11-24-typography-and-icons.md, Task 8): which screens use a lucide
 // icon that stands in for something it only half says, and what a Game Icons picture would look like beside it.
 //
 //   node scripts/icons/audit.ts <out.html> [<game-icons dir>]

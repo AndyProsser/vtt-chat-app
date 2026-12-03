@@ -40,7 +40,7 @@ So these pictures show layout and content. They are not evidence that a feature 
 ## Run it
 
 Needs: the smoke stack up at `https://localhost` with the records end-to-end test run once
-([operator guide](../../docs/guides/OPERATOR-GUIDE.md#check-it-works-the-end-to-end-smoke-test)), `/usr/bin/chromium`,
+([operator guide](../../docs/guides/OPERATOR-GUIDE.md#check-it-works-end-to-end-the-smoke-test)), `/usr/bin/chromium`,
 Node 24 or newer, `python3` with Pillow (to shrink the files), and `puppeteer-core` installed **outside the repo**, as
 for `web/e2e`:
 

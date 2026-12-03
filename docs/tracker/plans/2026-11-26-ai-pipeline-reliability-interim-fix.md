@@ -15,7 +15,7 @@ trims what the scribe is asked to produce, which directly shortens generation ti
 
 **Tech Stack:** TypeScript (`ai/`, `shared/`, `backend/`), Vitest.
 
-**Spec:** [docs/superpowers/specs/2026-11-26-ai-pipeline-reliability-design.md](../specs/2026-11-26-ai-pipeline-reliability-design.md)
+**Spec:** [docs/tracker/specs/2026-11-26-ai-pipeline-reliability-design.md](../specs/2026-11-26-ai-pipeline-reliability-design.md)
 
 ## Global Constraints
 

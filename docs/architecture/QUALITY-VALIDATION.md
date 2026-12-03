@@ -1,6 +1,6 @@
 # Quality validation: testing the whole system with a demo campaign
 
-**Roadmap:** [Stage 13](../../ROADMAP.md). **Status:** planned 2026-11-21 with Andy; the approach is decided. **Built so far (2026-11-21):** the demo campaign and its validator ([fixtures](../../infra/records-smoke/fixtures/campaign/README.md)), the monitor, the report, the scoring, the dry-run runner and the live runner ([how to run them](../../infra/records-smoke/README.md)). The dry run has been run against the VM; the live runner has had a 45-line smoke run on the local stack. **Not run yet:** a full live run of the three sessions (see [Decisions and open questions](#decisions-and-open-questions)).
+**Roadmap:** [Stage 13](../../ROADMAP.md). **Status:** **closed by Andy on 2026-11-24** (see [the Stage 13 record](../tracker/STAGE-13-QUALITY-VALIDATION.md)); this file is the plan and the running log of the runs, kept as written. Planned 2026-11-21 with Andy; the approach was decided. **Built so far (2026-11-21):** the demo campaign and its validator ([fixtures](../../infra/records-smoke/fixtures/campaign/README.md)), the monitor, the report, the scoring, the dry-run runner and the live runner ([how to run them](../../infra/records-smoke/README.md)). The dry run has been run against the VM; the live runner has had a 45-line smoke run on the local stack. **Not run yet:** a full live run of the three sessions (see [Decisions and open questions](#decisions-and-open-questions)).
 
 ## Why this exists
 
@@ -266,7 +266,7 @@ Three sessions played on the dev PC (Core i7-4790K, 32 GiB, GTX 1080, `qwen3:8b`
 - **Chat and handouts under load.** 54 typed lines in bursts (every kind, three of them canaries), five handouts (one runner directive, `[handout: Title | text]`), seven loot drops, eight scenes and thirteen stingers, a pause with a canary spoken in it, a late joiner, and a dropped connection.
 - **CPU-only processing time.** On the VM the model is the small CPU one. The report's processing time is the figure to compare with the 12 to 24 hour budget.
 
-**What is NOT built yet.** The chunking design above (a token budget, a whole-session cap on the notes, a map-and-reduce tale, truncation detection) is **designed, not built**. So the first run of session 4 is expected to **show the failure the design is for**: the window reading, and what the tale and brief lose. That is the baseline the chunking work is measured against, and the run is useful before the fix exists. Running it again after chunking is built shows whether it holds.
+**What was NOT built yet (when this was written; chunking was built and merged in 0.6.3, 2026-11-24).** The chunking design above (a token budget, a whole-session cap on the notes, a map-and-reduce tale, truncation detection) is **designed, not built**. So the first run of session 4 is expected to **show the failure the design is for**: the window reading, and what the tale and brief lose. That is the baseline the chunking work is measured against, and the run is useful before the fix exists. Running it again after chunking is built shows whether it holds.
 
 **How to run it.** `node infra/records-smoke/campaign-run.ts live --target vm --sessions 4` (alone, a clean campaign), or `--sessions 1,2,3,4` (the threading across all four). Dry check: `campaign-run.ts dry --sessions 4`.
 

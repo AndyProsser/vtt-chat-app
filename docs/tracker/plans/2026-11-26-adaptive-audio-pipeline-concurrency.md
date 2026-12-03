@@ -18,7 +18,7 @@ backup check — both cached briefly, same pattern as the existing `quietGate`.
 **Tech Stack:** TypeScript, Node's `node:os` (`availableParallelism`, `loadavg`), Postgres (a new
 singleton table), Vitest.
 
-**Spec:** [docs/superpowers/specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md](../specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md)
+**Spec:** [docs/tracker/specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md](../specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md)
 
 ## Global Constraints
 

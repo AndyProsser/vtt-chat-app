@@ -9,6 +9,22 @@ Update this file as threads open, progress, or close — stale entries here are 
 
 ## Active threads
 
+_Refreshed 2026-12-03. The entries below this list are the earlier threads, kept as history: nearly all are built, and the
+ROADMAP and [docs/BUILD-STATUS.md](../docs/BUILD-STATUS.md) are the current record._
+
+- **0.7.1 (handouts and history screens): built, out as `0.7.1-dev.1`, waiting for Andy's test on real screens** (the
+  Windows and macOS right-click menu, the phone's picture upload). Then it is tagged as a release only when Andy asks, and
+  its plan and spec move from `docs/superpowers/` to `docs/tracker/`.
+- **0.7.2 (the Game Master's hand): not started** (aside finished, mute, activity on the other tables, `/npc`, the character
+  sheet). Its wire fields are already in protocol 5, so it needs no bump.
+- **0.7.x patches (soundboard extensions, voice tuning): unscheduled**, no wire change.
+- **Stage 16 (0.8.0, campaign memory, protocol 6): needs a full design pass first** ([the graph proposal](../docs/architecture/proposals/CAMPAIGN-GRAPH-MEMORY.md)).
+- **Real use:** the group stayed on Discord for voice after the first real session (2026-11-27), so audio quality is the
+  top readiness bar ([READINESS.md](../docs/READINESS.md)).
+- **Screenshots are stale on purpose:** retake them after the 0.7.x UI changes are complete (Andy, 2026-12-03).
+
+## Earlier threads (history)
+
 - **Pivot: from DDB-overlay browser to self-hosted audio/records tray app.**
   Decided 2026-10-29; decisions confirmed and the docs rewritten 2026-11-05. The project had been
   paused; it is active again as of 2026-11-05.
@@ -117,7 +133,7 @@ Update this file as threads open, progress, or close — stale entries here are 
 
 - **Re-plan, 2026-11-24 (Andy): a no-wire polish stage goes ahead of the protocol bump, and the stages after it moved down one.** New **Stage 14**
   (0.6.3 small, 0.6.4 larger, all on protocol 4): fonts and icons first (a font for every chat language, one icon set for both apps,
-  design in `docs/architecture/ICONOLOGY.md`, plan in `docs/superpowers/plans/2026-11-24-typography-and-icons.md`), then language spans in
+  design in `docs/architecture/ICONOLOGY.md`, plan in `docs/tracker/plans/2026-11-24-typography-and-icons.md`), then language spans in
   handouts and tales, the tabbed History view, the phone app's storyteller picker and GM Notes, and ops tooling. The protocol bump is now
   **Stage 15 (0.7.0)**, led by campaign memory (Step H and the knowledge-graph proposal, to be designed together) plus `/npc` and the other
   wire loose ends; the three idea stages are **16, 17, 18** (Linux repositories, pinned self-signed certificate, several workers). Any

@@ -1,3 +1,5 @@
+> **Status (2026-12-03): partly built, the rest parked.** Task 1 (voice presets as data, not a hard-coded enum) is built (0.6.6 and 0.6.7: the presets are data files, see [ROADMAP 0.6.7 item 9](../../../ROADMAP.md#067-the-tables-layout-built-tagged-2026-12-02-no-wire-change)). Tasks 2 to 12 (the event engine, triggers, macros, metadata) are parked with [AUDIO-PLATFORM-ARCHITECTURE.md](AUDIO-PLATFORM-ARCHITECTURE.md): see ROADMAP, Future ideas, "Advanced audio, parked".
+
 # Claude Code Task Specification
 
 ## VTT Chat Audio System Modernization & Data-Driven Architecture

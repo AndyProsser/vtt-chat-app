@@ -1,6 +1,6 @@
 # Phone menu, table switcher and Notes (0.6.7)
 
-Status: approved by Andy 2026-12-01. Web app only; no wire change.
+Status: approved by Andy 2026-12-01 and built in 0.6.7 (tagged 2026-12-02). Web app only; no wire change.
 
 ## Intent
 

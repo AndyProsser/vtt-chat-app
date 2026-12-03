@@ -97,7 +97,7 @@
 
 ## What is consciously not needed for the first session
 
-Several workers, per-table activity dots, the Game Master's name in the table switcher, polyglot languages, web push, the title in the History list (all in the roadmap's Stage 15, 18 or Future ideas). None of them blocks a good first session.
+Several workers, per-table activity dots, polyglot languages and web push (the roadmap's Stage 15, 18 or Future ideas). The Game Master's name in the table switcher and the title in the History list are already built (0.7.0). None of them blocks a good first session.
 
 ## The first session itself
 

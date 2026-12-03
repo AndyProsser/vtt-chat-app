@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-11-24 · **Latest release:** 0.6.2 (protocol 4, published); 0.6.3 tagged 2026-11-24 (draft until published) · **Branch:** `main` (Stage 14 work on `stage-14-typography`)
+- **As of:** 2026-12-03 · **Latest release:** 0.7.0 (protocol 5, published 2026-12-02); 0.7.1 is out as `0.7.1-dev.1` (2026-12-03) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [Stage 13](../ROADMAP.md#stage-13--quality-validation-closed-2026-11-24). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -13,7 +13,7 @@ npm run lint && npm run build && npm run typecheck && npm test && npm run format
 cd tauri-client && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
 ```
 
-Last full TypeScript run (2026-11-21, after the OpenAI connector): backend 825 passed (27 skipped: they need Postgres), ai 276 (13 skipped), shared 125, panels-ui 385, web 216, plus the smaller suites; typecheck clean for ai, backend and shared. **Not re-run in that session:** the Rust suites and `clippy` (last run with the 0.6.1 release), the Postgres-only tests, and the Compose end-to-end tests. CI builds the release and the images from a tag (0.5.4 and 0.6.1 were built that way).
+Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped: they need Postgres; the 0.7.0 run on a real Postgres 18 was 1048), ai 423 (16 skipped), shared 182, ui-kit 102, ddb 21, status 7, panels-ui 537, web 314; typecheck, lint and Prettier clean.
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (Stage 12): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
@@ -23,7 +23,7 @@ Client only; no wire change (`backend/` and `shared/` untouched). Built: the sha
 
 ## 0.7.0 (in progress), 2026-12-02: protocol 5, Postgres 18 and Valkey 9.1 — built; verified on a scratch stack, not yet on the VM
 
-What is built: the fourteen wire rows of [the protocol 5 inventory](architecture/proposals/PROTOCOL-5-WIRE-INVENTORY.md) on the server (rows 1 to 14: the fields, routes and events, not the screens that come in 0.7.1 and 0.7.2), the small uses of them in the desktop and phone apps, the Postgres 18 and Valkey 9.1.4 move, and an upgrade script for it.
+What is built: the fourteen wire rows of [the protocol 5 inventory](tracker/specs/2026-12-02-protocol-5-wire-inventory.md) on the server (rows 1 to 14: the fields, routes and events, not the screens that come in 0.7.1 and 0.7.2), the small uses of them in the desktop and phone apps, the Postgres 18 and Valkey 9.1.4 move, and an upgrade script for it.
 
 | What                                                                                             | State                                                                                                                                                                                                                                                                 |
 | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -41,8 +41,8 @@ Built after Andy's first real mini-session found the voice flat and dull next to
 ## AI summary pipeline reliability (interim), 2026-11-26
 
 **Built and unit-tested**, following
-[docs/superpowers/plans/2026-11-26-ai-pipeline-reliability-interim-fix.md](../docs/superpowers/plans/2026-11-26-ai-pipeline-reliability-interim-fix.md)
-(design: [docs/superpowers/specs/2026-11-26-ai-pipeline-reliability-design.md](../docs/superpowers/specs/2026-11-26-ai-pipeline-reliability-design.md)).
+[docs/tracker/plans/2026-11-26-ai-pipeline-reliability-interim-fix.md](../docs/tracker/plans/2026-11-26-ai-pipeline-reliability-interim-fix.md)
+(design: [docs/tracker/specs/2026-11-26-ai-pipeline-reliability-design.md](../docs/tracker/specs/2026-11-26-ai-pipeline-reliability-design.md)).
 Found while running a real GPU-vs-CPU timing comparison: the job died with "fetch failed" at
 almost exactly the one-hour mark, three times across its retries. Root cause was a hardcoded
 60-minute request timeout (`longFetch.ts`) — the only timeout a local Ollama call actually had —
@@ -64,7 +64,7 @@ a per-call liveness bound, not a guess about total duration: those catch a call 
 _stuck_, and a merely _slow_ one is allowed to keep going, call after call, for as long as it
 takes. A local generate call's own timeout (`LOCAL_GENERATE_TIMEOUT_MS`) is **45 minutes** (raised
 from an initial 20 during review — on the project's own no-AVX test VM, measured elsewhere
-([RECORDING-AND-SUMMARIES.md](RECORDING-AND-SUMMARIES.md), "Sampling": 3.2 read / 1.8 write
+([RECORDING-AND-SUMMARIES.md](architecture/RECORDING-AND-SUMMARIES.md), "Sampling": 3.2 read / 1.8 write
 tokens/s, versus roughly 50–100/8–12 on a modern CPU), a single 6,000-char chunk is itself close
 to 20 minutes, which left too little margin for a bound meant to catch only a genuinely hung call,
 not a slow one). This is deliberately a liveness check, not a size gate: if a call times out, that
@@ -136,8 +136,8 @@ across short/default/long) instead of deriving from the session's.
 ## Adaptive audio-pipeline concurrency, 2026-11-26
 
 **Built and unit-tested**, following
-[docs/superpowers/plans/2026-11-26-adaptive-audio-pipeline-concurrency.md](../docs/superpowers/plans/2026-11-26-adaptive-audio-pipeline-concurrency.md)
-(design: [docs/superpowers/specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md](../docs/superpowers/specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md)).
+[docs/tracker/plans/2026-11-26-adaptive-audio-pipeline-concurrency.md](../docs/tracker/plans/2026-11-26-adaptive-audio-pipeline-concurrency.md)
+(design: [docs/tracker/specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md](../docs/tracker/specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md)).
 Found while checking a real session's processing time on the VM: tracks transcribed one at a time,
 and within a track, windows one at a time — Whisper spends most of its time waiting on the next
 sliced clip, not transcribing. `processRecording.ts`'s track loop now dispatches several tracks at
@@ -167,7 +167,7 @@ in skipped form in every environment used so far (no `TEST_DATABASE_URL` set).
 ## AI context-window tuning via `vtt-admin status`, 2026-11-24
 
 **Built, on branch `worktree-ai-context-tuning`, following
-[docs/superpowers/plans/2026-11-24-ai-context-tuning.md](../docs/superpowers/plans/2026-11-24-ai-context-tuning.md):**
+[docs/tracker/plans/2026-11-24-ai-context-tuning.md](../docs/tracker/plans/2026-11-24-ai-context-tuning.md):**
 closes two of the chunking work's own gaps (below) and gives the operator a way to check and fix a
 context-window mismatch instead of guessing. `vtt-admin status` gains an AI section: for `local`/`remote` it
 grades what the worker finds asking Ollama directly (`/api/ps` for what's actually being served,
@@ -199,7 +199,7 @@ Dev builds `0.6.4-dev.1` and `dev.2` were deployed to the VM. **Andy looked at d
 
 ## Typography and icons, Stage 14 (0.6.3), 2026-11-24: built, seen in the real apps by Andy (fonts and the phone web app), released as 0.6.3
 
-Merged to `main` and released as 0.6.3; plan [2026-11-24-typography-and-icons.md](superpowers/plans/2026-11-24-typography-and-icons.md), design [ICONOLOGY.md](architecture/ICONOLOGY.md). **Built and unit-tested; Andy looked at the fonts and the phone web app in the real apps on 2026-11-24 ("the fonts look great, and the web app finally feels right").** The Stage 14 close still runs new screenshots and the full session 4 test.
+Merged to `main` and released as 0.6.3; plan [2026-11-24-typography-and-icons.md](tracker/plans/2026-11-24-typography-and-icons.md), design [ICONOLOGY.md](architecture/ICONOLOGY.md). **Built and unit-tested; Andy looked at the fonts and the phone web app in the real apps on 2026-11-24 ("the fonts look great, and the web app finally feels right").** The Stage 14 close still runs new screenshots and the full session 4 test.
 
 - **`ui-kit/`** (`@vtt-chat-app/ui-kit`), a new workspace built like `shared/`. It holds the typography tokens, the Inter, Cinzel and Cormorant Garamond core fonts, and the per-language font table. The root workspace order now builds it before `web` (npm builds in listed order; the Docker web stage builds it too).
 - **A font for every language:** 17 languages each have their own face (Common stays Inter); the client picks it from the language `key`, the wire `style` is only the fallback for a key a newer server adds. **No wire change.** A test ties every table entry to a real Fontsource file and an import, so a language added without a font fails the suite.
@@ -213,7 +213,7 @@ Merged to `main` and released as 0.6.3; plan [2026-11-24-typography-and-icons.md
 ## Chunking for a long session (C5), 2026-11-24: built, not yet re-validated on a real session
 
 **Built, on branch `worktree-chunking-long-sessions`, following the plan at
-[docs/superpowers/plans/2026-11-23-chunking-long-sessions.md](../docs/superpowers/plans/2026-11-23-chunking-long-sessions.md):**
+[docs/tracker/plans/2026-11-23-chunking-long-sessions.md](../docs/tracker/plans/2026-11-23-chunking-long-sessions.md):**
 a real token estimate (`ai/src/lib/tokenBudget.ts`) drives the condense loop instead of the old fixed
 12,000-character cap; a new `ai.llm.context` operator setting tells the app a **remote** Ollama's real window
 (2026-11-24: now `local` too, see below); a prompt that runs close to the configured window is logged;

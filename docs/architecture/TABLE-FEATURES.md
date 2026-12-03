@@ -7,11 +7,11 @@ does, the rules that matter for privacy, and what is deliberately not built yet.
 | Feature                                                                                      | State        |
 | -------------------------------------------------------------------------------------------- | ------------ |
 | Chat and whispers                                                                            | built, below |
-| Handouts, maps, images, text snippets                                                        | planned      |
+| Handouts, maps, images, text snippets                                                        | built        |
 | Loot drops with pickers                                                                      | built        |
-| DM soundboard (a mini [thaumaturgy.app](https://thaumaturgy.app/) with the DM's own library) | planned      |
+| DM soundboard (a mini [thaumaturgy.app](https://thaumaturgy.app/) with the DM's own library) | built        |
 | Party split                                                                                  | built        |
-| Session schedule, RSVP, stored notifications                                                 | planned      |
+| Session schedule, RSVP, stored notifications                                                 | built        |
 
 ## Chat and whispers (built)
 
@@ -177,7 +177,7 @@ they cannot disagree:
 
 - The list refreshes itself on every `loot.*` notice. An item that leaves the list (given, taken, split)
   **fades out** over 1.2 s instead of vanishing (none under reduced motion); switching filter does not fade.
-- Planned for 0.6.0 (protocol 4): a per-item "added to my sheet" flag, a **Not confirmed** filter that
+- Built in 0.6.0 (protocol 4): a per-item "added to my sheet" flag, a **Not confirmed** filter that
   becomes the players' default, an unconfirmed counter on the loot icon, a notification for a DM give,
   and re-dropping available loot into chat (ROADMAP Stage 11).
 
@@ -284,8 +284,8 @@ whoever is listening). Players not placed in a party are at the "main table" tog
   boundary but need a reconnect to move; Andy chose the single room.)
 - State is in memory: a server restart returns everyone to the main table (the safe direction), and a
   table that everyone has left is forgotten.
-- **Not built:** the Rust client side (it must keep LiveKit's default auto-subscribe, and show the groups),
-  drag-between-groups UI, and per-party text chat. **There are no voice whispers (decided 2026-11-14).** Players whisper by text.
+- **Built since:** the groups on the left panel with drag-between-groups (0.6.7 removed the separate Voice Groups window; rename and remove sit on the group's tag button).
+  **Not built:** per-party text chat. **There are no voice whispers (decided 2026-11-14).** Players whisper by text.
 
 ## Private talk: the DM speaks to one player (built 2026-11-14)
 

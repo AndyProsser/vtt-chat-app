@@ -622,7 +622,7 @@ the table's memory and fun to read, not perfect; a wrong detail is storytelling,
 the recorded clients (the e2e uses LiveKit's Node SDK); a CPU-only server end to end (CPU numbers are the
 same Whisper/LLM measured standalone).
 
-## Where the summaries run: three levers (planned 2026-11-17, for 0.6.2)
+## Where the summaries run: three levers (built in 0.6.2, planned 2026-11-17)
 
 Andy's brief (2026-11-17): Whisper on a CPU is fine (`small.en` is about 98% accurate, and an overnight run is
 acceptable); a summary model on an old CPU is not (hours per session, and 24 to 48 hours "pushes the friendship").
@@ -668,7 +668,7 @@ leaves the server, and private lines and whispers are never in that text to begi
   then fall back after `ai.fallback.after-seconds`; a bad key or a bad request fails the job with the reason.
 - **Cost:** each call's tokens are added up per job and saved on the job (`jobs.usage`, migration 0043), also when the job
   then fails, since the tokens were spent. `jobs list` shows them with an estimate from `CLAUDE_PRICES` (dated 2026-11-03).
-- **Not built:** `vtt-admin status` naming the LLM a job used; the Batch API; Anthropic's server-side refusal fallback to a
+- **Built in 0.6.4:** `vtt-admin status` and `jobs` name the model a job used. **Not built:** the Batch API; Anthropic's server-side refusal fallback to a
   second Claude model (our own fallback is the local model, which keeps a declined request on the server).
 - **OpenAI connector (2026-11-21):** `ai.llm.kind openai`, key `OPENAI_API_KEY`, fixed address `https://api.openai.com`, through the
   existing OpenAI-compatible client with `noSampling` (its current models refuse `temperature` and `presence_penalty`),

@@ -41,9 +41,9 @@ Unlink to take the character back. The portrait is always the player's.
 **Where to link:** the desktop app's Settings → Character (expand a character) and the phone web app's menu → **My
 characters**. Both say so when the operator has not enabled the sync (`DDB_SYNC=1`), instead of hiding the box.
 
-Not built, and needs a protocol bump (the character update body would change): **overriding the worked-out numbers**
-(HP, AC, passive perception, ability scores), which can be wrong for unusual builds. It is planned for 0.6.0
-(ROADMAP Stage 11).
+**Overriding the worked-out numbers** (HP, AC, passive perception, ability scores), which can be wrong for unusual builds,
+was **dropped on 2026-11-19 (Andy)**: players and DMs cannot override D&D Beyond; the numbers are a quick reference
+([STAGE-11-PROTOCOL-4.md](../tracker/STAGE-11-PROTOCOL-4.md)).
 
 ## At-a-glance numbers (built 2026-11-10, unverified against a real sheet)
 

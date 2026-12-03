@@ -1,6 +1,6 @@
 # Adaptive audio-pipeline concurrency — Design
 
-**Status:** approved design, not yet planned or built.
+**Status:** approved and built (0.6.5); see the [plan](../plans/2026-11-26-adaptive-audio-pipeline-concurrency.md) and [BUILD-STATUS.md](../../BUILD-STATUS.md#adaptive-audio-pipeline-concurrency-2026-11-26).
 
 ## Intent and why
 

@@ -36,7 +36,7 @@ The repo changes take effect on a machine when it pulls the new images (`vtt-adm
 
 The version running (17.12) is the newest 17 release, so there is nothing to patch. PostgreSQL supports a major version for five years: **17 until November 2029**, 18 until November 2030, 19 (released 2026-11-19) until November 2031 ([versioning policy](https://www.postgresql.org/support/versioning/)). Moving to 18 gains newer performance features but is a **major upgrade**, and one Docker detail bites: from 18 the official image keeps its data in a version-specific directory (`/var/lib/postgresql/18/docker`) and its volume is `/var/lib/postgresql`, not `/var/lib/postgresql/data`. Changing only the image tag points the server at an empty directory or fails at start ([image notes](https://hub.docker.com/_/postgres); [a worked 17 to 18 upgrade](https://www.virendrachandak.com/techtalk/postgresql-18-docker-upgrade-dump-and-restore-method/)). The supported way for our scale is **dump and restore into a new volume**, which our `vtt-admin backup` / `restore` already do (the database part works; the uploads part was fixed 2026-11-21). **Do not adopt 19.0**: a x.0 of a new major is not a production choice; revisit around 19.2.
 
-- **Recommended:** stay on 17 for now. Move to **18** as a planned step (the 0.7.0 window is a natural time), with the volume path changed, the backup tested first, and the demo campaign run on it.
+- **Done in 0.7.0 (2026-12-02):** moved to **18** (`upgrade-postgres-18.sh`; the volume path changed). The text above is the review as it stood on 2026-11-21.
 - **Native installs** take PostgreSQL from Ubuntu's packages, so Ubuntu's security updates (`apt`) are what matters there, not our pin.
 
 ### Valkey: update now (security release)
@@ -86,7 +86,7 @@ A version bump ships only after the **demo campaign** has run on it (voice, reco
 ## Suggested order
 
 1. **Now (patch level, low risk):** LiveKit server 1.13.5 → 1.13.11; Valkey pinned to 8.1.12; Ollama 0.40.17; cloudflared 2026.11.1; the CUDA build's whisper ref pinned. Then update the dev stack and the VM and re-run the demo campaign.
-2. **With 0.7.0 (planned):** Valkey 9.1; Postgres 18 with the volume change; re-measure.
+2. **With 0.7.0 (done 2026-12-02):** Valkey 9.1.4; Postgres 18 with the volume change.
 3. **Not yet:** Postgres 19, Valkey 9.2 (both brand new), CUDA 13 (drops Pascal).
 
 ## Sources

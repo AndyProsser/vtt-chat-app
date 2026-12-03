@@ -30,17 +30,24 @@ Each is the stage's section of the roadmap, moved here **verbatim on 2026-11-21*
 
 ## Completed plans and specs
 
-Implementation plans and design specs written while building, kept once the work shipped. The checkboxes in the plans were never ticked as the work went; the work is built (see the stage files and [BUILD-STATUS.md](../BUILD-STATUS.md)). New plans and specs are written under `docs/superpowers/` while the work is open, and **moved here when it ships**.
+Implementation plans and design specs written while building, kept once the work shipped. The checkboxes in the plans were never ticked as the work went; the work is built (see the stage files and [BUILD-STATUS.md](../BUILD-STATUS.md)). New plans and specs are written under `docs/superpowers/` while the work is open, and **moved here when it ships** (0.7.1's are still in `docs/superpowers/` until its release is published).
 
-| Date       | Plan                                                               | Spec                                                                     | Built as        |
-| ---------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ | --------------- |
-| 2026-11-08 | [Main window](plans/2026-11-08-main-window.md)                     | [Main window design](specs/2026-11-08-main-window-design.md)             | Stage 4         |
-| 2026-11-11 | [App sign-in](plans/2026-11-11-app-sign-in.md)                     |                                                                          | 0.4, protocol 2 |
-| 2026-11-15 | [Campaign details](plans/2026-11-15-campaign-details.md)           | [Email and invites design](specs/2026-11-15-email-and-invites-design.md) | 0.4.x           |
-| 2026-11-15 | [Email links](plans/2026-11-15-email-links.md)                     | (same)                                                                   | 0.4.x           |
-| 2026-11-15 | [Invite page](plans/2026-11-15-invite-page.md)                     | (same)                                                                   | 0.4.x           |
-| 2026-11-16 |                                                                    | [Starter sounds design](specs/2026-11-16-starter-sounds-design.md)       | 0.5.x           |
-| 2026-11-17 | [Loot and chat history](plans/2026-11-17-loot-and-chat-history.md) |                                                                          | 0.5.x and 0.6.0 |
+| Date       | Plan                                                                                           | Spec                                                                                                       | Built as          |
+| ---------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------- |
+| 2026-11-08 | [Main window](plans/2026-11-08-main-window.md)                                                 | [Main window design](specs/2026-11-08-main-window-design.md)                                               | Stage 4           |
+| 2026-11-11 | [App sign-in](plans/2026-11-11-app-sign-in.md)                                                 |                                                                                                            | 0.4, protocol 2   |
+| 2026-11-15 | [Campaign details](plans/2026-11-15-campaign-details.md)                                       | [Email and invites design](specs/2026-11-15-email-and-invites-design.md)                                   | 0.4.x             |
+| 2026-11-15 | [Email links](plans/2026-11-15-email-links.md)                                                 | (same)                                                                                                     | 0.4.x             |
+| 2026-11-15 | [Invite page](plans/2026-11-15-invite-page.md)                                                 | (same)                                                                                                     | 0.4.x             |
+| 2026-11-16 |                                                                                                | [Starter sounds design](specs/2026-11-16-starter-sounds-design.md)                                         | 0.5.x             |
+| 2026-11-17 | [Loot and chat history](plans/2026-11-17-loot-and-chat-history.md)                             |                                                                                                            | 0.5.x and 0.6.0   |
+| 2026-11-23 | [Chunking long sessions](plans/2026-11-23-chunking-long-sessions.md)                           |                                                                                                            | 0.6.3             |
+| 2026-11-24 | [AI context tuning](plans/2026-11-24-ai-context-tuning.md)                                     | [AI context tuning design](specs/2026-11-24-ai-context-tuning-design.md)                                   | 0.6.3             |
+| 2026-11-24 | [Typography and icons](plans/2026-11-24-typography-and-icons.md)                               |                                                                                                            | 0.6.3 and 0.6.4   |
+| 2026-11-26 | [Adaptive audio-pipeline concurrency](plans/2026-11-26-adaptive-audio-pipeline-concurrency.md) | [Concurrency design](specs/2026-11-26-adaptive-audio-pipeline-concurrency-design.md)                       | 0.6.5             |
+| 2026-11-26 | [Pipeline reliability, interim fix](plans/2026-11-26-ai-pipeline-reliability-interim-fix.md)   | [Reliability design](specs/2026-11-26-ai-pipeline-reliability-design.md)                                   | 0.6.5             |
+| 2026-12-01 | [Phone menu and table switcher](plans/2026-12-01-phone-menu-and-table-switcher.md)             | [Phone menu design](specs/2026-12-01-phone-menu-and-table-switcher-design.md)                              | 0.6.7             |
+| 2026-12-02 | [Protocol 5, 0.7.0](plans/2026-12-02-protocol-5-070.md)                                        | [Protocol 5 wire inventory](specs/2026-12-02-protocol-5-wire-inventory.md) (the 0.7.2 rows are still open) | 0.7.0, protocol 5 |
 
 The older plans and specs of the abandoned design are in [docs/archive/superpowers/](../archive/superpowers/).
 

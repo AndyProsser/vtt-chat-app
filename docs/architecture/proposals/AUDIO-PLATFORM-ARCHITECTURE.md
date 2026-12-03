@@ -1,5 +1,7 @@
+> **Status (2026-12-03): parked, not built.** Beyond CLAUDE.md §13 and §19 until Andy decides it is in scope: see ROADMAP, Future ideas, "Advanced audio, parked". The built audio is in [AUDIO-MIXER.md](../AUDIO-MIXER.md) and [DM-VOICE-EFFECT.md](../DM-VOICE-EFFECT.md).
 
 # VTT Chat Audio Platform Architecture (V2)
+
 ## Event-Driven, Data-Driven Audio Storytelling Engine
 
 Version: 2.0
@@ -87,7 +89,7 @@ Represents any playable audio resource.
   "name": "Rats",
   "source": "builtin",
   "file": "rats_01.ogg",
-  "tags": ["creature","unease","dungeon"],
+  "tags": ["creature", "unease", "dungeon"],
   "category": "creature",
   "duration_ms": 4300
 }
@@ -101,11 +103,7 @@ Represents any playable audio resource.
 {
   "id": "dragon",
   "name": "Dragon",
-  "pipeline": [
-    {"type":"pitch","ratio":0.7},
-    {"type":"growl","hz":28},
-    {"type":"echo"}
-  ]
+  "pipeline": [{ "type": "pitch", "ratio": 0.7 }, { "type": "growl", "hz": 28 }, { "type": "echo" }]
 }
 ```
 
@@ -133,11 +131,7 @@ A scene is a collection of looping layers.
 {
   "id": "dungeon",
   "name": "Dungeon",
-  "layers": [
-    "dungeon_ambience",
-    "dripping_water",
-    "distant_wind"
-  ]
+  "layers": ["dungeon_ambience", "dripping_water", "distant_wind"]
 }
 ```
 
@@ -166,11 +160,7 @@ A macro orchestrates multiple triggers.
 ```json
 {
   "id": "boss_reveal",
-  "steps": [
-    "horn",
-    "crowd_panic",
-    "dragon_roar"
-  ]
+  "steps": ["horn", "crowd_panic", "dragon_roar"]
 }
 ```
 
@@ -216,7 +206,7 @@ The execution engine must be stateless with respect to content and stateful only
   "active_voice": "dragon",
   "active_scene": "dungeon",
   "scene_volume": 0.65,
-  "fx_volume": 0.50,
+  "fx_volume": 0.5,
   "running_triggers": []
 }
 ```

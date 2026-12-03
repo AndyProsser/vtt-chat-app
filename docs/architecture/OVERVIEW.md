@@ -40,7 +40,7 @@ flowchart LR
         Caddy["Caddy\nTLS + reverse proxy"]
         API["backend\nExpress API + WebSocket"]
         PG[("Postgres")]
-        Redis[("Redis")]
+        Valkey[("Valkey")]
         LK["LiveKit SFU\nrooms: General / Campaign / party splits"]
         Egress["LiveKit Egress\nper-speaker tracks"]
         Store[("Local object storage\nrecordings, handouts")]
@@ -55,7 +55,7 @@ flowchart LR
     Caddy --> API
     Caddy --> Status
     API --> PG
-    API --> Redis
+    API --> Valkey
     API -->|"room tokens,\nrecording start/stop"| LK
     Core <==>|"WebRTC audio (UDP)"| LK
     Mobile <==>|"WebRTC audio"| LK

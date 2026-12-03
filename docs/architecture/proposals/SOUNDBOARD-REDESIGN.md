@@ -1,3 +1,5 @@
+> **Status (2026-12-03): partly built, the rest parked.** The drawer, the Soundboard settings window with search and categories, favourites and recent are built (0.6.7); hot slots are stored by the 0.7.0 server but have no screen yet; how they work today is in [TABLE-FEATURES.md](../TABLE-FEATURES.md). The trigger, macro and timeline ideas are parked, not scheduled: see ROADMAP, Future ideas, "Advanced audio, parked".
+
 # VTT Chat Audio System UX & Interaction Design Specification
 
 ## Version 1.0

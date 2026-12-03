@@ -11,7 +11,7 @@ npm test   # the store and replay suites now also run against the real servers
 
 Without those variables the same suites run against the in-memory stand-ins, so CI and a bare checkout need no services. To run the backend itself on them: `DATABASE_URL=… VALKEY_URL=… npm start -w @vtt-chat-app/backend` (migrations apply on start).
 
-**Status:** mid-pivot. The docs describe the new design (a self-hosted tray app + server with records and AI summaries); the **code is still the previous design** until [ROADMAP Stage 1](docs/tracker/STAGES-0-TO-8.md#stage-1--pivot-cleanup) removes it. Sections below are marked **(works today)** or **(planned)** so this guide doesn't pretend otherwise.
+**Status:** the new design is built (protocol 5, 0.7.x): a self-hosted server with records and AI summaries, the tray app and the phone web app. What is built against what has really run is in [docs/BUILD-STATUS.md](docs/BUILD-STATUS.md); the plan is in [ROADMAP.md](ROADMAP.md).
 
 Primary server target: **Ubuntu Server**. Client targets, in priority order: **Windows**, **Ubuntu/Linux**, macOS.
 
@@ -26,11 +26,11 @@ Primary server target: **Ubuntu Server**. Client targets, in priority order: **W
 - **Spell checking (Linux, optional):** the text boxes are checked by WebKitGTK through `enchant`, which needs a dictionary for your locale, e.g. `sudo apt install hunspell-en-au` (other families: [Installing the app](docs/guides/INSTALLING-THE-APP.md#linux-spell-checking-in-the-text-boxes)). `src-tauri/src/spellcheck.rs` switches it on.
 - **Tauri prerequisites** for your OS — see the [Tauri prerequisites guide](https://tauri.app/start/prerequisites/) (WebView2 on Windows, WebKitGTK on Linux, Xcode CLT on macOS). The tray app's panels are local pages, so webview quirks matter far less than they did under the previous design.
 - **Server-side services** (for backend/records work — a dev VM is the easiest way to get these):
-  - PostgreSQL, Redis, Caddy
+  - PostgreSQL, Valkey (or Redis), Caddy
   - **LiveKit server** and **LiveKit Egress** (native binaries — [livekit/README.md](livekit/README.md))
-  - **ffmpeg**, **Whisper.cpp**, **Ollama** (records pipeline — needed from Stage 2 Part B / Stage 5)
+  - **ffmpeg**, **Whisper.cpp**, **Ollama** (the records pipeline)
 
-## Clone and Install **(works today)**
+## Clone and Install
 
 ```bash
 git clone https://github.com/AndyProsser/vtt-chat-app.git
@@ -42,27 +42,21 @@ npm install
 
 ## Running Locally
 
-### Today: the Stage 1 skeleton
+### The dev loop
 
-`npm run dev` starts the LiveKit dev server (if `livekit-server` is on your `PATH`), the backend, builds `panels-ui`, then runs the Tauri client. The client has **no window yet** (the tray arrives in Stage 4), so what you can exercise is the backend (`GET /api/health`), the global shortcuts, and the audio crate. Ctrl+C stops everything. `scripts/dev.ts` is rewritten again in Stage 3.
+1. **Backing services** — the Compose file above (`infra/dev/compose.yml`: Postgres 18 and Valkey), or a dev VM running them under systemd. Voice between two machines needs the LiveKit UDP range reachable; on a LAN dev VM that is just `livekit-server --dev --bind 0.0.0.0` behind a systemd unit with `Restart=on-failure`.
+2. **Everything at once** — `npm run dev` starts the LiveKit dev server (if `livekit-server` is on your `PATH`), builds and starts the backend, builds `panels-ui`, then runs the Tauri client. It starts hidden in the tray; panels open from the tray menu. Ctrl+C stops everything.
+3. **Or piece by piece** — the backend: `cd backend && npm run build && npm start` (configure with env vars such as `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`; the full list is in the [operator guide](docs/guides/OPERATOR-GUIDE.md)). The tray client: `npm run app` from the repo root builds the panels (`panels-ui`), then runs the app (`cargo run -p src-tauri`). Close any installed copy first (the app is single-instance, so a second launch is forwarded to the first). Prefix `VTT_DEV_SIGNIN=1` for the developer sign-in forms.
+4. **Records pipeline** — the `ai/` worker picks up recordings that Egress writes; for a whole-system run use the demo campaign ([QUALITY-VALIDATION.md](docs/architecture/QUALITY-VALIDATION.md)).
 
-For the audio path alone, `rust-livekit` has a standalone harness that needs no Tauri and no DDB:
+For the audio path alone, `rust-livekit` has a standalone harness that needs no Tauri and no server:
 
 ```bash
 cd tauri-client/rust-livekit
 cargo run --example loopback -- <ws-url> <token-a> <token-b> [seconds]
 ```
 
-It connects two clients to one room under two identities against a real LiveKit server — the capture → publish → subscribe → playback pipeline. A throwaway LiveKit server for it: `livekit-server --dev` (prints `devkey`/`secret`, binds `ws://127.0.0.1:7880`).
-
-### Planned: the new dev loop **(planned — Stages 2–4)**
-
-1. **Dev server** — a VM (or the machine itself) running the services above under systemd. Voice between two machines needs the LiveKit UDP range reachable; on a LAN dev VM that is just `livekit-server --dev --bind 0.0.0.0` behind a systemd unit with `Restart=on-failure`.
-2. **Backend** — `cd backend && npm run build && npm start`; configure via env vars (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, …). Documented properly in Stage 3.
-3. **Tray client** — `npm run app` from the repo root: builds the panels (`panels-ui`), then runs the app (`cargo run -p src-tauri`). It starts hidden in the tray; panels open from the tray menu. Close any installed copy first (the app is single-instance, so a second launch is forwarded to the first). Prefix `VTT_DEV_SIGNIN=1` for the developer sign-in forms.
-4. **Records pipeline** — `ai/` worker against a recording from Egress (Stage 5).
-
-`npm run dev` will be rewritten to orchestrate this in Stage 1/3.
+It connects two clients to one room under two identities against a real LiveKit server: the capture, publish, subscribe and playback pipeline. A throwaway LiveKit server for it: `livekit-server --dev`.
 
 ## A test table: LiveKit, a seeded campaign and mock players
 
@@ -180,7 +174,7 @@ VS Code is the recommended editor; enable format-on-save with Prettier and rust-
 - [backend/README.md](backend/README.md)
 - [tauri-client/README.md](tauri-client/README.md)
 - [ai/README.md](ai/README.md)
-- [web/](docs/tracker/STAGES-0-TO-8.md#stage-7--mobile-spa) (planned)
+- [web/](web/) (the phone web app and the invite page; no separate README)
 - [ddb/README.md](ddb/README.md) (optional)
 - [status/README.md](status/README.md)
 - [livekit/README.md](livekit/README.md)

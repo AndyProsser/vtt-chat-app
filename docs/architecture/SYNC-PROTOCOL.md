@@ -169,8 +169,8 @@ instead of "Offline (chat only)". It is an additive field, so the old wording is
 Every item is **additive**: an app that does not know a field ignores it, and an app talking to a server that lacks one
 treats it as the old behaviour (a missing `canCreateCampaign` means allowed). The protocol number still changes, so a 0.6
 app and a 0.7 server do not mix. The decisions behind each item are in
-[PROTOCOL-5-WIRE-INVENTORY.md](proposals/PROTOCOL-5-WIRE-INVENTORY.md); the 0.7.0 server **stores and serves** them, and
-the screens that use most of them arrive in 0.7.1 and 0.7.2.
+[PROTOCOL-5-WIRE-INVENTORY.md](../tracker/specs/2026-12-02-protocol-5-wire-inventory.md); the 0.7.0 server **stores and serves** them, and
+the screens for handouts and history are built in 0.7.1 (no further wire change), and the rest (the Game Master's aside, mute, activity) arrive in 0.7.2.
 
 | Where                                                                        | What                                                                                                                                                                 | Notes                                                                                                                                                                                                                |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

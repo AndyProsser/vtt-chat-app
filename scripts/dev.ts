@@ -1,5 +1,5 @@
 // Builds and launches the full local dev stack in one command: LiveKit dev server, the backend,
-// the panels, then the Tauri client — see DEVELOPING.md#running-stage-1-locally for the
+// the panels, then the Tauri client — see DEVELOPING.md#the-dev-loop for the
 // manual four-step version this automates. Cross-platform (Windows/macOS/Linux) via Node's
 // built-in child_process rather than shell scripts, since Node 26+ is already a hard requirement
 // on every platform (CLAUDE.md §3) and this repo has no other cross-platform shell tooling.

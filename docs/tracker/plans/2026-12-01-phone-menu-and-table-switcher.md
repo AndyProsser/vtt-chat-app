@@ -8,7 +8,7 @@
 
 **Tech Stack:** React 19, Radix Themes, Vitest (`renderToStaticMarkup` style tests), existing `phoneApi` / `phoneStore`.
 
-**Spec:** `docs/superpowers/specs/2026-12-01-phone-menu-and-table-switcher-design.md`
+**Spec:** `docs/tracker/specs/2026-12-01-phone-menu-and-table-switcher-design.md`
 
 ## Global Constraints
 
