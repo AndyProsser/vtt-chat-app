@@ -64,6 +64,8 @@ export interface AdminDeps {
   machine?: () => Promise<MachineInfo>;
   /** Which wrapper ran the CLI, for the help's "this machine" section (`VTT_ADMIN_HOST`). */
   host?: AdminHost;
+  /** This server's public address (`PUBLIC_URL`), so help can print where the Operator guide is. */
+  publicUrl?: string | undefined;
   store: Store;
   accounts: AccountService;
   signups: SignupService;
@@ -362,11 +364,11 @@ export async function runAdmin(args: string[], options: AdminDeps): Promise<numb
       case 'help':
       case '--help':
       case '-h':
-        deps.out(formatHelp(deps.ui, deps.host));
+        deps.out(formatHelp(deps.ui, deps.host, deps.publicUrl));
         return group === undefined ? 2 : 0;
       default:
         deps.err(
-          `${deps.ui.error(`unknown command "${group}"`)}\n\n${formatHelp(deps.ui, deps.host)}`,
+          `${deps.ui.error(`unknown command "${group}"`)}\n\n${formatHelp(deps.ui, deps.host, deps.publicUrl)}`,
         );
         return 2;
     }

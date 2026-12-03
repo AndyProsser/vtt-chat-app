@@ -665,7 +665,7 @@ ${B}Next${N}
   3. Players open $site/download for the desktop app, or just use the web chat.
   4. Update later by running this installer again. Your data and settings stay.
 
-Guide: https://github.com/$REPO/blob/main/docs/guides/OPERATOR-GUIDE.md
+Operator guide: $site/help/operator (also printed by: vtt-admin help)
 EOF
 if ((CFDNS)); then
   cat <<EOF

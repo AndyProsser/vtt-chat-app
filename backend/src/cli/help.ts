@@ -331,13 +331,19 @@ export function helpSections(host: AdminHost): HelpSection[] {
   return SERVER_SECTIONS;
 }
 
+/** Where this server serves the Operator guide (0.7.2; unlisted, so this is how an operator finds it). */
+export function operatorGuideUrl(publicUrl: string | undefined): string {
+  return `${publicUrl?.replace(/\/+$/, '') || 'https://<your-server>'}/help/operator`;
+}
+
 /** The full help. */
-export function formatHelp(ui: Ui, host: AdminHost): string {
+export function formatHelp(ui: Ui, host: AdminHost, publicUrl?: string): string {
   const body = helpSections(host).map((s) => sectionLines(s, ui).join('\n'));
   // Two short lines, so they never need wrapping (the narrowest width is 60).
   const footer = [
     `${ui.command('vtt-admin <group>')} shows one group, e.g. ${ui.command('vtt-admin campaign')}`,
     `${ui.command('--plain')} anywhere: no colour or graphics`,
+    `Operator guide: ${operatorGuideUrl(publicUrl)}`,
   ].join('\n');
   return [ui.title('vtt-admin', HEADER), ...body, footer].join('\n\n');
 }

@@ -302,6 +302,7 @@ async function main(): Promise<number> {
         return { ...machine, hostname: process.env.VTT_HOST_NAME || machine.hostname };
       },
       host: adminHost(process.env.VTT_ADMIN_HOST),
+      publicUrl: process.env.PUBLIC_URL || undefined,
       out: (line) => console.log(line),
       err: (line) => console.error(line),
     });

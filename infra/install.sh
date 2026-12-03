@@ -487,6 +487,7 @@ Installed. Next:
   2. Point DNS for $DOMAIN at this server, then browse to https://$DOMAIN/api/health
   3. The first account to register becomes the Admin. Manage the instance with: vtt-admin help
   4. Secrets are in $ENV_FILE (readable by root and the '$APP_USER' group only).
+  Operator guide, once it is running: https://$DOMAIN/help/operator
 EOF
   if ((WITH_RECORDS)); then
     echo "  5. Recording needs LiveKit Egress, which is not installed natively (container-only upstream)."

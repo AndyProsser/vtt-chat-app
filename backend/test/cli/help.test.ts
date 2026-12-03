@@ -40,6 +40,19 @@ describe('wrapWords', () => {
   });
 });
 
+describe('the Operator guide address', () => {
+  it('is printed by help, from the public address when there is one', () => {
+    expect(formatHelp(plainUi(100), undefined, 'https://vtt.example.com/')).toContain(
+      'Operator guide: https://vtt.example.com/help/operator',
+    );
+  });
+  it('says where to look when the public address is not known, and still fits 60 columns', () => {
+    const text = formatHelp(plainUi(60), undefined);
+    expect(text).toContain('Operator guide: https://<your-server>/help/operator');
+    expect(longestLine(text)).toBeLessThanOrEqual(60);
+  });
+});
+
 describe('formatHelp', () => {
   it.each([60, 80, 100, 120])('never runs past %i columns', (width) => {
     expect(longestLine(formatHelp(plainUi(width), 'compose'))).toBeLessThanOrEqual(width);
