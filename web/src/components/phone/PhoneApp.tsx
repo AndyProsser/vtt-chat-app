@@ -319,8 +319,12 @@ function Shell({
                     <a href="/download">Download</a>
                   </DropdownMenu.Item>
                   <DropdownMenu.Item asChild>
+                    <a href={`/help?role=${campaign?.role ?? 'player'}`}>Help</a>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item asChild>
                     <a href="/status">Status</a>
                   </DropdownMenu.Item>
+                  <DropdownMenu.Separator />
                   <DropdownMenu.Item color="red" onSelect={onSignOut}>
                     Sign out
                   </DropdownMenu.Item>

@@ -24,3 +24,16 @@ export { actionIconName } from './lib/actionIcon.js';
 export { Select } from './components/Select.js';
 export type { SelectOption } from './types/select.js';
 export { EMPTY_KEY, fromKey, toKey } from './lib/selectKey.js';
+export { GuideMarkdown } from './components/GuideMarkdown.js';
+export type { GuideMarkdownProps } from './components/GuideMarkdown.js';
+export {
+  GUIDES,
+  classifyGuideLink,
+  guideImagePath,
+  guideImageWidth,
+  guideImagesToMarkdown,
+  guidePath,
+  headingSlug,
+  helpRole,
+} from './lib/guide.js';
+export type { GuideId, GuideInfo, GuideLink, HelpRole } from './lib/guide.js';

@@ -5,6 +5,7 @@ import './styles/palette.css';
 import './styles/theme.css';
 import './styles/connect.css';
 import './styles/markdown.css';
+import '@vtt-chat-app/ui-kit/guide.css';
 
 import { Theme } from '@radix-ui/themes';
 import { useEffect } from 'react';
@@ -17,6 +18,7 @@ import { SiteHeader } from './components/SiteHeader.js';
 import { LandingPage } from './components/LandingPage.js';
 import { AccountPage } from './components/account/AccountPage.js';
 import { DownloadPage } from './components/DownloadPage.js';
+import { HelpPage } from './components/HelpPage.js';
 import { FullAppPage } from './components/FullAppPage.js';
 import { EmailLinkPage } from './components/EmailLinkPage.js';
 import { JoinPage } from './components/JoinPage.js';
@@ -50,6 +52,8 @@ function Root() {
             <FullAppPage />
           ) : route === 'landing' ? (
             <LandingPage />
+          ) : route === 'help' || route === 'operator-help' ? (
+            <HelpPage operator={route === 'operator-help'} />
           ) : route === 'join' ? (
             <JoinPage />
           ) : route === 'email-signin' || route === 'reset-password' ? (

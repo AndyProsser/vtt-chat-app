@@ -12,6 +12,7 @@ export function helpFiles(dir: string): Router {
   router.use(
     '/help',
     express.static(dir, {
+      redirect: false,
       index: false,
       dotfiles: 'ignore',
       setHeaders: (res) => {

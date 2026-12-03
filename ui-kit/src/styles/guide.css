@@ -1,0 +1,90 @@
+/* The help guides (GuideMarkdown), shared by the web app and the desktop help window. Colours come from Radix, so light and dark follow the system. */
+.ui-guide {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-size: 0.97em;
+}
+.ui-guide > :first-child {
+  margin-top: 0;
+}
+.ui-guide h1,
+.ui-guide h2,
+.ui-guide h3,
+.ui-guide h4 {
+  line-height: 1.25;
+  margin: 1.4em 0 0.45em;
+  scroll-margin-top: 1rem;
+}
+.ui-guide h1 {
+  font-size: 1.5em;
+}
+.ui-guide h2 {
+  font-size: 1.25em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--gray-a5);
+}
+.ui-guide h3 {
+  font-size: 1.08em;
+}
+.ui-guide p,
+.ui-guide ul,
+.ui-guide ol {
+  margin: 0.6em 0;
+}
+.ui-guide ul,
+.ui-guide ol {
+  padding-left: 1.4em;
+}
+.ui-guide li + li {
+  margin-top: 0.25em;
+}
+.ui-guide a {
+  color: var(--accent-11);
+}
+.ui-guide blockquote {
+  margin: 0.8em 0;
+  padding: 0.1em 0.9em;
+  border-left: 3px solid var(--accent-7);
+  background: var(--accent-a2);
+  border-radius: 0 var(--radius-2) var(--radius-2) 0;
+}
+.ui-guide code {
+  font-size: 0.9em;
+  background: var(--gray-a3);
+  padding: 0.05em 0.35em;
+  border-radius: var(--radius-1);
+}
+.ui-guide pre {
+  overflow-x: auto;
+  padding: 0.7em 0.9em;
+  background: var(--gray-a3);
+  border-radius: var(--radius-2);
+}
+.ui-guide pre code {
+  background: none;
+  padding: 0;
+}
+.ui-guide table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 0.8em 0;
+}
+.ui-guide th,
+.ui-guide td {
+  border: 1px solid var(--gray-a5);
+  padding: 0.35em 0.6em;
+  text-align: left;
+  vertical-align: top;
+}
+.ui-guide th {
+  background: var(--gray-a3);
+}
+.ui-guide .ui-guide-img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-2);
+  border: 1px solid var(--gray-a5);
+  margin: 0.2em 0.3em 0.2em 0;
+  vertical-align: top;
+}

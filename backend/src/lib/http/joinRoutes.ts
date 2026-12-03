@@ -151,6 +151,8 @@ export function webPages(webDir: string, options?: WebPagesOptions): Router | un
       '/account',
       '/email-signin',
       '/reset-password',
+      '/help',
+      '/help/operator',
     ],
     (req, res) => {
       // Every public page carries the default link card, so any shared link unfurls (not the invite: above).

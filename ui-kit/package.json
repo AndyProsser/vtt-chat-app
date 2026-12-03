@@ -19,6 +19,7 @@
       "default": "./dist/fonts/languages.js"
     },
     "./tokens.css": "./src/styles/tokens.css",
+    "./guide.css": "./src/styles/guide.css",
     "./vite": {
       "types": "./dist/vite/woff2Only.d.ts",
       "default": "./dist/vite/woff2Only.js"
