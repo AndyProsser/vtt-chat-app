@@ -99,7 +99,12 @@ beforeEach(() => {
   calls.length = 0;
   asDm = true;
 });
-afterEach(() => {
+const roots: ReturnType<typeof createRoot>[] = [];
+afterEach(async () => {
+  // Unmount first: an open menu lives in a portal beside the panel, and React removes it itself.
+  await act(async () => {
+    for (const r of roots.splice(0)) r.unmount();
+  });
   document.body.replaceChildren();
 });
 
@@ -108,6 +113,7 @@ async function draw(): Promise<HTMLElement> {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
+  roots.push(root);
   await act(async () => {
     root.render(
       <Theme>
@@ -126,6 +132,16 @@ async function click(el: Element | null | undefined) {
     await new Promise((r) => setTimeout(r, 20));
   });
 }
+/** Opens a row's menu with the keyboard (Radix opens a dropdown on Enter) and returns its items. */
+async function openMenu(host: HTMLElement, row = 0) {
+  const trigger = host.querySelectorAll('button[aria-label="More actions"]')[row];
+  await act(async () => {
+    trigger?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  return [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+}
+const labels = (items: HTMLElement[]) => items.map((i) => i.textContent?.trim());
 const titles = (host: HTMLElement) =>
   [...host.querySelectorAll('article.vtt-session b')].map((b) => b.textContent?.trim());
 
@@ -137,11 +153,28 @@ describe('pins and archive', () => {
     expect(titles(host)).toEqual(['Handout h1', 'Handout h2']);
   });
 
-  it('pins from the row, for this person only', async () => {
+  it('pins from the menu, for this person only', async () => {
     handouts = [item('h1')];
     const host = await draw();
-    await click(host.querySelector('[aria-label="Pin this handout"]'));
+    const items = await openMenu(host);
+    await click(items.find((i) => i.textContent?.includes('Pin')));
     expect(calls).toContainEqual({ path: 'PUT handouts/h1/me', body: { pinned: true } });
+  });
+
+  it('shows a pinned handout with a pin on its corner that unpins it, and the menu says Unpin', async () => {
+    handouts = [item('h1', { pinned: true }), item('h2')];
+    const host = await draw();
+    expect(host.querySelectorAll('button.vtt-pin-badge')).toHaveLength(1);
+    expect(labels(await openMenu(host, 0))).toContain('Unpin');
+    await click(host.querySelector('button.vtt-pin-badge'));
+    expect(calls).toContainEqual({ path: 'PUT handouts/h1/me', body: { pinned: false } });
+  });
+
+  it('archives and brings back from the menu', async () => {
+    handouts = [item('h1')];
+    const host = await draw();
+    await click((await openMenu(host)).find((i) => i.textContent?.includes('Archive')));
+    expect(calls).toContainEqual({ path: 'PUT handouts/h1/me', body: { archived: true } });
   });
 
   it('keeps an archived handout out of the list and under a counted Archived heading', async () => {
@@ -160,6 +193,49 @@ describe('pins and archive', () => {
     handouts = [item('h1')];
     const host = await draw();
     expect(host.textContent).not.toMatch(/Archived/);
+  });
+});
+
+describe('the row', () => {
+  it('has three controls only: share, open in a window, and a menu', async () => {
+    handouts = [item('h1')];
+    const host = await draw();
+    const buttons = [...host.querySelectorAll('.vtt-session-head button')].map((b) =>
+      b.getAttribute('aria-label'),
+    );
+    expect(buttons).toHaveLength(3);
+    expect(buttons).toContain('Open it in its own window');
+    expect(buttons).toContain('More actions');
+  });
+
+  it('gives the DM Edit, Pin, Archive and, apart, Delete', async () => {
+    handouts = [item('h1')];
+    const host = await draw();
+    expect(labels(await openMenu(host))).toEqual(['Edit', 'Pin', 'Archive', 'Delete']);
+    expect(document.body.querySelector('[role="separator"]')).not.toBeNull();
+  });
+
+  it('gives a player Pin and Archive only', async () => {
+    asDm = false;
+    handouts = [item('h1')];
+    const host = await draw();
+    expect(labels(await openMenu(host))).toEqual(['Pin', 'Archive']);
+  });
+
+  it('keeps a long title on one line, with the whole title on hover', async () => {
+    const long = 'A very long handout name that would otherwise wrap onto a second and third line';
+    handouts = [item('h1', { title: long })];
+    const host = await draw();
+    const name = host.querySelector('.vtt-session-head .vtt-session-title');
+    expect(name?.getAttribute('title')).toBe(long);
+  });
+
+  it('asks before deleting', async () => {
+    handouts = [item('h1')];
+    const host = await draw();
+    await click((await openMenu(host)).find((i) => i.textContent?.includes('Delete')));
+    expect(host.querySelector('[role="alert"]')).not.toBeNull();
+    expect(calls.some((c) => c.path.startsWith('DELETE'))).toBe(false);
   });
 });
 
@@ -204,7 +280,7 @@ describe('editing tags', () => {
   it('saves #map #act1 as two tags', async () => {
     handouts = [item('h1')];
     const host = await draw();
-    await click(host.querySelector('[aria-label="Edit this note"]'));
+    await click((await openMenu(host)).find((i) => i.textContent?.includes('Edit')));
     const field = host.querySelector<HTMLInputElement>('input[aria-label="Tags"]');
     expect(field).not.toBeNull();
     await act(async () => {

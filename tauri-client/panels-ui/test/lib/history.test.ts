@@ -6,6 +6,7 @@ import {
   clock,
   durationLabel,
   shownHits,
+  snippetMarkdown,
   snippetParts,
   speakerName,
   summaryLabel,
@@ -94,9 +95,8 @@ describe('shownHits', () => {
     { recordingId: 'r', source: 'chat' as const, snippet: 'b' },
     { recordingId: 'r', source: 'summary' as const, kind: 'session', snippet: 'c' },
   ];
-  it('keeps only the summaries unless the transcript is shown', () => {
-    expect(shownHits(hits, false).map((h) => h.source)).toEqual(['summary']);
-    expect(shownHits(hits, true)).toHaveLength(3);
+  it('keeps only the summaries: the transcript is not searched, whoever is looking', () => {
+    expect(shownHits(hits).map((h) => h.source)).toEqual(['summary']);
   });
 });
 
@@ -117,5 +117,39 @@ describe('transcriptRows', () => {
       'Scene: Drowned Crypt',
       'two',
     ]);
+  });
+});
+
+describe('snippetMarkdown', () => {
+  it('joins the parts into plain Markdown and lists the words that matched', () => {
+    expect(
+      snippetMarkdown(
+        'the <mark>wyvern</mark> and the <mark>Wyvern</mark> and <mark>cellar</mark>',
+      ),
+    ).toEqual({
+      text: 'the wyvern and the Wyvern and cellar',
+      marks: ['wyvern', 'Wyvern', 'cellar'],
+    });
+  });
+  it('decodes the entities the server escapes', () => {
+    expect(snippetMarkdown('a &amp; <mark>b</mark> &lt;c&gt;').text).toBe('a & b <c>');
+  });
+  it('drops a bold marker that the cut left without its partner, at either end', () => {
+    expect(snippetMarkdown('stands**: the <mark>wyvern</mark>').text).toBe('stands: the wyvern');
+    expect(snippetMarkdown('the <mark>wyvern</mark> and **wakes').text).toBe(
+      'the wyvern and wakes',
+    );
+  });
+  it('keeps balanced Markdown exactly as it was', () => {
+    const text = '**Where things stand**: `code` and ~~gone~~ and [a link](https://x.test/y)';
+    expect(snippetMarkdown(text).text).toBe(text);
+  });
+  it('drops half a link left by the cut', () => {
+    expect(snippetMarkdown('a link](https://x.test/y) then <mark>text</mark>').text).toBe(
+      'a link then text',
+    );
+    expect(snippetMarkdown('<mark>text</mark> then [a link](https://x').text).toBe(
+      'text then a link',
+    );
   });
 });

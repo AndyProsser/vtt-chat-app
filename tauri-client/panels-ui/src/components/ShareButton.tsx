@@ -1,5 +1,5 @@
 import { ContextMenu } from '@radix-ui/themes';
-import { EyeOff, Send, UserPlus, Users } from 'lucide-react';
+import { EyeOff, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 
 import { avatarColor } from '../lib/avatarColor.js';
@@ -11,7 +11,8 @@ import type { Handout, Member } from '../types/index.js';
 import { Portrait } from './Portrait.js';
 import { ToolButton } from './ToolButton.js';
 
-const ICON: Record<ShareState, typeof Send> = { none: Send, some: UserPlus, all: Users };
+/** Hidden is the crossed-out eye, the same as "Hide handout" in its menu. */
+const ICON: Record<ShareState, typeof EyeOff> = { none: EyeOff, some: UserPlus, all: Users };
 
 /** Who has it, in words, for the tooltip. Only the DM is told the names. */
 function describe(state: ShareState, isDm: boolean, names: string[]): string {

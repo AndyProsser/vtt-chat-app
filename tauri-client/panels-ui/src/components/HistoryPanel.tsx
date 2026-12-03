@@ -16,6 +16,7 @@ import {
   durationLabel,
   sessionHeading,
   shownHits,
+  snippetMarkdown,
   snippetParts,
   speakerName,
   summaryLabel,
@@ -37,6 +38,8 @@ import {
   recordsSearch,
   sessionViewOpen,
 } from '../lib/tauriBridge.js';
+import { HeaderActions } from './HeaderActions.js';
+import { MarkdownView } from './MarkdownView.js';
 import { SessionTabs } from './SessionTabs.js';
 import { SessionDelete } from './SessionDelete.js';
 import { EmptyState } from './EmptyState.js';
@@ -113,7 +116,6 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
       {!embedded && <h2 className="vtt-head vtt-panel-title">Session history</h2>}
       <SearchBox
         known={new Set(recordings.map((r) => r.id))}
-        transcript={transcript}
         onOpen={(hit) => {
           setOpenId(hit.recordingId);
           setLanding((l) => ({
@@ -124,18 +126,19 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
         }}
       />
       {unread > 0 && (
-        <ToolButton
-          label="Mark every session as read"
-          text="Read all"
-          onClick={() =>
-            void setRead(
-              recordings.filter((r) => r.read === false).map((r) => r.id),
-              true,
-            )
-          }
-        >
-          <MailOpen size={14} />
-        </ToolButton>
+        <HeaderActions>
+          <ToolButton
+            label="Mark every session as read"
+            onClick={() =>
+              void setRead(
+                recordings.filter((r) => r.read === false).map((r) => r.id),
+                true,
+              )
+            }
+          >
+            <MailOpen size={14} />
+          </ToolButton>
+        </HeaderActions>
       )}
       {error && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
@@ -157,7 +160,7 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
           open={openId === r.id}
           {...(openId === r.id && landing ? { landing } : {})}
           onToggle={() => setOpenId(openId === r.id ? undefined : r.id)}
-          onMarkUnread={() => void setRead([r.id], false)}
+          onToggleRead={() => void setRead([r.id], r.read === false)}
           canDelete={canDeleteSession(r, dm, devBuilds)}
           onRemoved={() => removed(r.id)}
         />
@@ -169,12 +172,10 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
 function SearchBox({
   onOpen,
   known,
-  transcript,
 }: {
   onOpen: (hit: SearchHit) => void;
   /** The sessions in the list: a hit for one that is gone (deleted, or past retention) cannot be opened. */
   known: ReadonlySet<string>;
-  transcript: boolean;
 }) {
   const [text, setText] = useState('');
   const [hits, setHits] = useState<SearchHit[]>();
@@ -185,7 +186,7 @@ function SearchBox({
     if (query.trim().length < 2) return;
     try {
       setError(undefined);
-      setHits(shownHits((await recordsSearch(query)).hits, transcript));
+      setHits(shownHits((await recordsSearch(query)).hits));
     } catch (e) {
       setError(accountErrorMessage(e));
     }
@@ -210,7 +211,7 @@ function SearchBox({
           size="1"
           style={{ flex: 1, minWidth: 140 }}
           aria-label="Search the history"
-          placeholder={transcript ? 'Search the tales and what was said…' : 'Search the tales…'}
+          placeholder="Search the tales…"
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -242,14 +243,29 @@ function SearchBox({
               ? summaryLabel(h.kind ?? 'session')
               : `${h.speakerName ?? 'Someone'}${h.source === 'chat' ? ' (typed)' : ''}${h.atMs !== undefined ? ` at ${clock(h.atMs)}` : ''}`}
           </span>
-          <span>
-            {snippetParts(h.snippet).map((p, j) =>
-              p.mark ? <mark key={j}>{p.text}</mark> : <span key={j}>{p.text}</span>,
-            )}
-          </span>
+          <Snippet snippet={h.snippet} />
         </button>
       ))}
     </div>
+  );
+}
+
+/** A search hit's text as Markdown (cut cleanly), with the words that matched marked. */
+function Snippet({ snippet }: { snippet: string }) {
+  const { text, marks } = snippetMarkdown(snippet);
+  const root = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const seen = new Set<string>();
+    for (const m of marks) {
+      if (seen.has(m.toLowerCase()) || !root.current) continue;
+      seen.add(m.toLowerCase());
+      markFirst(root.current, m);
+    }
+  }, [text]);
+  return (
+    <span ref={root}>
+      <MarkdownView text={text} />
+    </span>
   );
 }
 
@@ -260,7 +276,7 @@ function Recording({
   open,
   landing,
   onToggle,
-  onMarkUnread,
+  onToggleRead,
   canDelete,
   onRemoved,
 }: {
@@ -271,7 +287,7 @@ function Recording({
   /** Set when a search result opened this session: the tab to open on and the words to mark. */
   landing?: { tab: HistoryTabId; mark: string; seq: number };
   onToggle: () => void;
-  onMarkUnread: () => void;
+  onToggleRead: () => void;
   canDelete: boolean;
   onRemoved: () => void;
 }) {
@@ -279,20 +295,18 @@ function Recording({
   return (
     <section className="vtt-session">
       <div className="vtt-session-top">
+        {item.read !== undefined && (
+          <ToolButton
+            label={item.read ? 'Mark as unread' : 'Mark as read'}
+            className="vtt-read-dot"
+            onClick={onToggleRead}
+          >
+            <Circle size={10} fill={item.read ? 'none' : 'currentColor'} />
+          </ToolButton>
+        )}
         <button type="button" className="vtt-char-head" aria-expanded={open} onClick={onToggle}>
           <span className="vtt-char-text">
-            <b>
-              {item.read === false && (
-                <Circle
-                  size={8}
-                  fill="currentColor"
-                  className="vtt-unread-dot"
-                  role="img"
-                  aria-label="Unread"
-                />
-              )}{' '}
-              {heading.heading}
-            </b>
+            <b>{heading.heading}</b>
             <span className="vtt-muted">
               {heading.date ? `${heading.date} · ` : ''}
               {durationLabel(item.startedAt, item.stoppedAt)}
@@ -305,11 +319,6 @@ function Recording({
           </span>
           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
-        {item.read === true && (
-          <ToolButton label="Mark as unread" onClick={onMarkUnread}>
-            <MailOpen size={14} />
-          </ToolButton>
-        )}
         {canDelete && <SessionDelete id={item.id} onRemoved={onRemoved} />}
       </div>
       {open && (

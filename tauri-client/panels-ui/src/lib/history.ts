@@ -131,11 +131,59 @@ export function snippetParts(snippet: string): { text: string; mark: boolean }[]
 }
 
 /**
- * The search hits this person is shown. Lines from the transcript (spoken or typed) are for a DM with dev
- * builds on, like the transcript itself; the server already keeps them from players.
+ * The search hits this person is shown: the tales and notes only. The transcript (spoken or typed lines) is not
+ * searched (decided 2026-12-03): it is a diagnostic view, and a hit in it cannot be opened at its match.
  */
-export const shownHits = (hits: readonly SearchHit[], transcript: boolean): SearchHit[] =>
-  hits.filter((h) => transcript || h.source === 'summary');
+export const shownHits = (hits: readonly SearchHit[]): SearchHit[] =>
+  hits.filter((h) => h.source === 'summary');
+
+/**
+ * Removes every `marker` that has no partner. A marker opens when the next character is not a space and closes when the
+ * previous one is not, as Markdown reads them, so a closer at the very start of a cut (or an opener at the very end) is
+ * found even when the counts happen to even out.
+ */
+function dropStray(text: string, marker: string): string {
+  const at: number[] = [];
+  for (let i = text.indexOf(marker); i >= 0; i = text.indexOf(marker, i + marker.length))
+    at.push(i);
+  const keep = new Set<number>();
+  const open: number[] = [];
+  for (const i of at) {
+    const before = text[i - 1];
+    const after = text[i + marker.length];
+    const canOpen = after !== undefined && !/\s/.test(after);
+    const canClose = before !== undefined && !/\s/.test(before);
+    if (canClose && open.length > 0) {
+      keep.add(open.pop() as number).add(i);
+    } else if (canOpen) {
+      open.push(i);
+    }
+  }
+  let out = '';
+  let last = 0;
+  for (const i of at) {
+    if (keep.has(i)) continue;
+    out += text.slice(last, i);
+    last = i + marker.length;
+  }
+  return out + text.slice(last);
+}
+
+/**
+ * A search snippet as Markdown to draw, and the words that matched. The server cuts a window out of a longer text, so it
+ * can start or end inside bold text, code or a link: any marker left without its partner is dropped (the one nearer
+ * the cut), so the snippet never shows a stray `**` and never swallows the words around it.
+ */
+export function snippetMarkdown(snippet: string): { text: string; marks: string[] } {
+  const parts = snippetParts(snippet);
+  let text = parts.map((p) => p.text).join('');
+  for (const marker of ['**', '__', '~~']) text = dropStray(text, marker);
+  if ((text.match(/`/g) ?? []).length % 2 === 1) text = text.replace(/`(?=[^`]*$)|^([^`]*)`/, '$1');
+  // Half a link: "](url)" with no "[" before it, or "[text](url" never closed.
+  text = text.replace(/^([^[\]]*)\]\([^)]*\)/, '$1').replace(/\[([^\]]*)\]\([^)]*$/, '$1');
+  const marks = [...new Set(parts.filter((p) => p.mark).map((p) => p.text))];
+  return { text, marks };
+}
 
 /** The name to show for an utterance's speaker. */
 export const speakerName = (speaker: Utterance['speaker']): string =>

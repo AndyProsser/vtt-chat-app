@@ -1,4 +1,4 @@
-import { Popover, TextArea, TextField } from '@radix-ui/themes';
+import { DropdownMenu, Popover, TextArea, TextField, Tooltip } from '@radix-ui/themes';
 import {
   ClipboardPaste,
   Archive,
@@ -9,6 +9,7 @@ import {
   FileText,
   ImagePlus,
   ExternalLink,
+  MoreHorizontal,
   Paperclip,
   Pencil,
   Pin,
@@ -179,28 +180,26 @@ function Item({
     );
   }
   return (
-    <article className="vtt-session">
+    <article className="vtt-session" data-pinned={h.pinned ? 'true' : undefined}>
+      {h.pinned && (
+        <button
+          type="button"
+          className="vtt-pin-badge"
+          aria-label="Unpin this handout"
+          title="Pinned: click to unpin"
+          onClick={() => mark(h, { pinned: false })}
+        >
+          <Pin size={11} />
+        </button>
+      )}
       <div className="vtt-session-head">
-        <b>
+        <b className="vtt-session-title" title={h.title}>
           {h.kind === 'text' ? <FileText size={14} style={{ verticalAlign: '-2px' }} /> : null}
           {h.kind === 'pdf' ? <Paperclip size={14} style={{ verticalAlign: '-2px' }} /> : null}{' '}
           {h.title}
           {h.fileCount > 1 ? ` (${h.fileCount} pictures)` : ''}
         </b>
         <span className="vtt-form-row">
-          <ToolButton
-            label={h.pinned ? 'Unpin this handout' : 'Pin this handout'}
-            pressed={!!h.pinned}
-            onClick={() => mark(h, { pinned: !h.pinned })}
-          >
-            {h.pinned ? <PinOff size={14} /> : <Pin size={14} />}
-          </ToolButton>
-          <ToolButton
-            label={h.archived ? 'Bring it back from the archive' : 'Archive this handout'}
-            onClick={() => mark(h, { archived: !h.archived })}
-          >
-            {h.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
-          </ToolButton>
           <ShareButton
             handout={h}
             players={players}
@@ -214,24 +213,44 @@ function Item({
           >
             <ExternalLink size={14} />
           </ToolButton>
-          {dm && (
-            <ToolButton
-              label={h.kind === 'text' ? 'Edit this note' : 'Edit this handout'}
-              onClick={() => {
-                setTitle(h.title);
-                setText(h.body ?? '');
-                setTagText((h.tags ?? []).map((t) => `#${t}`).join(' '));
-                setEditing(true);
-              }}
-            >
-              <Pencil size={14} />
-            </ToolButton>
-          )}
-          {dm && (
-            <ToolButton label="Remove this handout…" danger onClick={() => setConfirming(true)}>
-              <Trash2 size={14} />
-            </ToolButton>
-          )}
+          <DropdownMenu.Root>
+            <Tooltip content="More actions">
+              <DropdownMenu.Trigger>
+                <button type="button" className="vtt-tool" aria-label="More actions">
+                  <MoreHorizontal size={14} />
+                </button>
+              </DropdownMenu.Trigger>
+            </Tooltip>
+            <DropdownMenu.Content size="1" align="end">
+              {dm && (
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    setTitle(h.title);
+                    setText(h.body ?? '');
+                    setTagText((h.tags ?? []).map((t) => `#${t}`).join(' '));
+                    setEditing(true);
+                  }}
+                >
+                  <Pencil size={14} /> Edit
+                </DropdownMenu.Item>
+              )}
+              <DropdownMenu.Item onSelect={() => mark(h, { pinned: !h.pinned })}>
+                {h.pinned ? <PinOff size={14} /> : <Pin size={14} />} {h.pinned ? 'Unpin' : 'Pin'}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item onSelect={() => mark(h, { archived: !h.archived })}>
+                {h.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}{' '}
+                {h.archived ? 'Unarchive' : 'Archive'}
+              </DropdownMenu.Item>
+              {dm && (
+                <>
+                  <DropdownMenu.Separator />
+                  <DropdownMenu.Item color="red" onSelect={() => setConfirming(true)}>
+                    <Trash2 size={14} /> Delete
+                  </DropdownMenu.Item>
+                </>
+              )}
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
         </span>
       </div>
       {(h.tags ?? []).length > 0 && (

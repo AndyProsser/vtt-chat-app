@@ -184,7 +184,10 @@ a **PDF**. Each can have a short caption.
   know), tick again to take it back, and **Hide handout** under the list returns it to a draft. Left-click on a handout
   already shared with the party does nothing, so a stray click never pulls it back. A player sees the button only on a
   handout shown to them privately; left-click passes it to the whole party.
-- **Keeping the list tidy.** **Pin** a handout to keep it at the top, or **archive** it to tuck it under a counted
+- **Keeping the list tidy.** Each handout has three controls: **Share** (the eye, whose look says who has it), **open in its
+  own window**, and a **menu** with Edit (DM), Pin, Archive and, set apart, Delete (DM). A long name is cut short, with the
+  whole name on hover. **Pin** a handout to keep it at the top (it wears a small pin on its corner: press it to unpin), or
+  **archive** it to tuck it under a counted
   **Archived** heading (a search still finds it). Pins and archive are yours alone. The DM adds `#tags` when editing a
   handout; the filter chips (Pinned, Hidden, Private, Party, and any tag) narrow the list. The phone shows pins, tags and who has a
   handout, and the DM can add a picture or map from it; sharing, pinning and archiving are done on the desktop.
@@ -221,7 +224,7 @@ you hear it first.
   session. Lines typed in the **public chat** during a recording are included, marked "(typed)".
 - **Never recorded or transcribed:** whispers, sound effects from the DM's soundboard, and anything private.
 - **Who tells the tale** (DM): **Campaign, General, Storyteller** picks one of the storytellers the server offers (on the phone: tap the table's name, then pick one under **Storyteller**) (the Tavern Bard by default). Everyone can see who it is. Your server's operator decides which storytellers, how long the tales may be and how strong the language may be.
-- **Read them later** with the **session history** button: the tale of the session, its heroes and its chapters as tabs (**The Tale, The Heroes, The Story**, and for the DM **The Notes**), and a search across them. Sessions you have not read are marked and counted on the History button; one counts as read after 5 seconds open, **Read all** clears the marks and **Mark as unread** brings one back. A search result names its session and opens at the match. On the desktop the pop-out button beside the tabs opens a session in a window of its own.
+- **Read them later** with the **session history** button: the tale of the session, its heroes and its chapters as tabs (**The Tale, The Heroes, The Story**, and for the DM **The Notes**), and a search across the tales (the transcript is not searched). Sessions you have not read have a filled dot in front of their title and are counted on the History button; one counts as read after 5 seconds open. Press the dot to mark a session read (it turns hollow) or unread again, and the mail icon at the top, beside the pop-out button, marks them all read. A search result names its session and opens at the match. On the desktop the pop-out button beside the tabs opens a session in a window of its own.
   The DM also sees a private brief and the scribe's notes (the plain list of what happened that the tales were told from) on **The Notes** tab. The word-for-word transcript is not shown to players; a DM can read it in the desktop app, as a **Transcript** tab, after turning on **Settings → App → Include dev builds**.
 - **If the DM drops** (their computer crashes or their network goes), the recording carries on for a short
   grace period (30 seconds by default). After that **any player** can pause, resume or stop it from the top

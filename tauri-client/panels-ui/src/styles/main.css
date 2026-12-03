@@ -938,6 +938,41 @@ body,
   justify-content: space-between;
   gap: 8px;
 }
+/* A handout's name never wraps: it is cut short, and the whole name is its tooltip. */
+.vtt-session-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vtt-session-head > .vtt-form-row {
+  flex: none;
+}
+.vtt-session[data-pinned] {
+  position: relative;
+}
+/* A pinned handout wears a small pin on its top-left corner; pressing it unpins. */
+.vtt-pin-badge {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--vtt-gold);
+  border-radius: 50%;
+  background: var(--vtt-bubble);
+  color: var(--vtt-gold);
+  cursor: pointer;
+}
+.vtt-pin-badge:hover {
+  background: var(--vtt-gold);
+  color: var(--vtt-bubble);
+}
 .vtt-rsvp {
   display: flex;
   gap: 6px;
@@ -1835,6 +1870,11 @@ body,
   overflow-y: auto;
 }
 .vtt-transcript p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.vtt-hit .vtt-md p {
   margin: 0;
 }
 
@@ -3901,9 +3941,13 @@ html.vtt-popout #root {
   color: var(--gray-11);
 }
 
-.vtt-unread-dot {
+/* The read dot in front of a session: filled when there is something unread, hollow once read; pressing it toggles. */
+.vtt-tool.vtt-read-dot {
+  flex: none;
+  min-width: 22px;
+  border-color: transparent;
+  background: transparent;
   color: var(--accent-10);
-  vertical-align: 1px;
 }
 .vtt-hit-mark {
   background: var(--amber-a5);

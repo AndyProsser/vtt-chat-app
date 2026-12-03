@@ -30,6 +30,14 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Handouts have three controls**: Share, open in its own window, and a menu (Edit, Pin, Archive, and apart, Delete, each
+  with its icon). A handout nobody has uses the crossed-out eye, as "Hide handout" does. Long names are cut short and never
+  wrap. A pinned handout wears a small pin on its top-left corner; pressing it unpins.
+- **The History dot is the read switch.** Every session has a dot in front of its title, filled when unread and hollow once
+  read; press it to toggle. The "mark as unread" icon is gone, and **Read all** is an icon beside the pop-out button.
+- **Search only looks at the tales and notes**, and shows its results as Markdown in the same size as the tabs. The
+  transcript is no longer searched (a hit there could not be opened at its match), and the transcript text now matches the
+  other tabs' size.
 - **The table list carries three new fields** (`dmUserId`, `dmAvatarUrl`, `playerCount`), added after protocol 5's freeze
   on purpose. They are additive: an older app ignores them, and a new app on a 0.7.0 server shows initials and no count.
 - **Ollama is now 0.40.19** in the Compose bundle and the remote AI bundle (was 0.40.17). Update with `vtt-admin updates` or by pulling the new image; the first load of a model afterwards may be slow.

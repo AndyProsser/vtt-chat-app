@@ -237,9 +237,19 @@ describe('the handouts list', () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 30));
     });
-    const edit = host.querySelector<HTMLElement>('[aria-label="Edit this handout"]');
-    expect(edit).not.toBeNull();
-    await act(async () => edit!.click());
+    const trigger = host.querySelector<HTMLElement>('button[aria-label="More actions"]');
+    await act(async () => {
+      trigger!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    const edit = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) =>
+      i.textContent?.includes('Edit'),
+    );
+    expect(edit).toBeDefined();
+    await act(async () => {
+      edit!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 20));
+    });
     expect(host.querySelector('[aria-label="Caption"]')).not.toBeNull();
     expect(host.querySelector('[aria-label="Add another picture"]')).not.toBeNull();
     await act(async () => root.unmount());

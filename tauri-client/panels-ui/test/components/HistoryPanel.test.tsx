@@ -134,13 +134,24 @@ describe('unread sessions', () => {
   it('marks the unread sessions and not the read ones', async () => {
     recordings = [rec('r1', false), rec('r2', true), rec('r3', false)];
     const host = await draw();
-    expect(host.querySelectorAll('[aria-label="Unread"]')).toHaveLength(2);
+    expect(host.querySelectorAll('button.vtt-read-dot[aria-label="Mark as read"]')).toHaveLength(2);
+    expect(host.querySelectorAll('button.vtt-read-dot[aria-label="Mark as unread"]')).toHaveLength(
+      1,
+    );
+  });
+
+  it('the dot marks a session read when it is filled, and unread when it is hollow', async () => {
+    recordings = [rec('r1', false), rec('r2', true)];
+    const host = await draw();
+    await click(byLabel(host, 'Mark as read'));
+    await click(byLabel(host, 'Mark as unread'));
+    expect(calls.sort()).toEqual(['POST recordings/r1/read', 'POST recordings/r2/unread']);
   });
 
   it('shows no marker and no Read all from an older server that sends no read flag', async () => {
     recordings = [{ ...rec('r1', false), read: undefined }];
     const host = await draw();
-    expect(host.querySelectorAll('[aria-label="Unread"]')).toHaveLength(0);
+    expect(host.querySelectorAll('button.vtt-read-dot')).toHaveLength(0);
     expect(byLabel(host, 'Mark every session as read')).toBeNull();
   });
 
@@ -156,11 +167,12 @@ describe('unread sessions', () => {
     expect(byLabel(await draw(), 'Mark every session as read')).toBeNull();
   });
 
-  it('marks a read session unread again', async () => {
-    recordings = [rec('r1', true)];
+  it('has Read all as an icon only, with a tooltip', async () => {
+    recordings = [rec('r1', false)];
     const host = await draw();
-    await click(byLabel(host, 'Mark as unread'));
-    expect(calls).toEqual(['POST recordings/r1/unread']);
+    const button = byLabel(host, 'Mark every session as read');
+    expect(button?.textContent?.trim()).toBe('');
+    expect(host.textContent).not.toContain('Read all');
   });
 });
 
@@ -218,6 +230,52 @@ describe('search that opens at the match', () => {
     const tab = host.querySelector('[role="tab"][data-state="active"]');
     expect(tab?.textContent).toContain('The Story');
     expect(host.querySelector('mark.vtt-hit-mark')?.textContent).toBe('wyvern');
+  });
+
+  it('draws the snippet as Markdown, with the match marked', async () => {
+    recordings = [rec('r1', true)];
+    hits = [hit({ snippet: '**Where things stand**: the <mark>wyvern</mark> sleeps' })];
+    const host = await draw();
+    await search(host);
+    const result = host.querySelector('button.vtt-hit')!;
+    expect(result.querySelector('strong')?.textContent).toBe('Where things stand');
+    expect(result.textContent).not.toContain('**');
+    expect(result.querySelector('mark')?.textContent).toBe('wyvern');
+  });
+
+  it('does not show a stray marker where the snippet was cut in the middle of bold text', async () => {
+    recordings = [rec('r1', true)];
+    hits = [hit({ snippet: 'stands**: the <mark>wyvern</mark> sleeps and **wakes' })];
+    const host = await draw();
+    await search(host);
+    expect(host.querySelector('button.vtt-hit')?.textContent).not.toContain('**');
+  });
+
+  it('never searches the transcript, even for a DM with dev builds', async () => {
+    recordings = [rec('r1', true)];
+    hits = [
+      hit({}),
+      {
+        recordingId: 'r1',
+        source: 'transcript',
+        speakerName: 'Andy',
+        atMs: 5,
+        snippet: '<mark>wyvern</mark> said',
+      },
+      {
+        recordingId: 'r1',
+        source: 'chat',
+        speakerName: 'Andy',
+        atMs: 6,
+        snippet: '<mark>wyvern</mark> typed',
+      },
+    ];
+    const host = await draw();
+    await search(host);
+    expect(host.querySelectorAll('button.vtt-hit')).toHaveLength(1);
+    expect(
+      host.querySelector('input[aria-label="Search the history"]')?.getAttribute('placeholder'),
+    ).toBe('Search the tales…');
   });
 
   it('says so, and does not throw, when the session is no longer there', async () => {

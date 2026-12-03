@@ -180,6 +180,11 @@ describe('the DM', () => {
     expect(itemFor('Hide handout')).not.toBeNull();
   });
 
+  it('shows a handout nobody has with the crossed-out eye, the same as Hide handout', async () => {
+    const host = await draw({ handout: handout(), isDm: true });
+    expect(share(host)?.querySelector('svg')?.getAttribute('class')).toContain('lucide-eye-off');
+  });
+
   it('names who has it in the tooltip and shows the state on the button', async () => {
     const host = await draw({
       handout: handout({ visibility: 'some', recipients: ['u2', 'u3'] }),
