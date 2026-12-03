@@ -1,12 +1,13 @@
 import { TextField } from '@radix-ui/themes';
 import { summaryBlurb, type HistoryTabId } from '@vtt-chat-app/shared';
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronDown, ChevronRight, Circle, MailOpen, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
 import { useRecordingSummaries } from '../hooks/useRecordingSummaries.js';
 import { useDevBuilds } from '../hooks/useDevBuilds.js';
 import { useCampaignQuery } from '../hooks/useCampaignQuery.js';
+import { useReadAfter } from '../hooks/useReadAfter.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
 import {
   canDeleteSession,
@@ -25,6 +26,9 @@ import {
   type SceneMarker,
   type Utterance,
 } from '../lib/history.js';
+import { markFirst } from '../lib/highlight.js';
+import { unreadCount } from '../lib/sessionReads.js';
+import { useSessionReads } from '../lib/sessionReadStore.js';
 import { isDm } from '../lib/tableModel.js';
 import { useTableStore } from '../lib/tableStore.js';
 import {
@@ -36,6 +40,7 @@ import {
 import { SessionTabs } from './SessionTabs.js';
 import { SessionDelete } from './SessionDelete.js';
 import { EmptyState } from './EmptyState.js';
+import { ToolButton } from './ToolButton.js';
 
 const statusWord = (status: string): string =>
   ({
@@ -72,11 +77,31 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
     [],
   );
   const [openId, setOpenId] = useState<string>();
+  // Where a search result sent us: the tab to open on and the words to mark. `seq` remounts the detail for each hit.
+  const [landing, setLanding] = useState<{ tab: HistoryTabId; mark: string; seq: number }>();
+  const bump = useSessionReads((s) => s.bump);
   // The server removes a deleted session in the background (its audio first), so hide it here at once.
   // (Declared before it is read: reading a `const` earlier throws, which blanked this whole panel in 0.5.3 to 0.5.4.)
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const recordings = (data?.recordings ?? []).filter((r) => !gone.has(r.id));
   const devBuilds = useDevBuilds();
+  const unread = unreadCount(recordings);
+  /** Changes this person's read marks, then fetches the list again (and tells the History icon). */
+  async function setRead(ids: string[], read: boolean) {
+    try {
+      await Promise.all(
+        ids.map((id) => campaignApi('POST', `recordings/${id}/${read ? 'read' : 'unread'}`)),
+      );
+    } catch {
+      /* the list below shows the truth either way */
+    }
+    reload();
+    bump();
+  }
+  // A session that stays open five seconds counts as read (only if it was not already).
+  useReadAfter(openId, (id) => {
+    if (recordings.find((r) => r.id === id)?.read === false) void setRead([id], true);
+  });
   function removed(id: string) {
     setGone((g) => new Set(g).add(id));
     setOpenId(undefined);
@@ -86,7 +111,32 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className="vtt-sessions">
       {!embedded && <h2 className="vtt-head vtt-panel-title">Session history</h2>}
-      <SearchBox onOpen={setOpenId} transcript={transcript} />
+      <SearchBox
+        known={new Set(recordings.map((r) => r.id))}
+        transcript={transcript}
+        onOpen={(hit) => {
+          setOpenId(hit.recordingId);
+          setLanding((l) => ({
+            tab: hit.tab ?? 'tale',
+            mark: snippetParts(hit.snippet).find((p) => p.mark)?.text ?? '',
+            seq: (l?.seq ?? 0) + 1,
+          }));
+        }}
+      />
+      {unread > 0 && (
+        <ToolButton
+          label="Mark every session as read"
+          text="Read all"
+          onClick={() =>
+            void setRead(
+              recordings.filter((r) => r.read === false).map((r) => r.id),
+              true,
+            )
+          }
+        >
+          <MailOpen size={14} />
+        </ToolButton>
+      )}
       {error && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
           {error}
@@ -105,7 +155,9 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
           dm={dm}
           transcript={transcript}
           open={openId === r.id}
+          {...(openId === r.id && landing ? { landing } : {})}
           onToggle={() => setOpenId(openId === r.id ? undefined : r.id)}
+          onMarkUnread={() => void setRead([r.id], false)}
           canDelete={canDeleteSession(r, dm, devBuilds)}
           onRemoved={() => removed(r.id)}
         />
@@ -114,7 +166,16 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-function SearchBox({ onOpen, transcript }: { onOpen: (id: string) => void; transcript: boolean }) {
+function SearchBox({
+  onOpen,
+  known,
+  transcript,
+}: {
+  onOpen: (hit: SearchHit) => void;
+  /** The sessions in the list: a hit for one that is gone (deleted, or past retention) cannot be opened. */
+  known: ReadonlySet<string>;
+  transcript: boolean;
+}) {
   const [text, setText] = useState('');
   const [hits, setHits] = useState<SearchHit[]>();
   const [error, setError] = useState<string>();
@@ -168,8 +229,14 @@ function SearchBox({ onOpen, transcript }: { onOpen: (id: string) => void; trans
           key={`${h.recordingId}-${i}`}
           type="button"
           className="vtt-hit"
-          onClick={() => onOpen(h.recordingId)}
+          onClick={() => {
+            if (known.has(h.recordingId)) {
+              setError(undefined);
+              onOpen(h);
+            } else setError('That session is no longer there.');
+          }}
         >
+          {(h.title || h.startedAt) && <b>{h.title ?? (h.startedAt ? dateOf(h.startedAt) : '')}</b>}
           <span className="vtt-muted">
             {h.source === 'summary'
               ? summaryLabel(h.kind ?? 'session')
@@ -191,7 +258,9 @@ function Recording({
   dm,
   transcript,
   open,
+  landing,
   onToggle,
+  onMarkUnread,
   canDelete,
   onRemoved,
 }: {
@@ -199,7 +268,10 @@ function Recording({
   dm: boolean;
   transcript: boolean;
   open: boolean;
+  /** Set when a search result opened this session: the tab to open on and the words to mark. */
+  landing?: { tab: HistoryTabId; mark: string; seq: number };
   onToggle: () => void;
+  onMarkUnread: () => void;
   canDelete: boolean;
   onRemoved: () => void;
 }) {
@@ -209,7 +281,18 @@ function Recording({
       <div className="vtt-session-top">
         <button type="button" className="vtt-char-head" aria-expanded={open} onClick={onToggle}>
           <span className="vtt-char-text">
-            <b>{heading.heading}</b>
+            <b>
+              {item.read === false && (
+                <Circle
+                  size={8}
+                  fill="currentColor"
+                  className="vtt-unread-dot"
+                  role="img"
+                  aria-label="Unread"
+                />
+              )}{' '}
+              {heading.heading}
+            </b>
             <span className="vtt-muted">
               {heading.date ? `${heading.date} · ` : ''}
               {durationLabel(item.startedAt, item.stoppedAt)}
@@ -222,9 +305,21 @@ function Recording({
           </span>
           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
+        {item.read === true && (
+          <ToolButton label="Mark as unread" onClick={onMarkUnread}>
+            <MailOpen size={14} />
+          </ToolButton>
+        )}
         {canDelete && <SessionDelete id={item.id} onRemoved={onRemoved} />}
       </div>
-      {open && <Detail id={item.id} canReadTranscript={transcript} />}
+      {open && (
+        <Detail
+          key={landing?.seq ?? 0}
+          id={item.id}
+          canReadTranscript={transcript}
+          {...(landing ? { initialTab: landing.tab, mark: landing.mark } : {})}
+        />
+      )}
       {open && audioDeletionNote(item, dm) && (
         <span className="vtt-warning" role="status">
           {audioDeletionNote(item, dm)}
@@ -234,13 +329,29 @@ function Recording({
   );
 }
 
-function Detail({ id, canReadTranscript }: { id: string; canReadTranscript: boolean }) {
+function Detail({
+  id,
+  canReadTranscript,
+  initialTab,
+  mark,
+}: {
+  id: string;
+  canReadTranscript: boolean;
+  /** Opened from a search result: the tab it belongs to, and the words to mark there. */
+  initialTab?: HistoryTabId;
+  mark?: string;
+}) {
   const { summaries, error } = useRecordingSummaries(id);
   // The tab being read, so the pop-out window opens on the same part.
-  const [tab, setTab] = useState<HistoryTabId>('tale');
+  const [tab, setTab] = useState<HistoryTabId>(initialTab ?? 'tale');
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!summaries || !mark || !root.current) return;
+    markFirst(root.current, mark)?.scrollIntoView({ block: 'center' });
+  }, [summaries, mark]);
 
   return (
-    <div className="vtt-sessions">
+    <div className="vtt-sessions" ref={root}>
       {error && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
           {error}
@@ -252,6 +363,7 @@ function Detail({ id, canReadTranscript }: { id: string; canReadTranscript: bool
       {summaries && (
         <SessionTabs
           summaries={summaries}
+          {...(initialTab ? { initialTab } : {})}
           onTabChange={setTab}
           onPopout={() => void sessionViewOpen(id, tab).catch(console.error)}
           transcript={canReadTranscript ? <TranscriptTab id={id} /> : undefined}

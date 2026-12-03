@@ -3912,3 +3912,13 @@ html.vtt-popout #root {
   font-size: 11px;
   color: var(--gray-11);
 }
+
+.vtt-unread-dot {
+  color: var(--accent-10);
+  vertical-align: 1px;
+}
+.vtt-hit-mark {
+  background: var(--amber-a5);
+  color: inherit;
+  border-radius: 2px;
+}

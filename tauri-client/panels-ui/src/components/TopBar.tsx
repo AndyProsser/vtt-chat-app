@@ -4,6 +4,7 @@ import { useSoundActivity } from '../hooks/useSoundActivity.js';
 import { pendingCount } from '../lib/joinRequests.js';
 import { useJoinStore } from '../lib/joinStore.js';
 import { useUnconfirmed } from '../hooks/useUnconfirmed.js';
+import { useUnreadSessions } from '../hooks/useUnreadSessions.js';
 import { CampaignPanel } from './campaign/CampaignPanel.js';
 import { HandoutsPanel } from './HandoutsPanel.js';
 import { HistoryPanel } from './HistoryPanel.js';
@@ -24,6 +25,7 @@ interface Props {
 /** Record state and timer on the left; on the right, the table tools as icon buttons and a burger menu for the rest. */
 export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
   const toConfirm = useUnconfirmed(dm);
+  const unreadSessions = useUnreadSessions();
   const waiting = useJoinStore((s) => (dm ? pendingCount(s.inbox) : 0));
   // What is sounding on the deck, shown while the drawer is closed (open, each type's own button says so).
   const playing = useSoundActivity().total;
@@ -82,7 +84,12 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
         title="Session history"
         width={640}
         trigger={
-          <ToolButton label="Session history">
+          <ToolButton
+            label={
+              unreadSessions > 0 ? `Session history: ${unreadSessions} unread` : 'Session history'
+            }
+            {...(unreadSessions > 0 ? { text: String(unreadSessions) } : {})}
+          >
             <ScrollText size={15} />
           </ToolButton>
         }

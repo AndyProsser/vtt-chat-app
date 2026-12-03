@@ -1,0 +1,254 @@
+import { Theme } from '@radix-ui/themes';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+/** The History panel: unread sessions, Read all, Mark unread, the 5-second read, and search that opens at the match. */
+const calls: string[] = [];
+let recordings: Record<string, unknown>[] = [];
+let hits: Record<string, unknown>[] = [];
+
+const rec = (id: string, read: boolean) => ({
+  id,
+  startedAt: 1_700_000_000_000,
+  stoppedAt: 1_700_003_600_000,
+  status: 'processed',
+  summaries: ['session', 'chapter'],
+  title: `Session ${id}`,
+  read,
+});
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(async (command: string, args?: { method?: string; path?: string }) => {
+    switch (command) {
+      case 'account_status':
+        return {
+          signedIn: true,
+          server: 'https://example.test',
+          campaignId: 'c1',
+          userId: 'u2',
+          displayName: 'Mira',
+          campaigns: [
+            {
+              id: 'c1',
+              name: 'T',
+              role: 'player',
+              description: '',
+              allowJoin: true,
+              bard: 'tavern',
+            },
+          ],
+        };
+      case 'panel_hydrate':
+        return { snapshot: { t: 'snapshot', d: { members: [] } }, events: [] };
+      case 'records_search':
+        return { hits };
+      case 'campaign_api': {
+        const key = `${args?.method} ${args?.path}`;
+        if (key === 'GET recordings') return { recordings };
+        if (key.startsWith('GET recordings/'))
+          return {
+            summaries: [
+              {
+                kind: 'session',
+                subject: null,
+                visibility: 'members',
+                text: 'The tale of a dragon',
+                createdAt: 1,
+              },
+              {
+                kind: 'chapter',
+                subject: null,
+                visibility: 'members',
+                text: 'Chapter says wyvern',
+                createdAt: 1,
+                title: 'Cellar',
+              },
+            ],
+          };
+        calls.push(key);
+        return {};
+      }
+      default:
+        return null;
+    }
+  }),
+}));
+vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async () => () => undefined) }));
+
+beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  class Observer {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.assign(globalThis, { ResizeObserver: Observer, IntersectionObserver: Observer });
+  window.matchMedia ??= ((q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  Element.prototype.scrollIntoView ??= () => undefined;
+});
+beforeEach(() => {
+  calls.length = 0;
+  hits = [];
+});
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+async function draw(): Promise<HTMLElement> {
+  const { HistoryPanel } = await import('../../src/components/HistoryPanel.js');
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(
+      <Theme>
+        <HistoryPanel />
+      </Theme>,
+    );
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  return host;
+}
+async function click(el: Element | null | undefined) {
+  await act(async () => {
+    el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+  });
+}
+const byLabel = (host: HTMLElement, label: string) => host.querySelector(`[aria-label="${label}"]`);
+
+describe('unread sessions', () => {
+  it('marks the unread sessions and not the read ones', async () => {
+    recordings = [rec('r1', false), rec('r2', true), rec('r3', false)];
+    const host = await draw();
+    expect(host.querySelectorAll('[aria-label="Unread"]')).toHaveLength(2);
+  });
+
+  it('shows no marker and no Read all from an older server that sends no read flag', async () => {
+    recordings = [{ ...rec('r1', false), read: undefined }];
+    const host = await draw();
+    expect(host.querySelectorAll('[aria-label="Unread"]')).toHaveLength(0);
+    expect(byLabel(host, 'Mark every session as read')).toBeNull();
+  });
+
+  it('Read all marks every unread session read, and only those', async () => {
+    recordings = [rec('r1', false), rec('r2', true), rec('r3', false)];
+    const host = await draw();
+    await click(byLabel(host, 'Mark every session as read'));
+    expect(calls.sort()).toEqual(['POST recordings/r1/read', 'POST recordings/r3/read']);
+  });
+
+  it('has no Read all when everything is read', async () => {
+    recordings = [rec('r1', true)];
+    expect(byLabel(await draw(), 'Mark every session as read')).toBeNull();
+  });
+
+  it('marks a read session unread again', async () => {
+    recordings = [rec('r1', true)];
+    const host = await draw();
+    await click(byLabel(host, 'Mark as unread'));
+    expect(calls).toEqual(['POST recordings/r1/unread']);
+  });
+});
+
+describe('the five seconds', () => {
+  it('reads a session that stays open five seconds, and not one closed after four', async () => {
+    recordings = [rec('r1', false), rec('r2', false)];
+    const host = await draw();
+    vi.useFakeTimers();
+    const heads = () => host.querySelectorAll<HTMLElement>('button.vtt-char-head');
+    await click(heads()[0]);
+    await act(async () => void vi.advanceTimersByTime(4000));
+    await click(heads()[0]); // closed again at four seconds
+    await act(async () => void vi.advanceTimersByTime(10000));
+    expect(calls).toEqual([]);
+    await click(heads()[1]);
+    await act(async () => void vi.advanceTimersByTime(5000));
+    expect(calls).toEqual(['POST recordings/r2/read']);
+  });
+});
+
+describe('search that opens at the match', () => {
+  const hit = (extra: Record<string, unknown>) => ({
+    recordingId: 'r1',
+    source: 'summary',
+    kind: 'chapter',
+    snippet: 'Chapter says <mark>wyvern</mark>',
+    title: 'Session r1',
+    startedAt: 1_700_000_000_000,
+    tab: 'story',
+    ...extra,
+  });
+  async function search(host: HTMLElement) {
+    const box = host.querySelector<HTMLInputElement>('input[aria-label="Search the history"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        box,
+        'wyvern',
+      );
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 500));
+    });
+  }
+
+  it('names the session and opens it on the tab the hit belongs to, with the match marked', async () => {
+    recordings = [rec('r1', true)];
+    hits = [hit({})];
+    const host = await draw();
+    await search(host);
+    const result = host.querySelector<HTMLElement>('button.vtt-hit')!;
+    expect(result.textContent).toContain('Session r1');
+    await click(result);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    const tab = host.querySelector('[role="tab"][data-state="active"]');
+    expect(tab?.textContent).toContain('The Story');
+    expect(host.querySelector('mark.vtt-hit-mark')?.textContent).toBe('wyvern');
+  });
+
+  it('says so, and does not throw, when the session is no longer there', async () => {
+    recordings = [rec('r1', true)];
+    hits = [hit({ recordingId: 'gone' })];
+    const host = await draw();
+    await search(host);
+    await click(host.querySelector('button.vtt-hit'));
+    expect(host.textContent).toContain('That session is no longer there.');
+  });
+});
+
+describe('the unread count', () => {
+  it('counts the unread sessions for the History icon', async () => {
+    recordings = [rec('r1', false), rec('r2', true), rec('r3', false)];
+    const { useUnreadSessions } = await import('../../src/hooks/useUnreadSessions.js');
+    function Probe() {
+      return <span data-testid="n">{useUnreadSessions()}</span>;
+    }
+    const host = document.createElement('div');
+    document.body.append(host);
+    await act(async () => {
+      createRoot(host).render(
+        <Theme>
+          <Probe />
+        </Theme>,
+      );
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(host.querySelector('[data-testid="n"]')?.textContent).toBe('2');
+  });
+});

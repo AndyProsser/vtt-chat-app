@@ -11,6 +11,8 @@ export interface RecordingItem {
   summaries: string[];
   /** The storyteller's title for the session; null before there is a tale, absent from an older server. */
   title?: string | null;
+  /** Whether this person has read it (per account, so every device agrees); absent from an older server. */
+  read?: boolean;
   /** The DM's view of retention: is the raw audio still on the server? */
   audio?: 'kept' | 'purged' | 'partly' | 'none';
   /** When the server will delete the audio anyway to free disk space (DM only; set once the DM was warned). */
@@ -78,6 +80,10 @@ export interface SearchHit {
   speakerName?: string;
   atMs?: number;
   snippet: string;
+  /** The session's title and date, and the tab the hit belongs to (absent from an older server). */
+  title?: string | null;
+  startedAt?: number;
+  tab?: 'tale' | 'heroes' | 'story' | 'notes';
 }
 
 /** "2 h 05 min", "45 min", "under a minute"; "still going" with no stop time. */
