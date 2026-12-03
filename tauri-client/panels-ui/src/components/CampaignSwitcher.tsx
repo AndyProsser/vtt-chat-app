@@ -54,7 +54,13 @@ export function CampaignSwitcher() {
           <Swords size={15} />
         </ToolButton>
       </Popover.Trigger>
-      <Popover.Content size="1" width="360px" align="start">
+      <Popover.Content
+        size="1"
+        width="360px"
+        align="start"
+        // Focus would land on the first button (Invite) and open its tooltip; tips are for hovering.
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         <div className="vtt-groups">
           <div className="vtt-switch-head">
             <b>Tables</b>

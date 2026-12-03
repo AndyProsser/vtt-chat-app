@@ -1113,22 +1113,16 @@ body,
   white-space: nowrap;
   cursor: help;
 }
-.vtt-table-details {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12px;
-}
 .vtt-table-notes {
-  margin: 0 0 4px;
+  margin: 0;
+  font-size: 12px;
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.vtt-table-tally {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+.vtt-table-when-plain {
+  text-decoration: none;
+  cursor: default;
 }
 .vtt-rsvp {
   display: inline-flex;
@@ -1139,14 +1133,22 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
+  gap: 3px;
+  min-width: 22px;
+  padding: 0 5px;
+  font-size: 11px;
   height: 20px;
   border-radius: var(--vtt-radius-control);
   border: 1px solid var(--vtt-edge);
   background: var(--vtt-bubble);
   color: var(--vtt-ink);
   cursor: pointer;
-  padding: 0;
+}
+.vtt-rsvp-button[data-dim='true'] {
+  opacity: 0.45;
+}
+.vtt-rsvp-button:disabled {
+  cursor: default;
 }
 .vtt-rsvp-button[aria-pressed='true'] {
   border-color: var(--vtt-gold);

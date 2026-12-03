@@ -59,19 +59,10 @@ describe('sessionTally', () => {
     { userId: 'c', status: 'no' as const },
   ];
   it('counts the players only: the DM answering does not change the numbers', () => {
-    expect(sessionTally(rsvps, 'dm', 5)).toEqual({
-      going: 1,
-      late: 1,
-      declined: 1,
-      unconfirmed: 2,
-    });
+    expect(sessionTally(rsvps, 'dm')).toEqual({ going: 1, late: 1, declined: 1 });
   });
-  it('has no unconfirmed figure when the table size is unknown (an older server)', () => {
-    expect(sessionTally(rsvps, 'dm', undefined).unconfirmed).toBeNull();
-    expect(sessionTally(rsvps, null, null).unconfirmed).toBeNull();
-  });
-  it('never goes below zero, and counts everyone when the DM is unknown', () => {
-    expect(sessionTally(rsvps, 'dm', 1).unconfirmed).toBe(0);
-    expect(sessionTally(rsvps, undefined, 9).going).toBe(2);
+  it('counts everyone when the DM is unknown (an older server)', () => {
+    expect(sessionTally(rsvps, undefined).going).toBe(2);
+    expect(sessionTally(rsvps, null).going).toBe(2);
   });
 });

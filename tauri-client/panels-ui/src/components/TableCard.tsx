@@ -82,30 +82,27 @@ export function TableCard({
       {session && (
         <div className="vtt-table-session">
           <CalendarClock size={12} aria-hidden />
-          <HoverCard.Root openDelay={250}>
-            <HoverCard.Trigger>
-              <span className="vtt-table-when" tabIndex={0}>
-                {session.title} · {whenLabel(session.startsAt, Date.now())}
-              </span>
-            </HoverCard.Trigger>
-            <HoverCard.Content size="1" maxWidth="260px">
-              <SessionDetails session={session} />
-            </HoverCard.Content>
-          </HoverCard.Root>
+          <When session={session} />
           <span className="vtt-rsvp" role="group" aria-label={`Your answer for ${session.title}`}>
             {RSVP_CHOICES.map((choice) => {
               const Icon = ICONS[choice.status];
+              const n = COUNT[choice.status](session.tally);
               return (
                 <button
                   key={choice.status}
                   type="button"
                   className="vtt-rsvp-button"
                   aria-label={choice.label}
-                  title={choice.label}
+                  title={`${choice.label}: ${n}`}
                   aria-pressed={session.mine === choice.status}
+                  // Once you have answered, the other answers fade: a glance says you are done. They still work.
+                  data-dim={session.mine && session.mine !== choice.status ? 'true' : undefined}
+                  // The DM confirmed the session by making it, so there is nothing for them to answer.
+                  disabled={dm}
                   onClick={() => onRsvp(choice.status)}
                 >
                   <Icon size={12} />
+                  <span>{n}</span>
                 </button>
               );
             })}
@@ -116,26 +113,32 @@ export function TableCard({
   );
 }
 
-/** The session's description and how the players have answered (the DM, who set it up, is left out). */
-export function SessionDetails({ session }: { session: NextSession }) {
-  const { going, late, declined, unconfirmed } = session.tally;
-  const rows: [string, number | null][] = [
-    ['Going', going],
-    ['Late', late],
-    ['Declined', declined],
-    ['Not confirmed', unconfirmed],
-  ];
+const COUNT: Record<RsvpChoice, (t: NextSession['tally']) => number> = {
+  yes: (t) => t.going,
+  late: (t) => t.late,
+  no: (t) => t.declined,
+};
+
+/** When the session is. With a description, hovering (or focusing) it shows that description: nothing else. */
+function When({ session }: { session: NextSession }) {
+  const label = `${session.title} · ${whenLabel(session.startsAt, Date.now())}`;
+  if (session.notes.trim() === '')
+    return <span className="vtt-table-when vtt-table-when-plain">{label}</span>;
   return (
-    <div className="vtt-table-details">
-      {session.notes.trim() !== '' && <p className="vtt-table-notes">{session.notes.trim()}</p>}
-      {rows
-        .filter(([, n]) => n !== null)
-        .map(([label, n]) => (
-          <div key={label} className="vtt-table-tally">
-            <span>{label}</span>
-            <b>{n}</b>
-          </div>
-        ))}
-    </div>
+    <HoverCard.Root openDelay={250}>
+      <HoverCard.Trigger>
+        <span className="vtt-table-when" tabIndex={0}>
+          {label}
+        </span>
+      </HoverCard.Trigger>
+      <HoverCard.Content size="1" maxWidth="260px">
+        <SessionDetails notes={session.notes} />
+      </HoverCard.Content>
+    </HoverCard.Root>
   );
+}
+
+/** The session's description, and nothing else. */
+export function SessionDetails({ notes }: { notes: string }) {
+  return <p className="vtt-table-notes">{notes.trim()}</p>;
 }

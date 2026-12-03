@@ -125,7 +125,7 @@ describe('the session', () => {
     expect(calls.some((c) => c.startsWith('PUT') && c.includes('/sessions/s1/rsvp'))).toBe(true);
     expect(pick).not.toHaveBeenCalled();
   });
-  it('keeps the details folded until the expander is opened, then lists the counts (players only)', async () => {
+  it('keeps the description folded until the expander is opened, and shows nothing else', async () => {
     await draw(table());
     expect(host.textContent).not.toContain('Bring the lantern map.');
     const expander = host.querySelector('button[aria-expanded]');
@@ -134,9 +134,36 @@ describe('the session', () => {
     expect(expander?.getAttribute('aria-expanded')).toBe('true');
     const text = host.textContent ?? '';
     expect(text).toContain('Bring the lantern map.');
-    expect(text).toMatch(/Going\s*2/);
-    expect(text).toMatch(/Late\s*1/);
-    expect(text).toMatch(/Declined\s*0/);
-    expect(text).toMatch(/Not confirmed\s*1/);
+    expect(text).not.toContain('Not confirmed');
+    expect(text).not.toContain('Declined');
+  });
+  it('has no expander when the session has no description', async () => {
+    session.session.notes = '';
+    await draw(table());
+    session.session.notes = 'Bring the lantern map.';
+    expect(host.querySelector('button[aria-expanded]')).toBeNull();
+  });
+  it('puts the count of players who answered on each answer button', async () => {
+    await draw(table());
+    const count = (label: string) =>
+      host.querySelector(`button[aria-label="${label}"]`)?.textContent?.trim();
+    expect(count('Can make it')).toBe('2');
+    expect(count('Running late')).toBe('1');
+    expect(count("Can't make it")).toBe('0');
+  });
+  it('dims the answers you did not give, which still work', async () => {
+    await draw(table());
+    const dim = (label: string) =>
+      host.querySelector(`button[aria-label="${label}"]`)?.getAttribute('data-dim');
+    expect(dim('Can make it')).toBeNull();
+    expect(dim('Running late')).toBe('true');
+    await click(host.querySelector('button[aria-label="Running late"]'));
+    expect(calls.some((c) => c.startsWith('PUT'))).toBe(true);
+  });
+  it('disables the answers at a table you run', async () => {
+    await draw(table({ role: 'dm' }));
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>('.phone-rsvp button')];
+    expect(buttons).toHaveLength(3);
+    expect(buttons.every((b) => b.disabled)).toBe(true);
   });
 });

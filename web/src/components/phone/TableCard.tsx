@@ -103,13 +103,13 @@ function TableSession({ table }: { table: CampaignItem }) {
       setError(true);
     });
   };
-  const tally = sessionTally(next.rsvps ?? [], table.dmUserId, table.playerCount);
-  const rows: [string, number | null][] = [
-    ['Going', tally.going],
-    ['Late', tally.late],
-    ['Declined', tally.declined],
-    ['Not confirmed', tally.unconfirmed],
-  ];
+  const tally = sessionTally(next.rsvps ?? [], table.dmUserId);
+  const count: Record<RsvpChoice, number> = {
+    yes: tally.going,
+    late: tally.late,
+    no: tally.declined,
+  };
+  const notes = next.session.notes.trim();
   return (
     <div className="phone-table-session">
       <div className="phone-table-strip">
@@ -128,42 +128,39 @@ function TableSession({ table }: { table: CampaignItem }) {
               type="button"
               className="phone-rsvp-button"
               aria-label={c.label}
-              title={c.label}
+              title={`${c.label}: ${count[c.status]}`}
               aria-pressed={next.mine === c.status}
+              // Once you have answered, the other answers fade: a glance says you are done. They still work.
+              data-dim={next.mine && next.mine !== c.status ? 'true' : undefined}
+              // The DM confirmed the session by making it, so there is nothing for them to answer.
+              disabled={table.role === 'dm'}
               onClick={() => answer(c.status)}
             >
               <Icon name={ICON[c.status]} size={16} />
+              <span>{count[c.status]}</span>
             </button>
           ))}
         </span>
-        <button
-          type="button"
-          className="phone-table-expand"
-          aria-expanded={open}
-          aria-label="Session details"
-          onClick={() => setOpen((o) => !o)}
-        >
-          <Icon name="chevronDown" size={16} />
-        </button>
+        {notes !== '' && (
+          <button
+            type="button"
+            className="phone-table-expand"
+            aria-expanded={open}
+            aria-label="Session description"
+            onClick={() => setOpen((o) => !o)}
+          >
+            <Icon name="chevronDown" size={16} />
+          </button>
+        )}
       </div>
       {error && (
         <Text size="1" color="red" role="alert">
           Could not save
         </Text>
       )}
-      {open && (
+      {open && notes !== '' && (
         <div className="phone-table-details">
-          {next.session.notes.trim() !== '' && (
-            <p className="phone-table-notes">{next.session.notes.trim()}</p>
-          )}
-          {rows
-            .filter(([, n]) => n !== null)
-            .map(([label, n]) => (
-              <div key={label} className="phone-table-tally">
-                <span>{label}</span>
-                <b>{n}</b>
-              </div>
-            ))}
+          <p className="phone-table-notes">{notes}</p>
         </div>
       )}
     </div>

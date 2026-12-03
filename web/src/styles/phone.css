@@ -1452,11 +1452,6 @@ button.phone-picture-button {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.phone-table-tally {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
 .phone-rsvp {
   display: inline-flex;
   gap: 6px;
@@ -1466,14 +1461,22 @@ button.phone-picture-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
+  gap: 4px;
+  min-width: 36px;
   height: 32px;
   border-radius: 8px;
   border: 1px solid var(--gray-a7, currentColor);
   background: transparent;
   color: inherit;
   cursor: pointer;
-  padding: 0;
+  padding: 0 8px;
+  font-size: var(--font-size-2);
+}
+.phone-rsvp-button[data-dim='true'] {
+  opacity: 0.45;
+}
+.phone-rsvp-button:disabled {
+  cursor: default;
 }
 .phone-rsvp-button[aria-pressed='true'] {
   border-color: var(--violet-9, currentColor);

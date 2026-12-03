@@ -28,7 +28,7 @@ const session = {
   startsAt: Date.now() + 86_400_000,
   mine: 'yes' as const,
   notes: 'Bring the lantern map.',
-  tally: { going: 2, late: 1, declined: 0, unconfirmed: 1 },
+  tally: { going: 2, late: 1, declined: 0 },
 };
 
 beforeAll(() => {
@@ -149,35 +149,56 @@ describe('the session strip', () => {
   it('has no strip when there is no session', async () => {
     expect((await draw({})).querySelector('.vtt-table-session')).toBeNull();
   });
+  it('puts the count of players who answered on each answer button', async () => {
+    const host = await draw({ session });
+    const count = (label: string) =>
+      host.querySelector(`button[aria-label="${label}"]`)?.textContent?.trim();
+    expect(count('Can make it')).toBe('2');
+    expect(count('Running late')).toBe('1');
+    expect(count("Can't make it")).toBe('0');
+    expect(host.querySelector('button[aria-label="Can make it"]')?.getAttribute('title')).toBe(
+      'Can make it: 2',
+    );
+  });
+  it('dims the answers you did not give, which still work', async () => {
+    const onRsvp = vi.fn();
+    const host = await draw({ session, onRsvp });
+    const dim = (label: string) =>
+      host.querySelector(`button[aria-label="${label}"]`)?.getAttribute('data-dim');
+    expect(dim('Can make it')).toBeNull();
+    expect(dim('Running late')).toBe('true');
+    expect(dim("Can't make it")).toBe('true');
+    await click(host.querySelector('button[aria-label="Running late"]'));
+    expect(onRsvp).toHaveBeenCalledWith('late');
+  });
+  it('dims nothing before you have answered', async () => {
+    const host = await draw({ session: { ...session, mine: null as never } });
+    expect(host.querySelectorAll('[data-dim]')).toHaveLength(0);
+  });
+  it('disables the answers at a table you run: the session exists because the DM confirmed it', async () => {
+    const host = await draw({ table: table({ role: 'dm' }), session });
+    const buttons = host.querySelectorAll<HTMLButtonElement>('.vtt-rsvp button');
+    expect(buttons).toHaveLength(3);
+    expect([...buttons].every((b) => b.disabled)).toBe(true);
+    expect(buttons[0]?.textContent?.trim()).toBe('2');
+  });
 });
 
 describe('the session details', () => {
-  it('lists the description and the four counts', async () => {
+  it('shows only the description, with no counts', async () => {
     const { SessionDetails } = await import('../../src/components/TableCard.js');
     const host = document.createElement('div');
     document.body.append(host);
     await act(async () => {
-      createRoot(host).render(<SessionDetails session={session} />);
+      createRoot(host).render(<SessionDetails notes="Bring the lantern map." />);
     });
-    const text = host.textContent ?? '';
-    expect(text).toContain('Bring the lantern map.');
-    expect(text).toMatch(/Going\s*2/);
-    expect(text).toMatch(/Late\s*1/);
-    expect(text).toMatch(/Declined\s*0/);
-    expect(text).toMatch(/Not confirmed\s*1/);
+    expect(host.textContent).toBe('Bring the lantern map.');
   });
-  it('leaves out what it does not know', async () => {
-    const { SessionDetails } = await import('../../src/components/TableCard.js');
-    const host = document.createElement('div');
-    document.body.append(host);
-    await act(async () => {
-      createRoot(host).render(
-        <SessionDetails
-          session={{ ...session, notes: '  ', tally: { ...session.tally, unconfirmed: null } }}
-        />,
-      );
-    });
-    expect(host.textContent).not.toContain('Not confirmed');
-    expect(host.querySelector('.vtt-table-notes')).toBeNull();
+  it('is only on hover when there is a description', async () => {
+    const withNotes = await draw({ session });
+    expect(withNotes.querySelector('.vtt-table-when')?.getAttribute('tabindex')).toBe('0');
+    document.body.replaceChildren();
+    const without = await draw({ session: { ...session, notes: '  ' } });
+    expect(without.querySelector('.vtt-table-when')?.getAttribute('tabindex')).toBeNull();
   });
 });

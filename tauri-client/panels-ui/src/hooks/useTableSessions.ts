@@ -16,7 +16,7 @@ export interface NextSession {
   mine: RsvpChoice | null;
   /** The DM's description of the session (may be empty). */
   notes: string;
-  /** How the table's players answered, the DM left out. */
+  /** How many of the table's players gave each answer, the DM left out. */
   tally: SessionTally;
 }
 
@@ -51,7 +51,7 @@ export function useTableSessions(
               startsAt: s.session.startsAt,
               mine: s.mine,
               notes: s.session.notes,
-              tally: sessionTally(s.rsvps, t?.dmUserId, t?.playerCount),
+              tally: sessionTally(s.rsvps, t?.dmUserId),
             }
           : undefined;
       });

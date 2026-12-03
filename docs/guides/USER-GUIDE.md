@@ -242,9 +242,10 @@ answer **Can make it / Late / Can't**. The server sends reminders 24 hours and 1
 
 The table switcher (the table's name in the top bar) lists every table you are at as a card: a round badge for your role
 (a crown when you run it, a person when you play), the table's name, how many players sit at it, and the DM with their
-picture. The next session sits joined under its card with your answer (**Can make it / Late / Can't**); answering never
-changes tables. The table you are at is highlighted. Hover the session to read its description and how many players are
-going, late, declined or not confirmed; on a phone, open the arrow at the end of the strip. The same card appears on the
+picture. The next session sits joined under its card with your answer (**Can make it / Late / Can't**), each button showing how many
+players gave that answer; once you have answered, the other two fade (they still work), and at a table you run they are
+disabled. Answering never changes tables. The table you are at is highlighted. Hover the session to read its description
+(only when it has one); on a phone, open the arrow at the end of the strip. The same card appears on the
 first-run chooser and on the phone.
 
 ### On your phone
