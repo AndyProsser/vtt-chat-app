@@ -1679,6 +1679,11 @@ body,
   align-items: center;
   gap: 6px;
 }
+.vtt-deck-head > .vtt-deck-pop {
+  /* Hard right, with or without the notice beside it. */
+  margin-left: auto;
+  flex: none;
+}
 .vtt-deck-title {
   flex: none;
   font-family: var(--vtt-font-head);
@@ -3872,8 +3877,11 @@ body,
   flex: 1;
   min-width: 0;
   align-items: center;
+  /* Centred in the room between the title and the button. */
+  justify-content: center;
   padding: 2px 8px;
   font-size: 11px;
+  text-align: center;
 }
 .vtt-effects-off-compact span {
   overflow: hidden;

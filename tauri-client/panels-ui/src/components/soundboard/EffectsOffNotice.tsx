@@ -7,7 +7,7 @@ export function EffectsOffNotice({ compact = false }: { compact?: boolean }) {
       <VolumeX size={14} aria-hidden />
       <span>
         {compact
-          ? 'Effects are off: connect to the voice channel to play them.'
+          ? 'Effects Disabled. Connect to Voice'
           : 'Effects are off because you are not connected to the voice channel. Connect with the microphone button to play sounds. You can still add and edit scenes, favourites and your own sounds.'}
       </span>
     </div>

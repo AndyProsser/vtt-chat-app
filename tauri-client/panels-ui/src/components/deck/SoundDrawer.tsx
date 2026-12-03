@@ -31,7 +31,10 @@ export function SoundDrawer() {
           width={520}
           below=".vtt-deck-head"
           trigger={
-            <ToolButton label="Soundboard: find and play sounds, and manage scenes and your own sounds">
+            <ToolButton
+              className="vtt-deck-pop"
+              label="Soundboard: find and play sounds, and manage scenes and your own sounds"
+            >
               <SlidersHorizontal size={15} />
             </ToolButton>
           }

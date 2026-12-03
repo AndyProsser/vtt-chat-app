@@ -83,6 +83,23 @@ describe('the sound drawer header', () => {
     expect(order).toEqual(['title', 'notice', 'soundboard']);
   });
 
+  it('says "Effects Disabled. Connect to Voice" in the header', async () => {
+    const host = await draw(false);
+    expect(host.querySelector('.vtt-deck-head .vtt-effects-off')?.textContent).toBe(
+      'Effects Disabled. Connect to Voice',
+    );
+  });
+
+  it('pins the Soundboard button to the right edge, whether or not there is a notice', async () => {
+    for (const connected of [true, false]) {
+      const head = (await draw(connected)).querySelector('.vtt-deck-head') as HTMLElement;
+      // (The test's stand-in popover wraps the button in a span; the real one renders the button itself.)
+      const last = head.lastElementChild as HTMLElement;
+      expect(last.matches('.vtt-deck-pop') || last.querySelector('.vtt-deck-pop')).toBeTruthy();
+      document.body.replaceChildren();
+    }
+  });
+
   it('shows no notice while connected', async () => {
     const host = await draw(true);
     expect(host.querySelector('.vtt-effects-off')).toBeNull();
