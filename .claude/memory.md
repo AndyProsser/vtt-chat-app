@@ -56,18 +56,7 @@ pattern and its reconciliation conventions.
 
 ## Project context — decisions, state, and gotchas not obvious from the code
 
-- **The project pivoted on 2026-10-29 (decided) / 2026-11-05 (repo rewritten): from a Tauri DDB
-  browser with an injected overlay to a self-hosted, audio-only tray app with server-side records.**
-  There is no embedded browser, page restriction, ad-block, overlay injection, cobalt-cookie auth
-  or DDB coupling any more. The old design is in `docs/archive/` (its DDB code in
-  `docs/archive/ddb-legacy/`). The code teardown (ROADMAP Stage 1) is done: `overlay-ui` became
-  `panels-ui`, and the allowlist/cobalt/overlay-injection code and `POST /api/session` are gone.
-  **Why:** the group's real behaviour is one Discord channel with open mics; the missing value is
-  _records and AI summaries_, and the embedded browser carried large platform risk (the
-  WebKitGTK/NVIDIA crash and blank-render investigation) for little benefit.
-  **How to apply:** if code you find references the overlay, the allowlist, `usePageMode`, the
-  cobalt cookie or DDB identity, it's a leftover to remove — not a pattern to copy or extend.
-  The 2026-08-31 "overlay everywhere, not Maps-scoped" note is moot.
+- **The earlier D&D Beyond overlay design is legacy, in `docs/archive/`.** If code references the overlay, an allowlist, `usePageMode`, the cobalt cookie or DDB identity, it is a leftover to remove, not a pattern to copy.
 
 - **Records & AI summary are CORE, not a plugin; recording is server-side.** (Andy, 2026-11-05.)
   LiveKit Egress writes **per-speaker tracks** (no mixed file), then ffmpeg → Whisper.cpp →
@@ -116,7 +105,7 @@ pattern and its reconciliation conventions.
 
 - 2026-09-09 (from `CachyOS`) — file created as part of moving `CLAUDE.md` into `.claude/`,
   mirroring the pattern built out in `HomeLab`.
-- 2026-11-05 (from the Windows machine) — rewritten for the tray-app pivot, reconciled against the
+- 2026-11-05 (from the Windows machine) — rewritten for the current design, reconciled against the
   Memory Hub records `vtt-chat-simplified-direction-2026-10` and
   `vtt-chat-architecture-sketch-2026-10`. **Dropped** the overlay-specific entries (Maps scoping
   correction, local-identity gap, Radix-portal/Shadow-DOM and `pointer-events` lessons) — they

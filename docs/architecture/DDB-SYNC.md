@@ -24,7 +24,7 @@ sequenceDiagram
 ## Decisions and why
 
 - **Server-side, not in the client.** One place talks to a third party, the operator controls it, and the timer works while nobody's app is open.
-- **Public sheets only, no login or cookie.** The sheet must be shared publicly on D&D Beyond; a private one answers "set its sharing to public". The previous design's cobalt-cookie flow is archived and not used.
+- **Public sheets only, no login or cookie.** The sheet must be shared publicly on D&D Beyond; a private one answers "set its sharing to public".
 - **The link is server-controlled.** A character's source link can only be set through the sync (which checks the sheet), never by editing the character, so a stored link is always a real D&D Beyond sheet.
 - **A failed sync changes nothing.** D&D Beyond being down or the sheet going private keeps the last good data and tries again on the next tick.
 - **The sheet's portrait wins while a character is linked** (decided 2026-11-18, Andy; before this a picture the player chose was kept). It is imported on link, when the sheet's own portrait changes, and again when the character has no picture (an earlier import failed), so a failure retries on the next sync. The server refuses to change the picture of a linked character (`409`, like the name); unlinking keeps the picture and gives the choice back. The image is fetched into our own storage, only from `dndbeyond.com` / `cursecdn.com`, only as a real image (checked from its bytes), up to 8 MB, and **shrunk to a 256-pixel square (WebP) with `sharp`**. That step was missing at first: D&D Beyond ignores the `?width=` in the address and serves the original upload (the test sheet's was a 1.9 MB PNG), which the 256 KB avatar limit skipped without a word, so no portrait ever imported. `sharp` ships prebuilt for glibc and musl (the Compose image), has no runtime service and adds about 15 MB to the install.
@@ -43,7 +43,7 @@ characters**. Both say so when the operator has not enabled the sync (`DDB_SYNC=
 
 **Overriding the worked-out numbers** (HP, AC, passive perception, ability scores), which can be wrong for unusual builds,
 was **dropped on 2026-11-19 (Andy)**: players and DMs cannot override D&D Beyond; the numbers are a quick reference
-([STAGE-11-PROTOCOL-4.md](../tracker/STAGE-11-PROTOCOL-4.md)).
+([0.6.0-PROTOCOL-4.md](../tracker/0.6.0-PROTOCOL-4.md)).
 
 ## At-a-glance numbers (built 2026-11-10, unverified against a real sheet)
 

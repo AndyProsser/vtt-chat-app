@@ -1,7 +1,7 @@
 # Typography & Iconography
 
 **Version:** 1.1 (2026-11-24: decisions recorded, aligned with the code as it is)
-**Status:** fonts, tokens, icons and the reading switches are **built and released in 0.6.3** (Andy has seen the fonts and the phone web app in the real apps); the icon audit (done 2026-11-25: Game Icons is **not adopted**) and language spans are **built in 0.6.4**. Plan: [2026-11-24-typography-and-icons.md](../tracker/plans/2026-11-24-typography-and-icons.md). Roadmap: [Stage 14](../../ROADMAP.md).
+**Status:** fonts, tokens, icons and the reading switches are **built and released in 0.6.3** (Andy has seen the fonts and the phone web app in the real apps); the icon audit (done 2026-11-25: Game Icons is **not adopted**) and language spans are **built in 0.6.4**. Plan: [2026-11-24-typography-and-icons.md](../tracker/plans/2026-11-24-typography-and-icons.md). Roadmap: [the 0.6.3 to 0.6.7 polish](../../ROADMAP.md).
 **Applies to:** the desktop app (`tauri-client/panels-ui/`) and the phone web app (`web/`), which must look and read the same.
 **Audience:** UI/UX design, front-end development.
 
@@ -275,7 +275,7 @@ either is tuned or swapped, not shipped.
 The DM and the AI storyteller can write a snippet in a language inside Markdown, drawn in that language's font by the
 same function chat uses: `[Khazad ul barak](lang:dwarvish)` inline, or a fenced block whose info string is the
 language. It is plain Markdown that reads fine anywhere else, needs no wire change, and is designed in
-[RPG-MARKDOWN-EXTENSION.md](RPG-MARKDOWN-EXTENSION.md). It is the last task of the Stage 14 plan.
+[RPG-MARKDOWN-EXTENSION.md](RPG-MARKDOWN-EXTENSION.md). It is the last task of the 0.6.3 to 0.6.7 polish plan.
 
 ---
 

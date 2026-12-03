@@ -2,8 +2,6 @@
 
 Thanks for wanting to help. This project is a lightweight, **self-hosted** voice + chat + session-records system for tabletop groups — see [CLAUDE.md](.claude/CLAUDE.md) for the full spec and [README.md](README.md) for an overview. Read [DEVELOPING.md](DEVELOPING.md) first to get a local environment running. Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md); for a security problem, use [SECURITY.md](SECURITY.md), not a public issue.
 
-> The project is mid-pivot (see [ROADMAP.md](ROADMAP.md)). Code from the previous design (a DDB-embedding overlay) still exists until Stage 1 removes it — please don't extend it, and don't treat it as a pattern.
-
 ## Before You Start
 
 - Check open issues and pull requests to avoid duplicate work.

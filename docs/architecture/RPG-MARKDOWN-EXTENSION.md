@@ -1,6 +1,6 @@
 # Language Spans in Markdown
 
-**Status:** Designed and accepted (Andy, 2026-11-24; cut down from the first "RPG Markdown" draft). **Built 2026-11-25** (Stage 14, 0.6.4): both apps render it, the storyteller may write it; **not yet seen in a real window**. It draws on the font work that shipped in 0.6.3 ([ICONOLOGY.md](ICONOLOGY.md)).
+**Status:** Designed and accepted (Andy, 2026-11-24; cut down from the first "RPG Markdown" draft). **Built 2026-11-25** (the 0.6.3 to 0.6.7 polish, 0.6.4): both apps render it, the storyteller may write it; **not yet seen in a real window**. It draws on the font work that shipped in 0.6.3 ([ICONOLOGY.md](ICONOLOGY.md)).
 **Wire change:** none. The span is ordinary Markdown text stored as today.
 **Plan:** Task 11 of [2026-11-24-typography-and-icons.md](../tracker/plans/2026-11-24-typography-and-icons.md).
 

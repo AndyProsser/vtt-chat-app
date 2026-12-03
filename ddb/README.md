@@ -10,7 +10,7 @@ A small, pure module: read the id from a public sheet address, fetch the charact
 
 ## What was removed, and why
 
-The previous design authenticated users through D&D Beyond's `CobaltSession` cookie inside an embedded WebView and treated DDB as the identity provider. That coupling is gone: identity is now this app's own (design pending — [CLAUDE.md §11](../.claude/CLAUDE.md)). The old flow is documented in [docs/archive/architecture/DDB-AUTH.md](../docs/archive/architecture/DDB-AUTH.md); its **Character Service endpoints** and the "re-exchange, don't cache" lesson are the useful parts if a token-based import is ever added.
+D&D Beyond is not used for sign-in: identity is this app's own ([CLAUDE.md §11](../.claude/CLAUDE.md)). This module only reads public character sheets.
 
 ## Non-Goals
 

@@ -1,8 +1,6 @@
 # State & Resilience Architecture
 
-The rules in this document are mandatory for every stateful surface built in `tauri-client/panels-ui/`, `web/`, `status/`, and any Zustand/React code in tooling UIs. They exist because the prior system ([`vtt-chat`](https://github.com/AndyProsser/vtt-chat)) lost **weeks** to memory growth and unrecoverable state during long sessions, and because this app is explicitly required to run **8+ hours** — mostly _hidden in the tray_ — with constantly-changing indicators (speaking, presence, mic level) without degrading, and to recover cleanly from a panel being closed and reopened, a network drop, a laptop sleep/wake, or a server restart. See [CLAUDE.md §8.1 (always-ready, audio continuity)](../../.claude/CLAUDE.md) and the brief in the roadmap's [Stage 0.5](../../ROADMAP.md).
-
-> **2026-11-05 revision.** This document was written for the DDB-overlay design. The rules are unchanged — they were never about the overlay — but examples and recovery triggers now point at the tray app. The biggest shift: **a hidden panel is the normal state, not an edge case** (see _Hidden Is the Default_ below).
+The rules in this document are mandatory for every stateful surface built in `tauri-client/panels-ui/`, `web/`, `status/`, and any Zustand/React code in tooling UIs. They exist because the prior system ([`vtt-chat`](https://github.com/AndyProsser/vtt-chat)) lost **weeks** to memory growth and unrecoverable state during long sessions, and because this app is explicitly required to run **8+ hours** — mostly _hidden in the tray_ — with constantly-changing indicators (speaking, presence, mic level) without degrading, and to recover cleanly from a panel being closed and reopened, a network drop, a laptop sleep/wake, or a server restart. See [CLAUDE.md §8.1 (always-ready, audio continuity)](../../.claude/CLAUDE.md) and the brief in the roadmap's [the state and resilience rules (0.2.0)](../../ROADMAP.md).
 
 This is a constraints document, not a tutorial — read it before writing any store, selector, or effect that touches per-participant or per-session state.
 
@@ -88,8 +86,6 @@ This is what "reopen / reconnect survives" means concretely:
 - Maintain a bounded, server-side event-replay buffer keyed by `lastEventId` so a brief disconnect can resync by replaying only what was missed.
 - If the buffer has evicted the client's `lastEventId` (long disconnect), fall back to a full snapshot resync per the Recovery Contract above — don't attempt partial replay against unknown state.
 - This is intentionally _not_ full event sourcing. A bounded replay window plus snapshot fallback covers the real failure mode (brief network blips, sleep/wake, server restarts) without the complexity of a fully durable event log.
-
-> **Reuse note.** This model was planned as "Plan B" for the old design, with the connection owned by Rust so TS stays pure UI. That plan is archived at [`docs/archive/superpowers/plans/2026-08-14-ws-layer-plan-b-plan.md`](../archive/superpowers/plans/2026-08-14-ws-layer-plan-b-plan.md). Whether to revive it for the new client↔server sync is an open design topic (`.claude/intent.md`).
 
 ## Dev Tooling
 

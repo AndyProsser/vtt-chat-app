@@ -29,7 +29,7 @@ re-derive what the graph already knows.
 ## How this compares to what's already built
 
 This isn't a foreign idea dropped into empty ground — the app already has a much smaller ancestor of it:
-**campaign memory** (`ai/src/lib/memory.ts`, Stage 12 F, decided with Andy 2026-11-20). Today, after each
+**campaign memory** (`ai/src/lib/memory.ts`, campaign memory (0.6.2), decided with Andy 2026-11-20). Today, after each
 session, one model call reads the session's notes plus the memory entries they mention and says what's new
 or changed — named entries (`npc`/`creature`/`location`/`faction`/`quest`/`item`) with a one-line gist, an
 alias list, and a `timesSeen` counter. It was deliberately kept small: "a CPU-only server only ever puts a

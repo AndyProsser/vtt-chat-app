@@ -28,3 +28,8 @@ The roadmap's record of what happened to the first four stages, and what carried
 
 Prior art from the two earlier repos (`vtt-chat`, `vtt-chat-extension`) is a separate matter — see
 [.claude/CLAUDE.md](../../.claude/CLAUDE.md) §15.
+
+## Added 2026-12-03
+
+- [PIVOT-CLEANUP-0.2.0.md](PIVOT-CLEANUP-0.2.0.md): the 0.2.0 teardown record, moved from the build tracker.
+- [INTENT-HISTORY-2026-11.md](INTENT-HISTORY-2026-11.md): the early threads and re-plans from `.claude/intent.md`.

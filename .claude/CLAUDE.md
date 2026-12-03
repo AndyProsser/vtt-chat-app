@@ -9,12 +9,7 @@ a **mobile web app**, and a **native backend** that anyone can deploy on a blank
 
 Claude must follow this document when generating code, architecture, or implementation details.
 
-> **Direction change — 2026‑10‑29 (decided), repo rewritten 2026‑11‑05.** This project used to be a
-> Tauri _browser_ that loaded D&D Beyond and injected a voice overlay into Maps VTT. That design is
-> gone. There is no embedded browser, no page restriction, no ad‑blocking, no overlay injection,
-> and no dependency on D&D Beyond. The old material lives in [`docs/archive/`](../docs/archive/README.md)
-> and is **not** a requirement. If you find a surviving reference to the overlay, the allowlist, or
-> the cobalt cookie in code, it is a leftover and should be removed — not a pattern to follow. (ROADMAP Stage 1 removed the known ones.)
+> The earlier D&D Beyond overlay-browser design is legacy and lives in [`docs/archive/`](../docs/archive/README.md). It is **not** a requirement. If you find a surviving reference to the overlay, an allowlist or the cobalt cookie in code, it is a leftover and should be removed, not a pattern to follow.
 
 This directory (`.claude/`) also holds two files worth checking at the start of nontrivial work:
 
@@ -87,7 +82,7 @@ vtt-chat-app/
 │   ├── rust-livekit/      # Native Rust client: audio engine + LiveKit + cue player
 │   ├── rust-sync/         # Native Rust WebSocket client: presence, chat, resume/replay
 │   └── panels-ui/         # TS/React panels (chat, handouts, loot, RSVP, DM soundboard)
-│                          #   (replaced the old overlay-ui/ in Stage 1)
+│
 ├── web/                   # Browser pages: the invite/join page (built); mobile SPA planned
 ├── ai/                    # Records pipeline worker: transcode, Whisper, diarize, summarise
 ├── ddb/                   # OPTIONAL D&D Beyond character import (public pages)
@@ -95,7 +90,7 @@ vtt-chat-app/
 ├── shared/                # Cross-module TS types, event contracts, validators
 ├── ui-kit/                # Fonts, typography tokens, language fonts, shared icon meanings, reading switches; React, used by panels-ui and web
 ├── infra/                 # Ubuntu deployment scripts + systemd units
-└── docs/                  # Architecture, setup, CLI usage (docs/archive/ = old design)
+└── docs/                  # Architecture, setup, CLI usage (docs/archive/ = legacy design)
 ```
 
 All modules live in this mono‑repo.
@@ -316,7 +311,7 @@ the Tauri backend, independent of any window.
 
 - PTT / mute / panel toggle. Reality check carried over from the previous design: push‑to‑talk with
   a _bare modifier_ can't be an OS‑global shortcut, and global shortcuts silently no‑op on Wayland.
-  See [`docs/archive/`](../docs/archive/README.md) (Stage 2 findings) — design around it rather than rediscover it.
+  See [`docs/archive/`](../docs/archive/README.md) (the audio spike findings) — design around it rather than rediscover it.
 
 ### **8.2 Rust Audio + LiveKit Client**
 
@@ -475,7 +470,7 @@ Priority: **Windows** (most players) > **Linux/Ubuntu** (Andy) > macOS (possibly
 
 The Rust audio engine must provide **consistent audio behaviour across all OSes**. The first
 deliverable after cleanup is a headless audio spike that proves this on Windows and Linux before
-any tray or React work (ROADMAP Stage 2).
+any tray or React work (the audio spike).
 
 ## **13. Non‑Goals**
 
@@ -548,13 +543,13 @@ doc in the same change as the code it describes — don't batch documentation fo
 - `docs/architecture/OVERVIEW.md` — system diagram + module responsibilities
 - `docs/architecture/RECORDING-AND-SUMMARIES.md` — recording, consent cue, transcription, summaries
 - `docs/architecture/DEPLOYMENT-AND-TRANSPORT.md` — self‑host topology, ports, TURN options, optional cloud adapters
-- `docs/architecture/AUDIO-SPIKE-RESULTS.md` — Stage 2 measured audio findings (running log)
+- `docs/architecture/AUDIO-SPIKE-RESULTS.md` — the measured audio findings (running log)
 - `docs/architecture/SYNC-PROTOCOL.md` — WebSocket/REST split, envelope, auth, replay, presence tiers
 - `docs/architecture/VERSIONING-AND-DEPLOYMENT.md` — version-number rules, server-chosen client builds, update mirror, container workflow
 - `docs/architecture/STATE-AND-RESILIENCE.md` — client state boundaries, leaf isolation, and recovery rules
 - `docs/READINESS.md` — the go / no-go list for switching a real group over: each bar, its evidence and its state; update it after every validation run
 - `docs/architecture/DEPENDENCY-VERSIONS.md` — what each third-party service is pinned to, what is current and when support ends; review it before a release and after a security advisory
-- `docs/architecture/QUALITY-VALIDATION.md` — Stage 13: the long synthetic session and everything else tested end to end; results go in BUILD-STATUS
+- `docs/architecture/QUALITY-VALIDATION.md` — quality validation (0.6): the long synthetic session and everything else tested end to end; results go in BUILD-STATUS
 - `docs/CONVENTIONS.md` — folder/style conventions, detailed version of §4
 - `docs/archive/` — the previous design; add to it, never edit it to look current
 

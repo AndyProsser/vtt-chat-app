@@ -108,7 +108,7 @@ Prefer a release at least two weeks old, and keep `docs/architecture/AUDIO-SPIKE
 
 ## Shell Behaviour: Hotkeys **(carried over)**
 
-Findings from the previous design that still hold, because they are about the OS, not the overlay:
+Findings that hold because they are about the OS:
 
 | Binding                                      | Windows / macOS / Linux X11 | Linux Wayland    |
 | -------------------------------------------- | --------------------------- | ---------------- |
@@ -184,7 +184,7 @@ VS Code is the recommended editor; enable format-on-save with Prettier and rust-
 
 - [CLAUDE.md](.claude/CLAUDE.md) — architecture spec and module boundaries.
 - [docs/architecture/](docs/architecture/) — system diagram, records pipeline, deployment.
-- [docs/archive/](docs/archive/README.md) — the previous design, including the WebKitGTK/NVIDIA investigation, should you ever see those errors from a local panel.
+- [docs/archive/](docs/archive/README.md) — legacy design material, including the WebKitGTK/NVIDIA investigation, should you ever see those errors from a local panel.
 - Open an issue if something in this guide is wrong or missing — it should track reality as modules get built.
 
 ## The banner image

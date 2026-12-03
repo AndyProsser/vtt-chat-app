@@ -1,6 +1,6 @@
 # Demo campaign: Lanterns of Saltmarrow
 
-The reusable test campaign behind the long-session test ([QUALITY-VALIDATION.md](../../../../docs/architecture/QUALITY-VALIDATION.md), Stage 13). Three connected sessions of about 25 minutes each (about 80 minutes in all), and a fourth, **extended** one of about 75 minutes (below), written to be **replayed through the whole system any number of times**: on the dev PC, on the VM, after any change to the records pipeline, and before any release that touches it.
+The reusable test campaign behind the long-session test ([QUALITY-VALIDATION.md](../../../../docs/architecture/QUALITY-VALIDATION.md), quality validation (0.6)). Three connected sessions of about 25 minutes each (about 80 minutes in all), and a fourth, **extended** one of about 75 minutes (below), written to be **replayed through the whole system any number of times**: on the dev PC, on the VM, after any change to the records pipeline, and before any release that touches it.
 
 **What it is for.** Three things at once:
 
@@ -90,7 +90,7 @@ node --test infra/records-smoke/campaign-fixture.test.ts
 
 `check` is cheap and has no services: run it after any edit. It fails if a speaker is not on the cast, a scene or stinger is not in the shipped soundboard catalogue, a canary is on a recorded line or in the wrong session, a fact or callback is not really in the script it names, or a glossary term is unused. It **warns** about glossary terms used only once (a weak test of that term).
 
-The runner that plays the sessions into a real server, and the monitor that records CPU, memory, disk, network, latency and errors while it does, are the next part of Stage 13 ([QUALITY-VALIDATION.md](../../../../docs/architecture/QUALITY-VALIDATION.md#the-monitor)).
+The runner that plays the sessions into a real server, and the monitor that records CPU, memory, disk, network, latency and errors while it does, are the next part of quality validation (0.6) ([QUALITY-VALIDATION.md](../../../../docs/architecture/QUALITY-VALIDATION.md#the-monitor)).
 
 ## Editing it
 

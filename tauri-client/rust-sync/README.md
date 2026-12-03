@@ -2,7 +2,7 @@
 
 The Rust client for the backend's **WebSocket** (`/ws`): the live channel for presence, speaking, mute state, connection stats and chat. Protocol and rationale: [SYNC-PROTOCOL.md](../../docs/architecture/SYNC-PROTOCOL.md). The server side is `backend/src/lib/realtime/`.
 
-**Status:** built and tested offline, and **checked once against the real Node backend** (connect → authenticate → snapshot → audio state → chat round-trip, via `examples/sync_probe.rs`). Not yet wired into `src-tauri/` — that is Stage 4, when the tray shell and panels exist to consume it.
+**Status:** built and used by `src-tauri/` for presence, chat, resume and replay.
 
 ## Why Rust owns the socket
 

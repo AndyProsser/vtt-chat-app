@@ -1,6 +1,6 @@
-# Audio Spike Results (Stage 2, running log)
+# Audio Spike Results (running log)
 
-Measured numbers and findings from [ROADMAP Stage 2](../tracker/STAGES-0-TO-8.md#stage-2--audio--records-spike), kept short and dated. Design conclusions are copied into the architecture docs once they stop moving.
+Measured numbers and findings from [the audio spike](../tracker/0.2-to-0.4-FOUNDATIONS-TO-OPERATIONS.md#audio-and-records-spike), kept short and dated. Design conclusions are copied into the architecture docs once they stop moving.
 
 ## Finding 1 — use WebRTC's platform audio layer, not hand-rolled `cpal` + AEC (2026-11-05)
 
@@ -42,7 +42,7 @@ Hardware: 8-core desktop CPU, 31 GB RAM, GTX 1080 (not used for Whisper in these
 - **Egress files start when the egress starts, not when the speaker joined.** Filenames carry a wall-clock stamp (`alice@2026-11-07T050659.ogg`), plus a sidecar `EG_….json` with `started_at` (ns) and `ended_at`. The pipeline must turn those into `startOffsetMs` against the recording's start; the smoke script's `<id>@<offsetMs>` convention is a manual rename today.
 - **Whisper CPU speed (`small` q5_1, 8 threads):** a **continuous-speech** 10-minute track took 462 s, **RTF 0.77**. A **sparse** 10-minute track (11 s of speech each minute, quiet room noise between) took 275 s without VAD (RTF 0.46, and 27 segments for 10 real utterances — Whisper invented text on the noise) and 76 s with whisper.cpp's `--vad` (RTF 0.13).
 - **Do not trust whisper.cpp `--vad` timestamps.** With VAD the 10 segments spanned the gaps between utterances (e.g. 5.3–50.4 s for speech at 5–16 s), so offsets drift by tens of seconds. Without VAD a track that begins with 12 s of silence reported its speech as starting at 0 s, so two speakers both showed `[0:00:00]` in the merged transcript. **Ordering across speakers depends on accurate offsets**, so this matters.
-- **ffmpeg `silencedetect` (`n=-35dB:d=2`) found the exact speech windows** (5.1–16.0 s, 65.1–76.0 s, …). Design implication for Stage 5: **segment each track ourselves** (ffmpeg or Silero VAD) into speech windows, transcribe each window (or windows merged up to Whisper's 30 s context), and add the window's offset. That gives accurate timestamps, skips silence (most of a tabletop session, per track), and avoids hallucination on noise.
+- **ffmpeg `silencedetect` (`n=-35dB:d=2`) found the exact speech windows** (5.1–16.0 s, 65.1–76.0 s, …). Design implication for the records work: **segment each track ourselves** (ffmpeg or Silero VAD) into speech windows, transcribe each window (or windows merged up to Whisper's 30 s context), and add the window's offset. That gives accurate timestamps, skips silence (most of a tabletop session, per track), and avoids hallucination on noise.
 - **Sizing consequence:** per-speaker tracks multiply the work — 5 players × 4 h is 20 audio-hours. Transcribing every second at RTF 0.77 would be ~15 h of CPU per session; with silence skipped and ~25% speech it is a few hours, which fits "run after the session, sessions weekly". A GPU (the dev PC's GTX 1080 is visible to Docker via CDI) should change this by an order of magnitude; **not yet measured**.
 
 ## Finding 5 — GPU, and speech-window segmentation (2026-11-07)

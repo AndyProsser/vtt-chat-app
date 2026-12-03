@@ -149,7 +149,7 @@ You do not need a registered domain. A **free DDNS name** (DuckDNS, No-IP and th
 Both are remembered: a later plain run of the installer (or `vtt-admin update`) keeps the scheme and port. They are written to `.env` as
 `PUBLIC_ORIGIN`, `LIVEKIT_PUBLIC_URL`, `CADDY_SITE`, `CADDY_HTTP_PORTS` and `CADDY_HTTPS_PORTS` (Caddy listens on the port in its site address,
 so that is the port published; its other port is kept on this machine's loopback). A self-signed certificate with the app pinning it is a
-possible later mode ([ROADMAP Stage 19](../../ROADMAP.md)).
+possible later mode ([the several-workers idea](../../ROADMAP.md)).
 
 ### Behind a Cloudflare Tunnel (a line that blocks 80/443)
 
@@ -339,7 +339,7 @@ chat and memory, and one table never sees another's records. How many may record
 `vtt-admin settings set recording.max-tables <n>` (default **2**; `0` means no limit). It only refuses the **start** of a
 recording past the limit, with a message to the Game Master; a table already recording is never interrupted, and chat,
 voice and processing are unaffected. **Processing is one job at a time, in the order the jobs were queued**, and this
-version runs **one worker** (a second worker stands by until the first stops; running several is a future stage). Two
+version runs **one worker** (a second worker stands by until the first stops; running several is a future idea). Two
 tables recording at once therefore queue their processing one after the other. Within one table the queue keeps the
 sessions **in the order they were recorded**: if a session's job fails, the table's later sessions wait for it (so the
 campaign memory and tales stay in order) until you `jobs retry` it, or `jobs release <id>` it to let the later ones go

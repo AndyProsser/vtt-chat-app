@@ -93,7 +93,7 @@ see the tabs exactly as before; the server refuses every one of these calls from
 
 Voice (above). Push notifications when the phone app is closed (a web page cannot be woken without a push
 service, which would be a third party; the tray app is the answer for that). Web push is on the roadmap as an
-**optional, operator opt-in** item ([Stage 10](../../ROADMAP.md)), never assumed. The DM's tools: those stay in the
+**optional, operator opt-in** item ([the 0.5.4 integrations](../../ROADMAP.md)), never assumed. The DM's tools: those stay in the
 tray app. Offline use. Pinch-zoom with two fingers inside the viewer is the browser's own; there is no custom
 gesture code.
 

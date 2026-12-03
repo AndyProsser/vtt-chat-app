@@ -73,12 +73,12 @@ system and **has not been tried**; check the current rules when picking one up.
 
 ## Not decided
 
-Nothing in this document is a commitment. Update it, or move it into the roadmap as a stage, when a decision is
+Nothing in this document is a commitment. Update it, or move it into the roadmap, when a decision is
 made.
 
 ## Server-hosted Linux repositories (designed 2026-11-19)
 
-Roadmap: [Stage 17](../../ROADMAP.md). Andy asked whether the server could host the APT repository so the app stays
+Roadmap: [the package repositories idea](../../ROADMAP.md). Andy asked whether the server could host the APT repository so the app stays
 in step with the server, and what happens when the server is offline. This is the answer; **nothing is built**.
 
 ```mermaid

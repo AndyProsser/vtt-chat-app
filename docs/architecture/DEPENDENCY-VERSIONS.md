@@ -71,7 +71,7 @@ The three images are not equally pinned:
 
 ### Ollama: one patch behind
 
-Pinned 0.40.16, latest 0.40.17 (2026-11-10, which adds a model and a Claude Code integration; nothing for us). No release since 0.40.0 mentions a security fix in its notes. Bump when convenient. The **models** are a separate choice from the server version (the summary model is `qwen3.5:4b` on CPU and `qwen3:8b` on a GPU) and are reviewed with the prompt work in Stage 13.
+Pinned 0.40.16, latest 0.40.17 (2026-11-10, which adds a model and a Claude Code integration; nothing for us). No release since 0.40.0 mentions a security fix in its notes. Bump when convenient. The **models** are a separate choice from the server version (the summary model is `qwen3.5:4b` on CPU and `qwen3:8b` on a GPU) and are reviewed with the prompt work in quality validation (0.6).
 
 ### The smaller ones
 
@@ -81,7 +81,7 @@ Pinned 0.40.16, latest 0.40.17 (2026-11-10, which adds a model and a Claude Code
 
 ## How a bump is tested
 
-A version bump ships only after the **demo campaign** has run on it (voice, recording, all three sessions processed, the report with no new errors, memory and the CPU and memory numbers compared with the last run). That is exactly what Stage 13 builds, so each of the changes above is cheap to prove.
+A version bump ships only after the **demo campaign** has run on it (voice, recording, all three sessions processed, the report with no new errors, memory and the CPU and memory numbers compared with the last run). That is exactly what quality validation (0.6) builds, so each of the changes above is cheap to prove.
 
 ## Suggested order
 

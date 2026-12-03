@@ -53,7 +53,7 @@ flowchart LR
 Job orchestration, retries and the queue live in `ai/` (backed by Postgres/Redis). A failed stage
 leaves the previous stages' output intact and is retryable from the Admin CLI without re-recording.
 
-**The queue's order rules (2026-11-21).** Jobs are taken first in, first out. **One table's sessions are processed in the order they were recorded**: a `process-recording` job is not taken while an earlier session of the same campaign has a job that is queued, running or **failed** (a failed job counts, and so does one waiting out a retry delay, which is the case a plain FIFO gets wrong). Why: campaign memory is built session by session, so session 3's tale must know what session 2 added; running them out of order silently weakens the later tale. The operator can break the hold on purpose: `vtt-admin jobs release <id>` marks a failed job as no longer holding the later sessions back (`jobs retry` puts it back in the queue and takes the release away). Reprocessing the earliest session, other kinds of job and other tables are never held. **One worker runs per database** (a Postgres advisory lock; a second stands by), because the model servers are tuned for one job at a time; several workers are [ROADMAP Stage 17](../../ROADMAP.md). **Several tables may record at once**: `recording.max-tables` (default 2, 0 = no limit) refuses only the start of a recording past the limit.
+**The queue's order rules (2026-11-21).** Jobs are taken first in, first out. **One table's sessions are processed in the order they were recorded**: a `process-recording` job is not taken while an earlier session of the same campaign has a job that is queued, running or **failed** (a failed job counts, and so does one waiting out a retry delay, which is the case a plain FIFO gets wrong). Why: campaign memory is built session by session, so session 3's tale must know what session 2 added; running them out of order silently weakens the later tale. The operator can break the hold on purpose: `vtt-admin jobs release <id>` marks a failed job as no longer holding the later sessions back (`jobs retry` puts it back in the queue and takes the release away). Reprocessing the earliest session, other kinds of job and other tables are never held. **One worker runs per database** (a Postgres advisory lock; a second stands by), because the model servers are tuned for one job at a time; several workers are [the package repositories idea](../../ROADMAP.md). **Several tables may record at once**: `recording.max-tables` (default 2, 0 = no limit) refuses only the start of a recording past the limit.
 
 ## Consent cue
 
@@ -262,7 +262,7 @@ The **server** owns the recording state (an id plus a status) and the per-player
 
 The acknowledgement lives on the **server** (in memory now; Valkey with a TTL is the plan), not in a file on the player's machine: nothing for a player to lose or fake, and it works across their devices. If a cue can't be played (no speakers), the gate opens anyway so the player isn't locked out of voice, but no acknowledgement is sent — the DM can see they haven't heard it.
 
-What is _not_ built: the durable record of each recording (start/stop/pause timestamps as session bookmarks), the link to LiveKit Egress, and everything downstream of it (Stage 5). Today a recording is a flag and an id in memory.
+What is _not_ built: the durable record of each recording (start/stop/pause timestamps as session bookmarks), the link to LiveKit Egress, and everything downstream of it (the records work). Today a recording is a flag and an id in memory.
 
 ### Still open
 
@@ -419,7 +419,7 @@ desktop's ~1.1 GB** (Whisper stops after 60 s idle, Ollama unloads after 2 min).
 - Ollama is always called with thinking off (reasoning models otherwise spend minutes on hidden text), and any
   `<think>` block a server returns is stripped.
 
-**Re-measured for CPU, 2026-11-16 (Stage 9).** Same harness, but a **table-like track**: one line, then 5 s of quiet, so
+**Re-measured for CPU, 2026-11-16 (the 0.5 hardening).** Same harness, but a **table-like track**: one line, then 5 s of quiet, so
 each line is its own short window (a player's own track mostly looks like this; the 2026-11-12 track was a monologue).
 Four cores throughout. "Fitted" means the worker sends whisper.cpp an `audio_ctx` sized to the window: Whisper otherwise
 encodes a full 30 s for every window, however short.
@@ -452,7 +452,7 @@ What it showed, and what changed:
 - `base.en` was not worth it (0.937 fitted). A **name prompt** (character and place names sent as Whisper's `prompt`)
   made accuracy worse (0.930) and was dropped. **Parakeet** (reported about 4× Whisper `small` on CPU) was not measured:
   it needs a third-party server we have not vetted, and it takes no vocabulary hints.
-- **Campaign vocabulary (Stage 12 B and C, built 2026-11-20, not yet measured on speech).** `RecordsStore.campaignVocabulary`
+- **Campaign vocabulary (the glossary into Whisper and corrections (0.6.2), built 2026-11-20, not yet measured on speech).** `RecordsStore.campaignVocabulary`
   gathers the names the server holds, ranked so the Game Master's approved glossary comes first, then characters, players,
   the Game Master's scene names, handout titles and loot names (a title over five words is a sentence and is skipped).
   `ai.transcription.glossary` chooses what they are used for: **corrections** (default) fix the text after Whisper, **prompt**
@@ -463,7 +463,7 @@ What it showed, and what changed:
   lost accuracy. Both run per job; a remote Whisper receives the prompt (names only, never audio that was not already going
   there), the corrections always run on the server. Test: `ai/test/lib/vocabulary.test.ts`, and the handler test in
   `processRecording.test.ts`.
-- **Structured scribe notes (Stage 12 D, built 2026-11-20, not yet read on a real session).** The scribe writes Markdown bullets
+- **Structured scribe notes (the structured scribe (0.6.2), built 2026-11-20, not yet read on a real session).** The scribe writes Markdown bullets
   under fixed `##` headings (`ai/src/lib/notes.ts`: Events, Decisions, Combat, Non-player characters, Locations, Loot, Quests,
   Secrets and reveals, Character moments, Memorable quotes). `parseNotes` is forgiving (bold or plain headings, aliases like
   "NPCs", numbered bullets, a preamble, "None") and says "unreadable" only when there is no heading or nothing under one.
@@ -476,7 +476,7 @@ What it showed, and what changed:
   reach it on its own (`NotesOptions.maxWords`, `processRecording.ts`) — the gap the first live run found (see
   QUALITY-VALIDATION.md). Secrets here are what came out **during play**; Game Master-only material never reaches the
   scribe. Cost: a model that obeys the layout costs nothing extra; one that does not costs up to two more calls a reading.
-- **The Chronicler and the storytellers (Stage 12 E and G, built 2026-11-20, not yet read on a real session).** The `dm-only`
+- **The Chronicler and the storytellers (the Chronicler and storytellers (0.6.2), built 2026-11-20, not yet read on a real session).** The `dm-only`
   summary (labelled "DM brief" in the apps, unchanged on the wire) is now the **Chronicler's**: 150 to 250 words
   (retuned down from 200 to 300 on 2026-11-22) under
   Non-player characters, Open threads, Items, Locations, Hooks and Continuity warnings, from the scribe's notes and the start of
@@ -489,7 +489,7 @@ What it showed, and what changed:
   on 2026-11-22; a chapter or a character gets half), the
   notes' own length still pulls it down, and `ai.tale.content` adds a clean or graphic rule. Not done: the Chronicler and the bards
   read the notes as plain text (not section by section), and campaign memory (F) is not used yet.
-- **Campaign memory (Stage 12 F, built 2026-11-20, not yet run on two real sessions).** Decided with Andy: **a step of its own**
+- **Campaign memory (campaign memory (0.6.2), built 2026-11-20, not yet run on two real sessions).** Decided with Andy: **a step of its own**
   after the scribe (not the scribe's job: that stays "what happened"), **named entries with a one-line gist**, and **server-only
   with an operator CLI** (a Game Master screen needs a wire change and waits for a later bump). Table `campaign_memory`
   (migration 0042): kind (`npc`, `creature`, `location`, `faction`, `quest`, `item`), name, aliases, a gist of at most 25 words,
@@ -694,7 +694,7 @@ Prices as of 2026-11-03 (Anthropic's list, US dollars); thinking tokens are bill
 effort. Andy's choice (2026-11-17): **Sonnet is the suggested model**, "more than affordable".
 
 **Telling the table (decided by Andy, 2026-11-17).** CLAUDE.md requires that players are told when session content
-leaves the server. The apps get a field for it in protocol 4 (0.6.0, ROADMAP Stage 11), which arrives before the
+leaves the server. The apps get a field for it in protocol 4 (0.6.0), which arrives before the
 connector (0.6.2), and the **status page** says it too. The notice appears **only when an off-site connector is
 configured**: Claude, or a remote (Whisper or LLM) whose URL is not on the operator's own network. Everything else
 shows as **local only**, including offloading to the operator's own gaming PC. "Own network" is read from the URL's

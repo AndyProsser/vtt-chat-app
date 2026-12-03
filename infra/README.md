@@ -14,7 +14,7 @@ Ubuntu Server deployment: install script, systemd units, config generation — s
   sudo infra/install.sh --domain vtt.example.com [--public-ip 203.0.113.7] [--with-records]
   ```
 
-- [`compose/`](compose/README.md) — the primary Docker Compose bundle for a VM/server (voice works; Egress/AI come with Stage 5). `dev/` — throwaway Postgres + Valkey for tests.
+- [`compose/`](compose/README.md) — the primary Docker Compose bundle for a VM/server (voice works; Egress/AI come with the records work). `dev/` — throwaway Postgres + Valkey for tests.
 - [`get.sh`](get.sh) — the **one-command installer** for a blank Ubuntu/Debian server: asks for a domain and an email, installs Docker, downloads the release's Compose bundle to `/opt/vtt-chat`, runs `setup.sh`, starts the stack, creates the first Admin and prints a sign-in code and next steps; re-running updates. `curl -fsSL https://raw.githubusercontent.com/AndyProsser/vtt-chat-app/main/infra/get.sh | sudo bash`. Checks DNS (and warns about a Cloudflare-proxied record). Tested by `get.test.sh`.
 - First-run bootstrap of the instance (first DM) — shape depends on the identity decision
 
@@ -29,7 +29,7 @@ Only the operator opens anything; players configure nothing. **Opening a UDP ran
 
 ## Sizing
 
-Voice is light; **transcription and summarisation are the heavy parts** and run after the session by default. Minimum specs will be written once the Stage 2 spike has measured them.
+Voice is light; **transcription and summarisation are the heavy parts** and run after the session by default. Minimum specs will be written once the audio spike has measured them.
 
 ## Explicitly Out of Scope
 

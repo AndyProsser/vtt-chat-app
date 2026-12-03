@@ -2,7 +2,7 @@
 
 Node.js + Express + TypeScript API and WebSocket layer. The only server-side application component (aside from the LiveKit binaries and native infra services) — see [CLAUDE.md §8.3](../.claude/CLAUDE.md).
 
-**Status:** identity, campaigns, a REST layer and a **WebSocket hub** exist and are tested (169 tests, including real sockets), against in-memory stores **and** a real Postgres + Valkey (see below). With `DATABASE_URL` / `VALKEY_URL` set, state survives a restart; unset, it is in memory and lost. Built from the decisions in [CLAUDE.md §11](../.claude/CLAUDE.md) and [SYNC-PROTOCOL.md](../docs/architecture/SYNC-PROTOCOL.md):
+**Status:** built: identity, campaigns, the REST layer and the WebSocket hub, over Postgres and Valkey (or in-memory stores for tests and bare dev). Built from the decisions in [CLAUDE.md §11](../.claude/CLAUDE.md) and [SYNC-PROTOCOL.md](../docs/architecture/SYNC-PROTOCOL.md).
 
 - `lib/auth/` — accounts (first account = Admin; recording consent captured at sign-up with its text version), scrypt passwords, magic links (sign-in and reset, single-use, expiring), long-lived **remotely revocable sessions** with a configurable offline limit (default 30 days) kept alive by client pings.
 - `lib/campaigns/` — campaigns (creation `closed` to the Admin or `open` to anyone), **multi-use expiring invites**, characters (one active per player), and the **DM swap** (old DM becomes a player, characters parked and restored).
@@ -35,8 +35,6 @@ System operations only — gameplay stays in the app (CLAUDE.md §7). It talks t
 | `recording list` / `recording reprocess <id> [--retranscribe]` | Redo summaries (and with the flag, transcripts) from the kept audio                                              |
 
 **AI backend settings** (`ai.*`, stored in `instance_settings.ai`): each of transcription and the LLM is `local` or `remote` (an OpenAI-compatible server URL + model), plus `ai.fallback.enabled / after-seconds / retry-seconds`. API keys are **not** stored — they come from `WHISPER_API_KEY` / `LLM_API_KEY` in the environment. `ai/`'s `buildJobProviders` turns these settings into the providers for one job.
-
-Still to build ([ROADMAP Stage 3](../docs/tracker/STAGES-0-TO-8.md#stage-3--server-core)): the realtime and WebSocket suites still run on `MemoryStore` only, per-recording cue acknowledgements, OIDC, the email sender (optional SMTP), recording status events, chat persistence, and the Admin CLI.
 
 ## Responsibilities
 

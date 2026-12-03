@@ -2,7 +2,7 @@
 
 Cross-module TypeScript types, event contracts, and validators — see [CLAUDE.md §4](../.claude/CLAUDE.md) and [docs/CONVENTIONS.md](../docs/CONVENTIONS.md).
 
-**Status:** currently holds only the Tauri IPC types (`types/ipc.ts`) and event names (`consts/`). The previous design's DDB-identity and session types and their zod schemas were removed in Stage 1. The contracts listed below are added as the stages that need them land.
+**Status:** built. It holds the wire contract (`PROTOCOL_VERSION` 5, the frame and event shapes, `protocol.contract.json`), the Tauri IPC types and event names, and the cross-module shapes consumed by `backend/`, `panels-ui/` and `web/`.
 
 ## Responsibilities
 

@@ -1,6 +1,6 @@
-# Records smoke test (ROADMAP Stage 2, Part B)
+# Records smoke test (the audio spike, Part B)
 
-Throwaway scripts that prove the server-side records chain on a real Linux box and **measure it** for the sizing numbers in [DEPLOYMENT-AND-TRANSPORT.md](../../docs/architecture/DEPLOYMENT-AND-TRANSPORT.md) and [RECORDING-AND-SUMMARIES.md](../../docs/architecture/RECORDING-AND-SUMMARIES.md). Nothing here is production code; Stage 5 replaces it with the job queue.
+Throwaway scripts that prove the server-side records chain on a real Linux box and **measure it** for the sizing numbers in [DEPLOYMENT-AND-TRANSPORT.md](../../docs/architecture/DEPLOYMENT-AND-TRANSPORT.md) and [RECORDING-AND-SUMMARIES.md](../../docs/architecture/RECORDING-AND-SUMMARIES.md). Nothing here is production code; the records work replaces it with the job queue.
 
 **Status:** run end to end on 2026-11-07 on a Linux dev PC — results and the design consequences are in [AUDIO-SPIKE-RESULTS.md](../../docs/architecture/AUDIO-SPIKE-RESULTS.md) (Finding 4). Docker is the easiest way to get the pieces: the Compose bundle's `records` profile runs Egress, and [whisper-docker.sh](whisper-docker.sh) stands in for a native `whisper-cli` (`--whisper-bin infra/records-smoke/whisper-docker.sh`).
 
@@ -10,7 +10,7 @@ Throwaway scripts that prove the server-side records chain on a real Linux box a
 
 **Restart drill:** `infra/records-smoke/restart-drill.sh` starts its own LiveKit and Egress, records a synthetic speaker, simulates a backend restart and checks that recovery stops the egress, keeps the audio and queues processing (see [RECORDING-AND-SUMMARIES.md](../../docs/architecture/RECORDING-AND-SUMMARIES.md)).
 
-**The demo campaign and its runner (Stage 13).** A reusable three-session campaign, a runner that plays it into a real server, and a monitor that records the machine while it does: [`fixtures/campaign/`](fixtures/campaign/README.md), `campaign-run.ts` and [`validation/`](validation/). Design: [QUALITY-VALIDATION.md](../../docs/architecture/QUALITY-VALIDATION.md).
+**The demo campaign and its runner (quality validation (0.6)).** A reusable three-session campaign, a runner that plays it into a real server, and a monitor that records the machine while it does: [`fixtures/campaign/`](fixtures/campaign/README.md), `campaign-run.ts` and [`validation/`](validation/). Design: [QUALITY-VALIDATION.md](../../docs/architecture/QUALITY-VALIDATION.md).
 
 ```bash
 npm run campaign:check                       # validate the fixtures (no services needed)

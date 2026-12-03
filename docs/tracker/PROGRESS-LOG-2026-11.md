@@ -4,9 +4,9 @@
 
 ## Where we are and what is next
 
-### Stages 0 to 8 are closed (2026-11-15)
+### the first releases (0.2 to 0.4) are closed (2026-11-15)
 
-Everything through Stage 8 is built and has been used for real: the one-command install on a real Ubuntu VM behind Cloudflare, the
+Everything through the operations work is built and has been used for real: the one-command install on a real Ubuntu VM behind Cloudflare, the
 desktop app and an iPhone against it, a recording with human voices through the local AI, the update feed against live GitHub,
 and two clients' voice. From here, a problem found in any of these stages is a **bug** (fixed in a patch release), and new work
 belongs to a future stage (9 onwards). A few checks were never run on their own hardware (Windows, macOS, Android, a second person's
@@ -35,17 +35,17 @@ restore, and a 90-minute soak; a graceful server shutdown; `.rpm` for real relea
 **Releases:** 0.4.1 to 0.4.5 shipped from what the real VM and real use found (0.4.0 and 0.4.4 were tagged but never published as
 releases; the 0.4.5 changelog covers both).
 
-**Next** (re-planned 2026-11-18, after 0.5.3; stages 13 to 16 re-planned 2026-11-21):
+**Next** (re-planned 2026-11-18, after 0.5.3; the work after 0.6.2 re-planned 2026-11-21):
 
 0. **0.5.4 (released 2026-11-19):** no wire change. The DM can no longer delete audio and may delete only a short (under 30 minute) test session, with dev builds on; operators get `vtt-admin campaign delete` and `recording delete`, and handout files are swept; a character linked to D&D Beyond keeps what the sheet says; the desktop shows the D&D Beyond box when sync is off; the phone web app has **My characters**; the audio mixer has **My sounds** (upload, takes, rename, delete); the web login form offers single sign-on when the server has it (a quiet link under "I have a sign-in code"); campaign export and import (`.vttcampaign`); a redesigned character screen in both apps (portrait switcher, stat tiles, D&D Beyond first, its portrait shrunk and kept while linked); pressing Play now updates every screen. Tested by Andy in dev builds `0.5.4-dev.1` to `-dev.3`. **Nothing else is planned for 0.5.x**: what is left is the release prep (a full CHANGELOG section and the tag, when Andy asks) and bug fixes; classes with subclasses, senses, the detail popup and the roster sheet wait for 0.6.0. See [BUILD-STATUS](../BUILD-STATUS.md#built-2026-11-18-for-054-clean-up-rules-characters-your-own-sounds-on-main).
 1. **Bug fixes** as they turn up, in 0.5.x patch releases.
-2. **Stages 9 and 10 are closed for building.** Their unfinished parts (what needs Windows, a real recorded session on the VM, soak, signing, the release pipeline, a second person's install) are checks, and move to Stage 11.
-3. **[Stage 11](STAGE-11-PROTOCOL-4.md#stage-11--protocol-4-and-verification-060-and-061-planned-2026-11-18):** **0.6.0 (released 2026-11-20)** was the one bump to protocol 4 (loot re-drop and the confirmed flag, the soundboard, and the wire for the AI work: persona setting, GM Notes, glossary, off-site notice); **0.6.1 (released 2026-11-20)** added the sound deck, the phone table page and the macOS Intel build. **Closed for building 2026-11-21:** every check it still held moved to Stage 13.
-4. **[Stage 12](STAGE-12-STORYTELLING.md#stage-12--storytelling-roles-personas-and-campaign-memory-idea-2026-11-17-scheduled-2026-11-18):** the AI workflow, **0.6.2 onwards. Closed for building 2026-11-21.** Built: the Claude and OpenAI connectors (CL), a glossary into Whisper and corrections (B, C), a scribe that picks out what happened (D), the Chronicler (E), campaign memory (F) and five storytellers (G). All of it is unit-tested and **none of it has met a real session or a real cloud API**; that is Stage 13. Step H (memory in the glossary, lore import, DDB backstories) needs a wire change and moved to Stage 15.
-5. **[Stage 13](../../ROADMAP.md#stage-13--quality-validation-closed-2026-11-24):** **Quality validation.** Everything built and not yet run for real, tested as far as it can be end to end, led by a long synthetic session: 30 to 60 minutes of real multi-voice dialogue (one Game Master, four or more players) played through the whole system. Design: [QUALITY-VALIDATION.md](../architecture/QUALITY-VALIDATION.md). Runs on protocol 4, so what it finds ships as 0.6.x patches.
-6. **[Stage 15](../../ROADMAP.md#stage-15--protocol-5-and-070-the-wire-contract-then-the-features-on-it-restructured-2026-12-02):** **0.7.0, the next protocol bump (protocol 5):** every wire change that is waiting (step H first), in one bump, after Stage 13 has settled what protocol 4 does.
-7. **[Stage 17](../../ROADMAP.md#stage-17--linux-package-repositories-served-by-the-server-idea-2026-11-19-not-scheduled):** `.deb` and `.rpm` repositories served by the server, behind an operator switch (an idea, not scheduled; the manual install works).
-8. **[Stage 18](../../ROADMAP.md#stage-18--a-self-signed-certificate-the-app-can-pin-idea-2026-11-19-not-scheduled):** a self-signed HTTPS mode the desktop app can pin (an idea, not scheduled; `--http` covers trusted networks today).
+2. **the 0.5 hardening and integrations are closed for building.** Their unfinished parts (what needs Windows, a real recorded session on the VM, soak, signing, the release pipeline, a second person's install) are checks, and move to protocol 4 (0.6.0).
+3. **[protocol 4 (0.6.0)](0.6.0-PROTOCOL-4.md#protocol-4-and-verification-060-and-061-planned-2026-11-18):** **0.6.0 (released 2026-11-20)** was the one bump to protocol 4 (loot re-drop and the confirmed flag, the soundboard, and the wire for the AI work: persona setting, GM Notes, glossary, off-site notice); **0.6.1 (released 2026-11-20)** added the sound deck, the phone table page and the macOS Intel build. **Closed for building 2026-11-21:** every check it still held moved to quality validation (0.6).
+4. **[storytelling (0.6.2)](0.6.2-STORYTELLING.md#storytelling-roles-personas-and-campaign-memory-idea-2026-11-17-scheduled-2026-11-18):** the AI workflow, **0.6.2 onwards. Closed for building 2026-11-21.** Built: the Claude and OpenAI connectors (CL), a glossary into Whisper and corrections (B, C), a scribe that picks out what happened (D), the Chronicler (E), campaign memory (F) and five storytellers (G). All of it is unit-tested and **none of it has met a real session or a real cloud API**; that is quality validation (0.6). Step H (memory in the glossary, lore import, DDB backstories) needs a wire change and moved to protocol 5 (0.7.x).
+5. **[quality validation (0.6)](../../ROADMAP.md#stage-13--quality-validation-closed-2026-11-24):** **Quality validation.** Everything built and not yet run for real, tested as far as it can be end to end, led by a long synthetic session: 30 to 60 minutes of real multi-voice dialogue (one Game Master, four or more players) played through the whole system. Design: [QUALITY-VALIDATION.md](../architecture/QUALITY-VALIDATION.md). Runs on protocol 4, so what it finds ships as 0.6.x patches.
+6. **[protocol 5 (0.7.x)](../../ROADMAP.md#stage-15--protocol-5-and-070-the-wire-contract-then-the-features-on-it-restructured-2026-12-02):** **0.7.0, the next protocol bump (protocol 5):** every wire change that is waiting (step H first), in one bump, after quality validation (0.6) has settled what protocol 4 does.
+7. **[the package repositories idea](../../ROADMAP.md#stage-17--linux-package-repositories-served-by-the-server-idea-2026-11-19-not-scheduled):** `.deb` and `.rpm` repositories served by the server, behind an operator switch (an idea, not scheduled; the manual install works).
+8. **[the pinned certificate idea](../../ROADMAP.md#stage-18--a-self-signed-certificate-the-app-can-pin-idea-2026-11-19-not-scheduled):** a self-signed HTTPS mode the desktop app can pin (an idea, not scheduled; `--http` covers trusted networks today).
 9. The open design topics in [.claude/intent.md](../../.claude/intent.md).
 
 | Area                        | What shipped                                                                                                                                                                                                              |
@@ -60,14 +60,14 @@ releases; the 0.4.5 changelog covers both).
 
 **Still to do, in the order I would take it:**
 
-1. **A second person, on a blank VM** (Stage 3b #6 and the Stage 3 "done when"): the real test of the images, the operator
+1. **A second person, on a blank VM** (the deployment buildout #6 and the server core "done when"): the real test of the images, the operator
    guide, `wss://` through Caddy with a real certificate, LiveKit audio over UDP, and the new landing and download pages.
 2. **See it running.** The web screens were exercised in a real headless browser on 2026-11-12 (about 330 checks, seven bugs
    fixed; `web/e2e/ui-smoke.mjs`). Still unseen in a real window: the desktop app's new screens (connect, Settings, rail,
    chat commands, join requests). On the list: a real phone and iOS Safari, deep links on
    Windows and macOS and the Linux AppImage, voice over `https://localhost` with the trusted CA, the Windows and macOS builds.
 3. **Close the version and sign-in gaps:** done 2026-11-12 are the WebSocket protocol check, the CI guard that fails an
-   unrecorded wire change, and signing out an expired `/app` tab (Stage 3b #3). The web **Account page** (profile, password, devices
+   unrecorded wire change, and signing out an expired `/app` tab (the deployment buildout #3). The web **Account page** (profile, password, devices
    with revoke, recording notice) is built 2026-11-13 (#8) but not yet seen in a real browser.
 4. **Decide the undecided:** how a signed-in person with **no campaign** gets into one (request-to-join from an opt-in list,
    DM approves in the app); whether quick-reply commands should be customisable; per-character languages and polyglot
@@ -99,7 +99,7 @@ flowchart LR
 - **Polish:** four new DM voices (Dragon, God, Drunk, Authoritative: **tuned by tests on synthetic tones, not by ear**), a keyboard way to move people between groups (Enter on a focused person in the rail), `--category` and `ambience/` or `music/` folders in the sound importer, and a daily sweep of portraits nobody uses.
 - **Emailed sign-in codes** (`SMTP_URL`), **single sign-on** (OIDC) and a **code sign-in** in the app ([SIGN-IN-OPTIONS.md](../architecture/SIGN-IN-OPTIONS.md)). SSO was tested against a fake provider only.
 
-**Guides (started 2026-11-10):** an [Operator guide](../guides/OPERATOR-GUIDE.md) (install, first run, configure, operate, back up, update, fix) and a [User guide](../guides/USER-GUIDE.md) (players and DMs) are drafted in [docs/guides/](../guides/README.md). They describe what is built; the steps nobody but the author has run are marked. **They are kept true in the same commit as any feature that changes them**, and the second-person deploy test (Stage 3) is also the test of the operator guide.
+**Guides (started 2026-11-10):** an [Operator guide](../guides/OPERATOR-GUIDE.md) (install, first run, configure, operate, back up, update, fix) and a [User guide](../guides/USER-GUIDE.md) (players and DMs) are drafted in [docs/guides/](../guides/README.md). They describe what is built; the steps nobody but the author has run are marked. **They are kept true in the same commit as any feature that changes them**, and the second-person deploy test (the server core) is also the test of the operator guide.
 
 **Build queue (worked through 2026-11-10 onward, one commit each, tests first):**
 
@@ -116,13 +116,13 @@ flowchart LR
 
 **Next steps, in order:**
 
-0. **Deployment buildout ([Stage 3b](STAGES-0-TO-8.md#stage-3b--deployment-buildout-added-2026-11-11)):** published images, version handshake, server-chosen client builds, then web onboarding. This comes first: the goal is a deployable system to test end to end before refining.
+0. **Deployment buildout ([the deployment buildout](0.2-to-0.4-FOUNDATIONS-TO-OPERATIONS.md#deployment-buildout-added-2026-11-11)):** published images, version handshake, server-chosen client builds, then web onboarding. This comes first: the goal is a deployable system to test end to end before refining.
 
 1. **On the dev PC:** run the app and try everything listed above plus unmute, rail drag, portrait upload, device switching and the scene editor. Link a real public D&D Beyond sheet and read what comes back. Point SMTP and an Authelia at the backend once.
 2. **UI/UX fine-tuning** from what step 1 turns up, starting with **listening to the four new voices** and the importer's ambience and music loops (run `npm run sounds:import -- --from <dir> --category ambience`).
-3. **Purge rules (built 2026-11-10):** age-based retention, the DM's "delete the audio" button, and a disk-low rule with a 3-day warning. Purge at the next session start built 2026-11-13 (operator setting, off by default). Then the recorded 4-hour soak (Stage 9). The server-restart-mid-recording drill is done (2026-11-10).
-4. **Second-person deploy test** from the docs on a blank VM (Stage 3).
-5. **Mobile SPA** (Stage 7): built, with history search, a handout viewer (flip and zoom) and an install manifest added 2026-11-10; open it on a real phone (`/app`) and try it on iOS Safari.
+3. **Purge rules (built 2026-11-10):** age-based retention, the DM's "delete the audio" button, and a disk-low rule with a 3-day warning. Purge at the next session start built 2026-11-13 (operator setting, off by default). Then the recorded 4-hour soak (the 0.5 hardening). The server-restart-mid-recording drill is done (2026-11-10).
+4. **Second-person deploy test** from the docs on a blank VM (the server core).
+5. **Mobile SPA** (the web app): built, with history search, a handout viewer (flip and zoom) and an install manifest added 2026-11-10; open it on a real phone (`/app`) and try it on iOS Safari.
 6. **D&D Beyond:** AC, passive perception, max HP and ability scores are built (2026-11-10, worked out by us); one real sheet compared 2026-11-11 (fixed Draconic Resilience HP and AC); compare a Barbarian or Monk next. Later: saves, skills.
 7. **Audio engine default: decided 2026-11-17, the mixer** (used on Linux and Windows). The platform path stays as "Compatibility audio". Still to do: measure latency, CPU, hour-long drift, Bluetooth and USB headsets; remove the platform path once a few real sessions have not needed it.
 8. **Try the optional sound-card backends and RNNoise** once the mixer is validated: cpal 0.18's `pipewire`, `pulseaudio` and `jack` cargo features (off today; Linux uses ALSA, which PipeWire serves; they need the PipeWire/PulseAudio dev libraries in the Docker image and CI), (RNNoise itself is built: [AUDIO-MIXER.md](../architecture/AUDIO-MIXER.md); it needs a listening test; the 50/60 Hz hum notch filters are built ahead of it). cpal is now 0.18.2 (decided 2026-11-09); see [AUDIO-MIXER.md](../architecture/AUDIO-MIXER.md).

@@ -128,7 +128,7 @@ Both tiers must generate the same configuration; application code never branches
 
 ### Start-up and idle cost
 
-Two things about the Compose bundle were changed in ROADMAP Stage 9, both measured first: the health checks (0.5.1) and
+Two things about the Compose bundle were changed in the 0.5 hardening, both measured first: the health checks (0.5.1) and
 the one-shot containers (0.5.2). Neither changes the protocol, so both are patch releases.
 
 **Health checks were the stack's share of the idle CPU.** Andy saw the test server (4 vCPUs of a 2010 Xeon E5645) sit at about 15% CPU with
@@ -309,7 +309,7 @@ summary-only kind of its own through Anthropic's SDK, opt-in, with its key in `.
 - `ufw` rules are an operator-time decision (LAN-only for a private group, or open for a public
   one) — the script asks, it doesn't hardcode.
 
-## Sizing guidance (to be firmed up by the Stage 2 spike)
+## Sizing guidance (to be firmed up by the audio spike)
 
 The server runs the SFU, Postgres, Redis, the API, Egress, Whisper.cpp and an LLM. Voice itself is
 light; **transcription and summarisation are the heavy parts**, and they can run after the session.

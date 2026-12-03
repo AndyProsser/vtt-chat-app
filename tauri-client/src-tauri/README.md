@@ -2,9 +2,7 @@
 
 The Tauri shell (Rust). See [CLAUDE.md §8.1](../../.claude/CLAUDE.md).
 
-**Status:** a windowless tray shell (2026-11-07): tray icon, mic gate, signed-in session and the consent flow are wired and verified; panels, sign-in UI, autostart and updater are not built. The previous design's allowlist, blocked page, homepage redirect, safety net, cobalt watcher, overlay injection and `remote-ddb` capability were removed in Stage 1. What remains: the app-level audio client, the Tauri commands, the hotkey plumbing, a strict CSP and a capability set with no remote origins. Stage 4 builds the tray and the panel windows.
-
-Reusable from the old shell: `SharedClient` as app-level (`.manage()`) state so audio is independent of any window; the hotkey plumbing and its platform findings (see [DEVELOPING.md](../../DEVELOPING.md#shell-behaviour-hotkeys-carried-over)); the Tauri-command bridge to `rust-livekit`.
+**Status:** built: the tray shell, panel windows, hotkeys, autostart, updater, the mic gate, the signed-in session and the recording-consent flow, with a strict CSP and a capability set with no remote origins.
 
 ## Recording-consent coordinator
 
@@ -29,7 +27,7 @@ Rust, part of the Cargo workspace rooted at `tauri-client/`. `rustfmt` + `clippy
 - `rust-livekit/` — the audio engine and LiveKit client
 - `panels-ui/` — bundled as the panel pages
 
-## The shell (Stage 4, in progress)
+## The shell
 
 | Module        | What it does                                                                                                                                                                                                                                                                                               | Tested by                                                                            |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |

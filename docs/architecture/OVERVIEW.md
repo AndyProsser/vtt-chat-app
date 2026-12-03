@@ -4,18 +4,11 @@ Entry point for how the pieces fit together. It expands [CLAUDE.md §3 (Mono-Rep
 into a system diagram and per-module responsibilities; CLAUDE.md remains the source of truth for
 constraints.
 
-**Status:** design sketch (first drafted 2026-10-29, revised 2026-11-05 with the self-host-first,
-server-side-recording and records-are-core decisions). Not every box below exists in code yet — see
-[ROADMAP.md](../../ROADMAP.md).
+**Status:** current as of 0.7.x; what is built against what has run is in [BUILD-STATUS.md](../BUILD-STATUS.md), and the plan is in [ROADMAP.md](../../ROADMAP.md).
 
-## What changed, and why this doc looks different
+## Why it is built this way
 
-The first design was a Tauri _browser_ that loaded D&D Beyond and injected a voice overlay. It was
-replaced because the group's real behaviour is "everyone sits in one Discord channel with open
-mics", and the valuable missing piece is **records and AI summaries**, not a nicer overlay.
-Dropping the embedded browser removes page restriction, ad-blocking, DDB auth, DOM extraction, the
-WebKitGTK/NVIDIA crash investigation, and an entire class of platform risk. What is left is a small
-audio app plus a server that does real work.
+The group's real behaviour is "everyone sits in one Discord channel with open mics", and the valuable missing piece is **records and AI summaries**. So the app is audio first, with no embedded browser and no coupling to any VTT. The earlier browser-overlay design is in [docs/archive/](../archive/README.md).
 
 ## System Diagram
 

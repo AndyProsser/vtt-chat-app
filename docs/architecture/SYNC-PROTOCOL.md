@@ -128,7 +128,7 @@ Three tiers, chosen by how much it hurts to lose the data:
 
 **Postgres is not the fallback for live state.** Speaking events and 5-second stats samples would turn into constant writes for data that is worthless a minute later. The exception is the recording timeline: those events are part of the record, so they are batched and written to Postgres during a recording whatever Redis is doing.
 
-**Decided (Andy, 2026-11-05): Valkey.** Redis stays a drop-in alternative. The code speaks the Redis protocol and use only strings, hashes, sets, TTLs and pub/sub, so either server works with the same client. Valkey is the BSD-licensed fork (Linux Foundation) made after Redis changed its licence; for a project whose point is that anyone can self-host it, Valkey is the default the install script sets up; plain Redis is accepted where Valkey isn't packaged. A Redis-compatible server is needed anyway because LiveKit Egress requires one for recording ([DEPLOYMENT-AND-TRANSPORT.md](DEPLOYMENT-AND-TRANSPORT.md)). **Unverified:** that LiveKit server and Egress run cleanly against Valkey, and which Ubuntu LTS ships a `valkey` package. Check both in the Stage 2 smoke test.
+**Decided (Andy, 2026-11-05): Valkey.** Redis stays a drop-in alternative. The code speaks the Redis protocol and use only strings, hashes, sets, TTLs and pub/sub, so either server works with the same client. Valkey is the BSD-licensed fork (Linux Foundation) made after Redis changed its licence; for a project whose point is that anyone can self-host it, Valkey is the default the install script sets up; plain Redis is accepted where Valkey isn't packaged. A Redis-compatible server is needed anyway because LiveKit Egress requires one for recording ([DEPLOYMENT-AND-TRANSPORT.md](DEPLOYMENT-AND-TRANSPORT.md)). **Unverified:** that LiveKit server and Egress run cleanly against Valkey, and which Ubuntu LTS ships a `valkey` package. Check both in the audio spike smoke test.
 
 A single-node install (the default) works with no Redis-compatible server for the backend at all; it is needed for Egress, and used by the backend once the `ai` worker is a separate process.
 
@@ -136,7 +136,7 @@ A single-node install (the default) works with no Redis-compatible server for th
 
 - Max frame size and rate limits per connection.
 - Whether chat history paging uses WS or REST.
-- Exact `stats.report` fields once measured in the Stage 2 spike.
+- Exact `stats.report` fields once measured in the audio spike.
 
 ## Chat kinds and languages
 

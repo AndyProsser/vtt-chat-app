@@ -1,4 +1,4 @@
-# Table Features (Stage 6)
+# Table Features (the table features)
 
 Server first, then UI (decided by Andy, 2026-11-07). This document records what each table feature
 does, the rules that matter for privacy, and what is deliberately not built yet. Decisions marked
@@ -179,7 +179,7 @@ they cannot disagree:
   **fades out** over 1.2 s instead of vanishing (none under reduced motion); switching filter does not fade.
 - Built in 0.6.0 (protocol 4): a per-item "added to my sheet" flag, a **Not confirmed** filter that
   becomes the players' default, an unconfirmed counter on the loot icon, a notification for a DM give,
-  and re-dropping available loot into chat (ROADMAP Stage 11).
+  and re-dropping available loot into chat (protocol 4).
 
 ## DM soundboard (built)
 

@@ -109,7 +109,7 @@ each recipient either the text or a masked version, so the original never reache
 and the **text is never altered by the speaker's client**. Open questions for then: what the recording keeps (the
 original, or only what an average listener would understand) and how a DM sees everything.
 
-### Planned: `/npc` (the DM speaks as a character; Stage 15, designed 2026-11-24, not built)
+### Planned: `/npc` (the DM speaks as a character; 0.7.2, designed 2026-11-24, not built)
 
 `/npc <Name> "words"` is the DM's version of `/say`, and **only the DM has it**. It posts a `say` line spoken by the
 named non-player character, in the same quoted, serif style, with the NPC's name where a player's character name would
@@ -123,7 +123,7 @@ be: `/npc Mother Tidewarden "The bell rings once more."`
 - **In the record.** It is in-character speech, so it is transcribed with the rest and the summaries see the NPC as the
   speaker, not the DM's own character. It is not OOC and not a whisper.
 - **Wire:** this needs a new optional `speaker` on the `send` message and on `ChatMessage` (valid only with `say`),
-  so it is a **wire change** and rides Stage 15's protocol 5. Until then the DM can use `/do` or plain chat.
+  so it is a **wire change** and rides protocol 5 (0.7.0). Until then the DM can use `/do` or plain chat.
 - **Not included:** remembering or autocompleting NPC names, NPC portraits. Add them if the plain form proves tedious.
 
 ## Wire and storage

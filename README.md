@@ -13,10 +13,10 @@ VTT Chat App is the missing piece that sits **beside** whatever virtual tabletop
 The part nothing else gives a table: **it remembers the session for you.** The server records each speaker on their own track, turns the talk into text on your own hardware, and then a small crew of AI roles goes to work. A **scribe** keeps the facts: what happened, who did what, what was left hanging. A **Chronicler** writes the Game Master's notes for next time, and a campaign **memory** carries the names and places from one session to the next. A **bard** retells the evening as a short tale of the party's adventure, the fumbles told as proudly as the feats, so that on the morning after, everyone gets to read how legendary (or ridiculous) they were.
 
 - **Players read the tale.** The DM also gets a private brief: the open threads and what to prepare next.
-- **Pick your storyteller.** Each campaign chooses its bard: the grandiose Tavern Bard, the exact Dry Historian, the unreliable Tipsy Minstrel, the Wry Jester or the Bored Court Scribe. Each has its own voice. This is built and unit-tested; it has not yet been read on real sessions (see [Stage 13](ROADMAP.md)).
+- **Pick your storyteller.** Each campaign chooses its bard: the grandiose Tavern Bard, the exact Dry Historian, the unreliable Tipsy Minstrel, the Wry Jester or the Bored Court Scribe. Each has its own voice. This is built and unit-tested; it has not yet been read on real sessions (see [quality validation (0.6)](ROADMAP.md)).
 - **Recording is never a secret.** Every recording starts with a visible and audible cue, and private talk is never recorded.
 
-Where the project stands is in the [roadmap](ROADMAP.md) (Stages 0 to 14 are built and closed, protocol 5 is out as 0.7.0 and the handout and history screens are in 0.7.1 testing; the readiness list shows what is still unproven), the [changelog](CHANGELOG.md) and [what is built and verified](docs/BUILD-STATUS.md). The rest of this page is how to run it.
+Where the project stands is in the [roadmap](ROADMAP.md) (the first releases to 0.6.7 are built and closed, protocol 5 is out as 0.7.0 and the handout and history screens are in 0.7.1 testing; the readiness list shows what is still unproven), the [changelog](CHANGELOG.md) and [what is built and verified](docs/BUILD-STATUS.md). The rest of this page is how to run it.
 
 <p align="center">
   <img src="docs/images/screens/desktop-table-gm.png" alt="The desktop app during a session: the table down the left, chat with in-character lines, a whisper and a loot drop, and a recording running" width="310">
@@ -117,14 +117,14 @@ vtt-chat-app/
 ├── tauri-client/          # Cross-platform Tauri tray app
 │   ├── src-tauri/         # Rust: tray, panels, hotkeys, autostart, updater
 │   ├── rust-livekit/      # Rust: audio engine + LiveKit client + cue player
-│   └── panels-ui/         # TS/React panels (replaces legacy overlay-ui/)
+│   └── panels-ui/         # TS/React panels
 ├── web/                   # Invite page and the phone app (/app)
 ├── ai/                    # Records pipeline: transcode, Whisper, diarize, summarise
 ├── ddb/                   # OPTIONAL D&D Beyond character import
 ├── status/                # Public status page (React + Radix)
 ├── shared/                # Cross-module TS types, event contracts, validators
 ├── infra/                 # Ubuntu deployment scripts + systemd units
-└── docs/                  # Architecture and setup (docs/archive/ = previous design)
+└── docs/                  # Architecture and setup (docs/archive/ = legacy design)
 ```
 
 Each module has its own `README.md` describing its purpose and current status.
@@ -141,7 +141,7 @@ Each module has its own `README.md` describing its purpose and current status.
 - [docs/architecture/RECORDING-AND-SUMMARIES.md](docs/architecture/RECORDING-AND-SUMMARIES.md) — recording, consent cue, transcription, summaries
 - [docs/architecture/DEPLOYMENT-AND-TRANSPORT.md](docs/architecture/DEPLOYMENT-AND-TRANSPORT.md) — self-host topology, ports, TURN, optional cloud adapters
 - [docs/architecture/STATE-AND-RESILIENCE.md](docs/architecture/STATE-AND-RESILIENCE.md) — state boundaries and recovery rules for long sessions
-- [docs/architecture/QUALITY-VALIDATION.md](docs/architecture/QUALITY-VALIDATION.md) — how the whole system is tested end to end with a long synthetic session (Stage 13; the first full run and its results are in it)
+- [docs/architecture/QUALITY-VALIDATION.md](docs/architecture/QUALITY-VALIDATION.md) — how the whole system is tested end to end with a long synthetic session (quality validation (0.6); the first full run and its results are in it)
 - [docs/READINESS.md](docs/READINESS.md) — the go / no-go list for switching a real group over, with the evidence for each bar
 - [infra/compose/remote-ai/](infra/compose/remote-ai/README.md) — run Whisper (and Ollama) on a GPU machine for a server that has none
 - [docs/CONVENTIONS.md](docs/CONVENTIONS.md) — folder/style conventions in detail
