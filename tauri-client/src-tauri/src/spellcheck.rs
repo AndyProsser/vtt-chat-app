@@ -17,6 +17,7 @@ pub fn enable(window: &WebviewWindow) {
 
 /// The spell-checking languages for the system locale (`en_AU.UTF-8` gives `en_AU`, then `en`), best first.
 /// `C` and `POSIX` (no real locale) give none, so WebKit keeps its own default.
+#[cfg(any(target_os = "linux", test))]
 pub fn languages_for(locale: &str) -> Vec<String> {
     let base = locale.split(['.', '@']).next().unwrap_or_default().trim();
     if base.is_empty() || base == "C" || base == "POSIX" {
@@ -32,6 +33,7 @@ pub fn languages_for(locale: &str) -> Vec<String> {
 }
 
 /// The locale the desktop session runs in, by the usual precedence (`LC_ALL`, then `LC_MESSAGES`, then `LANG`).
+#[cfg(target_os = "linux")]
 pub fn system_locale() -> String {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .into_iter()
