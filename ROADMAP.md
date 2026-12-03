@@ -70,6 +70,14 @@ The frozen contract and the server side of every row, the small uses in both app
 
 All of its wire is already in protocol 5, so it needs no bump.
 
+**Decided (Andy, 2026-12-03):** all six items ship together, built in this order: the help guides; the aside and the mute request; then activity, `/npc` and the sheet link.
+
+- **Aside:** audio only (no private chat); a banner for everyone; it ends for all at the timer or when the DM or the player ends it; never recorded.
+- **Mute request:** the player's app names the DM who asked and offers a one-click unmute; the DM sees that the request landed.
+- **Weekly digest:** sent only when the operator has set up mail, off by default, each player opts in.
+- **`/npc`:** chat and history show the NPC's name; only the DM sees who sent it. Languages use the existing language spans.
+- **D&D Beyond sheet:** a player opens their own, the DM opens anyone's; it opens in the system browser on desktop and phone.
+
 - ⚪ **The DM takes a player aside.** Exists since 0.4.0; finish it: the player can end it, a timer, a hotkey, and it is unmistakable to everyone and never recorded.
 - ⚪ **The DM mutes a player who left their microphone open.** A request, not an enforced mute: the player's app mutes them and says so, and they can unmute at once. The DM can never unmute anyone.
 - ⚪ **Activity on the tables you are not in.** A calm unread count per table in the switcher and a live dot for a recording starting; no sound or popup. The server already sends it; the screens are to do. A None, Own or Default notification level is an app setting, and an optional weekly email digest of counts.
