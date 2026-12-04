@@ -265,3 +265,12 @@ fn long_text_is_cut_to_one_short_line() {
     assert!(body.ends_with('…'));
     assert!(!body.contains('\n'));
 }
+
+#[test]
+fn a_mute_request_always_pops_up_because_the_window_is_usually_hidden() {
+    let ask = table("player.muteRequested", json!({}));
+    let got = classify(&ask, &away(true)).notify.expect("a pop-up");
+    assert!(got.1.contains("unmute"), "it says how to undo it");
+    assert!(!classify(&ask, &away(true)).unread, "no unread dot for it");
+    assert_eq!(classify(&ask, &away(false)), Attention::default());
+}

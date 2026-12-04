@@ -113,6 +113,16 @@ fn classify_kinds(event: &ServerEvent, ctx: &Context<'_>) -> Attention {
                 unread: true,
                 notify: None,
             },
+            // Muted at the DM's request: said aloud whatever the settings, because the window is usually hidden and
+            // the player should know why their microphone went quiet (and that they can unmute).
+            "player.muteRequested" if ctx.in_game => Attention {
+                unread: false,
+                notify: Some((
+                    "Your DM asked you to mute".into(),
+                    "Your microphone was muted. Open the app and press unmute when you are back."
+                        .into(),
+                )),
+            },
             "notification" => match text(data, "kind").as_str() {
                 // Who has answered an invitation is the DM's business, not worth a pop-up.
                 "rsvp.changed" => Attention::default(),
