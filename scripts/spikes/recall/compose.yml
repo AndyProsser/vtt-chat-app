@@ -1,0 +1,21 @@
+# Recall spike (Stage 16). Run as its own project beside the real stack:
+#   docker compose -p recall-spike -f scripts/spikes/recall/compose.yml up -d --build
+# Joins the real stack's network only to reach its Ollama; never touches its database volume.
+name: recall-spike
+
+services:
+  pg:
+    build: ./postgres
+    environment:
+      POSTGRES_PASSWORD: spike
+    volumes: [recall-pg:/var/lib/postgresql]
+    ports: ['127.0.0.1:55432:5432']
+    networks: [vtt]
+
+volumes:
+  recall-pg:
+
+networks:
+  vtt:
+    name: vtt_default
+    external: true
