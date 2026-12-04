@@ -1,6 +1,7 @@
 import { suggest, type ChatContext, type ChatSuggestion } from '@vtt-chat-app/shared';
 
 import { commandPalette, type Role } from './commands.js';
+import { npcNameSuggestions, type NpcName } from './npcNames.js';
 
 /** The app's own commands (they open a window instead of sending a line), added to the shared command list. */
 export const LOCAL = ['/voice', '/loot', '/help'];
@@ -14,14 +15,24 @@ export function composerSuggestions(
   ctx: ChatContext,
   role: Role,
   voices: readonly string[],
-): ChatSuggestion[] {
+  npcNames: readonly NpcName[] = [],
+): ComposerSuggestion[] {
+  // The DM's remembered NPCs come first while `/npc` is being typed (only a DM is offered them).
+  const npcs: ComposerSuggestion[] = role === 'dm' ? npcNameSuggestions(text, npcNames) : [];
   const found = suggest(text, ctx);
-  if (found.kind !== 'commands') return found.items;
+  if (found.kind !== 'commands') return dedupe([...npcs, ...found.items]);
   const local = commandPalette(text, role, voices)
     .filter((c) => LOCAL.includes(c.name))
     .map((c) => ({ label: c.usage, insert: `${c.name} `, description: c.help }));
+  return dedupe([...found.items, ...local]);
+}
+
+/** A suggestion, and for a remembered NPC the name its X forgets. */
+export type ComposerSuggestion = ChatSuggestion & { forget?: string };
+
+function dedupe(items: ComposerSuggestion[]): ComposerSuggestion[] {
   const seen = new Set<string>();
-  return [...found.items, ...local].filter((item) => {
+  return items.filter((item) => {
     const key = item.insert.trim().toLowerCase();
     if (seen.has(key)) return false;
     seen.add(key);

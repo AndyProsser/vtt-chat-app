@@ -61,6 +61,8 @@ nothing extra (a name that starts with a language, like "Orcish Pete", needs `Co
 the chat, not after a reconnect, not in History. You see a quiet "you" beside it. The recording and the summaries hear the character,
 not you. It also works from the phone. Only the DM has `/npc`.
 
+**Remembered characters (desktop app):** type `/npc ` and the characters you have spoken as at this table come up, most recent first. Keep typing to narrow them, and press Tab or Enter to pick one: it fills in the name, the language you last used for them, and the opening quote. The **X** beside a name (or Shift+Delete) forgets it. The list lives on this computer only, so the phone does not have it.
+
 ## The soundboard and scenes (the effects drawer)
 
 - **Sounds and boards**: your own library of clips (several takes each), as big buttons: one-shot or looping.

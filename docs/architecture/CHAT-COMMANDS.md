@@ -129,7 +129,8 @@ language caption when there is one: `/npc Elvish Mother Tidewarden "Welcome."`.
 - **In the record.** It is in-character speech, transcribed with the rest; the recording's chat events and so the summaries name the
   character, not the DM. It is never `ooc` and never a whisper.
 - **Wire:** the optional `speaker` on `send` and on `ChatMessage` (protocol 5, 0.7.0). No new field.
-- **Not included:** remembering or autocompleting NPC names (0.8.0), portraits.
+- **Remembered names (desktop only):** the DM's app keeps the characters spoken as at each table, in this computer's storage (`vtt.npcNames.<table>`, up to 100, most recent first, one entry per name whatever its case, with the language last used; an action line leaves the language alone). After `/npc ` (or `/npc do `, or after a typed language) the matching names come first in the list, narrowed by what is typed; picking one writes `/npc [language] <name> "`. An X beside each forgets it (Shift+Delete too). Nothing is sent to the server, and the phone does not remember names.
+- **Not included:** the campaign's own list of NPCs (0.8.0, with campaign memory), portraits.
 
 ## Wire and storage
 

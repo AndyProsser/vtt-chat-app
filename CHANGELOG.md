@@ -12,6 +12,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **The desktop app remembers the characters you speak as.** Type `/npc ` and the characters you have used at this table come up,
+  most recent first, like an address list; keep typing to narrow them, press Tab or Enter to pick one. It fills in the name, the
+  language you last spoke as them, and the opening quote, so you only type the words. A small **X** beside a name forgets it
+  (Shift+Delete does the same on the highlighted one). The list is kept on this computer, per table, up to 100 names; the phone does
+  not keep one.
 - **Open a character's D&D Beyond sheet.** A small link icon at the top right of a character's hover card (desktop), rail card
   (phone) and the larger details view opens the linked sheet in your own browser, never inside the app. Anyone at the table can open
   anyone's linked sheet (it is public on D&D Beyond already); the icon is not there for a character with no linked sheet.

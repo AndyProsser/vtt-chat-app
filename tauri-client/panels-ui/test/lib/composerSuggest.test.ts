@@ -21,3 +21,32 @@ describe('what the composer offers', () => {
     expect(new Set(inserts).size).toBe(inserts.length);
   });
 });
+
+describe('remembered NPC names in the list', () => {
+  const dmCtx = {
+    selfId: 'dm',
+    members: [{ id: 'dm', name: 'Dee', role: 'dm' as const }],
+    loot: [],
+  } as never;
+  const names = [{ name: 'Gary the Grumpy Gnome', lang: 'gnomish', at: 2 }];
+  it('puts them first for the DM after /npc, with an X to forget each', () => {
+    const items = composerSuggestions('/npc ', dmCtx, 'dm', [], names);
+    expect(items[0]).toMatchObject({
+      insert: '/npc Gnomish Gary the Grumpy Gnome "',
+      forget: 'Gary the Grumpy Gnome',
+    });
+  });
+  it('lists them before the languages while the first word is typed', () => {
+    const items = composerSuggestions('/npc g', dmCtx, 'dm', [], names);
+    expect(items[0]?.insert).toBe('/npc Gnomish Gary the Grumpy Gnome "');
+    expect(items.some((i) => i.insert === '/npc Gnomish ')).toBe(true); // the language list is still there
+  });
+  it('never offers them to a player', () => {
+    const player = {
+      selfId: 'p',
+      members: [{ id: 'p', name: 'Pat', role: 'player' as const }],
+      loot: [],
+    } as never;
+    expect(composerSuggestions('/npc ', player, 'player', [], names)).toEqual([]);
+  });
+});

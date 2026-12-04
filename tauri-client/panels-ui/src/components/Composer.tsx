@@ -8,13 +8,16 @@ import {
   type ChatContext,
   type ChatSuggestion,
 } from '@vtt-chat-app/shared';
+import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { nextUpcoming, planSend } from '../lib/chatSend.js';
 import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
 import { useVoiceCatalog } from '../hooks/useVoiceCatalog.js';
-import { composerSuggestions, LOCAL } from '../lib/composerSuggest.js';
+import { composerSuggestions, LOCAL, type ComposerSuggestion } from '../lib/composerSuggest.js';
+import { forgetNpc, loadNpcNames, rememberNpc } from '../lib/npcNames.js';
+import { useAccount } from '../hooks/useAccount.js';
 import { parseCommand, type Role } from '../lib/commands.js';
 import {
   accountErrorMessage,
@@ -69,9 +72,13 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
     }),
     [members, selfId, available],
   );
-  const items = useMemo<ChatSuggestion[]>(
-    () => composerSuggestions(text, ctx, role, voices ?? []),
-    [text, ctx, role, voices],
+  // The NPCs this DM has spoken as at this table, on this computer (Outlook-style: the ones used come back first).
+  const campaignId = useAccount().status?.campaignId ?? null;
+  const [npcNames, setNpcNames] = useState(() => (campaignId ? loadNpcNames(campaignId) : []));
+  useEffect(() => setNpcNames(campaignId ? loadNpcNames(campaignId) : []), [campaignId]);
+  const items = useMemo<ComposerSuggestion[]>(
+    () => composerSuggestions(text, ctx, role, voices ?? [], npcNames),
+    [text, ctx, role, voices, npcNames],
   );
   const open = items.length > 0 && dismissed !== text;
   const active = Math.min(pick, Math.max(items.length - 1, 0));
@@ -133,6 +140,9 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
           plan.chat.lang,
           plan.chat.speaker,
         );
+      // A character the DM spoke as is remembered, with the language, for the next time.
+      if (plan.chat?.speaker && campaignId)
+        setNpcNames(rememberNpc(campaignId, plan.chat.speaker, plan.chat.lang));
       setText('');
       setArmed(undefined);
       if (plan.rsvp) {
@@ -162,13 +172,36 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
               id={`vtt-composer-opt-${i}`}
               role="option"
               aria-selected={i === active}
-              className={i === active ? 'vtt-palette-on' : undefined}
+              className={
+                [
+                  i === active ? 'vtt-palette-on' : '',
+                  c.forget !== undefined ? 'vtt-palette-npc' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ') || undefined
+              }
               onMouseDown={(e) => {
                 e.preventDefault();
                 choose(c);
               }}
             >
               <b>{c.label}</b> <span>{c.description}</span>
+              {c.forget !== undefined && campaignId && (
+                <button
+                  type="button"
+                  className="vtt-palette-forget"
+                  aria-label={`Forget ${c.forget}`}
+                  title={`Forget ${c.forget}`}
+                  // Pressing the X must not also pick the name.
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setNpcNames(forgetNpc(campaignId, c.forget!));
+                  }}
+                >
+                  <X size={12} aria-hidden />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -214,6 +247,17 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
             if (e.key === 'Tab' || (e.key === 'Enter' && items[active]!.insert !== text)) {
               e.preventDefault();
               choose(items[active]!);
+              return;
+            }
+            // Shift+Delete forgets the highlighted remembered name, as in an address list.
+            if (
+              e.key === 'Delete' &&
+              e.shiftKey &&
+              items[active]?.forget !== undefined &&
+              campaignId
+            ) {
+              e.preventDefault();
+              setNpcNames(forgetNpc(campaignId, items[active]!.forget!));
               return;
             }
             if (e.key === 'Escape') {

@@ -4126,3 +4126,32 @@ html.vtt-popout #root {
   border-style: dashed;
   border-color: color-mix(in srgb, #fff 55%, transparent);
 }
+
+/* A remembered NPC in the command list: its X at the right forgets the name. */
+.vtt-palette li.vtt-palette-npc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vtt-palette li.vtt-palette-npc > span {
+  flex: 1;
+  min-width: 0;
+}
+.vtt-palette-forget {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.vtt-palette-forget:hover,
+.vtt-palette-forget:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, var(--vtt-danger, #e5484d) 28%, transparent);
+}
