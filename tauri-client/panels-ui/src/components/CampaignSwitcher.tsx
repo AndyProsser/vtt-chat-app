@@ -57,7 +57,11 @@ export function CampaignSwitcher() {
       onOpenChange={(next) => {
         setOpen(next);
         // Opening shows fresh counts: the list is read again from the server, and nothing is shown stale.
-        if (next) void accountAddCampaign('refresh', '').then(account.applyStatus, () => undefined);
+        if (next)
+          void accountAddCampaign('refresh', '').then(
+            (fresh) => fresh && account.applyStatus(fresh),
+            () => undefined,
+          );
       }}
     >
       <Popover.Trigger>
