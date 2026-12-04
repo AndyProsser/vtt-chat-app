@@ -287,7 +287,7 @@ Open **Settings** (the cog). It has five tabs:
 - **Sessions**: upcoming sessions and your answer. The DM schedules a session with the calendar-plus icon at the
   top right.
 - **Audio**: microphone, speakers, engine, noise filter, volume, and, for the DM, **hear sound effects myself**.
-- **Notifications**: what you are told about (chat, whispers, handouts and loot, sessions) and **quiet hours**.
+- **Notifications**: what you are told about (chat, whispers, handouts and loot, sessions) and **quiet hours**. **Other tables** chooses what the table switcher shows for tables you are not at: a quiet count of what you missed (and a dot when a recording starts there), for **All chat**, **Whispers to me** only, or **None**. It never makes a sound or a pop-up. If your server has email set up, **Weekly email** (off until you turn it on) sends one short email on Fridays with counts only, never any text, and nothing when nothing is new. On the phone these are in **Menu → Notifications**.
 
 **Finding a table.** If you are not in a campaign yet, or want to join another, open Settings, then Campaign, then
 **Find** in the table switcher (the compass button at its top right; it also shows on the Profile tab when you are in no campaign). Tables that are open to requests

@@ -12,6 +12,14 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Activity on the other tables.** The table switcher shows a quiet count of what you missed at each table (chat and whispers) and a
+  dot when a recording starts there, in the desktop app and on the phone, with one mark on the switcher button so you can see it
+  without opening it. A table's chat counts as read while it is on screen. Never a sound or a pop-up. **Settings → Notifications**
+  (**Menu → Notifications** on the phone) chooses **All chat**, **Whispers to me** or **None**, per device.
+- **A weekly email digest, opt-in.** If your operator has set up email, you can turn on **Weekly email**: once a week (Friday 08:00
+  server time by default; operators set `DIGEST_DAY` and `DIGEST_HOUR`) you get counts of new chat, sessions recorded and summaries
+  ready on your tables. Counts only, never any text, and no email when nothing is new. It is **off for everyone** until they turn it
+  on, so every account was reset to off by this update.
 - **The DM's aside, finished.** The banner counts up how long a private talk has run, for everyone (the phone too). The **player in
   it can end it** as well as the DM, from the banner or with **Ctrl+Shift+E** (the hotkey does nothing unless you are in a talk;
   like your other global shortcuts it is silent on Wayland, where the banner button still works). While it lasts the DM's **sound
