@@ -4,7 +4,7 @@ use super::*;
 fn only_the_player_and_dm_guides_are_offered() {
     assert_eq!(guide_file("player"), Some("PLAYER-GUIDE.md"));
     assert_eq!(guide_file("dm"), Some("DM-GUIDE.md"));
-    assert_eq!(guide_file("install"), Some("INSTALLING-THE-APP.md"));
+    assert_eq!(guide_file("install"), None);
     assert_eq!(guide_file("operator"), None);
     assert_eq!(guide_file("../etc/passwd"), None);
 }

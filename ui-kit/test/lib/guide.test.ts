@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GUIDES,
   classifyGuideLink,
+  guideHeadings,
   guideImagePath,
   guidePath,
   headingSlug,
@@ -107,5 +108,38 @@ describe('guideImagesToMarkdown', () => {
       '![A](../images/a.png)',
     );
     expect(guideImagesToMarkdown('<script>x</script>')).toBe('<script>x</script>');
+  });
+});
+
+describe('guideHeadings', () => {
+  const md = [
+    '# The guide',
+    '',
+    '## 1. Get the app',
+    'text',
+    '### Windows',
+    '```',
+    '## not a heading, it is code',
+    '```',
+    '## 2. `/say` and [links](x.md) **bold**',
+    '#### too deep',
+    '## 3. Status: Online, Away, Offline ##',
+  ].join('\n');
+  it('lists the sections and sub-sections in order, leaving out the title, code and deeper levels', () => {
+    expect(guideHeadings(md).map((h) => [h.level, h.text])).toEqual([
+      [2, '1. Get the app'],
+      [3, 'Windows'],
+      [2, '2. /say and links bold'],
+      [2, '3. Status: Online, Away, Offline'],
+    ]);
+  });
+  it('gives each the id the rendered heading has, so a jump lands on it', () => {
+    expect(guideHeadings(md).map((h) => h.id)).toEqual([
+      '1-get-the-app',
+      'windows',
+      '2-say-and-links-bold',
+      '3-status-online-away-offline',
+    ]);
+    for (const h of guideHeadings(md)) expect(h.id).toBe(headingSlug(h.text));
   });
 });

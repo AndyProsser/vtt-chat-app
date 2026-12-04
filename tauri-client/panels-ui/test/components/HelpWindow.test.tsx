@@ -113,24 +113,44 @@ describe('HelpWindow', () => {
     expect(fetched.opened).toEqual(['https://example.com/x']);
   });
 
-  it('offers the install guide to everyone, and opens it from a link in another guide', async () => {
+  it('has no install guide (the app is already installed), so its link is plain words', async () => {
     await show(
       {
         state: 'ready',
-        text: 'Read [installing the app](INSTALLING-THE-APP.md).',
+        text: 'Read [installing the app](INSTALLING-THE-APP.md) and [the DM guide](DM-GUIDE.md).',
         images: {},
         fromCache: false,
       },
       'player',
     );
-    expect(host.textContent).toContain('Install guide');
-    expect(host.textContent).not.toContain('DM guide');
-    const link = [...host.querySelectorAll('a')].find(
-      (a) => a.textContent === 'installing the app',
-    )!;
-    await act(async () => {
-      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    });
-    expect(fetched.calls).toContain('install');
+    expect(host.textContent).not.toContain('Install guide');
+    const links = [...host.querySelectorAll('a')].map((a) => a.textContent);
+    expect(links).toContain('the DM guide');
+    expect(links).not.toContain('installing the app');
+    expect(host.textContent).toContain('installing the app');
+    expect(fetched.calls).not.toContain('install');
+  });
+
+  it('keeps a header with a Contents list in view, and a chosen section is jumped to', async () => {
+    await show(
+      {
+        state: 'ready',
+        text: '# Guide\n\n## 1. Start\n\ntext\n\n## 2. Voice\n\nmore',
+        images: {},
+        fromCache: false,
+      },
+      'player',
+    );
+    expect(host.querySelector('.ui-guide-bar')).not.toBeNull();
+    const button = host.querySelector('button[aria-label="Contents of this guide"]') as HTMLElement;
+    expect(button).not.toBeNull();
+    await act(async () => button.click());
+    const item = [...document.body.querySelectorAll('.ui-guide-toc-item')].find(
+      (b) => b.textContent === '2. Voice',
+    ) as HTMLElement;
+    expect(item).toBeDefined();
+    await act(async () => item.click());
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(document.body.querySelector('.ui-guide-toc-item')).toBeNull(); // the list closes
   });
 });

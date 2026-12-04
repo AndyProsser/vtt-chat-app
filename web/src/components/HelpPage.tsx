@@ -1,6 +1,7 @@
 import { Callout, Card, Flex, Heading, SegmentedControl, Spinner, Text } from '@radix-ui/themes';
 import {
   GUIDES,
+  GuideContents,
   GuideMarkdown,
   guideImagePath,
   helpRole,
@@ -59,24 +60,32 @@ export function HelpPage({ operator = false }: { operator?: boolean }) {
 
   return (
     <Flex className="join-shell help-shell" direction="column" gap="4">
-      <Flex align="center" justify="between" wrap="wrap" gap="3">
+      <div className="ui-guide-bar">
         <Heading size="6" as="h1">
           {operator ? 'Operator guide' : 'Help'}
         </Heading>
-        {!operator && (
-          <SegmentedControl.Root
-            value={guide}
-            onValueChange={(v) => open(v as GuideId)}
-            aria-label="Guide"
-          >
-            {GUIDES.filter((g) => g.id !== 'operator').map((g) => (
-              <SegmentedControl.Item key={g.id} value={g.id}>
-                {g.label}
-              </SegmentedControl.Item>
-            ))}
-          </SegmentedControl.Root>
-        )}
-      </Flex>
+        <Flex align="center" gap="3" wrap="wrap">
+          {!operator && (
+            <SegmentedControl.Root
+              value={guide}
+              onValueChange={(v) => open(v as GuideId)}
+              aria-label="Guide"
+            >
+              {GUIDES.filter((g) => g.id !== 'operator').map((g) => (
+                <SegmentedControl.Item key={g.id} value={g.id}>
+                  {g.label}
+                </SegmentedControl.Item>
+              ))}
+            </SegmentedControl.Root>
+          )}
+          {result?.state === 'ready' && (
+            <GuideContents
+              text={result.text}
+              onJump={(id) => document.getElementById(id)?.scrollIntoView({ block: 'start' })}
+            />
+          )}
+        </Flex>
+      </div>
       <Card size="3">
         {result === undefined && (
           <Flex align="center" gap="2">

@@ -1,5 +1,5 @@
 import { Button, SegmentedControl } from '@radix-ui/themes';
-import { GuideMarkdown, type GuideId } from '@vtt-chat-app/ui-kit';
+import { GuideContents, GuideMarkdown, type GuideId } from '@vtt-chat-app/ui-kit';
 import { useCallback, useEffect, useState } from 'react';
 import remarkGfm from 'remark-gfm';
 
@@ -10,7 +10,7 @@ import { useTableStore } from '../lib/tableStore.js';
 import { helpFetch, openExternalLink, type HelpResult } from '../lib/tauriBridge.js';
 
 const PLUGINS = [remarkGfm];
-type DesktopGuide = 'player' | 'dm' | 'install';
+type DesktopGuide = 'player' | 'dm';
 
 /**
  * The help guide (0.7.2): the page for your role, with a switch for the DM to read the player's page (to guide someone).
@@ -47,24 +47,35 @@ export function HelpWindow() {
   }, [result, anchor]);
 
   const open = (to: GuideId, section?: string) => {
-    // The Operator guide is read in a browser, from the address `vtt-admin` prints; the desktop shows the others.
-    if (to === 'operator') return;
+    // The Operator guide is read in a browser, from the address `vtt-admin` prints, and the install guide is for people who
+    // do not have the app yet: the desktop shows only the Player and DM guides.
+    if (to !== 'player' && to !== 'dm') return;
     setAnchor(section);
     setPicked(to);
   };
 
   return (
     <div className="vtt-settings vtt-panel-pad">
-      <SegmentedControl.Root
-        value={guide}
-        onValueChange={(v) => open(v as DesktopGuide)}
-        aria-label="Guide"
-        style={{ marginBottom: 12 }}
-      >
-        {dm && <SegmentedControl.Item value="dm">DM guide</SegmentedControl.Item>}
-        <SegmentedControl.Item value="player">Player guide</SegmentedControl.Item>
-        <SegmentedControl.Item value="install">Install guide</SegmentedControl.Item>
-      </SegmentedControl.Root>
+      <div className="ui-guide-bar">
+        {dm ? (
+          <SegmentedControl.Root
+            value={guide}
+            onValueChange={(v) => open(v as DesktopGuide)}
+            aria-label="Guide"
+          >
+            <SegmentedControl.Item value="dm">DM guide</SegmentedControl.Item>
+            <SegmentedControl.Item value="player">Player guide</SegmentedControl.Item>
+          </SegmentedControl.Root>
+        ) : (
+          <b>Player guide</b>
+        )}
+        {result?.state === 'ready' && (
+          <GuideContents
+            text={result.text}
+            onJump={(id) => document.getElementById(id)?.scrollIntoView({ block: 'start' })}
+          />
+        )}
+      </div>
       {result === undefined && <span className="vtt-muted">Loading the guide…</span>}
       {result?.state === 'missing' && (
         <div className="vtt-warning" role="status">
@@ -91,6 +102,7 @@ export function HelpWindow() {
             remarkPlugins={PLUGINS}
             imageSrc={(path) => result.images[path]}
             onOpenGuide={open}
+            canOpen={(g) => g === 'player' || g === 'dm'}
             onOpenExternal={(href) => void openExternalLink(href).catch(console.error)}
           />
         </>

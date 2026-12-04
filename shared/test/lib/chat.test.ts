@@ -291,3 +291,13 @@ describe('/take and /stash', () => {
     expect(suggest('/st', ctx).items.map((i) => i.insert)).toContain('/stash ');
   });
 });
+
+describe('the /help suggestion', () => {
+  it('is offered once while typing /h, and says what it does', () => {
+    const found = suggest('/h', { selfId: 's', members: [], loot: [] } as never);
+    expect(found.kind).toBe('commands');
+    const help = found.items.filter((i) => i.label === '/help');
+    expect(help).toHaveLength(1);
+    expect(help[0]?.description).toBe('Open the help guide for your role');
+  });
+});

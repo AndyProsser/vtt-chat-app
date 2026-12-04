@@ -89,3 +89,38 @@ export const guideImageWidth = (title: string | undefined): number | undefined =
   const m = /^w(\d+)$/.exec(title ?? '');
   return m ? Number(m[1]) : undefined;
 };
+
+export interface GuideHeading {
+  level: 2 | 3;
+  text: string;
+  /** The id the rendered heading has (`headingSlug` of its text), so a jump lands on it. */
+  id: string;
+}
+
+/** A heading's words as they are drawn: links, code marks and emphasis are gone, only the text is left. */
+const plainHeading = (raw: string): string =>
+  raw
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/[`*_~]/g, (c) => (c === '_' ? c : ''))
+    .replace(/\s+#+\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** The sections and sub-sections of a guide, in order, for its Contents list. The title, code blocks and deeper levels are left out. */
+export function guideHeadings(markdown: string): GuideHeading[] {
+  const out: GuideHeading[] = [];
+  let fenced = false;
+  for (const line of markdown.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    const m = /^(#{2,3})\s+(.+)$/.exec(line);
+    if (!m) continue;
+    const text = plainHeading(m[2]!);
+    if (text) out.push({ level: m[1]!.length === 2 ? 2 : 3, text, id: headingSlug(text) });
+  }
+  return out;
+}

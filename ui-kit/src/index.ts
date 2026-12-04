@@ -29,6 +29,7 @@ export type { GuideMarkdownProps } from './components/GuideMarkdown.js';
 export {
   GUIDES,
   classifyGuideLink,
+  guideHeadings,
   guideImagePath,
   guideImageWidth,
   guideImagesToMarkdown,
@@ -36,4 +37,5 @@ export {
   headingSlug,
   helpRole,
 } from './lib/guide.js';
-export type { GuideId, GuideInfo, GuideLink, HelpRole } from './lib/guide.js';
+export type { GuideHeading, GuideId, GuideInfo, GuideLink, HelpRole } from './lib/guide.js';
+export { GuideContents } from './components/GuideContents.js';

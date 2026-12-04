@@ -5,7 +5,6 @@ import {
   insertNewline,
   looksLikeTypo,
   parseComposerInput,
-  suggest,
   type ChatContext,
   type ChatSuggestion,
 } from '@vtt-chat-app/shared';
@@ -15,7 +14,8 @@ import { nextUpcoming, planSend } from '../lib/chatSend.js';
 import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
 import { useVoiceCatalog } from '../hooks/useVoiceCatalog.js';
-import { commandPalette, parseCommand, type Role } from '../lib/commands.js';
+import { composerSuggestions, LOCAL } from '../lib/composerSuggest.js';
+import { parseCommand, type Role } from '../lib/commands.js';
 import {
   accountErrorMessage,
   campaignApi,
@@ -27,7 +27,6 @@ import { useTableStore } from '../lib/tableStore.js';
 import type { RsvpStatus, SessionView } from '../types/index.js';
 
 /** Commands the shared table does not know: they act on this app, not on chat. */
-const LOCAL = ['/voice', '/loot', '/help'];
 const isLocal = (text: string) => LOCAL.includes(text.trim().split(/\s+/)[0]!.toLowerCase());
 
 /** The message box: `/` autocomplete, kinds (say, do, ooc), whispers and quick messages. Errors show here. */
@@ -70,14 +69,10 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
     }),
     [members, selfId, available],
   );
-  const items = useMemo<ChatSuggestion[]>(() => {
-    const found = suggest(text, ctx);
-    if (found.kind !== 'commands') return found.items;
-    const local = commandPalette(text, role, voices)
-      .filter((c) => LOCAL.includes(c.name))
-      .map((c) => ({ label: c.usage, insert: `${c.name} `, description: c.help }));
-    return [...found.items, ...local];
-  }, [text, ctx, role, voices]);
+  const items = useMemo<ChatSuggestion[]>(
+    () => composerSuggestions(text, ctx, role, voices ?? []),
+    [text, ctx, role, voices],
+  );
   const open = items.length > 0 && dismissed !== text;
   const active = Math.min(pick, Math.max(items.length - 1, 0));
   const self = members.find((m) => m.userId === selfId);

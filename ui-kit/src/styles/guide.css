@@ -88,3 +88,69 @@
   margin: 0.2em 0.3em 0.2em 0;
   vertical-align: top;
 }
+
+/* The guide's header stays in view while the page scrolls, with its tabs and the Contents button. */
+.ui-guide-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 0;
+  background: var(--vtt-bar, var(--color-background));
+  border-bottom: 1px solid var(--gray-a5);
+}
+.ui-guide h1,
+.ui-guide h2,
+.ui-guide h3,
+.ui-guide h4 {
+  scroll-margin-top: 4.5rem;
+}
+.ui-guide-toc {
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+}
+.ui-guide-toc nav {
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+}
+.ui-guide-toc-item {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.ui-guide-toc-item[data-level='3'] {
+  padding-left: 22px;
+  opacity: 0.85;
+}
+.ui-guide-toc-item:hover,
+.ui-guide-toc-item:focus-visible {
+  background: var(--accent-a4);
+}
+
+/* Tables: the first column is the thing being described (a command, a status), so it keeps its words together and the
+   second takes the rest; a table too wide for the screen scrolls sideways instead of squeezing the first column. */
+.ui-guide table {
+  width: max-content;
+  max-width: 100%;
+}
+.ui-guide td:first-child,
+.ui-guide th:first-child {
+  min-width: 8em;
+}
+.ui-guide td:first-child code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.ui-guide td:not(:first-child),
+.ui-guide th:not(:first-child) {
+  min-width: 12em;
+}

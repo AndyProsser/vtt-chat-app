@@ -42,6 +42,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Help guides have a header that stays in view, with a Contents list** (web and desktop): it holds the guide tabs and a
+  **Contents** button that lists the guide's sections and jumps to the one you pick. Tables in the guides keep their first column
+  readable (a command no longer breaks across lines), and the desktop help window shows only the Player and DM guides.
 - **"Update needed" fills the window.** When the app and its server no longer match, the notice now covers the whole window and cannot be dismissed (no Escape, and nothing behind it can be used): update, quit, or **Change server**, which signs you out and forgets the server so the sign-in screen asks for another. The quiet "Version X is available" strip no longer shows beside it, so there is one notice, not two.
 - **Stop Effects sits at the foot of the sound drawer**, level with the bottom of the Favourites and Recent boxes, which leaves the sliders more room.
 - **The install guide is a help page, and no guide links to GitHub.** The Help page has an **Install** tab (and `/help/install`), the
@@ -52,6 +55,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **`/help` was offered two or three times** in the desktop chat's command list; it is listed once.
 - **One update notice, not two.** When the app is older than its server, the "Update needed" screen and the quiet "Version X is available" strip no longer show together.
 - **A handout shared again now shows in the chat again.** Hiding a handout removes its card from the chat, but sharing it a second time
   (to the party or to a player) never brought the card back on the desktop. It now returns as a fresh card at the bottom, once.

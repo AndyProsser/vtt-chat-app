@@ -324,8 +324,7 @@ export type HelpResult =
   | { state: 'ready'; text: string; images: Record<string, string>; fromCache: boolean }
   | { state: 'missing' }
   | { state: 'failed' };
-export const helpFetch = (guide: 'player' | 'dm' | 'install') =>
-  invoke<HelpResult>('help_fetch', { guide });
+export const helpFetch = (guide: 'player' | 'dm') => invoke<HelpResult>('help_fetch', { guide });
 
 export const panelOpen = (name: string) => invoke<void>('panel_open', { name });
 /** Closes every open panel window (not the main one): switching campaign leaves none of the old campaign open. */

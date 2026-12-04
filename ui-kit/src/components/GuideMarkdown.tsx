@@ -19,6 +19,8 @@ export interface GuideMarkdownProps {
   imageSrc: (path: string) => string | undefined;
   /** Another guide was clicked: show it (and scroll to `anchor`). */
   onOpenGuide: (guide: GuideId, anchor?: string) => void;
+  /** Which guides this reader can show; a link to any other is plain text. Omitted: all of them. */
+  canOpen?: (guide: GuideId) => boolean;
   /** An outside link was clicked. The desktop passes its system-browser opener, so the panel's webview never navigates away; the web app leaves it out and the link opens in a new tab. */
   onOpenExternal?: (href: string) => void;
 }
@@ -45,6 +47,7 @@ export function GuideMarkdown({
   imageSrc,
   onOpenGuide,
   onOpenExternal,
+  canOpen,
 }: GuideMarkdownProps) {
   const components: Components = {
     h1: heading('h1'),
@@ -80,6 +83,7 @@ export function GuideMarkdown({
             {children}
           </a>
         );
+      if (link.kind === 'guide' && canOpen && !canOpen(link.guide)) return <span>{children}</span>;
       if (link.kind === 'guide')
         return (
           <a
