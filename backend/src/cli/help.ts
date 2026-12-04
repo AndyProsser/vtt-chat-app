@@ -130,6 +130,18 @@ export const SERVER_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    group: 'digest',
+    title: 'Weekly email digest',
+    commands: [
+      {
+        usage: 'digest test <email> [--sample]',
+        summary:
+          'send that account a digest of its last 7 days now, to see the email and prove mail works (needs SMTP_URL). ' +
+          'It does not change their opt-in or their weekly schedule; --sample sends made-up tables instead',
+      },
+    ],
+  },
+  {
     group: 'recording',
     title: 'Recordings',
     commands: [

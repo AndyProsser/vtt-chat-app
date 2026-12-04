@@ -14,6 +14,19 @@ export interface DigestContent {
   tables: DigestTable[];
 }
 
+/** What `vtt-admin digest test` did: sent one, found nothing new to send, or found no account with that address. */
+export interface DigestTestResult {
+  kind: 'sent' | 'nothing-new' | 'no-account';
+  tables: DigestTable[];
+}
+
+/** Made-up tables for `vtt-admin digest test --sample`, so an operator can see the email with no real activity. */
+export const SAMPLE_DIGEST_TABLES: readonly DigestTable[] = [
+  { name: 'The Sunken Temple', chat: 41, sessions: 1, summaries: 1 },
+  { name: 'Curse of the Ashen Crown', chat: 7, sessions: 0, summaries: 0 },
+  { name: 'Friday One-Shots', chat: 0, sessions: 2, summaries: 2 },
+];
+
 export interface DigestDeps {
   store: Store;
   records: RecordsStore;
@@ -55,6 +68,22 @@ export class DigestService {
         );
       }
     }
+  }
+
+  /**
+   * `vtt-admin digest test <email>`: one digest for that address now, of the last 7 days (or sample tables), whether or
+   * not the account opted in. It never marks the account, so the weekly schedule is untouched. Sending can throw.
+   */
+  async testFor(email: string, options: { sample?: boolean } = {}): Promise<DigestTestResult> {
+    const user = await this.deps.store.getUserByEmail(email.trim().toLowerCase());
+    if (!user) return { kind: 'no-account', tables: [] };
+    const now = (this.deps.now ?? Date.now)();
+    const tables = options.sample
+      ? SAMPLE_DIGEST_TABLES.map((t) => ({ ...t }))
+      : await this.tablesFor(user.id, now - 7 * 86_400_000);
+    if (tables.length === 0) return { kind: 'nothing-new', tables: [] };
+    await this.deps.send(user.email, { tables });
+    return { kind: 'sent', tables };
   }
 
   private async tablesFor(userId: string, since: number): Promise<DigestTable[]> {

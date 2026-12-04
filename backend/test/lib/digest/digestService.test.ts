@@ -222,3 +222,37 @@ describe('the weekly digest', () => {
     expect(await store.getUser('ann')).toBeUndefined();
   });
 });
+
+describe('a test digest for one address (vtt-admin digest test)', () => {
+  it('sends the last 7 days of counts at once, opted in or not, and leaves the weekly schedule alone', async () => {
+    await user('ann', { emailDigest: false, lastDigestAt: SLOT - DAY });
+    await user('bob');
+    await table('t1', 'The Cellar', ['ann', 'bob']);
+    await line('t1', 'm1', 'bob', NOW - 2 * DAY);
+    await line('t1', 'm2', 'bob', NOW - 8 * DAY); // older than a week: not counted
+    const result = await service.testFor('ann@example.com');
+    expect(result).toEqual({
+      kind: 'sent',
+      tables: [{ name: 'The Cellar', chat: 1, sessions: 0, summaries: 0 }],
+    });
+    expect(sent).toEqual([{ to: 'ann@example.com', digest: { tables: result.tables } }]);
+    expect((await store.getUser('ann'))?.lastDigestAt).toBe(SLOT - DAY);
+    expect((await store.getUser('ann'))?.emailDigest).toBe(false);
+  });
+
+  it('sends nothing when nothing is new, unless asked for sample tables', async () => {
+    await user('ann');
+    await table('t1', 'The Cellar', ['ann']);
+    expect(await service.testFor('ann@example.com')).toEqual({ kind: 'nothing-new', tables: [] });
+    expect(sent).toEqual([]);
+    const sample = await service.testFor('ann@example.com', { sample: true });
+    expect(sample.kind).toBe('sent');
+    expect(sample.tables.length).toBeGreaterThan(1);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('says so for an address with no account, and sends nothing', async () => {
+    expect(await service.testFor('nobody@example.com')).toEqual({ kind: 'no-account', tables: [] });
+    expect(sent).toEqual([]);
+  });
+});

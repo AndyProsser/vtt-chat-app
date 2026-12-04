@@ -1462,3 +1462,46 @@ describe('test: is everything working?', () => {
     expect(out.join('\n')).toMatch(/test voice/);
   });
 });
+
+describe('digest test', () => {
+  it('sends a test digest through the mail the server is set up with, and says what it held', async () => {
+    const asked: [string, boolean][] = [];
+    const digestTest = async (email: string, sample: boolean) => {
+      asked.push([email, sample]);
+      return {
+        kind: 'sent' as const,
+        tables: [{ name: 'The Cellar', chat: 3, sessions: 1, summaries: 1 }],
+      };
+    };
+    expect(await run('digest test Ann@Example.com', [], { digestTest })).toBe(0);
+    expect(asked).toEqual([['ann@example.com', false]]);
+    expect(out.join('\n')).toContain('ann@example.com');
+    expect(out.join('\n')).toContain('The Cellar');
+    expect(await run('digest test ann@example.com --sample', [], { digestTest })).toBe(0);
+    expect(asked[1]).toEqual(['ann@example.com', true]);
+  });
+
+  it('says when nothing is new, or there is no such account', async () => {
+    expect(
+      await run('digest test ann@example.com', [], {
+        digestTest: async () => ({ kind: 'nothing-new' as const, tables: [] }),
+      }),
+    ).toBe(0);
+    expect(out.join('\n')).toContain('--sample');
+    expect(
+      await run('digest test nobody@example.com', [], {
+        digestTest: async () => ({ kind: 'no-account' as const, tables: [] }),
+      }),
+    ).toBe(1);
+    expect(err.join('\n')).toContain('no account');
+  });
+
+  it('refuses, saying why, when the server has no mail set up, and needs an address', async () => {
+    expect(await run('digest test ann@example.com')).toBe(1);
+    expect(err.join('\n')).toContain('SMTP_URL');
+    err = [];
+    expect(await run('digest test')).toBe(2);
+    expect(await run('digest')).toBe(2);
+    expect(out.join('\n')).toContain('digest test <email> [--sample]');
+  });
+});

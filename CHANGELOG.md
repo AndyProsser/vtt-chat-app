@@ -10,6 +10,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **`vtt-admin digest test <email> [--sample]`** sends one weekly digest to that account now: its last 7 days of counts,
+  or with `--sample` three made-up tables, so an operator can see the email and prove mail works. It needs `SMTP_URL`
+  (it says so without it) and leaves the account's opt-in and weekly schedule untouched.
+
 ### Changed
 
 - **The voice test is tucked away until you want it.** In **Settings → Audio**, the flask icon before **Voice tone** shows

@@ -41,6 +41,7 @@ import {
 } from '../lib/campaigns/campaignArchive.js';
 import type { AccountService } from '../lib/auth/accountService.js';
 import type { SignupService } from '../lib/auth/signupService.js';
+import type { DigestTestResult } from '../lib/digest/digestService.js';
 import type { Store } from '../lib/store/store.js';
 import { publishUpdates } from '../lib/updates/publish.js';
 import { mirrorUsage, type SyncResult } from '../lib/updates/sync.js';
@@ -85,6 +86,11 @@ export interface AdminDeps {
   updatesSource?: string;
   /** Health checks for `status`. Injected so tests need no live services. */
   probes?: Probe[];
+  /**
+   * `vtt-admin digest test`: send one weekly digest to an address now (or sample tables with `sample`). Undefined when the
+   * server has no mail set up (`SMTP_URL`).
+   */
+  digestTest?: (email: string, sample: boolean) => Promise<DigestTestResult>;
   /**
    * `vtt-admin test`: the checks, injected because they need live services. A missing one is not available in this
    * process (AI is tested inside the worker's container on a Compose install).
@@ -358,6 +364,8 @@ export async function runAdmin(args: string[], options: AdminDeps): Promise<numb
         return await campaigns(deps, command, rest);
       case 'memory':
         return await memory(deps, command, rest);
+      case 'digest':
+        return await digest(deps, command, rest);
       case 'updates':
         return await updates(deps, command, rest);
       case undefined:
@@ -1438,6 +1446,43 @@ async function recordings(deps: Ctx, command: string | undefined, rest: string[]
       misuse(deps, 'recording', command);
       return 2;
   }
+}
+
+/** `digest test <email> [--sample]`: one weekly digest, now, so an operator can see the email and that mail works. */
+async function digest(deps: Ctx, command: string | undefined, rest: string[]): Promise<number> {
+  const { ui } = deps;
+  const email = rest
+    .find((r) => !r.startsWith('--'))
+    ?.trim()
+    .toLowerCase();
+  const sample = rest.includes('--sample');
+  if (command !== 'test' || !email) {
+    misuse(deps, 'digest', command === 'test' ? undefined : command);
+    return 2;
+  }
+  if (!deps.digestTest)
+    throw new SettingError(
+      'this server has no mail set up: set SMTP_URL, MAIL_FROM and PUBLIC_URL in its settings, restart it, then try again',
+    );
+  const result = await deps.digestTest(email, sample);
+  if (result.kind === 'no-account') throw new SettingError(`no account with the address ${email}`);
+  if (result.kind === 'nothing-new') {
+    deps.out(
+      `Nothing new at ${email}'s tables in the last 7 days, so nothing was sent. ` +
+        `Add ${ui.command('--sample')} to send one with sample tables.`,
+    );
+    return 0;
+  }
+  deps.out(
+    ui.good(`Sent a ${sample ? 'sample ' : ''}weekly digest to ${email}`) +
+      ' (their weekly schedule and opt-in are unchanged):',
+  );
+  for (const t of result.tables)
+    deps.out(
+      `  ${ui.bold(t.name)}: ${plural(t.chat, 'chat message')}, ${plural(t.sessions, 'session')} recorded, ` +
+        `${plural(t.summaries, 'summary', 'summaries')} ready`,
+    );
+  return 0;
 }
 
 async function memory(deps: Ctx, command: string | undefined, rest: string[]): Promise<number> {

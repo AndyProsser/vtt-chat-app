@@ -18,6 +18,8 @@ import { EgressClient, RoomServiceClient } from 'livekit-server-sdk';
 import { AccountService } from '../lib/auth/accountService.js';
 import { SignupService } from '../lib/auth/signupService.js';
 import { loadConfig } from '../lib/config.js';
+import { DigestService } from '../lib/digest/digestService.js';
+import { createSmtpMailTransport } from '../lib/http/smtpTransport.js';
 import { checkReach, type VoiceTarget, type WebTarget } from '../lib/selftest/reach.js';
 import { routerWanAddress, type RouterAddress } from '../lib/selftest/router.js';
 import { serverCountry } from '../lib/selftest/nodes.js';
@@ -220,8 +222,23 @@ async function main(): Promise<number> {
               runAiTest(flags, { settings: await records.getAiSettings(), env: process.env }),
           }),
     };
+    // `digest test`: the same mail transport and digest the server uses, built only when mail is set up (SMTP_URL).
+    const mailer = config.smtp
+      ? createSmtpMailTransport(config.smtp.url, config.smtp.from, config.smtp.publicUrl)
+      : undefined;
+    const digestTest = mailer
+      ? (email: string, sample: boolean) =>
+          new DigestService({
+            store,
+            records,
+            send: (to, content) => mailer.sendDigest(to, content),
+            day: config.digest.day,
+            hour: config.digest.hour,
+          }).testFor(email, { sample })
+      : undefined;
     return await runAdmin(process.argv.slice(2), {
       selfTest,
+      ...(digestTest ? { digestTest } : {}),
       store,
       accounts,
       signups: new SignupService({ store, accounts }),
