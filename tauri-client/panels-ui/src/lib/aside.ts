@@ -8,6 +8,10 @@ export interface AsideInfo {
   /** The player the DM took aside, by the name the table knows them by. */
   name: string;
   playerId: string;
+  /** Epoch ms the talk began (`null` from a server that does not say). */
+  startedAt: number | null;
+  /** Only the two in the talk may end it (the server refuses anyone else). */
+  canEnd: boolean;
 }
 
 const nameOf = (members: readonly Member[], id: string): string => {
@@ -24,7 +28,13 @@ export function asideInfo(
   const a = view.aside;
   if (!a) return undefined;
   const role: AsideRole = selfId === a.dmId ? 'dm' : selfId === a.playerId ? 'player' : 'table';
-  return { role, name: nameOf(members, a.playerId), playerId: a.playerId };
+  return {
+    role,
+    name: nameOf(members, a.playerId),
+    playerId: a.playerId,
+    startedAt: a.startedAt ?? null,
+    canEnd: role !== 'table',
+  };
 }
 
 /** The banner's words, for each person's side of it. */
@@ -54,4 +64,13 @@ export function asideText(info: AsideInfo): { title: string; detail: string } {
  */
 export function asideToggle(view: PartyView, userId: string): string | null {
   return view.aside?.playerId === userId ? null : userId;
+}
+
+/** How long the talk has run, for the banner: `2:10`, or `1:02:05` past an hour. Never negative. */
+export function asideClock(startedAt: number | null, now: number): string {
+  const total = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(total / 3600);
+  const m = Math.floor(total / 60) % 60;
+  return h > 0 ? `${h}:${two(m)}:${two(total % 60)}` : `${m}:${two(total % 60)}`;
 }

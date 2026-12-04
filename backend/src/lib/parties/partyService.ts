@@ -220,7 +220,11 @@ export class PartyService {
     for (const p of people) for (const sid of p.audioTrackSids) owner.set(sid, p.identity);
     // The DM's soundboard track is not a voice: during a private talk the running scene carries on for the table, and only the
     // player taken aside does not hear it (the DM, who is in the talk, already hears their own).
-    const soundboard = new Set(people.flatMap((p) => p.soundboardTrackSids ?? []));
+    // Only the DM in the talk is trusted to publish it: a track's name is the publisher's to choose, so anyone else's "soundboard"
+    // is cut like a voice.
+    const soundboard = new Set(
+      people.filter((p) => p.identity === talk?.dmId).flatMap((p) => p.soundboardTrackSids ?? []),
+    );
 
     const nextApplied = new Map<string, Set<string>>();
     for (const listener of people) {

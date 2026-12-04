@@ -228,6 +228,24 @@ describe('party.state', () => {
     });
   });
 
+  it('keeps when a private talk started, so the banner can show how long it has run', () => {
+    const s = applyEvent(emptyTable, {
+      t: 'party.state',
+      d: {
+        parties: [],
+        assignments: {},
+        split: false,
+        aside: { dmId: 'd', playerId: 'p', startedAt: 123 },
+      },
+    });
+    expect(s.parties.aside).toEqual({ dmId: 'd', playerId: 'p', startedAt: 123 });
+    const older = applyEvent(emptyTable, {
+      t: 'party.state',
+      d: { parties: [], assignments: {}, split: false, aside: { dmId: 'd', playerId: 'p' } },
+    });
+    expect(older.parties.aside?.startedAt).toBeNull();
+  });
+
   it('adds nothing to the chat by itself: the server writes the line, and it is kept', () => {
     const split = applyEvent(emptyTable, {
       t: 'party.state',

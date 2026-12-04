@@ -2558,6 +2558,10 @@ body,
   flex: 1;
   min-width: 0;
 }
+.vtt-aside-clock {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
 .vtt-aside-text span {
   opacity: 0.85;
 }

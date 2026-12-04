@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Member, PartyView } from '../../src/types/index.js';
-import { asideInfo, asideText, asideToggle } from '../../src/lib/aside.js';
+import { asideClock, asideInfo, asideText, asideToggle } from '../../src/lib/aside.js';
 
 const members = [
   { userId: 'dm', displayName: 'Dee', role: 'dm' },
@@ -27,5 +27,17 @@ describe('aside', () => {
     expect(asideToggle(none, 'p1')).toBe('p1');
     expect(asideToggle(talk, 'p1')).toBeNull();
     expect(asideToggle(talk, 'p2')).toBe('p2');
+  });
+
+  it('counts the talk up from when it started, as m:ss and then h:mm:ss', () => {
+    expect(asideClock(null, 5_000)).toBe('0:00');
+    expect(asideClock(1_000, 131_000)).toBe('2:10');
+    expect(asideClock(0, 3_725_000)).toBe('1:02:05');
+    expect(asideClock(9_000, 1_000)).toBe('0:00'); // a clock that ran backwards is zero, not negative
+  });
+  it('lets the DM and the player in the talk end it, and nobody else', () => {
+    expect(asideInfo(talk, members, 'dm')?.canEnd).toBe(true);
+    expect(asideInfo(talk, members, 'p1')?.canEnd).toBe(true);
+    expect(asideInfo(talk, members, 'p2')?.canEnd).toBe(false);
   });
 });

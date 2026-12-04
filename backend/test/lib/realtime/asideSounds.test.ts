@@ -126,4 +126,23 @@ describe('the DM’s effects during a private talk', () => {
     expect(cut(users.bob.id)).not.toContain('s-dm');
     expect(cut(users.bob.id)).toContain('v-dm'); // the table still loses the DM's voice
   });
+
+  it('does not trust a track called soundboard from anyone but the DM in the talk', async () => {
+    people[1] = {
+      identity: users.alice.id,
+      audioTrackSids: ['v-alice', 's-alice'],
+      soundboardTrackSids: ['s-alice'],
+    };
+    people[2] = {
+      identity: users.bob.id,
+      audioTrackSids: ['v-bob', 's-bob'],
+      soundboardTrackSids: ['s-bob'],
+    };
+    await parties.aside(campaignId, users.dm.id, users.alice.id);
+    const cut = (who: string) =>
+      calls.filter((c) => c.listener === who && !c.subscribe).flatMap((c) => c.sids);
+    expect(cut(users.bob.id)).toContain('s-alice'); // the player in the talk cannot leak it out through a renamed track
+    expect(cut(users.dm.id)).toContain('s-bob'); // and a bystander's renamed track is cut like their voice
+    expect(cut(users.bob.id)).not.toContain('s-dm');
+  });
 });

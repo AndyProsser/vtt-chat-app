@@ -215,7 +215,11 @@ export function applyEvent(state: TableState, event: SyncEvent): TableState {
       const a = asObj(d.aside);
       const aside =
         typeof a.dmId === 'string' && typeof a.playerId === 'string'
-          ? { dmId: a.dmId, playerId: a.playerId }
+          ? {
+              dmId: a.dmId,
+              playerId: a.playerId,
+              startedAt: typeof a.startedAt === 'number' ? a.startedAt : null,
+            }
           : null;
       const next: PartyView = { parties, assignments, split: d.split === true, aside };
       // What changed is told in chat by the server (a stored `notice` line), so it is kept; nothing is made up here.

@@ -117,7 +117,7 @@ export interface PartyView {
   assignments: Record<string, string>;
   split: boolean;
   /** A private talk in progress: the DM and one player hear only each other. */
-  aside?: { dmId: string; playerId: string } | null;
+  aside?: { dmId: string; playerId: string; startedAt?: number | null } | null;
 }
 
 /** A loot or handout notice shown inline in chat; `after` is the chat line it follows. */
