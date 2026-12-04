@@ -61,9 +61,17 @@ export function HelpPage({ operator = false }: { operator?: boolean }) {
   return (
     <Flex className="join-shell help-shell" direction="column" gap="4">
       <div className="ui-guide-bar">
-        <Heading size="6" as="h1">
-          {operator ? 'Operator guide' : 'Help'}
-        </Heading>
+        <Flex align="center" gap="3">
+          {result?.state === 'ready' && (
+            <GuideContents
+              text={result.text}
+              onJump={(id) => document.getElementById(id)?.scrollIntoView({ block: 'start' })}
+            />
+          )}
+          <Heading size="6" as="h1">
+            {operator ? 'Operator guide' : 'Help'}
+          </Heading>
+        </Flex>
         <Flex align="center" gap="3" wrap="wrap">
           {!operator && (
             <SegmentedControl.Root
@@ -77,12 +85,6 @@ export function HelpPage({ operator = false }: { operator?: boolean }) {
                 </SegmentedControl.Item>
               ))}
             </SegmentedControl.Root>
-          )}
-          {result?.state === 'ready' && (
-            <GuideContents
-              text={result.text}
-              onJump={(id) => document.getElementById(id)?.scrollIntoView({ block: 'start' })}
-            />
           )}
         </Flex>
       </div>

@@ -60,4 +60,26 @@ describe('the help page header', () => {
     await act(async () => (items[2] as HTMLElement).click());
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
+  it('puts the Contents icon before the title, opens it on a mouse hover, and a click then keeps it open', async () => {
+    await act(async () => {
+      root.render(createElement(Theme, null, createElement(HelpPage)));
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    const bar = host.querySelector('.ui-guide-bar')!;
+    const button = bar.querySelector('button[aria-label="Contents of this guide"]') as HTMLElement;
+    const title = bar.querySelector('h1')!;
+    expect(button.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.textContent).toBe('');
+    const mouse = (type: string) => {
+      const e = new MouseEvent(type, { bubbles: true });
+      Object.defineProperty(e, 'pointerType', { value: 'mouse' });
+      return e;
+    };
+    await act(async () => button.dispatchEvent(mouse('pointerover')));
+    expect(document.body.querySelectorAll('.ui-guide-toc-item').length).toBe(3);
+    await act(async () => button.click());
+    expect(document.body.querySelectorAll('.ui-guide-toc-item').length).toBe(3);
+  });
 });

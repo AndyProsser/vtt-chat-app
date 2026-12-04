@@ -7,6 +7,11 @@
 .ui-guide > :first-child {
   margin-top: 0;
 }
+.ui-guide-bar-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .ui-guide h1,
 .ui-guide h2,
 .ui-guide h3,
@@ -89,7 +94,8 @@
   vertical-align: top;
 }
 
-/* The guide's header stays in view while the page scrolls, with its tabs and the Contents button. */
+/* The guide's header stays in view while the page scrolls: the Contents icon first, then the title or tabs. It has room at
+   both ends, so the title and the last tab never touch the edge. */
 .ui-guide-bar {
   position: sticky;
   top: 0;
@@ -99,7 +105,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 8px 0;
+  padding: 8px 12px;
   background: var(--vtt-bar, var(--color-background));
   border-bottom: 1px solid var(--gray-a5);
 }

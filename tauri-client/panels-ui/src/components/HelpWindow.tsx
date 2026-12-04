@@ -57,24 +57,26 @@ export function HelpWindow() {
   return (
     <div className="vtt-settings vtt-panel-pad">
       <div className="ui-guide-bar">
-        {dm ? (
-          <SegmentedControl.Root
-            value={guide}
-            onValueChange={(v) => open(v as DesktopGuide)}
-            aria-label="Guide"
-          >
-            <SegmentedControl.Item value="dm">DM guide</SegmentedControl.Item>
-            <SegmentedControl.Item value="player">Player guide</SegmentedControl.Item>
-          </SegmentedControl.Root>
-        ) : (
-          <b>Player guide</b>
-        )}
-        {result?.state === 'ready' && (
-          <GuideContents
-            text={result.text}
-            onJump={(id) => document.getElementById(id)?.scrollIntoView({ block: 'start' })}
-          />
-        )}
+        <div className="ui-guide-bar-start">
+          {result?.state === 'ready' && (
+            <GuideContents
+              text={result.text}
+              onJump={(id) => document.getElementById(id)?.scrollIntoView({ block: 'start' })}
+            />
+          )}
+          {dm ? (
+            <SegmentedControl.Root
+              value={guide}
+              onValueChange={(v) => open(v as DesktopGuide)}
+              aria-label="Guide"
+            >
+              <SegmentedControl.Item value="dm">DM guide</SegmentedControl.Item>
+              <SegmentedControl.Item value="player">Player guide</SegmentedControl.Item>
+            </SegmentedControl.Root>
+          ) : (
+            <b>Player guide</b>
+          )}
+        </div>
       </div>
       {result === undefined && <span className="vtt-muted">Loading the guide…</span>}
       {result?.state === 'missing' && (
