@@ -172,7 +172,9 @@ export const ddbAction = (action: 'link' | 'sync' | 'unlink', characterId: strin
 export const accountAddCampaign = (action: 'join' | 'create' | 'refresh', value: string) =>
   invoke<AccountStatus>('account_add_campaign', { action, value });
 
-export const accountSignOut = () => invoke<AccountStatus>('account_sign_out');
+/** Signs out. `forgetServer` also drops the server address ("Change server"), so the sign-in screen starts blank. */
+export const accountSignOut = (forgetServer = false) =>
+  invoke<AccountStatus>('account_sign_out', { forgetServer });
 
 export const panelHydrate = () => invoke<Hydration>('panel_hydrate');
 

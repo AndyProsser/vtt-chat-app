@@ -3,17 +3,18 @@ import { useEffect } from 'react';
 
 import { useUpdate } from '../hooks/useUpdate.js';
 import { useUpdateRequired } from '../hooks/useUpdateRequired.js';
-import { appQuit } from '../lib/tauriBridge.js';
+import { accountSignOut, appQuit } from '../lib/tauriBridge.js';
 import { updateRequiredText } from '../lib/updateRequired.js';
 
 /**
  * The server and this app no longer speak the same version, so nothing can work until the app is
  * updated. This **fills the window** and cannot be dismissed (no Escape, no close button, nothing behind it can be
  * reached), finds the matching build straight away, and then **asks**: nothing installs or restarts until the
- * player presses the button. It never traps anyone for good: Quit is always there.
+ * player presses the button. It never traps anyone for good: **Change server** signs out and forgets the server so another
+ * can be chosen, and Quit is always there.
  */
 export function UpdateRequiredModal() {
-  const { kind, check } = useUpdateRequired();
+  const { kind, check, reset } = useUpdateRequired();
   const { available, busy, canInstall, error, check: lookUp, install } = useUpdate(false);
   const fixable = kind === 'older' || kind === 'refused';
 
@@ -44,6 +45,16 @@ export function UpdateRequiredModal() {
           </p>
         )}
         <div className="vtt-block-actions">
+          <Button
+            variant="soft"
+            color="gray"
+            onClick={() =>
+              // Sign out and forget the server, so the sign-in screen asks for another one.
+              void accountSignOut(true).then(reset, console.error)
+            }
+          >
+            Change server
+          </Button>
           <Button variant="soft" color="gray" onClick={() => void appQuit()}>
             Quit
           </Button>

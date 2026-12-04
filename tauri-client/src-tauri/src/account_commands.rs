@@ -548,12 +548,14 @@ pub async fn account_sign_out(
     app: AppHandle,
     state: State<'_, AccountState>,
     sessions: State<'_, SessionState>,
+    // "Change server": also forget the server address, so the sign-in screen starts blank.
+    forget_server: Option<bool>,
 ) -> Result<Value, AccountError> {
     let mut inner = state.0.lock().await;
     if let (Some(server), Some(token)) = (&inner.saved.server, &inner.saved.session_token) {
         AccountClient::new(server).logout(token).await;
     }
-    let server = inner.saved.server.clone();
+    let server = kept_server(&inner.saved, forget_server.unwrap_or(false));
     teardown(&app, &sessions).await;
     inner.saved = Saved {
         server,
@@ -571,6 +573,15 @@ pub async fn account_sign_out(
         &inner.campaigns,
         !inner.creation_refused,
     ))
+}
+
+/// The server address a sign-out leaves behind: kept by default, dropped by "Change server".
+fn kept_server(saved: &Saved, forget: bool) -> Option<String> {
+    if forget {
+        None
+    } else {
+        saved.server.clone()
+    }
 }
 
 async fn teardown(app: &AppHandle, sessions: &SessionState) {
@@ -1057,3 +1068,7 @@ mod home_tests;
 #[cfg(test)]
 #[path = "../test/account_commands/external_link_tests.rs"]
 mod external_link_tests;
+
+#[cfg(test)]
+#[path = "../test/account_commands/sign_out_tests.rs"]
+mod sign_out_tests;

@@ -17,6 +17,10 @@ vi.mock('@tauri-apps/api/core', () => ({
     switch (command) {
       case 'server_version_check':
         return versionCheck;
+      case 'account_sign_out':
+        // Forgetting the server leaves nothing to compare against.
+        versionCheck = { appVersion: '0.6.7', serverVersion: null, relation: 'unknown' };
+        return { signedIn: false, server: null };
       case 'update_can_install':
         return canInstall;
       case 'update_check':
@@ -173,6 +177,36 @@ describe('the other cases', () => {
     expect(document.body.querySelector('.vtt-block')).not.toBeNull();
     expect(button('Use another server')).toBeUndefined();
     const labels = [...document.body.querySelectorAll('button')].map((b) => b.textContent);
-    expect(labels).toEqual(['Quit', 'Update now']);
+    expect(labels).toEqual(['Change server', 'Quit', 'Update now']);
+  });
+
+  it('Change server signs out, forgets the server, and the screen goes away', async () => {
+    await draw();
+    const invokeMock = (await import('@tauri-apps/api/core')).invoke as unknown as {
+      mock: { calls: [string, Record<string, unknown>?][] };
+    };
+    await click(button('Change server'));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(calls).toContain('account_sign_out');
+    const args = invokeMock.mock.calls.find(([c]) => c === 'account_sign_out')?.[1];
+    expect(args).toEqual({ forgetServer: true });
+    expect(document.body.querySelector('.vtt-block')).toBeNull();
+  });
+
+  it('forgets a live refusal too, so a refused app is not stuck behind the screen', async () => {
+    versionCheck = { appVersion: '0.7.0', serverVersion: '0.7.0', relation: 'match' };
+    await draw();
+    await act(async () => signedOutHandler?.('incompatible-server'));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(document.body.querySelector('.vtt-block')).not.toBeNull();
+    await click(button('Change server'));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(document.body.querySelector('.vtt-block')).toBeNull();
   });
 });

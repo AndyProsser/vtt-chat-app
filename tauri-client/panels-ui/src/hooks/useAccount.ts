@@ -71,6 +71,6 @@ export function useAccount(): AccountApi {
     signInWithCode: (server, code) => run(() => accountSignInCode(server, code)),
     selectCampaign: (id) => run(() => accountSelectCampaign(id)),
     addCampaign: (action, value) => run(() => accountAddCampaign(action, value)),
-    signOut: () => run(accountSignOut),
+    signOut: () => run(() => accountSignOut()),
   };
 }

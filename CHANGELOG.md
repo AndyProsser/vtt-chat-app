@@ -76,7 +76,7 @@ list gains three fields that an older app ignores; a new app on a 0.7.0 server s
 
 ### Changed
 
-- **"Update needed" fills the window.** When the app and its server no longer match, the notice now covers the whole window and cannot be dismissed (no Escape, and no "Use another server"): update, or quit. The quiet "Version X is available" strip no longer shows beside it, so there is one notice, not two.
+- **"Update needed" fills the window.** When the app and its server no longer match, the notice now covers the whole window and cannot be dismissed (no Escape, and nothing behind it can be used): update, quit, or **Change server**, which signs you out and forgets the server so the sign-in screen asks for another. The quiet "Version X is available" strip no longer shows beside it, so there is one notice, not two.
 - **Stop Effects sits at the foot of the sound drawer**, level with the bottom of the Favourites and Recent boxes, which leaves the sliders more room.
 - **"DM" everywhere, never "GM" or "Game Master"**, in the apps and the docs.
 - **Counts on the top bar are badges** on the button's top-right corner (`9+` above nine): unread sessions, items not
