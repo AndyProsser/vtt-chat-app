@@ -151,6 +151,11 @@ impl Unread {
 #[derive(Default)]
 pub struct SelfId(std::sync::Mutex<String>);
 
+/// Who this app's player is (empty before the server accepts the sign-in).
+pub fn self_id(app: &AppHandle) -> String {
+    app.state::<SelfId>().0.lock().unwrap().clone()
+}
+
 /// Last notification shown, to keep a burst of whispers from becoming a burst of pop-ups.
 #[derive(Default)]
 pub struct LastNotified(std::sync::Mutex<Option<Instant>>);

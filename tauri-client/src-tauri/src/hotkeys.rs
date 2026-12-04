@@ -18,6 +18,8 @@ pub enum HotkeyAction {
     PushToTalkReleased,
     ToggleMute,
     TogglePanel,
+    /// Ends the private talk this player is in (the DM or the player taken aside); starting one has no hotkey.
+    EndAside,
 }
 
 impl HotkeyAction {
@@ -29,6 +31,7 @@ impl HotkeyAction {
             "push_to_talk_released" => Some(Self::PushToTalkReleased),
             "toggle_mute" => Some(Self::ToggleMute),
             "toggle_panel" => Some(Self::TogglePanel),
+            "end_aside" => Some(Self::EndAside),
             _ => None,
         }
     }
@@ -45,7 +48,7 @@ pub fn mute_state_for(action: HotkeyAction, currently_muted: bool) -> Option<boo
         HotkeyAction::PushToTalkPressed => Some(false),
         HotkeyAction::PushToTalkReleased => Some(true),
         HotkeyAction::ToggleMute => Some(!currently_muted),
-        HotkeyAction::TogglePanel => None,
+        HotkeyAction::TogglePanel | HotkeyAction::EndAside => None,
     }
 }
 
@@ -56,6 +59,8 @@ pub struct MicrophoneStatePayload {
     pub muted: bool,
     /// The consent gate is holding the mic closed regardless (a start cue is playing).
     pub gated: bool,
+    /// Muted because the DM asked: the panels offer a one-click unmute and name the DM.
+    pub requested: bool,
 }
 
 /// Records the player's mute choice, applies it to the microphone through the consent gate, and
@@ -63,6 +68,14 @@ pub struct MicrophoneStatePayload {
 /// the tray. The one place that changes the player's mute — the hotkey path (`dispatch`, below)
 /// and the UI mute button (`commands::set_microphone_muted`) both call it, so a click and a
 /// keypress can't drift.
+/// The DM asked this player to mute (`player.muteRequested`). Mutes exactly as the mute button does, then tells the
+/// panels why (`requested`). A mic that is already shut is left alone and says nothing.
+pub fn mute_on_request(app: &AppHandle) {
+    if app.state::<MicGate>().note_request() {
+        apply_microphone_mute(app, true);
+    }
+}
+
 pub fn apply_microphone_mute(app: &AppHandle, muted: bool) {
     if !muted {
         // Unmuting while Away means the player is back.
@@ -95,6 +108,7 @@ pub fn push_mute_to_client(app: &AppHandle, effective_muted: bool) {
         MicrophoneStatePayload {
             muted: gate.user_muted(),
             gated: gate.gate_held(),
+            requested: gate.requested(),
         },
     );
 }
@@ -104,6 +118,11 @@ pub fn push_mute_to_client(app: &AppHandle, effective_muted: bool) {
 pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
     if action == HotkeyAction::TogglePanel {
         let _ = app.emit(PANEL_TOGGLE_EVENT, ());
+        return;
+    }
+
+    if action == HotkeyAction::EndAside {
+        crate::aside::end_if_in_talk(app);
         return;
     }
 
@@ -139,6 +158,10 @@ pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
 
 fn toggle_mute_shortcut() -> Shortcut {
     Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyM)
+}
+
+fn end_aside_shortcut() -> Shortcut {
+    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyE)
 }
 
 fn toggle_panel_shortcut() -> Shortcut {
@@ -180,6 +203,9 @@ pub fn register_global_shortcuts(app: &AppHandle) {
     });
     register_one(app, toggle_panel_shortcut(), |state| {
         (state == ShortcutState::Pressed).then_some(HotkeyAction::TogglePanel)
+    });
+    register_one(app, end_aside_shortcut(), |state| {
+        (state == ShortcutState::Pressed).then_some(HotkeyAction::EndAside)
     });
 }
 

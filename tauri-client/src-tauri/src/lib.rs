@@ -1,5 +1,6 @@
 mod account;
 mod account_commands;
+mod aside;
 mod attention;
 mod audio_prefs;
 mod autostart;
@@ -108,6 +109,7 @@ pub fn run() {
         .manage(rust_livekit::SharedClient::default())
         .manage(rust_livekit::engine::voice_test::VoiceTest::default())
         .manage(mic_gate::MicGate::default())
+        .manage(aside::InAside::default())
         .manage(status_commands::StatusState::default())
         .manage(attention::Unread::default())
         .manage(attention::LastNotified::default())

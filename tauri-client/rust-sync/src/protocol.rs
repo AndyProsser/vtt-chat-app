@@ -188,6 +188,7 @@ pub fn is_table_frame(t: &str) -> bool {
             | "join.request"
             | "join.decided"
             | "sound.prefs"
+            | "player.muteRequested"
     ) || t.starts_with("loot.")
 }
 
@@ -207,6 +208,7 @@ pub fn is_table_command(t: &str) -> bool {
             | "party.move"
             | "party.reset"
             | "party.aside"
+            | "player.mute"
     )
 }
 

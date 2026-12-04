@@ -379,3 +379,19 @@ fn client_frames_match_the_backend_schema() {
     let stats: Value = serde_json::from_str(&stats_frame("c", 40.0, 5.0, 1.5)).unwrap();
     assert_eq!(stats["d"]["packetLossPct"], 1.5);
 }
+
+#[test]
+fn the_mute_request_reaches_the_app_and_the_dm_may_send_it() {
+    // Server -> the player's app: relayed as a table frame.
+    assert!(is_table_frame("player.muteRequested"));
+    // The DM's panel -> server: a known table command, so the panel may send it.
+    assert!(is_table_command("player.mute"));
+    let sent: Value = serde_json::from_str(
+        &command_frame("player.mute", json!({ "campaignId": "c", "userId": "u" })).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(sent["t"], "player.mute");
+    assert_eq!(sent["d"], json!({ "campaignId": "c", "userId": "u" }));
+    // There is no frame that unmutes anyone.
+    assert!(!is_table_command("player.unmute"));
+}

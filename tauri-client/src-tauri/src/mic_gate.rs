@@ -17,6 +17,8 @@ pub fn effective_mute(user_muted: bool, gate_held: bool) -> bool {
 pub struct MicGate {
     user_muted: AtomicBool,
     gate_held: AtomicBool,
+    /// The DM asked this player to mute, and they have not unmuted since (the notice shows while this holds).
+    requested: AtomicBool,
 }
 
 impl Default for MicGate {
@@ -25,6 +27,7 @@ impl Default for MicGate {
         Self {
             user_muted: AtomicBool::new(true),
             gate_held: AtomicBool::new(false),
+            requested: AtomicBool::new(false),
         }
     }
 }
@@ -33,6 +36,10 @@ impl MicGate {
     /// Records the player's mute choice and returns whether the mic should now be closed.
     pub fn set_user_muted(&self, muted: bool) -> bool {
         self.user_muted.store(muted, Ordering::SeqCst);
+        if !muted {
+            // Unmuting, by the player's own hand, ends the request: the DM can ask, never hold the mic shut.
+            self.requested.store(false, Ordering::SeqCst);
+        }
         self.effective()
     }
 
@@ -40,6 +47,20 @@ impl MicGate {
     pub fn set_gate(&self, held: bool) -> bool {
         self.gate_held.store(held, Ordering::SeqCst);
         self.effective()
+    }
+
+    /// The DM's request arrived. Returns whether it closed an open mic (so the player is told); a mic that
+    /// was already muted is left alone and shows no notice.
+    pub fn note_request(&self) -> bool {
+        if self.user_muted() {
+            return false;
+        }
+        self.requested.store(true, Ordering::SeqCst);
+        true
+    }
+
+    pub fn requested(&self) -> bool {
+        self.requested.load(Ordering::SeqCst)
     }
 
     pub fn user_muted(&self) -> bool {

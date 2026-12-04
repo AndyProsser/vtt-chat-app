@@ -239,6 +239,14 @@ pub async fn start_session(
                             if t == "roster.update" {
                                 crate::soundboard::note_roster(&app, data).await;
                             }
+                            match t.as_str() {
+                                "player.muteRequested" => crate::hotkeys::mute_on_request(&app),
+                                "party.state" => {
+                                    let me = crate::attention::self_id(&app);
+                                    crate::aside::note_party_state(&app, data, &me);
+                                }
+                                _ => {}
+                            }
                             crate::soundboard::on_table(&app, t, data).await;
                         }
                         _ => {}

@@ -41,3 +41,29 @@ fn open_only_when_unmuted_and_gate_released() {
     gate.set_gate(true);
     assert!(!gate.set_gate(false));
 }
+
+#[test]
+fn a_dm_request_mutes_and_is_remembered_until_the_player_unmutes() {
+    let gate = MicGate::default();
+    gate.set_user_muted(false);
+    assert!(!gate.requested());
+    assert!(gate.note_request(), "an open mic is closed by the request");
+    assert!(gate.requested());
+    gate.set_user_muted(true);
+    assert!(
+        gate.requested(),
+        "muting again must not forget why they were muted"
+    );
+    gate.set_user_muted(false);
+    assert!(!gate.requested(), "unmuting clears it at once");
+}
+
+#[test]
+fn a_request_to_someone_already_muted_changes_nothing() {
+    let gate = MicGate::default(); // starts muted
+    assert!(!gate.note_request());
+    assert!(
+        !gate.requested(),
+        "no notice for a mic that was already shut"
+    );
+}

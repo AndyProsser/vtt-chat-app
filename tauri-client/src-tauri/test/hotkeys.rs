@@ -56,3 +56,13 @@ fn rejects_unknown_action_names() {
     assert_eq!(HotkeyAction::from_name("unmute"), None);
     assert_eq!(HotkeyAction::from_name("PushToTalkPressed"), None);
 }
+
+#[test]
+fn end_aside_never_touches_the_microphone_and_is_found_by_name() {
+    assert_eq!(mute_state_for(HotkeyAction::EndAside, true), None);
+    assert_eq!(mute_state_for(HotkeyAction::EndAside, false), None);
+    assert_eq!(
+        HotkeyAction::from_name("end_aside"),
+        Some(HotkeyAction::EndAside)
+    );
+}

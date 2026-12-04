@@ -198,6 +198,7 @@ pub fn livekit_snapshot(
         crate::hotkeys::MicrophoneStatePayload {
             muted: gate.user_muted(),
             gated: gate.gate_held(),
+            requested: gate.requested(),
         },
     )
 }
