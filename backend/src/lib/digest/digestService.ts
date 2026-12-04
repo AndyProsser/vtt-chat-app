@@ -38,12 +38,16 @@ export class DigestService {
   async run(): Promise<void> {
     const now = (this.deps.now ?? Date.now)();
     const slot = lastSlot(now, this.deps.day, this.deps.hour);
-    for (const user of await this.deps.store.listUsers()) {
-      if (!user.emailDigest || (user.lastDigestAt ?? 0) >= slot) continue;
+    for (const listed of await this.deps.store.listUsers()) {
+      if (!listed.emailDigest || (listed.lastDigestAt ?? 0) >= slot) continue;
       try {
+        // The list may be minutes old by this account's turn: read it again, so an opt-out or a deletion in between is honoured.
+        const user = await this.deps.store.getUser(listed.id);
+        if (!user?.emailDigest || (user.lastDigestAt ?? 0) >= slot) continue;
         const tables = await this.tablesFor(user.id, user.lastDigestAt ?? slot - 7 * 86_400_000);
         if (tables.length > 0) await this.deps.send(user.email, { tables });
-        await this.deps.store.putUser({ ...user, lastDigestAt: now });
+        // Only the one column: writing the whole account back could undo a change made meanwhile.
+        await this.deps.store.setLastDigestAt(user.id, now);
       } catch (error) {
         // Never the address or the counts: just that one failed.
         (this.deps.log ?? console.warn)(

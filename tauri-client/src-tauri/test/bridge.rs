@@ -92,3 +92,14 @@ fn the_tail_is_bounded_and_never_evicts_the_snapshot() {
     feed.clear();
     assert!(feed.hydrate()["snapshot"].is_null());
 }
+
+#[test]
+fn table_activity_is_live_only_so_a_reopened_window_does_not_count_it_twice() {
+    let activity = ServerEvent::Table {
+        t: "table.activity".into(),
+        data: json!({ "campaignId": "c", "kind": "chat" }),
+    };
+    let (value, retain) = panel_event(&activity).unwrap();
+    assert_eq!(value["t"], "table.activity");
+    assert!(!retain);
+}

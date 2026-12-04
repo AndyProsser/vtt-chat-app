@@ -556,6 +556,14 @@ pub struct CampaignList {
     pub can_create: bool,
 }
 
+/// A count the server sent (0 when it is missing, as from an older server).
+fn count(item: &Value, key: &str) -> u32 {
+    item.get(key)
+        .and_then(Value::as_u64)
+        .and_then(|n| u32::try_from(n).ok())
+        .unwrap_or(0)
+}
+
 pub fn parse_campaign_list(body: &Value) -> CampaignList {
     let items = body
         .get("campaigns")
@@ -598,6 +606,8 @@ pub fn parse_campaign_list(body: &Value) -> CampaignList {
                             .get("playerCount")
                             .and_then(Value::as_u64)
                             .and_then(|n| u32::try_from(n).ok()),
+                        unread_chat: count(item, "unreadChat"),
+                        unread_whispers: count(item, "unreadWhispers"),
                     })
                 })
                 .collect()
@@ -640,6 +650,12 @@ pub struct CampaignItem {
     /// How many players sit at the table (the DM is not counted); absent from an older server.
     #[serde(default)]
     pub player_count: Option<u32>,
+    /// New public chat lines since this account last read the table's chat (capped by the server); 0 from an older server.
+    #[serde(default)]
+    pub unread_chat: u32,
+    /// New whispers to this account since they last read it.
+    #[serde(default)]
+    pub unread_whispers: u32,
 }
 
 fn default_bard() -> String {

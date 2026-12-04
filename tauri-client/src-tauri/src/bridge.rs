@@ -101,7 +101,8 @@ pub fn panel_event(server_event: &ServerEvent) -> Option<(Value, bool)> {
             true,
         ),
         ServerEvent::RosterChanged { .. } => (event("roster.changed", Value::Null), true),
-        ServerEvent::Table { t, data } => (event(t, data.clone()), true),
+        // Activity on another table is live only: a window opened later must not replay it into a count again.
+        ServerEvent::Table { t, data } => (event(t, data.clone()), t != "table.activity"),
         _ => return None,
     })
 }

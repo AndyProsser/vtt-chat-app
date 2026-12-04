@@ -40,6 +40,8 @@ export interface Store {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   putUser(user: User): Promise<void>;
+  /** Records when the weekly digest last considered this account, touching nothing else; does nothing if the account is gone. */
+  setLastDigestAt(userId: string, at: number): Promise<void>;
 
   getSession(id: string): Promise<Session | undefined>;
   listSessionsForUser(userId: string): Promise<Session[]>;

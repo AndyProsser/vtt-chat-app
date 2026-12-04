@@ -307,6 +307,10 @@ export class PostgresStore implements Store {
     );
   }
 
+  async setLastDigestAt(userId: string, at: number): Promise<void> {
+    await this.db.query('UPDATE users SET last_digest_at = $2 WHERE id = $1', [userId, at]);
+  }
+
   getSession = (id: string): Promise<Session | undefined> =>
     this.one(toSession, 'SELECT * FROM sessions WHERE id = $1', [id]);
 

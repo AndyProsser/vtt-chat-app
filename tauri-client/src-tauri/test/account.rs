@@ -602,6 +602,10 @@ fn the_campaign_list_reads_the_game_masters_name_and_whether_you_may_create() {
     assert!(!list.can_create);
     assert_eq!(list.items[0].dm_name.as_deref(), Some("Dana"));
     assert_eq!(list.items[1].dm_name, None);
+    assert_eq!(
+        list.items[0].unread_chat, 0,
+        "a server that predates the counts says nothing"
+    );
     // A server that predates the flag leaves creation allowed (it still refuses after submit).
     let old = serde_json::json!({ "campaigns": [] });
     assert!(parse_campaign_list(&old).can_create);
@@ -705,4 +709,27 @@ fn the_campaign_list_reads_the_dm_and_the_player_count_for_the_switcher() {
     assert_eq!(list.items[1].dm_user_id, None);
     assert_eq!(list.items[1].dm_avatar_url, None);
     assert_eq!(list.items[1].player_count, None);
+}
+
+#[test]
+fn the_campaign_list_carries_the_unread_counts_for_the_switcher() {
+    use super::parse_campaign_list;
+    let body = serde_json::json!({
+        "campaigns": [
+            { "role": "player", "unreadChat": 7, "unreadWhispers": 2, "campaign": { "id": "c1", "name": "A" } },
+            { "role": "player", "unreadChat": "x", "campaign": { "id": "c2", "name": "B" } }
+        ]
+    });
+    let list = parse_campaign_list(&body);
+    assert_eq!(
+        (list.items[0].unread_chat, list.items[0].unread_whispers),
+        (7, 2)
+    );
+    assert_eq!(
+        (list.items[1].unread_chat, list.items[1].unread_whispers),
+        (0, 0)
+    );
+    let out = serde_json::to_value(&list.items[0]).unwrap();
+    assert_eq!(out["unreadChat"], 7);
+    assert_eq!(out["unreadWhispers"], 2);
 }

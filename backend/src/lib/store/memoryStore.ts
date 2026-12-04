@@ -84,6 +84,11 @@ export class MemoryStore implements Store {
     this.data.users.set(user.id, copy(user));
   };
 
+  setLastDigestAt = async (userId: string, at: number): Promise<void> => {
+    const user = this.data.users.get(userId);
+    if (user) this.data.users.set(userId, { ...user, lastDigestAt: at });
+  };
+
   getSession = async (id: string): Promise<Session | undefined> =>
     copyOrUndefined(this.data.sessions.get(id));
   listSessionsForUser = async (userId: string): Promise<Session[]> =>

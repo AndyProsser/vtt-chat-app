@@ -395,3 +395,8 @@ fn the_mute_request_reaches_the_app_and_the_dm_may_send_it() {
     // There is no frame that unmutes anyone.
     assert!(!is_table_command("player.unmute"));
 }
+
+#[test]
+fn table_activity_reaches_the_app_as_a_table_frame() {
+    assert!(is_table_frame("table.activity"));
+}

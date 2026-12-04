@@ -177,4 +177,48 @@ describe('the weekly digest', () => {
     await service.run();
     expect(sent).toHaveLength(0);
   });
+
+  it('honours an opt-out or a change made while it runs, and never rewrites the rest of the account', async () => {
+    await user('ann');
+    await user('bob');
+    await table('t1', 'The Cellar', ['ann', 'bob']);
+    await line('t1', 'm1', 'cy', SLOT - DAY);
+    const racing = new DigestService({
+      store,
+      records,
+      now: () => NOW,
+      day: 5,
+      hour: 8,
+      send: async (to, digest) => {
+        sent.push({ to, digest });
+        // While the first mail goes, bob opts out and ann changes her name.
+        await store.putUser({ ...(await store.getUser('bob'))!, emailDigest: false });
+        await store.putUser({ ...(await store.getUser('ann'))!, displayName: 'Ann the Bold' });
+      },
+    });
+    await racing.run();
+    expect(sent.map((s) => s.to)).toEqual(['ann@example.com']); // bob had opted out before his turn
+    const ann = (await store.getUser('ann'))!;
+    expect(ann.displayName).toBe('Ann the Bold'); // not overwritten by the stale copy
+    expect(ann.lastDigestAt).toBe(NOW);
+    expect((await store.getUser('bob'))!.emailDigest).toBe(false); // still off
+  });
+
+  it('does not bring back an account that was deleted while it ran', async () => {
+    await user('ann');
+    await table('t1', 'The Cellar', ['ann']);
+    await line('t1', 'm1', 'bob', SLOT - DAY);
+    const deleting = new DigestService({
+      store,
+      records,
+      now: () => NOW,
+      day: 5,
+      hour: 8,
+      send: async () => {
+        (store as unknown as { data: { users: Map<string, unknown> } }).data.users.delete('ann');
+      },
+    });
+    await deleting.run();
+    expect(await store.getUser('ann')).toBeUndefined();
+  });
 });
