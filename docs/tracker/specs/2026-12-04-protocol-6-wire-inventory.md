@@ -1,4 +1,4 @@
-# Protocol 6: the wire inventory (draft 2026-12-04; not frozen)
+# Protocol 6: the wire inventory (frozen 2026-12-04; to be built in 0.8.0)
 
 This is the **contract freeze** for 0.8.0 ([ROADMAP Stage 16](../../../ROADMAP.md#stage-16-campaign-memory-protocol-6-080)),
 written from the approved design, [campaign memory and Recall](2026-12-04-0.8.0-campaign-memory-design.md), and its
@@ -9,7 +9,7 @@ is any new or changed field, route or message between server and apps
 version to 0.8.0, a 0.7 app cannot join a 0.8 server, and the guard (`backend/src/lib/wire/contract.ts` against
 `shared/protocol.contract.json`) is updated from these rows at the start of 0.8.0, not before.
 
-**Status:** draft. No row is frozen until Andy has been through it. Calls marked **my call** are Claude's, for Andy to
+**Status: frozen 2026-12-04 (Andy).** All six rows went through with Andy, his answers are in each row, and the release split below is agreed. Calls marked **my call** are Claude's, for Andy to
 veto; **Open** is for Andy to answer.
 
 ```mermaid
@@ -23,7 +23,7 @@ flowchart LR
 
 ## The rows
 
-### 1. ⬜ Recall search (DM only)
+### 1. ✅ Recall search (DM only)
 
 **Wire:** `GET /api/campaigns/:id/recall?q=<text>&sessions=<last3|last10|all|recordingId>` → `RecallResult`:
 
@@ -60,7 +60,7 @@ renderer; vector-only hits, which have no matched words, come back as the passag
 
 **Open:** none.
 
-### 2. ⬜ A Recall result in context, and the recall mark
+### 2. ✅ A Recall result in context, and the recall mark
 
 **Wire:**
 
@@ -75,7 +75,7 @@ anything. The app sends it when the DM opens a result.
 
 **Open:** none.
 
-### 3. ⬜ Recall's state on the campaign snapshot (DM only)
+### 3. ✅ Recall's state on the campaign snapshot (DM only)
 
 **Wire:** an additive `recall: 'off' | 'learning' | 'ready'` on the campaign snapshot, sent **to the DM only**. `off`
 hides the tray item, panel and hotkey; `learning` shows the panel with a quiet "still learning" note (first index,
@@ -88,7 +88,7 @@ same notice. No field changes.
 
 **Open:** none.
 
-### 4. ⬜ Glossary entries become memory entries
+### 4. ✅ Glossary entries become memory entries
 
 The glossary routes (`/api/campaigns/:id/glossary`, DM only) stay; the entry they return grows. Today:
 `{ id, term, kind: 'person'|'place'|'item'|'spell'|'other', aliases, status: 'approved'|'suggested' }`.
@@ -116,12 +116,12 @@ client-side filters by kind and source; `/npc`'s picker is this list filtered to
 
 **Open:**
 
-- **A.** Should the DM be able to **add** a relation by hand in 0.8, or is "edit the gist" enough until real use says
-  otherwise?
-- **B.** The AI's suggested gist for the DM's own entry: is a quiet "suggested update" with Accept / Dismiss on the
-  entry right, or should the AI simply leave DM-written entries alone (no suggestions at all)?
+- **A. Decided (Andy, 2026-12-04):** no hand-added relations in 0.8; editing the gist is enough until real use says
+  otherwise.
+- **B. Decided (Andy, 2026-12-04):** yes, a quiet "suggested update" with Accept / Dismiss on the DM's own entry; never
+  an overwrite.
 
-### 5. ⬜ Lore import
+### 5. ✅ Lore import
 
 Step H's pipeline (design: "The rest of Stage 16"; tracker notes for Step H). DM only.
 
@@ -143,9 +143,9 @@ row; the phone web app can upload a file with the same route whenever it gets a 
 
 **Open:**
 
-- **C.** Lore import in **0.8.2** (after Recall and the memory graph), or sooner?
+- **C. Decided (Andy, 2026-12-04):** lore import is 0.8.2, after Recall and the memory graph.
 
-### 6. ⬜ Nothing else on the chat, roster or records routes
+### 6. ✅ Nothing else on the chat, roster or records routes
 
 Checked against the design: Recall marks, passage indexing, the ranked package, the worker's yielding while the Recall
 panel is open, and glossary suggestions for Whisper are **server-only**. The transcript reaches the DM through row 1's
@@ -167,7 +167,7 @@ these were checked, not forgotten.
   carries the merged glossary/memory entries, relations and lore imports, so its `manifest.json` version goes up in
   0.8.0. Passages and embeddings are **not** exported; an import re-indexes them.
 
-## The releases (proposed)
+## The releases (agreed with Andy, 2026-12-04)
 
 | Release   | Name                     | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
