@@ -14,6 +14,8 @@ export const STORAGE_KEYS = {
   inventoryTab: 'vtt.inventory.tab',
   /** The Players panel: connection graphs or numbers. */
   linkView: 'vtt.linkView',
+  /** What other tables show in the switcher: none, own (whispers to you) or default (all chat). */
+  activityLevel: 'vtt.activityLevel',
 } as const;
 
 /** The soundboard favourites of one campaign, per kind of pin (`vtt.<kind>.<campaign>`). */

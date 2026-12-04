@@ -173,6 +173,10 @@ export const accountAddCampaign = (action: 'join' | 'create' | 'refresh', value:
   invoke<AccountStatus>('account_add_campaign', { action, value });
 
 /** Signs out. `forgetServer` also drops the server address ("Change server"), so the sign-in screen starts blank. */
+/** The weekly digest: whether the server can send it, and whether this account has it on. `enabled` sets it first. */
+export const accountDigest = (enabled?: boolean) =>
+  invoke<{ available: boolean; enabled: boolean }>('account_digest', { enabled: enabled ?? null });
+
 export const accountSignOut = (forgetServer = false) =>
   invoke<AccountStatus>('account_sign_out', { forgetServer });
 

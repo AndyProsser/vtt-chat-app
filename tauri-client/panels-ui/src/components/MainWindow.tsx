@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
 import { usePanelBridge } from '../hooks/usePanelBridge.js';
+import { useActivityFeed } from '../hooks/useActivityFeed.js';
+import { useMarkRead } from '../hooks/useMarkRead.js';
 import { useCampaignUpdates } from '../hooks/useCampaignUpdates.js';
 import { useJoinFeed } from '../hooks/useJoinFeed.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
@@ -42,11 +44,16 @@ export function MainWindow() {
   );
 }
 
+const NO_TABLES: never[] = [];
+
 function Table({ selfId }: { selfId: string | null }) {
   usePanelBridge();
   useTableFeed();
   useJoinFeed();
   useCampaignUpdates();
+  const { status: account } = useAccount();
+  useActivityFeed(account?.campaigns ?? NO_TABLES, account?.campaignId ?? null);
+  useMarkRead(account?.campaignId ?? null);
   const members = useTableStore((s) => s.members);
   const dm = isDm(members, selfId);
   const [drawer, setDrawer] = useState(false);

@@ -33,6 +33,10 @@ export interface CampaignSummary {
   dmAvatarUrl?: string | null;
   /** How many players sit at the table (the DM not counted); absent from an older server. */
   playerCount?: number | null;
+  /** New public chat since you last read this table's chat (0 from an older server). */
+  unreadChat?: number;
+  /** New whispers to you since then. */
+  unreadWhispers?: number;
 }
 
 export interface AccountError {

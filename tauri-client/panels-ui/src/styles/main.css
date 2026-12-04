@@ -4041,3 +4041,25 @@ html.vtt-popout #root {
   gap: 12px;
   margin-top: 12px;
 }
+
+/* Activity on the other tables: a calm count and a quiet dot, never a sound or a pop-up. */
+.vtt-table-unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--vtt-accent, #7c5cff) 28%, transparent);
+  color: inherit;
+}
+.vtt-table-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vtt-danger, #e5484d);
+  flex: none;
+}

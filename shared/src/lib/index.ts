@@ -18,3 +18,4 @@ export * from './gmNotes.js';
 export * from './selfTest.js';
 export * from './itemStyle.js';
 export * from './lootDraft.js';
+export * from './tableActivity.js';

@@ -22,6 +22,7 @@ export function TableCard({
   current,
   busy,
   session,
+  unread,
   onChoose,
   onRsvp,
 }: {
@@ -29,6 +30,8 @@ export function TableCard({
   current: boolean;
   busy: boolean;
   session?: NextSession;
+  /** What happened here while you were elsewhere, at your notification level (the switcher only). */
+  unread?: { text: string | undefined; live: boolean };
   onChoose: () => void;
   onRsvp: (status: RsvpChoice) => void;
 }) {
@@ -56,6 +59,18 @@ export function TableCard({
             <b className="vtt-table-name" title={table.name}>
               {table.name}
             </b>
+            {unread?.live && (
+              <span
+                className="vtt-table-live"
+                role="img"
+                aria-label="A recording just started here"
+              />
+            )}
+            {unread?.text && (
+              <span className="vtt-table-unread" role="img" aria-label={`${unread.text} new here`}>
+                {unread.text}
+              </span>
+            )}
             {typeof table.playerCount === 'number' && (
               <span className="vtt-table-count" title="Players at this table">
                 <Users size={13} aria-hidden />
