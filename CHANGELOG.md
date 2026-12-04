@@ -10,81 +10,92 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-04
+
+A **PATCH** release on protocol 5, the DM's hand: a 0.7.x app and a 0.7.2 server mix freely, in either direction (what a
+0.7.2 server adds is simply absent with an older app). **Players:** update the app (it offers itself once the server is
+updated and has synced). **Operators:** update the server (`vtt-admin update`, or run the installer again), then run
+`vtt-admin updates sync` so the apps are offered. Two new optional settings: `DIGEST_DAY` and `DIGEST_HOUR` (the weekly
+email, which needs `SMTP_URL`), and `HELP_DIR` (set for you by the installers and the container image).
+
 ### Added
 
-- **The desktop app remembers the characters you speak as.** Type `/npc ` and the characters you have used at this table come up,
-  most recent first, like an address list; keep typing to narrow them, press Tab or Enter to pick one. It fills in the name, the
-  language you last spoke as them, and the opening quote, so you only type the words. A small **X** beside a name forgets it
-  (Shift+Delete does the same on the highlighted one). The list is kept on this computer, per table, up to 100 names; the phone does
-  not keep one.
-- **Open a character's D&D Beyond sheet.** A small link icon at the top right of a character's hover card (desktop), rail card
-  (phone) and the larger details view opens the linked sheet in your own browser, never inside the app. Anyone at the table can open
-  anyone's linked sheet (it is public on D&D Beyond already); the icon is not there for a character with no linked sheet.
-- **`/npc`: the DM speaks as a character.** `/npc Mother Tidewarden "The bell rings once more."` posts a line as that character, in the
-  quoted serif style under the character's name; put a language first for its own typeface (`/npc Elvish Gribbit "Hail."`), or use
-  `/npc do Gribbit "waves"` for an action. Only the DM has it, in the desktop app and on the phone. **Players never see who sent it**:
-  the server leaves the DM's account out of the line, live, after a reconnect and in History; the DM sees a quiet "you". The recording
-  and the summaries hear the character.
-- **A handout card in the chat says who it was shared with.** A small mark at the top right: two people for the whole party, a
-  padlock for private (chosen players). Both apps.
-- **Activity on the other tables.** The table switcher shows a quiet count of what you missed at each table (chat and whispers) and a
-  dot when a recording starts there, in the desktop app and on the phone, with one mark on the switcher button so you can see it
-  without opening it. A table's chat counts as read while it is on screen. Never a sound or a pop-up. **Settings → Notifications**
+- **`/npc`: the DM speaks as a character.** `/npc Mother Tidewarden "The bell rings once more."` posts a line as that
+  character, in the quoted serif style under the character's name; put a language first for its own typeface
+  (`/npc Elvish Gribbit "Hail."`), or use `/npc do Gribbit "waves"` for an action. Only the DM has it, in the desktop app
+  and on the phone. **Players never see who sent it**: the server leaves the DM's account out of the line, live, after a
+  reconnect and in History; the DM sees a quiet "you". A character's line has its own avatar (a dashed disc with its
+  initials) and sits on the left like anyone else's. The recording and the summaries hear the character.
+- **The desktop app remembers the characters you speak as.** Type `/npc ` and the characters you have used at this table
+  come up, most recent first; keep typing to narrow them, and Tab or Enter picks one, filling in the name, the language
+  you last used for them and the opening quote. A small **X** beside a name (or Shift+Delete) forgets it. Kept on this
+  computer, per table, up to 100 names; the phone keeps none.
+- **The DM takes a player aside.** Double-click a player's portrait for a private talk: only the two of you hear each
+  other, everyone sees a banner with how long it has run (the phone too), and it is never recorded. The DM **or the
+  player** ends it, from the banner or with **Ctrl+Shift+E**. While it lasts the DM's **sound effects are off**: the
+  drawer dims, the character voice goes back to normal, the server refuses new effects, and only the running scene
+  carries on for the table.
+- **Ask to mute.** A DM can ask a player with an open microphone to mute (right-click their portrait, **Ask to mute**).
+  The player's app closes the microphone and says **who** asked, with a one-click **Unmute** (and a pop-up if the app is
+  hidden). The DM sees "Pat is muted", or "Pat's app did not confirm" after five seconds. It is a request: the player
+  can unmute at once, and the DM can never unmute anyone.
+- **Activity on the other tables.** The table switcher shows a quiet count of what you missed at each table (chat and
+  whispers) and a dot when a recording starts there, in the desktop app and on the phone, with one mark on the switcher
+  button. A table's chat counts as read while it is on screen. Never a sound or a pop-up. **Settings → Notifications**
   (**Menu → Notifications** on the phone) chooses **All chat**, **Whispers to me** or **None**, per device.
-- **A weekly email digest, opt-in.** If your operator has set up email, you can turn on **Weekly email**: once a week (Friday 08:00
-  server time by default; operators set `DIGEST_DAY` and `DIGEST_HOUR`) you get counts of new chat, sessions recorded and summaries
-  ready on your tables. Counts only, never any text, and no email when nothing is new. It is **off for everyone** until they turn it
-  on, so every account was reset to off by this update.
-- **The DM's aside, finished.** The banner counts up how long a private talk has run, for everyone (the phone too). The **player in
-  it can end it** as well as the DM, from the banner or with **Ctrl+Shift+E** (the hotkey does nothing unless you are in a talk;
-  like your other global shortcuts it is silent on Wayland, where the banner button still works). While it lasts the DM's **sound
-  effects are off**: the sound drawer dims, the character voice goes back to normal, the server refuses new effects, and only the
-  running scene carries on for the table (the player taken aside does not hear it). It was never recorded, and still is not.
-- **Ask to mute.** A DM can ask a player with an open microphone to mute (right-click their portrait, **Ask to mute**). The player's app
-  closes the microphone and says **who** asked, with a one-click **Unmute** (and a pop-up if the app is hidden). The DM sees
-  "Pat is muted", or "Pat's app did not confirm" after five seconds. It is a request: the player can unmute at once, and the DM can
-  never unmute anyone.
-- **Help guides that match your server.** Three guides, **Player**, **DM** and **Operator**, are held by the server as
-  Markdown and drawn by each app, so a guide always matches the version of the server you use. The old user guide is
-  split in two (the DM's tools are now the DM guide). **Web app:** **Help** in the menu (before Status), opening at your
-  role, with the Player and DM guides a tab apart. **Desktop:** type `/help` in chat for a help window at your role (a DM
-  can switch to the player's page); it downloads the guide from your server, keeps the last copy, and shows that copy if
-  the server cannot be reached. **`/help` in the web chat** opens the same page in a new tab.
-- **The Operator guide has its own address, `/help/operator`**, with no link anywhere in the apps. `vtt-admin help` and
-  the installers print it. Like the other guides it needs no sign-in and holds no secrets. A new server setting,
-  `HELP_DIR`, points at the built guides (set for you by the installers and the container image; an existing native
-  install gets it added the next time the installer runs).
+- **A weekly email digest, opt-in.** If your operator has set up email, turn on **Weekly email**: once a week (Friday
+  08:00 server time by default) you get counts of new chat, sessions recorded and summaries ready on your tables. Counts
+  only, never any text, and no email when nothing is new. It is **off for everyone** until they turn it on.
+- **Open a character's D&D Beyond sheet.** A small link icon at the top right of a character's hover card (desktop),
+  rail card (phone) and details opens the linked sheet in your own browser, never inside the app. Anyone at the table
+  can open anyone's linked sheet; there is no icon for a character with no linked sheet.
+- **A handout card in the chat says who it was shared with**: two people for the whole party, a padlock for private.
+  Both apps.
+- **Help guides that match your server.** The **Install**, **Player**, **DM** and **Operator** guides are held by the
+  server and drawn by each app, so a guide always matches the server you use (the old user guide is split into the
+  Player and DM guides). **Web app:** **Help** in the menu, with Install, Player and DM a tab apart. **Desktop and web
+  chat:** `/help` opens the guide for your role (a DM can switch to the player's page); the desktop keeps the last copy
+  and shows it if the server cannot be reached. Each guide has a header that stays in view, with a **Contents** icon at
+  its start: hover it with a mouse, or click or tap it, for the list of sections. Every screenshot was retaken from the
+  0.7.2 screens.
+- **The Operator guide has its own address, `/help/operator`**, with no link in the apps: `vtt-admin help` and the
+  installers print it. The install guide is a help page too (`/help/install`, and the download page links to it), and
+  the AppImage menu-entry script is served by your own server, so nothing in the guides fetches from GitHub.
 
 ### Changed
 
-- **The DM guide has a Contents list**: its sections are real headings now (they were bold lines), so the Contents button lists them. The web Help tabs run **Install | Player | DM**.
-- **The help header's Contents is an icon at its start**, before the title (web) or the guide tabs (desktop): hovering it
-  with a mouse opens the list of sections, and a click or a tap opens it on any screen. The header has room at both ends.
-- **The guides were reviewed against the 0.7.2 screens, with every screenshot retaken.** The Player and Operator guides no
-  longer carry their own contents list or numbered headings (the **Contents** button lists them); the guides now say where
-  things really are (your status is the pill above the microphone; the campaign's sessions, characters, invites and join
-  requests are in the **Campaign** book, not Settings; the DM's connection screen is **Settings → Players**), and the
-  phone's History is the tales, not transcripts. A saved link to an old numbered section (`#4-voice`) no longer finds its section.
-- **A character's line looks like the character, not the DM.** `/npc` lines have their own avatar (a coloured disc with the character's
-  initials, dashed so it reads as "not a player") and sit on the left like anyone else's line, for the DM too, who keeps only a quiet
-  "you" mark. The command list shows two lines for it: `/npc [language] <name> "words"` and `/npc do <name> "action"`.
-- **Help guides have a header that stays in view, with a Contents list** (web and desktop): it holds the guide tabs and a
-  **Contents** button that lists the guide's sections and jumps to the one you pick. Tables in the guides keep their first column
-  readable (a command no longer breaks across lines), and the desktop help window shows only the Player and DM guides.
-- **"Update needed" fills the window.** When the app and its server no longer match, the notice now covers the whole window and cannot be dismissed (no Escape, and nothing behind it can be used): update, quit, or **Change server**, which signs you out and forgets the server so the sign-in screen asks for another. The quiet "Version X is available" strip no longer shows beside it, so there is one notice, not two.
-- **Stop Effects sits at the foot of the sound drawer**, level with the bottom of the Favourites and Recent boxes, which leaves the sliders more room.
-- **The install guide is a help page, and no guide links to GitHub.** The Help page has an **Install** tab (and `/help/install`), the
-  desktop help window an **Install guide** tab, and the download page's "full install guide" opens it. The AppImage menu-entry script
-  is served by your own server (`/help/scripts/install-appimage.sh`), so the command no longer fetches it from GitHub. A link in a
-  guide to some other file in the repository, or to GitHub, is plain text now.
-- **The private-talk banner says only that it is private** ("Private talk with Liath"), with no explanation under it.
+- **"Update needed" fills the window.** When the app and its server no longer match, the notice covers the whole window
+  and cannot be dismissed: update, quit, or **Change server**, which signs you out and forgets the server so the sign-in
+  screen asks for another.
+- **Stop Effects sits at the foot of the sound drawer**, level with the Favourites and Recent boxes, leaving the sliders
+  more room.
+- **The guides say where things really are**: your status is the pill above the microphone; a campaign's sessions,
+  characters, invites and join requests are in the **Campaign** book, not Settings; the DM's connection screen is
+  **Settings → Players**. The Player and Operator guides no longer number their headings, so a saved link to an old
+  numbered section (`#4-voice`) no longer finds its section.
 
 ### Fixed
 
+- **One update notice, not two.** The "Update needed" screen and the quiet "Version X is available" strip no longer
+  show together.
+- **A handout shared again shows in the chat again**, as a fresh card at the bottom, once. Before, sharing a hidden
+  handout a second time never brought its card back on the desktop.
 - **`/help` was offered two or three times** in the desktop chat's command list; it is listed once.
-- **One update notice, not two.** When the app is older than its server, the "Update needed" screen and the quiet "Version X is available" strip no longer show together.
-- **A handout shared again now shows in the chat again.** Hiding a handout removes its card from the chat, but sharing it a second time
-  (to the party or to a player) never brought the card back on the desktop. It now returns as a fresh card at the bottom, once.
+
+### Security
+
+- **Only the DM in a private talk may publish the soundboard track the table keeps hearing**; nobody else can use the
+  exemption the running scene needs.
+- **The desktop help download is bounded as it is read** (a size cap and a 30-second timeout, with a separate budget for
+  the guide's pictures), and links in a guide open in your system browser, never inside the app.
+
+### Known limits
+
+- **Ctrl+Shift+E (end a private talk) does nothing on Wayland**, like the app's other global shortcuts; the banner's
+  **End** button always works.
+- **The weekly email needs outbound mail** (`SMTP_URL`); without it the switch is not offered.
+- **The remembered `/npc` names are kept on each computer**, not on the server; the campaign's own list of characters
+  waits for campaign memory (0.8.0).
 
 ## [0.7.1] - 2026-12-03
 
