@@ -1772,3 +1772,36 @@ button.phone-picture-button {
   color: var(--amber-11, #d9a441);
   opacity: 1;
 }
+
+/* The link to a character's D&D Beyond sheet: an icon at the top right of the rail card and of the larger details. */
+.phone-sheet-link {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-3, 8px);
+  color: inherit;
+  opacity: 0.85;
+}
+.phone-sheet-link:hover,
+.phone-sheet-link:focus-visible {
+  opacity: 1;
+  background: var(--accent-a4);
+}
+.phone-sheet-link-card {
+  top: 4px;
+  right: 4px;
+}
+.phone-sheet-link-detail {
+  top: 10px;
+  right: 10px;
+}
+.phone-rail-card,
+.phone-detail {
+  position: relative;
+}
+.phone-rail-card:has(.phone-sheet-link-card) > :nth-child(2) {
+  padding-right: 34px;
+}

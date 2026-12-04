@@ -19,3 +19,4 @@ export * from './selfTest.js';
 export * from './itemStyle.js';
 export * from './lootDraft.js';
 export * from './tableActivity.js';
+export * from './sheetLink.js';

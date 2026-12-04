@@ -14,6 +14,7 @@ import {
 } from '../lib/rail.js';
 import type { Member } from '../types/index.js';
 import { CharacterDetail } from './CharacterDetail.js';
+import { SheetLinkButton } from './SheetLinkButton.js';
 import { Portrait } from './Portrait.js';
 import { SheetChips } from './SheetChips.js';
 
@@ -97,6 +98,11 @@ export const RailAvatar = memo(function RailAvatar({
           <Text as="div" weight="bold" size="2" className="vtt-head">
             {card.title}
           </Text>
+          <SheetLinkButton
+            url={member.character?.sheetUrl}
+            name={member.character?.name ?? member.displayName}
+            className="vtt-sheet-link-card"
+          />
           {card.lines.map((line) => (
             <Text as="div" size="1" key={line}>
               {line}

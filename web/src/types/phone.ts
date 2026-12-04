@@ -11,6 +11,8 @@ export interface Member {
   /** The person's own portrait, used when their character has none. */
   avatarUrl?: string | null;
   character: {
+    /** The linked D&D Beyond sheet's public address; absent or `null` when none is linked (or an older server). */
+    sheetUrl?: string | null;
     name: string;
     avatarUrl?: string | null;
     race?: string | null;

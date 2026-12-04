@@ -4083,3 +4083,40 @@ html.vtt-popout #root {
   color: var(--vtt-warn, #d9a441);
   opacity: 1;
 }
+
+/* The link to a character's D&D Beyond sheet: an icon at the top right of the hover card and of the larger details. */
+.vtt-sheet-link {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-2, 6px);
+  cursor: pointer;
+  opacity: 0.8;
+}
+.vtt-sheet-link:hover,
+.vtt-sheet-link:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, var(--vtt-accent, #7c5cff) 22%, transparent);
+}
+.vtt-sheet-link-card {
+  top: 4px;
+  right: 24px;
+}
+.vtt-sheet-link-detail {
+  top: 14px;
+  right: 14px;
+}
+.vtt-detail {
+  position: relative;
+}
+.vtt-hover-card > :first-child {
+  padding-right: 22px;
+}
+.vtt-hover-card:has(.vtt-sheet-link-card) > :first-child {
+  padding-right: 48px;
+}

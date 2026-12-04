@@ -17,6 +17,10 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.7.2 (in progress): the D&D Beyond sheet link — built, unit-tested, not yet run on real machines
+
+No wire change (the roster's `character.sheetUrl` has been served since 0.7.0). Built: `sheetLink()` (shared; only a `https` D&D Beyond character page passes, rewritten to the clean public address), the icon in the desktop hover card and details (opens through the Rust `open_external_link`, which allows only `http` and `https`), and on the phone a link in the rail card and details (a new tab, `noopener`). **Not verified:** how the icon sits in the running apps, and the system browser opening on each OS.
+
 ## 0.7.2 (in progress): `/npc` and the handout audience mark — built, unit-tested, not yet run on real machines
 
 Design: `docs/tracker/specs/2026-12-04-0.7.2-npc-design.md`. Built: the parser (`/npc`, language first, `do`, quotes, name limit, DM-only), the DM-only autocomplete, `speaker` carried by the desktop (Rust `chat_frame`), the phone socket and both composers; `npcView` on the server for the live frame (sent per recipient), a reconnect's replay, the snapshot and History, and the recording naming the character; the chat card with the character's name and the DM's quiet "you"; and, with it, the **`audience`** word on `handout.shown` (additive: `all` or `some`) and the card mark in both apps. Tested on the in-memory stores and real Postgres: that a player never receives the DM's id or name on an NPC line by any path. **Not verified:** how it reads in the running apps, the language fonts per OS, and the audience mark's look. One wire addition worth knowing: `audience` on `handout.shown` (an older app ignores it).

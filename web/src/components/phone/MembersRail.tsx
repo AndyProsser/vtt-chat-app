@@ -13,6 +13,7 @@ import {
 import type { Member } from '../../types/phone.js';
 import { CharacterDetail } from './CharacterDetail.js';
 import { SheetChips } from './SheetChips.js';
+import { SheetLinkButton } from './SheetLinkButton.js';
 
 /**
  * Who is at the table and how they show, as a slim version of the desktop app's avatar rail: a horizontal
@@ -139,6 +140,11 @@ function RailMember({
             onLeave();
           })}
         >
+          <SheetLinkButton
+            url={member.character?.sheetUrl}
+            name={member.character?.name ?? member.displayName}
+            className="phone-sheet-link-card"
+          />
           <Text as="div" weight="bold" size="2">
             {card.title}
           </Text>

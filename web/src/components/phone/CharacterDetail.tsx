@@ -9,6 +9,7 @@ import {
 
 import { AbilityMark, SenseIcon, VitalIcon } from '@vtt-chat-app/ui-kit';
 import type { Member } from '../../types/phone.js';
+import { SheetLinkButton } from './SheetLinkButton.js';
 
 /**
  * The larger popup behind a rail card: the full picture of a character that has a linked sheet (classes with their
@@ -30,6 +31,11 @@ export function CharacterDetail({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Content maxWidth="420px" className="phone-detail">
+        <SheetLinkButton
+          url={c?.sheetUrl}
+          name={c?.name ?? member.displayName}
+          className="phone-sheet-link-detail"
+        />
         <Dialog.Title size="3">{c?.name ?? member.displayName}</Dialog.Title>
         <Dialog.Description size="1" color="gray">
           {[c?.race, classes].filter(Boolean).join(' · ')}

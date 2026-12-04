@@ -51,6 +51,8 @@ export interface Member {
   avatarUrl?: string | null;
   role: 'dm' | 'player';
   character: {
+    /** The linked D&D Beyond sheet's public address; absent or `null` when none is linked (or an older server). */
+    sheetUrl?: string | null;
     name: string;
     avatarUrl?: string | null;
     race?: string | null;

@@ -12,6 +12,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Open a character's D&D Beyond sheet.** A small link icon at the top right of a character's hover card (desktop), rail card
+  (phone) and the larger details view opens the linked sheet in your own browser, never inside the app. Anyone at the table can open
+  anyone's linked sheet (it is public on D&D Beyond already); the icon is not there for a character with no linked sheet.
 - **`/npc`: the DM speaks as a character.** `/npc Mother Tidewarden "The bell rings once more."` posts a line as that character, in the
   quoted serif style under the character's name; put a language first for its own typeface (`/npc Elvish Gribbit "Hail."`), or use
   `/npc do Gribbit "waves"` for an action. Only the DM has it, in the desktop app and on the phone. **Players never see who sent it**:
