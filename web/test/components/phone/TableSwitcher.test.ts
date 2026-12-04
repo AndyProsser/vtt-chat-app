@@ -64,10 +64,12 @@ describe('TableSwitcher', () => {
 
   it('greys out Create a table, with the reason, when the server keeps creation for its admin', () => {
     const closed = render(tables, undefined, false);
-    expect(closed).toMatch(/<button[^>]*disabled=""[^>]*>[^]*?Create a table/);
+    // The button reads "Create" on a phone; its accessible name keeps the full wording and the reason.
+    expect(closed).toMatch(/<button[^>]*aria-label="Create a table: only[^"]*"[^>]*disabled=""/);
     expect(closed).toContain('only this server’s admin can create tables');
     const open = render(tables, undefined, true);
     expect(open).not.toContain('only this server’s admin can create tables');
-    expect(open).not.toMatch(/<button[^>]*disabled=""[^>]*>[^]*?Create a table/);
+    expect(open).toMatch(/<button[^>]*aria-label="Create a table"/);
+    expect(open).not.toMatch(/<button[^>]*aria-label="Create a table[^"]*"[^>]*disabled=""/);
   });
 });

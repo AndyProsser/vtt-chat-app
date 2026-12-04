@@ -20,6 +20,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **The voice test is tucked away until you want it.** In **Settings → Audio**, the flask icon before **Voice tone** shows
   and hides the test; it starts hidden. Hiding it (or closing Settings) stops a recording or playback that is running.
+- **Buttons no longer wrap on a narrow phone.** The Tables screen's actions are one row (**Find**, **Join code**,
+  **Create**, each an icon over a short word), and a session's answers are one row (**Can make it**, **Late**, **Can't**).
+- **Signing out a device is an icon in its card's corner** (Account → Devices, phone and desktop browser): a bin for
+  another device (press twice: the second press, in red, signs it out) and a sign-out icon on this one.
 - **Phone menu: Notifications sits under Account**, with the other things about you, rather than at the top of the second group.
 
 ## [0.7.2] - 2026-12-04

@@ -6,7 +6,7 @@ import { useIsDm } from '../../hooks/useIsDm.js';
 import { useLoad } from '../../hooks/useLoad.js';
 import { useReturnFocus } from '../../hooks/useReturnFocus.js';
 import { ApiError } from '../../lib/api.js';
-import { RSVP_LABEL, sessionDistance, sessionWhen } from '../../lib/phone/format.js';
+import { RSVP_LABEL, RSVP_SHORT, sessionDistance, sessionWhen } from '../../lib/phone/format.js';
 import { answerRsvp, cancelSession, sessions } from '../../lib/phone/phoneApi.js';
 import { usePhoneStore } from '../../lib/phone/phoneStore.js';
 import { canCancel } from '../../lib/phone/sessionForm.js';
@@ -162,7 +162,7 @@ function SessionCard({
           </Badge>
         </Flex>
         {session.notes && <LazyMarkdown text={session.notes} />}
-        <Flex gap="2" wrap="wrap" mt="1" role="group" aria-label="Your answer">
+        <div className="phone-rsvp-row" role="group" aria-label="Your answer">
           {ANSWERS.map((a) => (
             <Button
               key={a}
@@ -175,12 +175,13 @@ function SessionCard({
               title={
                 isDm && a === 'no' ? 'To call it off, cancel or reschedule the session' : undefined
               }
+              aria-label={RSVP_LABEL[a]}
               onClick={() => void answer(a)}
             >
-              {RSVP_LABEL[a]}
+              {RSVP_SHORT[a]}
             </Button>
           ))}
-        </Flex>
+        </div>
         <Text size="1" color="gray">
           {item.counts.yes} in · {item.counts.late} late · {item.counts.no} out
         </Text>

@@ -13,10 +13,11 @@ import { TableCard } from './TableCard.js';
 
 type Action = 'find' | 'code' | 'create';
 
-const ACTIONS: { id: Action; label: string; icon: IconName }[] = [
-  { id: 'find', label: 'Find a table', icon: 'search' },
-  { id: 'code', label: 'Join with a code', icon: 'key' },
-  { id: 'create', label: 'Create a table', icon: 'plus' },
+/** Short labels so the three fit one row on a narrow phone; the full wording is each button's accessible name. */
+const ACTIONS: { id: Action; label: string; short: string; icon: IconName }[] = [
+  { id: 'find', label: 'Find a table', short: 'Find', icon: 'search' },
+  { id: 'code', label: 'Join with a code', short: 'Join code', icon: 'key' },
+  { id: 'create', label: 'Create a table', short: 'Create', icon: 'plus' },
 ];
 
 /**
@@ -82,20 +83,26 @@ export function TableSwitcher({
             key={a.id}
             type="button"
             className="phone-switch-action"
+            aria-label={
+              a.id === 'create' && !canCreate
+                ? `${a.label}: only this server’s admin can create tables`
+                : a.label
+            }
+            title={a.label}
             aria-pressed={open === a.id}
             disabled={a.id === 'create' && !canCreate}
             onClick={() => setOpen((now) => (now === a.id ? undefined : a.id))}
           >
             <Icon name={a.icon} size={18} />
-            <span>{a.label}</span>
-            {a.id === 'create' && !canCreate && (
-              <span className="phone-switch-reason">
-                only this server’s admin can create tables
-              </span>
-            )}
+            <span>{a.short}</span>
           </button>
         ))}
       </div>
+      {!canCreate && (
+        <p className="phone-switch-reason">
+          Create is greyed out: only this server’s admin can create tables.
+        </p>
+      )}
       {open === 'find' && <OpenTables />}
       {open === 'code' && (
         <JoinWithCode

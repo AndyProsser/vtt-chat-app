@@ -42,7 +42,7 @@ describe('creating a table when the list cannot be read afterwards', () => {
       ),
     );
     const open = [...host.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Create a table'),
+      b.getAttribute('aria-label')?.startsWith('Create a table'),
     )!;
     act(() => open.click());
     const input = host.querySelector('input')!;

@@ -1596,17 +1596,20 @@ button.phone-picture-button {
 /* The table switcher: the actions under the table cards, and the little forms they unfold. */
 .phone-switch-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  /* Always one row of three: the icon over a short label fits the narrowest phone. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 4px;
 }
 .phone-switch-action {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
+  gap: 4px;
+  min-height: 56px;
+  padding: 8px 6px;
+  white-space: nowrap;
   border: 1px solid var(--vtt-edge);
   border-radius: var(--radius-3);
   background: none;
@@ -1619,10 +1622,9 @@ button.phone-picture-button {
 }
 .phone-switch-action:disabled {
   opacity: 0.55;
-  flex-wrap: wrap;
 }
 .phone-switch-reason {
-  flex-basis: 100%;
+  margin: 0;
   text-align: center;
   font-size: var(--font-size-1);
   color: var(--gray-11);
@@ -1804,4 +1806,16 @@ button.phone-picture-button {
 }
 .phone-rail-card:has(.phone-sheet-link-card) > :nth-child(2) {
   padding-right: 34px;
+}
+
+/* A session's three answers: always one row, the first a little wider for its longer words. */
+.phone-rsvp-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.phone-rsvp-row > button {
+  min-width: 0;
+  white-space: nowrap;
 }

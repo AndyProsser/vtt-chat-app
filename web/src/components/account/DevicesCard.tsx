@@ -1,7 +1,20 @@
-import { Badge, Button, Callout, Card, Flex, Heading, Spinner, Text } from '@radix-ui/themes';
+import {
+  Badge,
+  Button,
+  Callout,
+  Card,
+  Flex,
+  Heading,
+  IconButton,
+  Spinner,
+  Text,
+  Tooltip,
+} from '@radix-ui/themes';
+import { LogOut, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { useConfirmClick } from '../../hooks/useConfirmClick.js';
+import { useSession } from '../../hooks/useSession.js';
 import {
   ago,
   orderSessions,
@@ -12,7 +25,6 @@ import {
 } from '../../lib/account.js';
 import { ApiError } from '../../lib/api.js';
 import type { AccountSession } from '../../types/index.js';
-import { SignOutButton } from '../SignOutButton.js';
 
 /** Device text is the device's own words: shown as text in an isolated ltr span, never as markup. */
 function Isolated({ children }: { children: string }) {
@@ -52,6 +64,72 @@ function ConfirmButton({
     >
       {armed ? armedLabel : label}
     </Button>
+  );
+}
+
+/** A device's own sign-out, as a bin in its card's corner: the first press arms it (solid red), the second signs it out. */
+function RevokeIcon({
+  device,
+  busy,
+  onConfirm,
+}: {
+  device: string;
+  busy: boolean;
+  onConfirm: () => void | Promise<void>;
+}) {
+  const { armed, press } = useConfirmClick(onConfirm);
+  const label = armed ? `Press again to sign out ${device}` : `Sign out ${device}`;
+  return (
+    <Tooltip content={armed ? 'Press again to sign out' : 'Sign out this device'}>
+      <IconButton
+        size="2"
+        variant={armed ? 'solid' : 'ghost'}
+        color={armed ? 'red' : 'gray'}
+        loading={busy}
+        onClick={press}
+        aria-label={label}
+      >
+        <Trash2 size={16} aria-hidden />
+      </IconButton>
+    </Tooltip>
+  );
+}
+
+/** This device's sign-out, in its card's corner: one press, as the menu's Sign out is. */
+function SignOutIcon() {
+  const { signOut } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const press = async () => {
+    setBusy(true);
+    setError(undefined);
+    const result = await signOut();
+    // On success the page flips to its signed-out view; on a refusal it stays and says so.
+    if (!result.ok) {
+      setError(result.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Tooltip content="Sign out here">
+        <IconButton
+          size="2"
+          variant="ghost"
+          color="gray"
+          loading={busy}
+          onClick={() => void press()}
+          aria-label="Sign out of this device"
+        >
+          <LogOut size={16} aria-hidden />
+        </IconButton>
+      </Tooltip>
+      {error && (
+        <Text size="1" color="red" role="alert" className="account-device-error">
+          {error}
+        </Text>
+      )}
+    </>
   );
 }
 
@@ -148,15 +226,13 @@ export function DevicesCard({
           <ul className="account-devices" aria-label="Signed-in devices">
             {current && (
               <Row session={current} now={now}>
-                <SignOutButton />
+                <SignOutIcon />
               </Row>
             )}
             {others.map((s) => (
               <Row key={s.id} session={s} now={now}>
-                <ConfirmButton
-                  label="Sign out"
-                  armedLabel="Press again to sign out"
-                  ariaLabel={`Sign out ${deviceTitle(s)}`}
+                <RevokeIcon
+                  device={deviceTitle(s)}
                   busy={busyId === s.id}
                   onConfirm={() =>
                     run(s.id, async () => {

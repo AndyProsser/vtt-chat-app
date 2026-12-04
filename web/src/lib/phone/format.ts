@@ -8,6 +8,13 @@ export const RSVP_LABEL: Record<RsvpStatus, string> = {
   no: 'Can’t make it',
 };
 
+/** The same answers short enough for one row of three on a narrow phone (the guides use these words too). */
+export const RSVP_SHORT: Record<RsvpStatus, string> = {
+  yes: 'Can make it',
+  late: 'Late',
+  no: 'Can’t',
+};
+
 /** "Thu 12 Nov, 7:00 pm to 10:00 pm", in the viewer's own time. */
 export function sessionWhen(startsAt: number, durationMinutes: number, locale?: string): string {
   const start = new Date(startsAt);

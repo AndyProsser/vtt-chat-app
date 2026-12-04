@@ -17,12 +17,9 @@
   gap: 12px;
 }
 .account-device {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 12px;
+  /* The sign-out icon sits in the card's top-right corner; the text keeps clear of it. */
+  position: relative;
+  padding: 12px 48px 12px 12px;
   border: 1px solid var(--vtt-edge);
   border-radius: var(--radius-3);
   background: var(--vtt-bubble);
@@ -31,5 +28,15 @@
   overflow-wrap: anywhere;
 }
 .account-device-action {
-  flex: 0 0 auto;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.account-device-error {
+  max-width: 12em;
+  text-align: right;
 }
