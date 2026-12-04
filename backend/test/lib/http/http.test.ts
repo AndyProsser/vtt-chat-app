@@ -183,29 +183,25 @@ describe('unread chat counts', () => {
 });
 
 describe('the weekly email digest setting', () => {
-  it('is on by default, can be turned off and on, and is the account’s own', async () => {
+  it('is off until the player opts in, can be turned on and off, and is the account’s own', async () => {
     const ann = await signUp('ann');
     const bob = await signUp('bob');
-    expect(
-      (await api.call('GET', '/api/auth/me', { token: ann.token })).body.user.emailDigest,
-    ).toBe(true);
-    const off = await api.call('PATCH', '/api/auth/me', {
-      token: ann.token,
-      body: { emailDigest: false },
-    });
-    expect(off.status).toBe(200);
-    expect(off.body.user.emailDigest).toBe(false);
-    expect(
-      (await api.call('GET', '/api/auth/me', { token: ann.token })).body.user.emailDigest,
-    ).toBe(false);
-    expect(
-      (await api.call('GET', '/api/auth/me', { token: bob.token })).body.user.emailDigest,
-    ).toBe(true);
+    const digest = async (who: { token: string }) =>
+      (await api.call('GET', '/api/auth/me', { token: who.token })).body.user.emailDigest;
+    expect(await digest(ann)).toBe(false);
     const on = await api.call('PATCH', '/api/auth/me', {
       token: ann.token,
       body: { emailDigest: true },
     });
+    expect(on.status).toBe(200);
     expect(on.body.user.emailDigest).toBe(true);
+    expect(await digest(ann)).toBe(true);
+    expect(await digest(bob)).toBe(false);
+    const off = await api.call('PATCH', '/api/auth/me', {
+      token: ann.token,
+      body: { emailDigest: false },
+    });
+    expect(off.body.user.emailDigest).toBe(false);
   });
 
   it('refuses a value that is not a boolean', async () => {

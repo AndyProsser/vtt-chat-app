@@ -9,6 +9,7 @@ import { isIP } from 'node:net';
 
 import { UPDATER_PUBLIC_KEY } from '../consts/index.js';
 import type { OidcConfig } from './auth/oidc.js';
+import { parseDay, parseHour } from './digest/digestSchedule.js';
 
 export interface ClientDownloads {
   windows?: string;
@@ -113,6 +114,8 @@ export interface BackendConfig {
   /** Optional single sign-on (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `PUBLIC_URL` for the redirect). */
   oidc: OidcConfig | undefined;
   smtp: { url: string; from: string; publicUrl: string } | undefined;
+  /** The weekly digest's day (0 is Sunday) and hour, in the server's time zone (`DIGEST_DAY`, default Friday; `DIGEST_HOUR`, default 8). Only used with `SMTP_URL`. */
+  digest: { day: number; hour: number };
   ddbSync: { enabled: boolean; intervalHours: number };
   /**
    * Server dev mode (`DEV_MODE=1`). Today it lets a DM delete a session of any length; the desktop app must also
@@ -176,6 +179,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BackendConfig 
           publicUrl: env.PUBLIC_URL ?? '',
         }
       : undefined,
+    digest: { day: parseDay(env.DIGEST_DAY), hour: parseHour(env.DIGEST_HOUR) },
     devMode: env.DEV_MODE === '1' || env.DEV_MODE === 'true',
     ddbSync: {
       enabled: env.DDB_SYNC === '1' || env.DDB_SYNC === 'true',

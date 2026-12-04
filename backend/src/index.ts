@@ -58,6 +58,7 @@ import {
 } from '@vtt-chat-app/ai';
 import type pg from 'pg';
 import { syncFromConfig } from './lib/updates/runSync.js';
+import { DigestService } from './lib/digest/digestService.js';
 
 const isEntryPoint =
   process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
@@ -304,16 +305,27 @@ if (isEntryPoint) {
       ? { storage: () => measureDisk(config.recordingsDir as string) }
       : {}),
   });
+  // The one SMTP transport: sign-in links and, if the operator set up mail, the weekly digest.
+  const mailer = config.smtp
+    ? createSmtpMailTransport(config.smtp.url, config.smtp.from, config.smtp.publicUrl)
+    : undefined;
+  if (mailer) {
+    const digest = new DigestService({
+      store,
+      records,
+      send: (to, content) => mailer.sendDigest(to, content),
+      day: config.digest.day,
+      hour: config.digest.hour,
+    });
+    // Hourly: it only does anything once the slot (default Friday 08:00) has passed and an account is owed one.
+    setInterval(() => void digest.run().catch(() => undefined), 3_600_000).unref();
+  }
   const app = createApp({
     config,
     store,
     ddb,
     status,
-    ...(config.smtp
-      ? {
-          sender: createSmtpMailTransport(config.smtp.url, config.smtp.from, config.smtp.publicUrl),
-        }
-      : {}),
+    ...(mailer ? { sender: mailer } : {}),
     realtime: hub,
     recording: hub.recording,
     records,

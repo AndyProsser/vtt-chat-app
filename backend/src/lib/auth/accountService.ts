@@ -136,7 +136,7 @@ export class AccountService {
       consentVersion: settings.consentVersion,
       consentAt: now,
       createdAt: now,
-      emailDigest: true,
+      emailDigest: false,
     };
     await this.store.putUser(user);
     return user;
@@ -170,7 +170,11 @@ export class AccountService {
       }
       next.avatarUrl = url === null || url === '' ? null : url;
     }
-    if (changes.emailDigest !== undefined) next.emailDigest = changes.emailDigest;
+    if (changes.emailDigest !== undefined) {
+      // Turning it on starts the clock: the first digest covers only what happens from here, not the account's history.
+      if (changes.emailDigest && !user.emailDigest) next.lastDigestAt = Date.now();
+      next.emailDigest = changes.emailDigest;
+    }
     await this.store.putUser(next);
     return next;
   }
