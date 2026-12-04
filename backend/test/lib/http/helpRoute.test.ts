@@ -101,4 +101,17 @@ describe('the help files (/help)', () => {
     expect((await script.text()).startsWith('#!')).toBe(true);
     expect(script.headers.get('x-content-type-options')).toBe('nosniff');
   });
+
+  it('has real sections in every guide, so each one’s Contents list has something to list', () => {
+    for (const guide of [
+      'PLAYER-GUIDE.md',
+      'DM-GUIDE.md',
+      'OPERATOR-GUIDE.md',
+      'INSTALLING-THE-APP.md',
+    ]) {
+      const text = readFileSync(path.join(REPO, 'docs', 'guides', guide), 'utf8');
+      const sections = text.split('\n').filter((l) => /^## \S/.test(l));
+      expect(sections.length, guide).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

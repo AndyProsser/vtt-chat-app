@@ -52,6 +52,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **The DM guide has a Contents list**: its sections are real headings now (they were bold lines), so the Contents button lists them. The web Help tabs run **Install | Player | DM**.
 - **A character's line looks like the character, not the DM.** `/npc` lines have their own avatar (a coloured disc with the character's
   initials, dashed so it reads as "not a player") and sit on the left like anyone else's line, for the DM too, who keeps only a quiet
   "you" mark. The command list shows two lines for it: `/npc [language] <name> "words"` and `/npc do <name> "action"`.

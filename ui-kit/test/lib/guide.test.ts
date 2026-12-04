@@ -13,7 +13,7 @@ import {
 
 describe('the guides', () => {
   it('names the four guides and where the server serves each', () => {
-    expect(GUIDES.map((g) => g.id)).toEqual(['player', 'dm', 'install', 'operator']);
+    expect(GUIDES.map((g) => g.id)).toEqual(['install', 'player', 'dm', 'operator']);
     expect(guidePath('install')).toBe('/help/guides/INSTALLING-THE-APP.md');
     expect(guidePath('dm')).toBe('/help/guides/DM-GUIDE.md');
     expect(guidePath('operator')).toBe('/help/guides/OPERATOR-GUIDE.md');

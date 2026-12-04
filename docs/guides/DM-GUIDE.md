@@ -14,7 +14,7 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 
 <img src="../images/screens/desktop-settings-campaign.png" alt="Settings, Campaign: the description, invite links, handing over the DM role, and join requests" width="380"> <img src="../images/screens/desktop-history-notes.png" alt="The Notes tab, with the DM brief and the scribe’s notes" width="380">
 
-**DM notes and the glossary**
+## DM notes and the glossary
 
 - The **Campaign** button in the top bar (a book, after Session history) opens the Campaign window; its **Notes** and **Glossary** tabs are yours only. In it, there are two tabs for this. **Notes** is one page of
   Markdown for the whole campaign: secrets, non-player characters, places, whatever you need. A new page starts with a few
@@ -27,7 +27,7 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
   either tab, and the server refuses them if they ask.
 - The notes and attachments are part of a campaign's export. The server's operator sets how large one attachment may be.
 
-**Start and end a session**
+## Start and end a session
 
 - **Record**: the record button in the bar starts, pauses, resumes and stops. A recording protects the
   session: you cannot switch campaigns or hand over the role until it stops.
@@ -38,7 +38,7 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
   then only works if your server's operator has put the server in dev mode; otherwise the server refuses and the operator removes it.
 - The first time, **invite your players**: **Campaign → Manage → Invite someone** (or the invite button in the campaign switcher) makes one link for the whole group. Press **Copy invite message** and paste it into your group chat. If a link leaks, **Reset invite links** stops them all. Write a short description of the campaign first (the pencil next to its name): new players see it on the invite page.
 
-**Voices and groups**
+## Voices and groups
 
 - **Character voices**: pick one in the effects drawer (the wave button) or type `/voice giant`. Choices:
   normal, giant, imp, robot, demon, dragon, god, drunk, authoritative. They change only your outgoing voice.
@@ -51,7 +51,9 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 - **Ask someone to mute**: right-click a player's portrait (or focus it and press Enter) and choose **Ask to mute** when their microphone is open: a walked-away open mic, a barking dog. It is a **request**: their app mutes and tells them it was you, and they can unmute with one click. You see "Pat is muted" when it lands, or "Pat's app did not confirm" after five seconds. You can never unmute anyone.
 - **Everyone sees group changes**: when someone is moved into or out of a group, a line appears in the chat.
 
-**Speak as a character** (`/npc`): `/npc Mother Tidewarden "The bell rings once more."` posts the line as that character, in the
+## Speak as a character (`/npc`)
+
+`/npc Mother Tidewarden "The bell rings once more."` posts the line as that character, in the
 same quoted serif style as `/say`, under the character's name. Put an **Elvish** (or any language from the `/say` list) before the name
 to speak in it: `/npc Elvish Mother Tidewarden "Welcome, friend."`; the language list opens as you type, as it does for `/say`.
 `/npc do Mother Tidewarden "rings the bell"` posts an action. The name is everything before the first quote, so names with spaces need
@@ -59,7 +61,7 @@ nothing extra (a name that starts with a language, like "Orcish Pete", needs `Co
 the chat, not after a reconnect, not in History. You see a quiet "you" beside it. The recording and the summaries hear the character,
 not you. It also works from the phone. Only the DM has `/npc`.
 
-**The soundboard and scenes** (the effects drawer)
+## The soundboard and scenes (the effects drawer)
 
 - **Sounds and boards**: your own library of clips (several takes each), as big buttons: one-shot or looping.
 - **Scenes**: looping beds (rain) plus random drop-ins (chains, creaks, drips, a rat), started together. **FX** (called Stingers before 0.6.7) are short effects.
@@ -76,14 +78,16 @@ not you. It also works from the phone. Only the DM has `/npc`.
 - **Bulk import** with `npm run sounds:import -- --from <folder> --category ambience` (operators and DMs who run the
   repository); ask your operator.
 
-**Handouts and loot**
+## Handouts and loot
 
 - **Handouts** button → add a note, pictures or a PDF; **show** it to everyone or hide it. Click a handout
   card in the chat to read or edit it.
 - **Party inventory** → drop items from the SRD catalogue, roll treasure, or write your own; **give** to a
   named player, **split** coin, **remove** anything.
 
-**From your phone (the web app)**: you can run the table's notes and schedule from `/app` too. On **Handouts**, tap
+## From your phone (the web app)
+
+You can run the table's notes and schedule from `/app` too. On **Handouts**, tap
 **+** (New note) to write a note with a title and Markdown text; the **Preview** switch shows what players will read.
 A new note is a draft only you can see, unless you switch on **Show it to the table now**. Open any handout to **Show**
 or **Hide** it, and a note to **Edit** it; **Delete** asks you to press again. On **Sessions**, tap the calendar button
@@ -91,4 +95,6 @@ or **Hide** it, and a note to **Edit** it; **Delete** asks you to press again. O
 optional notes; each upcoming session has **Edit** and **Cancel session**. Players are notified as usual. Adding
 pictures and PDFs is still done in the desktop app.
 
-**Connection screen**: the activity button shows each player's delay, jitter and loss, to see who is struggling.
+## Connection screen
+
+The activity button shows each player's delay, jitter and loss, to see who is struggling.

@@ -14,9 +14,9 @@ export interface GuideInfo {
 }
 
 export const GUIDES: readonly GuideInfo[] = [
+  { id: 'install', label: 'Install', file: 'INSTALLING-THE-APP.md' },
   { id: 'player', label: 'Player', file: 'PLAYER-GUIDE.md' },
   { id: 'dm', label: 'DM', file: 'DM-GUIDE.md' },
-  { id: 'install', label: 'Install', file: 'INSTALLING-THE-APP.md' },
   { id: 'operator', label: 'Operator', file: 'OPERATOR-GUIDE.md' },
 ];
 

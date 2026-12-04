@@ -47,7 +47,12 @@ describe('the help page header', () => {
     });
     const bar = host.querySelector('.ui-guide-bar')!;
     expect(bar.textContent).toContain('Help');
-    expect(bar.textContent).toContain('Install');
+    // The tabs run Install, Player, DM (a newcomer starts at the top).
+    // (The control draws each label twice, once hidden, to hold its width.)
+    const tabs = [...bar.querySelectorAll('[role="radio"]')].map((r) =>
+      (r.textContent ?? '').replace(/^(.+)\1$/, '$1'),
+    );
+    expect(tabs).toEqual(['Install', 'Player', 'DM']);
     const button = bar.querySelector('button[aria-label="Contents of this guide"]') as HTMLElement;
     await act(async () => button.click());
     const items = [...document.body.querySelectorAll('.ui-guide-toc-item')];
