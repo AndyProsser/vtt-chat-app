@@ -301,3 +301,96 @@ describe('the /help suggestion', () => {
     expect(help[0]?.description).toBe('Open the help guide for your role');
   });
 });
+
+describe('/npc: the DM speaks as a character', () => {
+  const dmCtx: ChatContext = {
+    selfId: 'dm',
+    members: [
+      { id: 'dm', name: 'Dee', role: 'dm' },
+      { id: 'p1', name: 'Pat', role: 'player' },
+    ],
+  };
+  const playerCtx: ChatContext = { ...dmCtx, selfId: 'p1' };
+  const npc = (input: string, ctx = dmCtx) => parseComposerInput(input, ctx);
+
+  it('speaks as the name before the first quote, in Common, with the words as typed', () => {
+    expect(npc('/npc Mother Tidewarden "The bell rings once more."')).toEqual({
+      type: 'send',
+      kind: 'say',
+      text: 'The bell rings once more.',
+      speaker: 'Mother Tidewarden',
+    });
+  });
+  it('reads a language first, when the first words name one, including a two-word language', () => {
+    expect(npc('/npc Elvish Mother Tidewarden "Welcome."')).toMatchObject({
+      kind: 'say',
+      lang: 'elvish',
+      speaker: 'Mother Tidewarden',
+    });
+    expect(npc('/npc deep speech Gribbit "Mmm."')).toMatchObject({
+      lang: 'deep-speech',
+      speaker: 'Gribbit',
+    });
+    // Not a language: the whole thing is the name.
+    expect(npc('/npc Old Pete "Hi."')).toMatchObject({ speaker: 'Old Pete' });
+    expect(npc('/npc Old Pete "Hi."')).not.toHaveProperty('lang');
+    // A name that starts with a language's name is read as that language: "Orcish Pete" is Pete, speaking Orc.
+    expect(npc('/npc Orcish Pete "Hi."')).toMatchObject({ lang: 'orc', speaker: 'Pete' });
+    // The one case that needs the language written out.
+    expect(npc('/npc Common Orcish Pete "Hi."')).toMatchObject({
+      lang: 'common',
+      speaker: 'Orcish Pete',
+    });
+  });
+  it('never takes the only word for a language: a lone "Elvish" is the name', () => {
+    expect(npc('/npc Elvish "Hi."')).toMatchObject({ speaker: 'Elvish' });
+  });
+  it('/npc do posts an action from the character, with no language', () => {
+    expect(npc('/npc do Mother Tidewarden "rings the bell"')).toEqual({
+      type: 'send',
+      kind: 'do',
+      text: 'rings the bell',
+      speaker: 'Mother Tidewarden',
+    });
+    expect(npc('/npc Do Gribbit "waves"')).toMatchObject({ kind: 'do', speaker: 'Gribbit' });
+    expect(npc('/npc elvish do Gribbit "waves"')).toMatchObject({
+      kind: 'say',
+      lang: 'elvish',
+      speaker: 'do Gribbit',
+    });
+  });
+  it('asks for the words in quotes, a name, and some words, rather than sending a half line', () => {
+    for (const bad of [
+      '/npc Mother Tidewarden hello',
+      '/npc "Hello."',
+      '/npc Gribbit ""',
+      '/npc',
+    ]) {
+      expect(npc(bad).type).toBe('error');
+    }
+    expect((npc('/npc Gribbit hello') as { message: string }).message).toContain('quotes');
+  });
+  it('allows a closing quote to be missing, and quotes inside the words', () => {
+    expect(npc('/npc Gribbit "Hello')).toMatchObject({ text: 'Hello', speaker: 'Gribbit' });
+    expect(npc('/npc Gribbit "He said \"no\" twice."')).toMatchObject({
+      text: 'He said "no" twice.',
+    });
+  });
+  it('limits the name and the line', () => {
+    expect(npc(`/npc ${'N'.repeat(65)} "x"`).type).toBe('error');
+    expect(npc(`/npc Gribbit "${'x'.repeat(CHAT_TEXT_MAX + 1)}"`).type).toBe('error');
+  });
+  it('is the DM’s command: a player is told so, and it is not offered to them', () => {
+    const refused = npc('/npc Gribbit "Hi."', playerCtx);
+    expect(refused.type).toBe('error');
+    expect(suggest('/n', playerCtx).items.map((i) => i.insert)).not.toContain('/npc ');
+    expect(suggest('/n', dmCtx).items.map((i) => i.insert)).toContain('/npc ');
+  });
+  it('offers the languages after /npc, to be picked with Tab or Enter', () => {
+    const found = suggest('/npc el', dmCtx);
+    expect(found.kind).toBe('languages');
+    expect(found.items[0]?.insert).toBe('/npc Elvish ');
+    expect(suggest('/npc el', playerCtx).items).toEqual([]);
+    expect(suggest('/npc Elvish Gribbit', dmCtx).items).toEqual([]);
+  });
+});

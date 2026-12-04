@@ -50,7 +50,8 @@ export type ChatRsvp = 'late' | 'no';
 
 /** What the composer should do with the typed line. */
 export type ParsedComposerInput =
-  | { type: 'send'; kind: ChatKind; lang?: string; text: string }
+  /** `speaker`: the DM speaking as a character (`/npc`); the server accepts it only from the DM. */
+  | { type: 'send'; kind: ChatKind; lang?: string; text: string; speaker?: string }
   | { type: 'whisper'; recipientId: string; text: string }
   | { type: 'quick'; kind: 'ooc'; text: string; rsvp?: ChatRsvp }
   /** `/take` (for yourself) or `/stash` (for the party); with no `itemId`, open the inventory on what is available. */
@@ -66,7 +67,9 @@ export interface ChatCommand {
   usage: string;
   description: string;
   /** `whisper` commands become private lines; the rest set the kind of a public line. */
-  kind: ChatKind | 'whisper' | 'loot' | 'help';
+  kind: ChatKind | 'whisper' | 'loot' | 'help' | 'npc';
+  /** Only the DM has it: left out of everyone else's list, and the server refuses it from anyone else. */
+  dmOnly?: boolean;
 }
 
 export interface ChatSuggestion {

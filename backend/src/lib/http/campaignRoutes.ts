@@ -10,6 +10,7 @@ import { mintLiveKitToken } from '../session/liveKitToken.js';
 import type { Store } from '../store/store.js';
 import { authOf, requireAuth } from './middleware.js';
 import type { RateLimiter } from './rateLimit.js';
+import { npcMessageFor } from '../chat/npcView.js';
 
 const createBody = z.object({ name: z.string().max(200) });
 const inviteBody = z.object({ expiresInDays: z.number().positive().max(365).optional() });
@@ -271,7 +272,8 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
   router.get('/:id/chat', async (req, res) => {
     const { user } = authOf(res);
     const campaignId = param(req.params.id);
-    if (!(await store.getMembership(campaignId, user.id))) {
+    const membership = await store.getMembership(campaignId, user.id);
+    if (!membership) {
       throw new DomainError('forbidden', 'not a member of this campaign');
     }
     const query = chatQuery.safeParse(req.query);
@@ -280,7 +282,8 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
       limit: query.data.limit,
       ...(query.data.before !== undefined ? { before: query.data.before } : {}),
     });
-    res.json({ messages });
+    // A character's line (`/npc`) is shown to a player without the DM's account.
+    res.json({ messages: messages.map((m) => npcMessageFor(m, membership.role === 'dm')) });
   });
 
   router.post('/:id/recording', async (req, res) => {

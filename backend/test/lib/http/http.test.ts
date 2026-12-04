@@ -832,6 +832,51 @@ describe('chat history over HTTP', () => {
         .status,
     ).toBe(400);
   });
+
+  it('shows a player a character’s line without the DM’s account, and shows the DM who sent it', async () => {
+    const dm = await signUp('dm2');
+    const bob = await signUp('bob2');
+    const created = await api.call('POST', '/api/campaigns', {
+      token: dm.token,
+      body: { name: 'T' },
+    });
+    const campaign = created.body.campaign.id as string;
+    const invite = await api.call('POST', `/api/campaigns/${campaign}/invites`, {
+      token: dm.token,
+      body: {},
+    });
+    await api.call('POST', '/api/campaigns/join', {
+      token: bob.token,
+      body: { code: invite.body.code },
+    });
+    await store.putChatMessage({
+      id: backend.newId(),
+      campaignId: campaign,
+      senderId: dm.id,
+      senderName: 'dm2',
+      recipientId: null,
+      text: 'Welcome, friend.',
+      at: 1000,
+      kind: 'say',
+      lang: 'elvish',
+      speaker: 'Mother Tidewarden',
+    });
+    const list = async (token: string) =>
+      (await api.call('GET', `/api/campaigns/${campaign}/chat`, { token })).body.messages;
+    const forBob = await list(bob.token);
+    expect(forBob[0]).toMatchObject({
+      senderId: null,
+      senderName: 'Mother Tidewarden',
+      speaker: 'Mother Tidewarden',
+    });
+    expect(JSON.stringify(forBob)).not.toContain(dm.id);
+    const forDm = await list(dm.token);
+    expect(forDm[0]).toMatchObject({
+      senderId: dm.id,
+      senderName: 'dm2',
+      speaker: 'Mother Tidewarden',
+    });
+  });
 });
 
 describe('RateLimiter', () => {

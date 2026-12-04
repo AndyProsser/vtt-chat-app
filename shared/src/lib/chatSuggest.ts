@@ -48,6 +48,25 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
     return items.length ? { kind: 'languages', items } : NONE;
   }
 
+  // "/npc " and the first word: the languages (the DM only), picked with Tab or Enter like `/say`.
+  const npcWord = /^\/npc\s+(\S*)$/i.exec(input);
+  if (npcWord) {
+    if (ctx.members.find((m) => m.id === ctx.selfId)?.role !== 'dm') return NONE;
+    const prefix = (npcWord[1] ?? '').toLowerCase();
+    const items: ChatSuggestion[] = CHAT_LANGUAGES.filter(
+      (l) =>
+        prefix !== '' &&
+        (l.key.startsWith(prefix) ||
+          l.name.toLowerCase().startsWith(prefix) ||
+          l.aliases.some((a) => a.startsWith(prefix))),
+    ).map((l) => ({
+      label: l.name,
+      insert: `/npc ${l.name} `,
+      description: `Tab to speak ${l.name}`,
+    }));
+    return items.length ? { kind: 'languages', items } : NONE;
+  }
+
   // "/take " or "/stash ": what is still available.
   const loot = /^\/(take|stash)\s+([\s\S]*)$/i.exec(input);
   if (loot) {
@@ -101,7 +120,9 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
   if (cmd) {
     const prefix = (cmd[1] ?? '').toLowerCase();
     const items: ChatSuggestion[] = [];
+    const isDm = ctx.members.find((m) => m.id === ctx.selfId)?.role === 'dm';
     for (const c of BASE_CHAT_COMMANDS) {
+      if (c.dmOnly && !isDm) continue;
       const word = [c.name, ...c.aliases].find((n) => n.startsWith(prefix));
       if (word === undefined) continue;
       items.push({

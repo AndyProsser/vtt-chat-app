@@ -27,6 +27,7 @@ import {
 } from './protocol.js';
 import { MemoryAckStore, type AckStore } from '../recording/ackStore.js';
 import { SoundboardRuntime } from '../soundboard/runtime.js';
+import { npcEventFor, npcMessageFor } from '../chat/npcView.js';
 import type { PartyService } from '../parties/partyService.js';
 import type { ScheduleStore } from '../schedule/scheduleStore.js';
 import { notificationView } from '../schedule/relay.js';
@@ -632,7 +633,8 @@ export class Hub {
         ? undefined
         : await this.options.replay.since(campaignId, lastSeq, epoch);
     if (missed) {
-      for (const event of missed) this.sendEvent(state, campaignId, event);
+      const viewerIsDm = (await this.dmUserIds(campaignId)).has(auth.user.id);
+      for (const event of missed) this.sendEvent(state, campaignId, event, viewerIsDm);
       this.send(state, 'resumed', {
         campaignId,
         epoch: await this.options.replay.epoch(campaignId),
@@ -834,11 +836,24 @@ export class Hub {
       ...(lang !== undefined ? { lang } : {}),
       ...(speaker !== undefined ? { speaker } : {}),
     });
-    this.broadcast(data.campaignId, event.t, event.d, { seq: event.seq });
+    if (speaker === undefined) {
+      this.broadcast(data.campaignId, event.t, event.d, { seq: event.seq });
+    } else {
+      // An NPC line: the DM's apps get it whole, everyone else only the character (see `npcView`).
+      const dms = await this.dmUserIds(data.campaignId);
+      const isDm = (s: ConnState) => s.auth !== null && dms.has(s.auth.user.id);
+      const line = event.d as Parameters<typeof npcEventFor>[0];
+      this.broadcast(data.campaignId, event.t, event.d, { seq: event.seq, only: isDm });
+      this.broadcast(data.campaignId, event.t, npcEventFor(line, false), {
+        seq: event.seq,
+        only: (s) => !isDm(s),
+      });
+    }
     await this.tellElsewhere(data.campaignId, 'chat', { except: auth.user.id });
     this.options.onPublicChat?.(data.campaignId, {
       senderId: auth.user.id,
-      senderName: name,
+      // The recording hears the character, not the DM's own name.
+      senderName: speaker ?? name,
       text: data.text,
       at,
       kind,
@@ -1244,16 +1259,20 @@ export class Hub {
       seq: await replay.latestSeq(campaignId),
       members,
       // The same shape as a live `chat.message` frame's data.
-      recentChat: recent.map((m) => ({
-        id: m.id,
-        campaignId,
-        from: { userId: m.senderId, name: m.senderName },
-        text: m.text,
-        at: m.at,
-        kind: m.kind,
-        ...(m.lang ? { lang: m.lang } : {}),
-        ...(m.speaker ? { speaker: m.speaker } : {}),
-      })),
+      recentChat: recent.map((line) => {
+        const m = npcMessageFor(line, viewerIsDm);
+        return {
+          id: m.id,
+          campaignId,
+          // A character's line has no account for a player (`''`, as in a live line); a notice has none at all.
+          from: { userId: m.senderId ?? (m.speaker ? '' : m.senderId), name: m.senderName },
+          text: m.text,
+          at: m.at,
+          kind: m.kind,
+          ...(m.lang ? { lang: m.lang } : {}),
+          ...(m.speaker ? { speaker: m.speaker } : {}),
+        };
+      }),
       ...(this.options.unreadSessions
         ? { unreadSessions: await this.options.unreadSessions(campaignId, viewerId) }
         : {}),
@@ -1315,8 +1334,18 @@ export class Hub {
     );
   }
 
-  private sendEvent(state: ConnState, _campaignId: string, event: BufferedEvent): void {
-    this.send(state, event.t, event.d, { seq: event.seq });
+  private sendEvent(
+    state: ConnState,
+    _campaignId: string,
+    event: BufferedEvent,
+    viewerIsDm: boolean,
+  ): void {
+    // A replayed NPC line is masked for a player exactly as the live one was.
+    const data =
+      event.t === 'chat.message'
+        ? npcEventFor(event.d as Parameters<typeof npcEventFor>[0], viewerIsDm)
+        : event.d;
+    this.send(state, event.t, data, { seq: event.seq });
   }
 
   private broadcast(

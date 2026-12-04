@@ -123,6 +123,14 @@ export const BASE_CHAT_COMMANDS: readonly ChatCommand[] = [
     kind: 'ooc',
   },
   {
+    name: 'npc',
+    aliases: [],
+    usage: '/npc [language] <name> "words"',
+    description: 'Speak as a character (the DM only). /npc do <name> "action" for an action',
+    kind: 'npc',
+    dmOnly: true,
+  },
+  {
     name: 'help',
     aliases: [],
     usage: '/help',

@@ -16,11 +16,50 @@ const send = (
   kind: 'chat' | 'say' | 'do' | 'ooc',
   text: string,
   lang?: string,
+  speaker?: string,
 ): ParsedComposerInput => {
   if (text === '') return error('Type something to send.');
   if (text.length > CHAT_TEXT_MAX)
     return error(`That line is too long (limit ${CHAT_TEXT_MAX} characters).`);
-  return lang === undefined ? { type: 'send', kind, text } : { type: 'send', kind, lang, text };
+  return {
+    type: 'send',
+    kind,
+    ...(lang === undefined ? {} : { lang }),
+    text,
+    ...(speaker === undefined ? {} : { speaker }),
+  };
+};
+
+/** The longest name the wire takes for a speaker. */
+const NPC_NAME_MAX = 64;
+
+/**
+ * `/npc [language] <name> "words"` and `/npc do <name> "action"`. The name is everything before the first double quote;
+ * the words are what is inside the quotes (a closing quote may be left off). A language comes first, but only if the first
+ * one to three words name one *and* a name is left: "Elvish Mother Tidewarden" is Elvish, "Orcish Pete" is a name.
+ */
+const parseNpc = (rest: string): ParsedComposerInput => {
+  const quote = rest.indexOf('"');
+  if (quote < 0)
+    return error('Put the words in quotes: /npc <name> "words" (or /npc do <name> "action").');
+  const before = rest.slice(0, quote).trim();
+  let words = rest.slice(quote + 1).trim();
+  if (words.endsWith('"') && !words.endsWith('\\"')) words = words.slice(0, -1);
+  words = words.replace(/\\"/g, '"').trim();
+  if (before === '') return error('Say who is speaking: /npc <name> "words".');
+  if (words === '') return error('Put the words inside the quotes.');
+  const tokens = before.split(/\s+/);
+  const done = (kind: 'say' | 'do', name: string, lang?: string): ParsedComposerInput =>
+    name.length > NPC_NAME_MAX
+      ? error(`That name is too long (limit ${NPC_NAME_MAX} characters).`)
+      : send(kind, words, lang, name);
+  if (tokens.length > 1 && tokens[0]!.toLowerCase() === 'do')
+    return done('do', tokens.slice(1).join(' '));
+  for (let n = Math.min(3, tokens.length - 1); n >= 1; n -= 1) {
+    const lang = findChatLanguage(tokens.slice(0, n).join(' '));
+    if (lang) return done('say', tokens.slice(n).join(' '), lang.key);
+  }
+  return done('say', tokens.join(' '));
 };
 
 /** Every name a member can be addressed by: display name and character name. */
@@ -97,6 +136,11 @@ export const parseComposerInput = (input: string, ctx: ChatContext): ParsedCompo
       return send('do', rest);
     case 'ooc':
       return send('ooc', rest);
+    case 'npc': {
+      const self = ctx.members.find((x) => x.id === ctx.selfId);
+      if (self?.role !== 'dm') return error('/npc is the DM’s command: it speaks as a character.');
+      return parseNpc(rest);
+    }
     case 'help': {
       const self = ctx.members.find((x) => x.id === ctx.selfId);
       return { type: 'help', role: self?.role === 'dm' ? 'dm' : 'player' };
