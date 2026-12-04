@@ -9,25 +9,13 @@ screen and tell us.
 > window's title bar will look like your own computer's. The tales, the DM brief and the scribe's notes shown are
 > real output of the local AI on a short test recording. They are made by [`scripts/screenshots/`](../../scripts/screenshots/README.md).
 
-- [1. Get the app and join a table](#1-get-the-app-and-join-a-table)
-- [2. Your first minutes](#2-your-first-minutes)
-- [3. Status: Online, Away, Offline](#3-status-online-away-offline)
-- [4. Voice](#4-voice)
-- [5. Chat and whispers](#5-chat-and-whispers)
-- [6. Handouts](#6-handouts)
-- [7. Loot and the party inventory](#7-loot-and-the-party-inventory)
-- [8. Recording and summaries](#8-recording-and-summaries)
-- [9. Sessions and reminders](#9-sessions-and-reminders)
-- [10. Your character and settings](#10-your-character-and-settings)
-- [11. When something is wrong](#11-when-something-is-wrong)
-
-## 1. Get the app and join a table
+## Get the app and join a table
 
 Your DM (or whoever runs the server) sends you an **invite**: a link, a short code, or a QR code to scan
 with your phone.
 
 1. **Open the invite link** in a browser. It shows the table's name and asks you to **agree to the recording
-   notice** (the table may be recorded; see [section 8](#8-recording-and-summaries)), then create your account
+   notice** (the table may be recorded; see [Recording and summaries](#recording-and-summaries)), then create your account
    (or sign in, if you already have one).
 2. The page then shows a **download for your computer** (Windows, macOS or Linux). Install it and open it (Windows and macOS warn about an unknown publisher the first time; [installing the app](INSTALLING-THE-APP.md) shows how to get past it).
 3. In the app, enter your server's address (the page shows it, for example `vtt.example.com`), and sign in with
@@ -56,7 +44,7 @@ icon shows whether you are connected and whether the table is being recorded. On
 tray needs an extension (GNOME: "AppIndicator"); without it the app still works, you just open it from your
 applications menu. [Fixing a missing tray icon](INSTALLING-THE-APP.md#linux-i-cannot-see-the-tray-icon).
 
-## 2. Your first minutes
+## Your first minutes
 
 <img src="../images/screens/desktop-table-player.png" alt="The main window as a player sees it: the people at the table down the left, chat with a whisper and a loot card, the recording timer at the top" width="420">
 
@@ -65,14 +53,14 @@ _A player's window in light mode: Bram is talking (the ring), Dorn is muted, and
 The window has, from top to bottom:
 
 - **The bar**: the table (click to switch), a red **recording timer** (a dot and the time) when a session is being recorded, then
-  small buttons for handouts and the party inventory (and, for the DM, groups and sound effects) and **session history**, then a **Settings** cog (a dot shows when join requests are waiting). It drops the Settings panel down; it includes a **Players** tab (each person's volume; the DM also sees each player's connection). There is no Quit button in the window: the app is meant to keep running, so quit from the **tray icon**. Your **status** is the coloured pill above the microphone button (ONLINE green, AWAY amber, OFFLINE grey): click it to change it.
+  small buttons: (for the DM) sound effects and voices, **handouts**, the **party inventory**, **session history**, the **Campaign** book (a dot shows when join requests are waiting) and the **Settings** cog. Each drops its panel down inside the window. There is no Quit button in the window: the app is meant to keep running, so quit from the **tray icon**.
 - **The rail** (the round portraits on the left): everyone at the table. Their portrait glows while they
   speak. Hover over one for a card with their character, small icon chips for armour class, hit points and special senses (when their character is linked to D&D Beyond), and a **Details** button for the full breakdown; for the DM it also shows how good their connection is. On the phone web app, tap a portrait.
 - **The chat** (middle): messages, whispers, and cards for handouts and loot.
-- **The bottom bar**: your **microphone button**, a **level meter**, and the message box.
+- **The bottom bar**: your **status** (the coloured pill: ONLINE green, AWAY amber, OFFLINE grey), your **microphone button**, a **level meter**, and the message box.
 
 Nothing joins voice by itself. The app opens **Offline**; choose Online when you want to talk
-([section 3](#3-status-online-away-offline)).
+([Status: Online, Away, Offline](#status-online-away-offline)).
 
 **While the window is closed or behind others**, the tray icon gets an **orange dot** when something new
 arrived (hover for the count; opening the window clears it). Public chat gives the dot. During a game
@@ -80,10 +68,10 @@ arrived (hover for the count; opening the window clears it). Public chat gives t
 desktop notification; outside a game, whispers wait for you in the chat. Session reminders and changes, and
 "summary ready", always pop up. Details: [NOTIFICATIONS.md](../architecture/NOTIFICATIONS.md).
 
-## 3. Status: Online, Away, Offline
+## Status: Online, Away, Offline
 
-One switch says whether you are at the table. It is the **dot beside the Settings button**, the **Status**
-item in the tray menu, and **Settings → Profile → Status**.
+One switch says whether you are at the table. It is the **coloured pill above the microphone button** (click it to
+change it), the **Online / Away / Offline** items in the tray menu, and **Settings → Profile → Status**.
 
 | Status      | You are…                                                            |
 | ----------- | ------------------------------------------------------------------- |
@@ -100,7 +88,7 @@ item in the tray menu, and **Settings → Profile → Status**.
 - Everyone at the table sees your status on your portrait: green (Online), amber (Away), grey (Offline), or a
   faint ring (**Disconnected**: your app is closed or you are signed out).
 
-## 4. Voice
+## Voice
 
 <img src="../images/screens/desktop-settings-audio.png" alt="Settings, Audio: microphone, speaker, compatibility audio, background noise, automatic volume and microphone volume" width="420">
 
@@ -126,7 +114,7 @@ item in the tray menu, and **Settings → Profile → Status**.
 - **Each table is its own voice room.** If you switch tables, you leave one room; choose Online to join
   the next.
 
-## 5. Chat and whispers
+## Chat and whispers
 
 <img src="../images/screens/desktop-table-gm.png" alt="The main window as the DM sees it in dark mode: in-character lines, an action, lines in Infernal and Dwarvish, out-of-character notes, a whisper and its reply, and a loot card" width="420">
 
@@ -148,10 +136,11 @@ a list opens above the box. Up and Down move, Tab or Enter completes, Esc closes
 | `/cant [note]`                  | Posts "can't make it" (OOC) **and** marks you as not coming                                                                                                                                                                                                                                                                                                                                                          |
 | `/work`                         | Posts "still at work" (OOC) and marks you late                                                                                                                                                                                                                                                                                                                                                                       |
 | `/brb`, `/afk`, `/back`         | A ready-made OOC note. No RSVP change                                                                                                                                                                                                                                                                                                                                                                                |
-| `/loot`, `/take`                | Open the party inventory (desktop app)                                                                                                                                                                                                                                                                                                                                                                               |
+| `/loot`                         | Open the party inventory (desktop app)                                                                                                                                                                                                                                                                                                                                                                               |
 | `/help`                         | Open this guide for your role: a help window on the desktop, a new tab on the web (the phone menu has **Help** too). Nothing is sent to the table                                                                                                                                                                                                                                                                    |
 | `/voice name` (DM only)         | Change your character voice (desktop app)                                                                                                                                                                                                                                                                                                                                                                            |
 
+- The DM has one more, `/npc`, to speak as a character: see the [DM guide](DM-GUIDE.md#speak-as-a-character-npc).
 - A line starting with `/` that is not a command is sent as plain text; if it looks like a typo you are warned
   first, and pressing send again posts it as text.
 - Out-of-character lines stay visible to the table but are **never recorded, never in a transcript or a
@@ -162,7 +151,7 @@ a list opens above the box. Up and Down move, Tab or Enter completes, Esc closes
   recorded and never appear in a transcript or summary.
 - Chat history stays when you reconnect. Missed whispers come back after you reconnect.
 
-## 6. Handouts
+## Handouts
 
 <img src="../images/screens/desktop-handouts.png" alt="The Handouts window as the DM sees it: a note shown to the table and a DM-only draft" width="400"> <img src="../images/screens/phone-handouts.png" alt="Handouts on a phone" width="220">
 
@@ -183,12 +172,12 @@ a **PDF**. Each can have a short caption.
   strip to move a picture earlier or later, remove one (never the last), or add another. The handouts button in the bar lists
   everything shared with you.
 - **Giving a handout out (desktop).** Each handout has a share button whose icon says who has it: **nobody**
-  (grey send icon), **some players** (amber), or **the whole party** (green). As the DM, **left-click** it to share
+  (a crossed-out eye), **some players** (a person with a plus), or **the whole party** (two people). As the DM, **left-click** it to share
   with the whole party, or **right-click** it to pick players: tick one to give it to them privately (only they, and you,
   know), tick again to take it back, and **Hide handout** under the list returns it to a draft. Left-click on a handout
   already shared with the party does nothing, so a stray click never pulls it back. A player sees the button only on a
   handout shown to them privately; left-click passes it to the whole party.
-- **Keeping the list tidy.** Each handout has three controls: **Share** (the eye, whose look says who has it), **open in its
+- **Keeping the list tidy.** Each handout has three controls: **Share** (whose icon says who has it), **open in its
   own window**, and a **menu** with Edit (DM), Pin, Archive and, set apart, Delete (DM). A long name is cut short, with the
   whole name on hover. **Pin** a handout to keep it at the top (it wears a small pin on its corner: press it to unpin), or
   **archive** it to tuck it under a counted
@@ -196,7 +185,7 @@ a **PDF**. Each can have a short caption.
   handout; the filter chips (Pinned, Hidden, Private, Party, and any tag) narrow the list. The phone shows pins, tags and who has a
   handout, and the DM can add a picture or map from it; sharing, pinning and archiving are done on the desktop.
 
-## 7. Loot and the party inventory
+## Loot and the party inventory
 
 <img src="../images/screens/desktop-loot-player.png" alt="The party inventory as a player sees it: an item to take, items taken for the party and by a player, coin split five ways" width="400"> <img src="../images/screens/phone-loot.png" alt="The Loot tab on a phone" width="220">
 
@@ -214,7 +203,7 @@ The DM drops items and coin into the **party inventory**, and a card appears in 
 - The inventory has five tabs: **New | Available | Mine | Party | All**. It opens where there is something to do: **New** (what still needs adding to your sheet) if there is anything, otherwise **Available** (what is left to take), otherwise **Mine**. **New** and **All** are grouped, **New** as **Mine** and **Party stash** and **All** as **Available**, **Mine** and **Party stash**; only in **New** does each heading have an icon that ticks the whole group. The Loot icon shows how many are waiting. The buttons are icons: hover (or long-press) for what each does.
 - Coin in the chat has the same **split** button as the inventory.
 
-## 8. Recording and summaries
+## Recording and summaries
 
 <img src="../images/screens/desktop-history.png" alt="Session history: the tale of the session, then each part" width="380"> <img src="../images/screens/phone-history.png" alt="The History tab on a phone, with the tale of a session" width="220">
 
@@ -227,17 +216,17 @@ you hear it first.
 - Each person is recorded separately; the server turns it into a **transcript** and **summaries** after the
   session. Lines typed in the **public chat** during a recording are included, marked "(typed)".
 - **Never recorded or transcribed:** whispers, sound effects from the DM's soundboard, and anything private.
-- **Who tells the tale** (DM): **Campaign, General, Storyteller** picks one of the storytellers the server offers (on the phone: tap the table's name, then pick one under **Storyteller**) (the Tavern Bard by default). Everyone can see who it is. Your server's operator decides which storytellers, how long the tales may be and how strong the language may be.
+- **Who tells the tale** (DM): **Campaign → General → Storyteller** picks one of the storytellers the server offers (on the phone: tap the table's name, then pick one under **Storyteller**) (the Tavern Bard by default). Everyone can see who it is. Your server's operator decides which storytellers, how long the tales may be and how strong the language may be.
 - **Read them later** with the **session history** button: the tale of the session, its heroes and its chapters as tabs (**The Tale, The Heroes, The Story**, and for the DM **The Notes**), and a search across the tales (the transcript is not searched). Sessions you have not read have a filled dot in front of their title and are counted on the History button; one counts as read after 5 seconds open. Press the dot to mark a session read (it turns hollow) or unread again, and the open-envelope icon at the top (beside the pop-out button on the desktop, in the heading row on the phone) marks them all read. A search result names its session and opens at the match. On the desktop the pop-out button beside the tabs opens a session in a window of its own.
-  The DM also sees a private brief and the scribe's notes (the plain list of what happened that the tales were told from) on **The Notes** tab. The word-for-word transcript is not shown to players; a DM can read it in the desktop app, as a **Transcript** tab, after turning on **Settings → App → Include dev builds**.
+  The DM also sees a private brief and the scribe's notes (the plain list of what happened that the tales were told from) on **The Notes** tab. The word-for-word transcript is not shown to players; a DM can read it in the desktop app, as a **Transcript** tab, after turning on **Settings → Profile → App → Include dev builds**.
 - **If the DM drops** (their computer crashes or their network goes), the recording carries on for a short
   grace period (30 seconds by default). After that **any player** can pause, resume or stop it from the top
   bar. If everyone disconnects, it stops by itself.
 - While a recording runs the DM cannot switch tables or hand over the DM role; stop it first.
 
-## 9. Sessions and reminders
+## Sessions and reminders
 
-<img src="../images/screens/desktop-settings-sessions.png" alt="Settings, Sessions: the next session with its answers" width="400"> <img src="../images/screens/phone-sessions.png" alt="The Sessions tab on a phone with the three answers" width="220">
+<img src="../images/screens/desktop-campaign-sessions.png" alt="Campaign, Sessions: the next session with its answers" width="400"> <img src="../images/screens/phone-sessions.png" alt="The Sessions tab on a phone with the three answers" width="220">
 
 The DM schedules sessions (date, time, length). You see the next one in **Campaign → Sessions** (the book button in the top bar), and you can
 answer **Can make it / Late / Can't**. The server sends reminders 24 hours and 1 hour before. They also show as a desktop notification, even when the app is hidden. Choose what you want to hear about, and set **quiet hours** (no pop-ups, for example overnight), in **Settings → Notifications**.
@@ -259,13 +248,13 @@ first-run chooser and on the phone.
 Open `https://<your server>/app` in your phone's browser and sign in with your email and password, or with a
 one-time code. You get five tabs: **Chat** (the table's chat and your whispers; you can reply or whisper to one
 person), **Sessions** (when the next one is, and your answer), **Handouts** (what the DM has shown you), **Loot** (the party's inventory: take what the DM drops, store it for the party, put it back; the DM can give an item to a player) and
-**History** (summaries and transcripts of past sessions). There is **no voice** on the phone: use the desktop
+**History** (the tales of past sessions). There is **no voice** on the phone: use the desktop
 app for that. It does not buzz you when closed; the desktop app does that. **Menu → Sign out** when you are on
 someone else's phone.
 
 **The table's page.** Tap the table's name at the top: you read its description and who tells its tales; the DM edits the name and description there, and a player can leave the table. The DM's **menu → Invite** makes the invite link, with a **QR code** another phone can scan. If your browser is too old for the app (Safari before 16.2, for example) you see a notice asking for a newer one.
 
-## 10. Your character and settings
+## Your character and settings
 
 Handouts, Party inventory, Session history, Campaign and the Soundboard **drop down inside the main window** (since 0.6.7); the **pop-out** button at the top right of each opens it in its own window. **Settings, Appearance, Always pop screens out** makes them always open as windows.
 
@@ -273,11 +262,19 @@ Open **Settings** (the cog). It has five tabs:
 
 - **Profile**: your photo and player name. **Click your photo to change it** (a small X on its corner removes it).
   **Click your name**, which has a dotted underline, to rename it: Enter saves, Escape cancels. The sign-out icon is
-  at the top right. Below are your **status** and when to go Away, your **theme** (light or dark follows your
-  computer), and an **App** section at the bottom with the app and server versions, **updates** (with the
-  include-dev-builds switch) and **start with the computer**.
-- **Campaign**: leave the campaign; create invites (DM); **hand over the DM role** (DM: you and a player swap
-  places in one step); your **character**: name, picture, and an optional **D&D Beyond link**. Paste your
+  at the top right. Below are your **status** and when to go Away, and an **App** section with the app and server
+  versions, **updates** (with the include-dev-builds switch) and **start with the computer**.
+- **Appearance**: your **theme** (light or dark follows your computer unless you choose), **Always pop screens out**,
+  and the switches for the language and document fonts.
+- **Audio**: microphone, speakers, compatibility audio, noise filter, volume, and, for the DM, **hear sound effects myself**.
+- **Notifications**: what you are told about (chat, whispers, handouts and loot, sessions) and **quiet hours**. **Other tables** chooses what the table switcher shows for tables you are not at: a quiet count of what you missed (and a dot when a recording starts there), for **All chat**, **Whispers to me** only, or **None**. It never makes a sound or a pop-up. If your server has email set up, **Weekly email** (off until you turn it on) sends one short email on Fridays with counts only, never any text, and nothing when nothing is new. On the phone these are in **Menu → Notifications**.
+- **Players**: each person's volume (and, for the DM, each player's connection).
+
+The **Campaign** book in the top bar holds the table itself. Its tabs are **General** (the name, description and
+storyteller; the DM edits them), **Characters** (players), **Sessions**, and for the DM **Manage** (join requests,
+invites and handing over the DM role), **Notes** and **Glossary** ([DM guide](DM-GUIDE.md)).
+
+- **Characters** (players; a DM's own character waits, untouched, while they are DM): each character's name, picture, and an optional **D&D Beyond link**. Paste your
   public character's link and the app keeps your name, race, class, level and the numbers under your name up to
   date (only if the server's operator turned this on; if not, the box says so). **Sync now** forces a refresh.
   **While a character is linked, its name, race, class, level and picture come from D&D Beyond and cannot be edited here**: change them
@@ -286,23 +283,23 @@ Open **Settings** (the cog). It has five tabs:
   and the plus adds another; with the sync on, adding starts from a pasted sheet link (read first, so a private or wrong link leaves nothing behind), and a button fills it in by hand.
   Activating a character switches who the table sees you playing, on every screen at once. Characters belong to one campaign, so to use the same sheet in two campaigns add it in each. The same is on the phone
   web app: menu, **My characters**.
+  **Leave** the campaign is at the bottom of this tab.
 - **Sessions**: upcoming sessions and your answer. The DM schedules a session with the calendar-plus icon at the
   top right.
-- **Audio**: microphone, speakers, engine, noise filter, volume, and, for the DM, **hear sound effects myself**.
-- **Notifications**: what you are told about (chat, whispers, handouts and loot, sessions) and **quiet hours**. **Other tables** chooses what the table switcher shows for tables you are not at: a quiet count of what you missed (and a dot when a recording starts there), for **All chat**, **Whispers to me** only, or **None**. It never makes a sound or a pop-up. If your server has email set up, **Weekly email** (off until you turn it on) sends one short email on Fridays with counts only, never any text, and nothing when nothing is new. On the phone these are in **Menu → Notifications**.
+- **Hand over the DM role** (DM, **Manage**): you and a player swap places in one step.
 
-**Finding a table.** If you are not in a campaign yet, or want to join another, open Settings, then Campaign, then
-**Find** in the table switcher (the compass button at its top right; it also shows on the Profile tab when you are in no campaign). Tables that are open to requests
+**Finding a table.** If you are not in a campaign yet, or want to join another, open the table switcher (the table's
+name in the top bar) and press **Find a table** (the compass button at its top right). Tables that are open to requests
 are listed with their DM and player count. Choose **Request to join**, add a short note if you like (up to 280
 characters) and send it. The card then reads **Request sent**, and you can **Withdraw** until the DM answers. If the DM
 says no, the card reads **Not this time** and shows the date you can ask again, a week later. You get a pop-up when
 the DM answers, and if you are already in another campaign a strip appears with a **Switch** button. An invite link
 still works as before.
 
-**Letting people ask (DM).** In Settings, then Campaign, the **Join requests** section has an **Allow join** switch.
+**Letting people ask (DM).** In **Campaign → Manage**, the **Join requests** section has an **Allow join** switch.
 Public means other players can find your table and ask to join; Private hides it. Invite links work either way. Waiting requests show the person's name, their
-note and how long ago they asked; **Approve** adds them as a player and **Decline** sends a no. A number on the Campaign
-tab and a dot on the Settings cog show that someone is waiting. Turn the pop-ups on or off in Settings, then
+note and how long ago they asked; **Approve** adds them as a player and **Decline** sends a no. A number on the Manage
+tab and a dot on the Campaign button show that someone is waiting. Turn the pop-ups on or off in Settings, then
 Notifications.
 
 By default you only get finished releases. To try early versions, turn on **Settings → Profile → App → Include dev
@@ -312,7 +309,7 @@ an **Update needed** screen until you update: it finds the update itself, and in
 **Update now** (on a Linux `.deb` or `.rpm` it opens the download page instead). If the app is the newer one, it tells
 you to ask whoever runs your server. **Quit** is always available.
 
-## 11. When something is wrong
+## When something is wrong
 
 | Problem                                    | Try                                                                                                             |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |

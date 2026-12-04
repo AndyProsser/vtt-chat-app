@@ -1,9 +1,9 @@
-# Proposal: a campaign knowledge graph as the core memory (not yet decided)
+# A campaign knowledge graph as the core memory (Stage 16, campaign memory, 0.8.0)
 
-**Status:** parked for detailed review (Andy, 2026-11-24) — see [ROADMAP.md, Future ideas](../../../ROADMAP.md#future-ideas).
-Nothing here is built, scheduled, or agreed. This folder holds candidate architecture that needs a full
-design conversation (`superpowers:brainstorming`) before any of it becomes a stage; a doc landing here is
-not an approved design the way `docs/architecture/*.md` (outside `proposals/`) is.
+**Status:** on the roadmap as [Stage 16, campaign memory (0.8.0)](../../ROADMAP.md#stage-16-campaign-memory-protocol-6-080),
+not built. A **design pass comes first** (the graph, the lore pipeline and the glossary together, and the full wire
+list); nothing here is agreed in detail until that pass, and the design it produces replaces this document as the
+reference. Moved out of `docs/architecture/proposals/` on 2026-12-04.
 
 **Source:** Andy supplied three draft specs for an external "RPG Campaign Intelligence Platform" concept
 (V5 Technical Spec, V5.1 Implementation Spec, V5.2 Data Model & Decision Algorithms Spec). This document is
@@ -19,7 +19,7 @@ author's, not vetted against this codebase.
 
 The pitch: instead of asking a model to re-read and re-condense a growing pile of notes every time it
 writes something (what `ai/src/lib/summarise.ts`'s condense loop and the chunking plan
-[2026-11-23](../../tracker/plans/2026-11-23-chunking-long-sessions.md) do today), extract **events**
+[2026-11-23](../tracker/plans/2026-11-23-chunking-long-sessions.md) do today), extract **events**
 from each session once, resolve them into a **persistent, structured state** (entities, relationships,
 story threads), and have every later AI call read a small, _already-resolved_ slice of that state instead
 of the raw history. The source specs' own stated success test: "Session 200 costs roughly the same to
@@ -456,7 +456,7 @@ Not an exhaustive list — just what jumped out on a first read, for whoever pic
 ## Hints noticed while fixing the pipeline's reliability (0.6.5, 2026-11-26)
 
 Not design work — just what fell out of chasing why a CPU-only job burned hours then failed
-anyway ([2026-11-26-ai-pipeline-reliability-design.md](../../tracker/specs/2026-11-26-ai-pipeline-reliability-design.md)),
+anyway ([2026-11-26-ai-pipeline-reliability-design.md](../tracker/specs/2026-11-26-ai-pipeline-reliability-design.md)),
 worth having in front of whoever does the real design pass:
 
 - `ai/src/lib/notes.ts`'s `NOTE_SECTIONS` (events, decisions, combat, npcs, locations, loot, quests, secrets,

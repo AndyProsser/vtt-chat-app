@@ -53,7 +53,7 @@ First start downloads ~190 MB (Whisper) and ~2 GB (the LLM); with the GPU overri
 
 ## Backup and restore
 
-`./backup.sh [--audio] [--to <folder>]` writes one folder with the database, the uploaded files and your `.env` and `livekit.yaml` (secrets, mode 700: keep it off this machine); `./restore.sh <folder> --yes [--with-config]` puts it back, replacing what is there. Details and the native-install equivalent: [the operator guide](../../docs/guides/OPERATOR-GUIDE.md#9-back-up-and-restore).
+`./backup.sh [--audio] [--to <folder>]` writes one folder with the database, the uploaded files and your `.env` and `livekit.yaml` (secrets, mode 700: keep it off this machine); `./restore.sh <folder> --yes [--with-config]` puts it back, replacing what is there. Details and the native-install equivalent: [the operator guide](../../docs/guides/OPERATOR-GUIDE.md#back-up-and-restore).
 
 ## Ports to open
 

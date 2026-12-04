@@ -123,10 +123,37 @@ export async function attach(page, { seat, campaignId, feed: seatFeed, table, op
       micGain: 1.2,
       autoGain: true,
       noiseFilter: 'standard',
+      voicePreset: 'natural',
       volumes: {},
     }),
     mic_level: () => options.micLevel ?? 0.38,
+    voice_test_status: () => ({
+      phase: 'idle',
+      elapsedMs: 0,
+      totalMs: 0,
+      level: 0,
+      error: null,
+      hasClip: false,
+    }),
     voice_effect_get: () => options.voice ?? 'normal',
+    // The real catalogue the app ships (voices.json), shaped as src-tauri's `voice_catalog` answers it.
+    voice_catalog: () => {
+      const all = JSON.parse(
+        readFileSync(join(ROOT, 'tauri-client/rust-livekit/voices.json'), 'utf8'),
+      );
+      const tones = all.tones.map(({ name, label, hint }) => ({ name, label, hint }));
+      return {
+        characters: all.characters.map(({ name, label, icon, tip, effect }) => ({
+          name,
+          label,
+          icon,
+          tip,
+          effect,
+        })),
+        tones,
+        defaultTone: (all.tones.find((t) => t.default) ?? all.tones[0]).name,
+      };
+    },
     update_check: () => options.update ?? null,
     update_dev_builds_get: () => options.devBuilds ?? false,
     update_can_install: () => true,
@@ -135,8 +162,8 @@ export async function attach(page, { seat, campaignId, feed: seatFeed, table, op
     take_pending_connect: () => null,
     clipboard_picture: () => null,
     server_version_check: () => ({
-      appVersion: '0.5.2',
-      serverVersion: '0.5.2',
+      appVersion: '0.7.1',
+      serverVersion: '0.7.1',
       relation: 'match',
     }),
   };

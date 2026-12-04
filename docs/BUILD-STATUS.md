@@ -847,7 +847,7 @@ On Tauri 2.12.5 (plugins: window-state 2.5, global-shortcut 2.4; `@tauri-apps/ap
 
 ## The one-command install (2026-11-14)
 
-`infra/get.sh` (see [the operator guide](guides/OPERATOR-GUIDE.md#3-install-with-docker-compose-recommended)) installs a server on a blank
+`infra/get.sh` (see [the operator guide](guides/OPERATOR-GUIDE.md#install-with-docker-compose-recommended)) installs a server on a blank
 Ubuntu or Debian machine: questions (domain, email), Docker from Docker's apt repository, the release's Compose bundle in
 `/opt/vtt-chat`, `setup.sh`, pull and start, `ufw` rules if active, the first Admin and a sign-in code, and next steps; re-running
 updates within the installed minor line. **Verified:** the helpers (`infra/get.test.sh`, in CI), a dry run, and a full run on the dev

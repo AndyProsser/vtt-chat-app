@@ -16,7 +16,7 @@ The part nothing else gives a table: **it remembers the session for you.** The s
 - **Pick your storyteller.** Each campaign chooses its bard: the grandiose Tavern Bard, the exact Dry Historian, the unreliable Tipsy Minstrel, the Wry Jester or the Bored Court Scribe. Each has its own voice. This is built and unit-tested; it has not yet been read on real sessions (see [quality validation (0.6)](ROADMAP.md)).
 - **Recording is never a secret.** Every recording starts with a visible and audible cue, and private talk is never recorded.
 
-Where the project stands is in the [roadmap](ROADMAP.md) (the first releases to 0.6.7 are built and closed, protocol 5 is out as 0.7.0 and the handout and history screens are in 0.7.1 testing; the readiness list shows what is still unproven), the [changelog](CHANGELOG.md) and [what is built and verified](docs/BUILD-STATUS.md). The rest of this page is how to run it.
+Where the project stands is in the [roadmap](ROADMAP.md) (the latest release is 0.7.1, on protocol 5; 0.7.2, the DM's hand, is out as dev builds; the readiness list shows what is still unproven), the [changelog](CHANGELOG.md) and [what is built and verified](docs/BUILD-STATUS.md). The rest of this page is how to run it.
 
 <p align="center">
   <img src="docs/images/screens/desktop-table-gm.png" alt="The desktop app during a session: the table down the left, chat with in-character lines, a whisper and a loot drop, and a recording running" width="310">
@@ -24,7 +24,7 @@ Where the project stands is in the [roadmap](ROADMAP.md) (the first releases to 
   <img src="docs/images/screens/phone-chat.png" alt="The phone web app showing the same table" width="205">
 </p>
 <p align="center">
-  <img src="docs/images/screens/desktop-soundboard.png" alt="The DM's sound drawer in another theme: character voices, stingers and scenes" width="310">
+  <img src="docs/images/screens/desktop-soundboard.png" alt="The DM's sound drawer in another theme: character voices, scenes, and favourite and recent effects" width="310">
   <img src="docs/images/screens/operator-console.png" alt="The operator's console: vtt-admin status and listings" width="470">
 </p>
 
@@ -50,7 +50,7 @@ ability to open a few ports. About half an hour.
 5. **Invite your players** from the app (a link or a short code). They can use the web chat straight away, or install the desktop app
    from `https://your-domain/download` for voice.
 6. **Record a session** (optional): re-run the installer with `--with-records`, or see
-   [turning on recording](docs/guides/OPERATOR-GUIDE.md#6-turn-on-recording-and-ai-summaries). A recording is always announced to the table.
+   [turning on recording](docs/guides/OPERATOR-GUIDE.md#turn-on-recording-and-ai-summaries). A recording is always announced to the table.
 
 Afterwards `vtt-admin` works from any directory: `vtt-admin status`, `vtt-admin user code <email> signin`, `vtt-admin logs`,
 `vtt-admin backup`, `vtt-admin update`. Everything else is in the **[operator guide](docs/guides/OPERATOR-GUIDE.md)**.
@@ -65,7 +65,8 @@ The usual way a group plays online: everyone joins one Discord channel and leave
 - **Runs on modest hardware.** No GPU needed: on a 2010 Xeon without AVX, transcription takes about 1.7 times the length of the audio, and summaries come from a 4 GB local model. A GPU, yours or one on your LAN, makes it much faster.
 - **Self-host first.** One VM or server, **Docker Compose** (or a native install for advanced users), **no cloud account**. LiveKit, recording, Whisper and an LLM run on your box — or Whisper/the LLM can point at a GPU machine you own. Anyone can deploy their own instance.
 - **Cloud is optional.** Cloudflare (TURN, SFU, Workers AI, Pages), Claude or OpenAI for the summaries, and cloud transcription are _advanced-user adapters_, off by default and never required.
-- **Minimal table tools.** DM/player whispers, handouts and images, loot drops, a DM soundboard, party splits, and session reminders with RSVP.
+- **Minimal table tools.** DM/player whispers, handouts and images, loot drops, a DM soundboard, party splits, and session reminders with RSVP. The DM can speak as a character (`/npc`), take a player aside for a private word, and ask an open microphone to mute.
+- **Help built in.** `/help` opens the guide for your role, served by your own server so it always matches its version.
 - **Campaigns are private.** A designated DM and access control per campaign, plus a General channel.
 - **Not tied to a VTT.** It works alongside whatever you play on — D&D Beyond, Foundry, Roll20, or paper. (Optional D&D Beyond character import is built: paste a public character link.)
 
@@ -117,12 +118,15 @@ vtt-chat-app/
 ├── tauri-client/          # Cross-platform Tauri tray app
 │   ├── src-tauri/         # Rust: tray, panels, hotkeys, autostart, updater
 │   ├── rust-livekit/      # Rust: audio engine + LiveKit client + cue player
+│   ├── rust-sync/         # Rust: WebSocket client (presence, chat, resume/replay)
 │   └── panels-ui/         # TS/React panels
 ├── web/                   # Invite page and the phone app (/app)
 ├── ai/                    # Records pipeline: transcode, Whisper, diarize, summarise
 ├── ddb/                   # OPTIONAL D&D Beyond character import
 ├── status/                # Public status page (React + Radix)
 ├── shared/                # Cross-module TS types, event contracts, validators
+├── ui-kit/                # Fonts, typography, language fonts, shared icons and the guide renderer
+├── scripts/               # Dev, sound, help-build and screenshot tooling
 ├── infra/                 # Ubuntu deployment scripts + systemd units
 └── docs/                  # Architecture and setup (docs/archive/ = legacy design)
 ```
@@ -132,9 +136,11 @@ Each module has its own `README.md` describing its purpose and current status.
 ## Documentation
 
 - [docs/guides/OPERATOR-GUIDE.md](docs/guides/OPERATOR-GUIDE.md) — install, configure, operate, back up, update and fix a server (draft)
-- [docs/guides/PLAYER-GUIDE.md](docs/guides/PLAYER-GUIDE.md) and [DM-GUIDE.md](docs/guides/DM-GUIDE.md) — joining a table, voice, chat, handouts, loot, recording, and the DM's tools (draft)
+- [docs/guides/PLAYER-GUIDE.md](docs/guides/PLAYER-GUIDE.md) and [DM-GUIDE.md](docs/guides/DM-GUIDE.md) — joining a table, voice, chat, handouts, loot, recording, and the DM's tools (draft; also served by each server at `/help`)
+- [docs/guides/INSTALLING-THE-APP.md](docs/guides/INSTALLING-THE-APP.md) — installing the desktop app on Windows, macOS and Linux, and the first-run warnings
 - [CLAUDE.md](.claude/CLAUDE.md) — full architecture spec and build constraints
 - [ROADMAP.md](ROADMAP.md) — staged build order
+- [CHANGELOG.md](CHANGELOG.md) — what each release changed, for players and operators
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute, PR process
 - [DEVELOPING.md](DEVELOPING.md) — local dev environment setup
 - [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) — system diagram + module responsibilities
@@ -161,7 +167,7 @@ This project descends from [vtt-chat](https://github.com/AndyProsser/vtt-chat) a
 
 ## Third-Party Notice
 
-VTT Chat App is a fan-built project. It is not affiliated with, endorsed by, or intended to compete with Wizards of the Coast or D&D Beyond. It does not embed or scrape D&D Beyond. If the optional character-import feature is built, it will read only publicly available character pages, and we will happily change or remove it if that ever raises a concern — open an issue any time.
+VTT Chat App is a fan-built project. It is not affiliated with, endorsed by, or intended to compete with Wizards of the Coast or D&D Beyond. It does not embed or scrape D&D Beyond. The optional character import (off unless the operator turns it on) reads only publicly available character pages, and we will happily change or remove it if that ever raises a concern — open an issue any time.
 
 _Dungeons & Dragons and D&D Beyond are trademarks of Wizards of the Coast LLC._
 

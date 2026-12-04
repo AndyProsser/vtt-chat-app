@@ -75,6 +75,16 @@ async function settings(c, { who, scheme, theme, tab, size }) {
   return view;
 }
 
+/** The Campaign panel, dropped down from the book in the main window, on one of its tabs. */
+async function campaign(c, { who, scheme, theme, tab, size }) {
+  const view = await table(c, { who, scheme, theme, size, recording: false, speaking: null });
+  await view.page.click('button[aria-label^="Campaign"]');
+  await c.sleep(900);
+  await clickText(view.page, '[role="tab"]', tab);
+  await c.sleep(700);
+  return view;
+}
+
 /** Clicks the first element matching `selector` whose text includes `text`. */
 async function clickText(page, selector, text) {
   const handle = await page.evaluateHandle(
@@ -111,28 +121,34 @@ export const SHOTS = {
       theme: 'dungeon',
       speaking: null,
     });
-    await page.click('button[aria-label="Sound effects and voices"]');
-    await c.sleep(700);
-    for (const panel of ['Stingers', 'Scenes']) {
-      const button = await page.$(`button[aria-label^="Show"][aria-label*="${panel}" i]`);
-      await button?.click();
-      await c.sleep(500);
-    }
+    await page.click('button[aria-label^="Sound effects and voices"]');
+    await c.sleep(900);
     return c.frameWindow(page, { scheme: 'dark' });
   },
   'desktop-groups': async (c) => {
-    const { page } = await table(c, {
+    const { page, bridge } = await table(c, {
       who: 'gm',
       scheme: 'light',
       theme: 'dragonfire',
       speaking: 'dorn',
     });
-    await page.click('button[aria-label^="Voice groups"]');
-    await c.sleep(700);
+    // A split party, told to the page the way the server would (party.state), so nothing is left on the server: Aria
+    // and Elowen scout ahead. The groups live on the rail.
+    await bridge.emit('sync:event', {
+      t: 'party.state',
+      d: {
+        parties: [{ id: 'scouts', name: 'The Scouts', colour: 2 }],
+        assignments: {
+          [c.seats.get('aria').userId]: 'scouts',
+          [c.seats.get('elle').userId]: 'scouts',
+        },
+      },
+    });
+    await c.sleep(600);
     return c.frameWindow(page, { scheme: 'light' });
   },
   'desktop-quality': async (c) => {
-    const view = await settings(c, { who: 'gm', scheme: 'dark', tab: 'Quality', size: MAIN });
+    const view = await settings(c, { who: 'gm', scheme: 'dark', tab: 'Players', size: MAIN });
     c.reportStats();
     await c.sleep(1200);
     return c.frameWindow(view.page, { scheme: 'dark' });
@@ -140,10 +156,10 @@ export const SHOTS = {
   'desktop-update': async (c) => {
     // The notice that a newer app is ready, with its release notes opened from "More info".
     const update = {
-      version: '0.5.2',
-      current: '0.5.1',
+      version: '0.7.2',
+      current: '0.7.1',
       notes:
-        'Session summaries become a story, and records run much faster on a CPU-only server. A **PATCH** release: no protocol change.\n\n### Changed\n\n- **Summaries are now a story.** A scribe notes what happened; a bard tells the tale.\n- **The app\u2019s own audio engine is now the default.**\n\n### Fixed\n\n- **Windows: opening a popup no longer freezes the app.**',
+        'A **PATCH** release: no protocol change.\n\n### Added\n\n- **The DM can speak as a character** with `/npc`, and the desktop app remembers the names.\n- **Help in the app**: `/help` opens the guide for your role.\n\n### Fixed\n\n- **The update screen** can no longer be closed by accident.',
     };
     const { page } = await table(c, {
       who: 'aria',
@@ -203,8 +219,8 @@ export const SHOTS = {
     const { page } = await settings(c, { who: 'aria', scheme: 'light', tab: 'Audio', size: MAIN });
     return c.frameWindow(page, { scheme: 'light' });
   },
-  'desktop-settings-sessions': async (c) => {
-    const { page } = await settings(c, {
+  'desktop-campaign-sessions': async (c) => {
+    const { page } = await campaign(c, {
       who: 'aria',
       scheme: 'dark',
       theme: 'verdant',
@@ -213,8 +229,8 @@ export const SHOTS = {
     });
     return c.frameWindow(page, { scheme: 'dark' });
   },
-  'desktop-settings-campaign': async (c) => {
-    const { page } = await settings(c, { who: 'gm', scheme: 'light', tab: 'Campaign', size: MAIN });
+  'desktop-campaign-manage': async (c) => {
+    const { page } = await campaign(c, { who: 'gm', scheme: 'light', tab: 'Manage', size: MAIN });
     return c.frameWindow(page, { scheme: 'light' });
   },
   'phone-chat': async (c) => {

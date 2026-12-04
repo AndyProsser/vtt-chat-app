@@ -10,9 +10,9 @@
 
 ---
 
-## Where we are (2026-12-03)
+## Where we are (2026-12-04)
 
-**Stages 0 to 14 are built and closed:** a problem found in any of them is a bug, fixed in a patch. The latest release is **0.7.1** (2026-12-03, protocol 5): handouts, history and the table cards. Next: **0.7.2**, then the soundboard patches. What each release changed is in [CHANGELOG.md](CHANGELOG.md); what has really run is in [BUILD-STATUS.md](docs/BUILD-STATUS.md); the long notes of finished work (stages 13 to 15) are in [the tracker](docs/tracker/0.6.3-TO-0.7.1-ROADMAP-DETAIL.md).
+**Stages 0 to 14 are built and closed:** a problem found in any of them is a bug, fixed in a patch. The latest release is **0.7.1** (2026-12-03, protocol 5): handouts, history and the table cards. **0.7.2** (the DM's hand) is built and out as dev builds (`v0.7.2-dev.1` to `dev.3`), waiting to be tried on real machines before its release; then the soundboard patches. What each release changed is in [CHANGELOG.md](CHANGELOG.md); what has really run is in [BUILD-STATUS.md](docs/BUILD-STATUS.md); the long notes of finished work (stages 13 to 15) are in [the tracker](docs/tracker/0.6.3-TO-0.7.1-ROADMAP-DETAIL.md).
 
 | Stage                          | State | What was delivered                                                                                                                                                                                           | Detail                                                                                                                            |
 | ------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,7 +33,7 @@
 | 12 Storytelling                | 🟢    | The Claude and OpenAI connectors, a glossary into Whisper and corrections, a structured scribe, the Chronicler, campaign memory and five storytellers. **Unit-tested only; none has met a real session.**    | [detail](docs/tracker/0.6.2-STORYTELLING.md#storytelling-roles-personas-and-campaign-memory-idea-2026-11-17-scheduled-2026-11-18) |
 | 13 Quality validation          | 🟢    | Closed 2026-11-24 (Andy). The demo campaign run end to end on real hardware, the manual sweep accepted, chunking built; problems from here are bugs.                                                         | [detail](docs/tracker/0.6-QUALITY-VALIDATION.md)                                                                                  |
 | 14 Polish on protocol 4        | 🟢    | 0.6.3 to 0.6.7, no wire change: a font for every language, one icon set, language spans, History tabs, the voice tone presets, the table's new layout and the soundboard window.                             | [detail](docs/tracker/0.6.3-TO-0.7.1-ROADMAP-DETAIL.md)                                                                           |
-| 15 Protocol 5 (0.7.x)          | 🟡    | 0.7.0 (the wire contract, Postgres 18, Valkey 9.1) is released; 0.7.1 (handouts, history, table cards, the update screen) is released; 0.7.2 and the soundboard patches are to do.                           | [below](#stage-15-protocol-5-07x)                                                                                                 |
+| 15 Protocol 5 (0.7.x)          | 🟡    | 0.7.0 (the wire contract, Postgres 18, Valkey 9.1) is released; 0.7.1 (handouts, history, table cards, the update screen) is released; 0.7.2 is built (dev builds); the soundboard patches are to do.        | [below](#stage-15-protocol-5-07x)                                                                                                 |
 | 16 Campaign memory (0.8.0)     | ⚪    | The knowledge graph, the lore pipeline and memory in the glossary, on their own protocol 6 bump after a design pass.                                                                                         | [below](#stage-16-campaign-memory-protocol-6-080)                                                                                 |
 | 17 to 19                       | ⚪    | Ideas, not scheduled: Linux package repositories; a pinned self-signed certificate; several workers.                                                                                                         | [below](#stages-17-to-19-ideas-not-scheduled)                                                                                     |
 | Future ideas                   | ⚪    | Parked, undesigned.                                                                                                                                                                                          | [below](#future-ideas)                                                                                                            |
@@ -66,9 +66,9 @@ The frozen contract and the server side of every row, the small uses in both app
 | DM wording everywhere; top-bar count badges                                                                                                                                  | ✅           |
 | Tried on a real desktop and phone (dev.3). Still unproven: the Windows and macOS right-click menu, the phone's picture upload, the update screen against a real newer server | ⚪ watch     |
 
-### 0.7.2: the DM's hand (to do)
+### 0.7.2: the DM's hand (built; dev builds 1 to 3, 2026-12-04)
 
-All of its wire is already in protocol 5, so it needs no bump.
+All of its wire is already in protocol 5, so it needs no bump. **Every item is built and unit-tested; none has yet been run on real machines.** That run, and the release, are what is left.
 
 **Decided (Andy, 2026-12-03):** all six items ship together, built in this order: the help guides; the aside and the mute request; then activity, `/npc` and the sheet link.
 
@@ -83,7 +83,7 @@ All of its wire is already in protocol 5, so it needs no bump.
 - 🟡 **Activity on the tables you are not in.** Built, not yet run on real machines (design: [table activity](docs/tracker/specs/2026-12-04-0.7.2-table-activity-design.md)): a calm count per table in the switcher and a dot when a recording starts (desktop and phone), a None / Own / Default level in both apps, chat marked read while it is on screen, and an opt-in weekly email of counts (off for everyone until they turn it on; needs `SMTP_URL`; `DIGEST_DAY`, `DIGEST_HOUR`).
 - 🟡 **`/npc`: the DM speaks as a character.** Built, not yet run on real machines (design: [/npc](docs/tracker/specs/2026-12-04-0.7.2-npc-design.md)): `/npc [language] <name> "words"` and `/npc do <name> "action"`, DM only, in both apps; players never receive the DM's account on such a line (live, replay, snapshot or History). The desktop app remembers the characters you have spoken as (per table, on this computer) and offers them as you type; the campaign's own list of NPCs waits for Stage 16.
 - 🟡 **Open a player's D&D Beyond sheet** from their card, in the default browser. Built, not yet run on real machines: an icon at the top right of the hover card and the larger details (desktop) and of the rail card and details (phone); anyone at the table may open anyone's linked sheet; only a D&D Beyond character address is ever opened.
-- 🟡 **Help guides that ship with each version (Andy, 2026-12-03). Built, not yet run against a real server and app.** Three guides, each version free to change them: **Player**, **DM** and **Operator** (the current user guide is split in two).
+- 🟡 **Help guides that ship with each version (Andy, 2026-12-03). Built, not yet run against a real server and app.** Four pages, each version free to change them: **Install**, **Player**, **DM** and **Operator**. Each has a Contents button built from its headings (the guides themselves carry no contents list or section numbers, 2026-12-04), and the screenshots were all retaken from the 0.7.2 screens on 2026-12-04.
   - **Web app:** a **Help** item in the phone menu before **Status**, and a divider before **Sign out**. Outside chat the Player and DM guides are both reachable from the Help page (nothing sensitive in them); the guides are served by the server, so they match its version.
   - **`/help` in chat, both apps:** the desktop opens a help window showing **just the page for your role** (a DM can switch to the player's page to guide someone); the web app detects the role from the table you are in and opens the same page.
   - **Operator guide:** not in any menu. `vtt-admin` prints a direct link to it at the end of its set-up output and again from `vtt-admin help`, replacing today's link to the file on GitHub.
@@ -107,7 +107,7 @@ All of its wire is already in protocol 5, so it needs no bump.
 
 **Status:** ⚪ Not started. A **design pass comes first** (the graph, the lore pipeline and the glossary together, and the full wire list), and the contract is frozen from it; nothing is built before then. The cost, accepted: a second whole-stack update (0.7 to 0.8).
 
-- ⚪ **Campaign knowledge graph as the core memory** (events, entities, relationships, story threads), so each AI call gets a small pre-resolved package and cost stays flat as a campaign grows. Andy's draft specs: [CAMPAIGN-GRAPH-MEMORY.md](docs/architecture/proposals/CAMPAIGN-GRAPH-MEMORY.md).
+- ⚪ **Campaign knowledge graph as the core memory** (events, entities, relationships, story threads), so each AI call gets a small pre-resolved package and cost stays flat as a campaign grows. Andy's draft specs: [CAMPAIGN-GRAPH-MEMORY.md](docs/architecture/CAMPAIGN-GRAPH-MEMORY.md).
 - ⚪ **Memory in the glossary, and the lore pipeline.** The glossary becomes the one place for names, places and lore. "Import lore" is an AI pipeline, not an upload: structured notes (read with no AI call), unstructured text, or an audio narration the DM records. It extracts, reconciles with what memory holds (never overwriting the DM's own entries), and the DM previews and ticks what to keep. Imported entries are DM-only by default, and the narration audio is deleted once transcribed.
 - ⚪ **Glossary suggestions filled from memory**, so Whisper learns them; **`/npc` choosing from the NPCs met so far**.
 
@@ -145,7 +145,7 @@ Parked on 2026-11-21 (Andy). **None is scheduled or designed enough to build**; 
 | Recording a lore narration in the web app                                                                       | _wire_        | Stage 16                                                                     |
 | D&D Beyond game log sync and character backstories (they need a DDB login, which the current rule forbids)      | _wire_        | [DDB-SYNC.md](docs/architecture/DDB-SYNC.md)                                 |
 
-**Advanced audio, parked (Andy, 2026-11-30).** Triggers, the timeline editor, macros, FX macros, content packs and AI-generated sounds go beyond CLAUDE.md §13 and §19, so none is scheduled until Andy decides they are in scope: [AUDIO-PLATFORM-ARCHITECTURE.md](docs/architecture/proposals/AUDIO-PLATFORM-ARCHITECTURE.md), [SOUNDBOARD-REDESIGN.md](docs/architecture/proposals/SOUNDBOARD-REDESIGN.md), [VOICE-PRESET-REFACTOR.md](docs/architecture/proposals/VOICE-PRESET-REFACTOR.md).
+**Advanced audio, parked (Andy, 2026-11-30).** Triggers, the timeline editor, macros, FX macros, content packs and AI-generated sounds go beyond CLAUDE.md §13 and §19, so none is scheduled until Andy decides they are in scope: [AUDIO-PLATFORM-ARCHITECTURE.md](docs/architecture/AUDIO-PLATFORM-ARCHITECTURE.md), [SOUNDBOARD-REDESIGN.md](docs/architecture/SOUNDBOARD-REDESIGN.md), [VOICE-PRESET-REFACTOR.md](docs/architecture/VOICE-PRESET-REFACTOR.md).
 
 ---
 

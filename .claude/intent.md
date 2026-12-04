@@ -17,7 +17,7 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
 - **0.7.2 (the DM's hand): not started** (aside finished, mute, activity on the other tables, `/npc`, the character
   sheet). Its wire fields are already in protocol 5, so it needs no bump.
 - **0.7.x patches (soundboard extensions, voice tuning): unscheduled**, no wire change.
-- **Campaign memory (0.8.0, protocol 6): needs a full design pass first** ([the graph proposal](../docs/architecture/proposals/CAMPAIGN-GRAPH-MEMORY.md)).
+- **Campaign memory (0.8.0, protocol 6): needs a full design pass first** ([the graph proposal](../docs/architecture/CAMPAIGN-GRAPH-MEMORY.md)).
 - **Real use:** the group stayed on Discord for voice after the first real session (2026-11-27), so audio quality is the
   top readiness bar ([READINESS.md](../docs/READINESS.md)).
 - **Screenshots are stale on purpose:** retake them after the 0.7.x UI changes are complete (Andy, 2026-12-03).
@@ -99,7 +99,7 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
 - **Hints for the Campaign Graph, from the 0.6.5 pipeline-reliability interim fix (2026-11-26).**
   While fixing why a CPU-only job burned hours then failed, a few things fell out worth carrying
   into the knowledge-graph design pass
-  ([CAMPAIGN-GRAPH-MEMORY.md](../docs/architecture/proposals/CAMPAIGN-GRAPH-MEMORY.md), where the
+  ([CAMPAIGN-GRAPH-MEMORY.md](../docs/architecture/CAMPAIGN-GRAPH-MEMORY.md), where the
   fuller version of these notes now lives): `ai/src/lib/notes.ts`'s `NOTE_SECTIONS` is already a
   small, fixed schema of fact categories, a reasonable seed for the graph's entity/fact types;
   `ai/src/lib/memory.ts` already extracts durable facts and carries them forward as a flat list,

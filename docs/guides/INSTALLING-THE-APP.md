@@ -195,10 +195,10 @@ language → Language) or macOS (System Settings → Keyboard → Text Input).
 
 ## If the app says "Update needed"
 
-The app and the server must be on the same MAJOR.MINOR (0.4.x with 0.4.x). If they differ, the app stops and shows
+The app and the server must be on the same MAJOR.MINOR (0.7.x with 0.7.x). If they differ, the app stops and shows
 **Update needed** (from 0.7.1; older apps show a banner instead). Press **Update now**, or, if the app is the newer
-one, ask your DM to update the server. Patch differences (0.4.0 and
-0.4.2) are normal and never warn.
+one, ask your DM to update the server. Patch differences (0.7.0 and
+0.7.1) are normal and never warn.
 
 ## On a phone
 

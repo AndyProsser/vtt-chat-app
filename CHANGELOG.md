@@ -58,6 +58,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 ### Changed
 
 - **The DM guide has a Contents list**: its sections are real headings now (they were bold lines), so the Contents button lists them. The web Help tabs run **Install | Player | DM**.
+- **The help header's Contents is an icon at its start**, before the title (web) or the guide tabs (desktop): hovering it
+  with a mouse opens the list of sections, and a click or a tap opens it on any screen. The header has room at both ends.
+- **The guides were reviewed against the 0.7.2 screens, with every screenshot retaken.** The Player and Operator guides no
+  longer carry their own contents list or numbered headings (the **Contents** button lists them); the guides now say where
+  things really are (your status is the pill above the microphone; the campaign's sessions, characters, invites and join
+  requests are in the **Campaign** book, not Settings; the DM's connection screen is **Settings → Players**), and the
+  phone's History is the tales, not transcripts. A saved link to an old numbered section (`#4-voice`) no longer finds its section.
 - **A character's line looks like the character, not the DM.** `/npc` lines have their own avatar (a coloured disc with the character's
   initials, dashed so it reads as "not a player") and sit on the left like anyone else's line, for the DM too, who keeps only a quiet
   "you" mark. The command list shows two lines for it: `/npc [language] <name> "words"` and `/npc do <name> "action"`.

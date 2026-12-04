@@ -1,6 +1,6 @@
 # Documentation screenshots
 
-Makes the pictures in `docs/images/screens/` (used by the README, the user guide and the operator guide). They are
+Makes the pictures in `docs/images/screens/` (used by the README and the Player, DM and Operator guides). They are
 **simulated**, and the docs say so: the real screens, drawn from a seeded test table, set in a plain window or phone
 outline that copies no operating system.
 

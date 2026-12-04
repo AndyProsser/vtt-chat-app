@@ -1,4 +1,4 @@
-> **Status (2026-12-03): parked, not built.** Beyond CLAUDE.md §13 and §19 until Andy decides it is in scope: see ROADMAP, Future ideas, "Advanced audio, parked". The built audio is in [AUDIO-MIXER.md](../AUDIO-MIXER.md) and [DM-VOICE-EFFECT.md](../DM-VOICE-EFFECT.md).
+> **Status (2026-12-03): parked, not built.** Beyond CLAUDE.md §13 and §19 until Andy decides it is in scope: see ROADMAP, Future ideas, "Advanced audio, parked". The built audio is in [AUDIO-MIXER.md](AUDIO-MIXER.md) and [DM-VOICE-EFFECT.md](DM-VOICE-EFFECT.md).
 
 # VTT Chat Audio Platform Architecture (V2)
 
