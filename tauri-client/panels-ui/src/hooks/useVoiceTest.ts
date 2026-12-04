@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { isPageVisible } from '../lib/pageVisibility.js';
 import {
@@ -32,6 +32,15 @@ export function useVoiceTest() {
   }, [refresh]);
 
   const busy = isVoiceTestBusy(status);
+  // Hidden mid-test (the panel was collapsed or closed): stop it, so nothing records or plays unseen.
+  const busyNow = useRef(busy);
+  busyNow.current = busy;
+  useEffect(
+    () => () => {
+      if (busyNow.current) void voiceTestStop().catch(() => undefined);
+    },
+    [],
+  );
   useEffect(() => {
     if (!busy) return;
     const timer = window.setInterval(() => {

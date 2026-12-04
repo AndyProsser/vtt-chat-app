@@ -102,6 +102,8 @@ change it), the **Online / Away / Offline** items in the tray menu, and **Settin
   you can pick your microphone and speakers, set your **microphone volume**, and choose a **Background
   noise** level: Off, Light, Standard (removes fans and air conditioning), or Strong (also hides typing and
   mouse clicks between words; adds a very small delay). If your voice gets clipped on Strong, use Standard.
+- **Test your voice**: the flask icon before **Voice tone** (Settings → Audio) opens a short test. Record 5 or 10
+  seconds, then play it back in each tone to choose one by ear. Nothing is saved or sent; hiding the test stops it.
 - **Automatic volume** keeps quiet and loud talkers at a similar level; switch it off to set your volume
   yourself.
 - **A character's sheet**: hover a portrait for the character's quick numbers and click the card for the full details. If the character is linked to a D&D Beyond sheet, a small **link icon** at the top right of the card, and of the details, opens that sheet in your browser (on the phone, in a new tab). Anyone at the table can open anyone's linked sheet; there is no icon when none is linked.

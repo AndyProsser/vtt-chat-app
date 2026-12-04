@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **The voice test is tucked away until you want it.** In **Settings → Audio**, the flask icon before **Voice tone** shows
+  and hides the test; it starts hidden. Hiding it (or closing Settings) stops a recording or playback that is running.
+
 ## [0.7.2] - 2026-12-04
 
 A **PATCH** release on protocol 5, the DM's hand: a 0.7.x app and a 0.7.2 server mix freely, in either direction (what a

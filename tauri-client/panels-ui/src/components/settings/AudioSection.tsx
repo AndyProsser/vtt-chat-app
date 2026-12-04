@@ -1,6 +1,6 @@
 import { Flex, Slider, Switch } from '@radix-ui/themes';
 import { Select } from '@vtt-chat-app/ui-kit';
-import { Mic, Volume2 } from 'lucide-react';
+import { FlaskConical, Mic, Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useAccount } from '../../hooks/useAccount.js';
@@ -10,6 +10,7 @@ import { readMonitorPref, writeMonitorPref } from '../../lib/monitorPref.js';
 import { isDm } from '../../lib/tableModel.js';
 import { useTableStore } from '../../lib/tableStore.js';
 import { LevelMeter } from '../LevelMeter.js';
+import { ToolButton } from '../ToolButton.js';
 
 import {
   accountErrorMessage,
@@ -66,6 +67,8 @@ export function AudioSection() {
   const [auto, setAuto] = useState<boolean>();
   const [filter, setFilter] = useState<NoiseFilterLevel>();
   const [tone, setTone] = useState<string>();
+  // The voice test is tucked away until asked for: the icon before Voice tone shows and hides it.
+  const [testOpen, setTestOpen] = useState(false);
   const [monitor, setMonitor] = useState(readMonitorPref);
   const { status } = useAccount();
   const members = useTableStore((st) => st.members);
@@ -170,23 +173,38 @@ export function AudioSection() {
             </SettingRow>
             <span className="vtt-muted">{NOISE_FILTER_HINT[filter ?? engine.noiseFilter]}</span>
             <SettingRow label="Voice tone">
-              <Select
-                label="Voice tone"
-                value={tone ?? engine.voicePreset}
-                width={130}
-                onChange={(v) => {
-                  if (!voices?.tones.some((t) => t.name === v)) return;
-                  setTone(v);
-                  void voicePresetSet(v).catch((e: unknown) => setError(accountErrorMessage(e)));
-                }}
-                options={(voices?.tones ?? []).map((preset) => ({
-                  value: preset.name,
-                  label: preset.label,
-                }))}
-              />
+              <Flex align="center" gap="2">
+                <ToolButton
+                  label={testOpen ? 'Hide the voice test' : 'Test your voice'}
+                  pressed={testOpen}
+                  aria-expanded={testOpen}
+                  aria-controls="vtt-voice-test"
+                  onClick={() => setTestOpen((open) => !open)}
+                >
+                  <FlaskConical size={15} />
+                </ToolButton>
+                <Select
+                  label="Voice tone"
+                  value={tone ?? engine.voicePreset}
+                  width={130}
+                  onChange={(v) => {
+                    if (!voices?.tones.some((t) => t.name === v)) return;
+                    setTone(v);
+                    void voicePresetSet(v).catch((e: unknown) => setError(accountErrorMessage(e)));
+                  }}
+                  options={(voices?.tones ?? []).map((preset) => ({
+                    value: preset.name,
+                    label: preset.label,
+                  }))}
+                />
+              </Flex>
             </SettingRow>
             <span className="vtt-muted">{toneHint(voices, tone ?? engine.voicePreset)}</span>
-            <VoiceTestRows />
+            {testOpen && (
+              <div id="vtt-voice-test" className="vtt-voice-test">
+                <VoiceTestRows />
+              </div>
+            )}
             <SettingRow label="Adjust microphone volume automatically">
               <Switch
                 aria-label="Adjust microphone volume automatically"

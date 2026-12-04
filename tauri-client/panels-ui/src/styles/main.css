@@ -4155,3 +4155,9 @@ html.vtt-popout #root {
   opacity: 1;
   background: color-mix(in srgb, var(--vtt-danger, #e5484d) 28%, transparent);
 }
+
+/* Settings → Audio: the voice test's rows, shown by the icon before Voice tone. The wrapper adds no box of its own, so the
+   rows keep the same layout as every other setting. */
+.vtt-voice-test {
+  display: contents;
+}
