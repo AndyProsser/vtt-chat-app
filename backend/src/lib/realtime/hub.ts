@@ -976,6 +976,10 @@ export class Hub {
     if (membership?.role !== 'dm') return refuse('forbidden', 'only the DM can use the soundboard');
     if (!this.soundLimiter.allow(`${state.conn.id}`)) return refuse('rate_limited', 'slow down');
     const c = data.campaignId;
+    // During a private talk the DM's effects are off: only the running scene carries on, and it can be stopped, not changed.
+    const inAside = this.options.parties?.snapshot(c).aside != null;
+    if (inAside && type !== 'scene.stop' && type !== 'sound.stop')
+      return refuse('conflict', 'the DM is in a private talk: effects are off until it ends');
     try {
       switch (type) {
         case 'sound.play': {

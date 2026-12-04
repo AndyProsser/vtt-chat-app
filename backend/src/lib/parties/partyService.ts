@@ -218,6 +218,9 @@ export class PartyService {
     } else this.asideGone.delete(campaignId);
     const owner = new Map<string, string>(); // track sid → who publishes it
     for (const p of people) for (const sid of p.audioTrackSids) owner.set(sid, p.identity);
+    // The DM's soundboard track is not a voice: during a private talk the running scene carries on for the table, and only the
+    // player taken aside does not hear it (the DM, who is in the talk, already hears their own).
+    const soundboard = new Set(people.flatMap((p) => p.soundboardTrackSids ?? []));
 
     const nextApplied = new Map<string, Set<string>>();
     for (const listener of people) {
@@ -225,8 +228,12 @@ export class PartyService {
       const mustNotHear = new Set<string>();
       if (state.restricted) {
         for (const [sid, speaker] of owner) {
-          if (speaker !== listener.identity && !state.hears(listener.identity, speaker, dmIds))
-            mustNotHear.add(sid);
+          if (speaker === listener.identity) continue;
+          const cut =
+            talk && soundboard.has(sid)
+              ? listener.identity === talk.playerId
+              : !state.hears(listener.identity, speaker, dmIds);
+          if (cut) mustNotHear.add(sid);
         }
       }
       const toUnsubscribe = [...mustNotHear].filter((sid) => !before.has(sid));
