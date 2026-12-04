@@ -7,6 +7,7 @@ export function MixSlider({
   icon: Icon,
   value,
   onChange,
+  disabled = false,
 }: {
   /** What it sets, for the tip and the screen reader ("Stinger volume"). */
   label: string;
@@ -14,6 +15,7 @@ export function MixSlider({
   /** 0 to 1. */
   value: number;
   onChange: (value: number) => void;
+  disabled?: boolean;
 }) {
   return (
     <label className="vtt-deck-mix" title={`${label}: ${Math.round(value * 100)}%`}>
@@ -21,6 +23,7 @@ export function MixSlider({
       <Slider
         aria-label={label}
         size="1"
+        disabled={disabled}
         min={0}
         max={100}
         value={[Math.round(value * 100)]}

@@ -3998,3 +3998,11 @@ html.vtt-popout #root {
   color: inherit;
   border-radius: 2px;
 }
+
+/* Muted at the DM's request, and the DM's "did it land" line: the same strip as the private talk, quieter. */
+.vtt-muted-by {
+  background: color-mix(in srgb, var(--vtt-warn, #d9a441) 22%, var(--vtt-bar));
+}
+.vtt-ask[data-result='unconfirmed'] {
+  background: color-mix(in srgb, var(--vtt-warn, #d9a441) 22%, var(--vtt-bar));
+}

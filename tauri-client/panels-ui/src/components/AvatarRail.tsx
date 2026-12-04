@@ -6,6 +6,8 @@ import { createPortal } from 'react-dom';
 import { useGroupDrag } from '../hooks/useGroupDrag.js';
 import { avatarColor } from '../lib/avatarColor.js';
 import { asideToggle } from '../lib/aside.js';
+import { canAskToMute } from '../lib/muteRequest.js';
+import { useMuteAskStore } from '../lib/muteAskStore.js';
 import { groupNameOf, moveTargets, railSections } from '../lib/groups.js';
 import { initials, memberAvatar } from '../lib/rail.js';
 import { useTableStore } from '../lib/tableStore.js';
@@ -19,7 +21,8 @@ import { RailAvatar } from './RailAvatar.js';
  * button there brings everyone back together. A SPLIT pill above each group renames or removes it (the Voice Groups
  * window is gone). Players just see who is with whom.
  */
-export function AvatarRail({ dm }: { dm: boolean }) {
+export function AvatarRail({ dm, selfId = null }: { dm: boolean; selfId?: string | null }) {
+  const startAsk = useMuteAskStore((s) => s.start);
   const members = useTableStore((s) => s.members);
   const view = useTableStore((s) => s.parties);
   const sections = useMemo(() => railSections(members, view), [members, view]);
@@ -114,6 +117,16 @@ export function AvatarRail({ dm }: { dm: boolean }) {
                           ? 'End the private talk'
                           : 'Talk privately'}
                       </DropdownMenu.Item>
+                      {canAskToMute(m, selfId) && (
+                        <DropdownMenu.Item
+                          onSelect={() => {
+                            startAsk(m.userId, m.character?.name ?? m.displayName, Date.now());
+                            void send('player.mute', { userId: m.userId });
+                          }}
+                        >
+                          Ask to mute
+                        </DropdownMenu.Item>
+                      )}
                       <DropdownMenu.Separator />
                       {moveTargets(sections, m.userId).map((t) => (
                         <DropdownMenu.Item key={t.id} onSelect={() => moveTo(m, t.id)}>

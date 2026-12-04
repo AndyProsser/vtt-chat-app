@@ -1,4 +1,7 @@
 import { AsideBanner } from './AsideBanner.js';
+import { AsideEffectsOff } from './AsideEffectsOff.js';
+import { MuteAskNotice } from './MuteAskNotice.js';
+import { MuteRequestNotice } from './MuteRequestNotice.js';
 import { useEffect, useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
@@ -57,9 +60,12 @@ function Table({ selfId }: { selfId: string | null }) {
       <UpdateBanner />
       <JoinNotice />
       <div className="vtt-body">
-        <AvatarRail dm={dm} />
+        <AvatarRail dm={dm} selfId={selfId} />
         <div className="vtt-chat-col">
           <AsideBanner selfId={selfId} />
+          <MuteRequestNotice />
+          {dm && <MuteAskNotice />}
+          {dm && <AsideEffectsOff selfId={selfId} />}
           {dm && drawer && (
             <aside className="vtt-drawer" aria-label="Sound effects">
               <SoundDrawer />

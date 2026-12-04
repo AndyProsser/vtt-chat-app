@@ -105,3 +105,27 @@ describe('the sound drawer header', () => {
     expect(host.querySelector('.vtt-effects-off')).toBeNull();
   });
 });
+
+describe('the sound drawer during a private talk', () => {
+  it('says effects are off and dims the pickers, the sliders and the effect buttons', async () => {
+    const { useTableStore } = await import('../../src/lib/tableStore.js');
+    useTableStore.setState({
+      parties: {
+        parties: [],
+        assignments: {},
+        split: false,
+        aside: { dmId: 'dm', playerId: 'p1', startedAt: 1 },
+      },
+    });
+    const host = await draw(true);
+    expect(host.querySelector('.vtt-deck-head')?.textContent).toContain(
+      'Effects are off during a private talk',
+    );
+    expect(host.querySelectorAll('.vtt-hpick[aria-disabled="true"]')).toHaveLength(2);
+    useTableStore.setState({
+      parties: { parties: [], assignments: {}, split: false, aside: null },
+    });
+    const after = await draw(true);
+    expect(after.querySelector('.vtt-deck-head')?.textContent).not.toContain('private talk');
+  });
+});

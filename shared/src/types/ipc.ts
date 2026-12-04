@@ -24,6 +24,8 @@ export interface LiveKitConnectionState {
  */
 export interface MicrophoneStatePayload {
   muted: boolean;
+  /** Muted because the DM asked, and not unmuted since: the app offers a one-click unmute and names the DM. */
+  requested?: boolean;
 }
 
 /**

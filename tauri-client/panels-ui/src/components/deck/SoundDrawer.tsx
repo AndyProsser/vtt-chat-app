@@ -1,5 +1,6 @@
 import { Clapperboard, RotateCcw, SlidersHorizontal, Volume2 } from 'lucide-react';
 
+import { useAsideOn } from '../../hooks/useAsideOn.js';
 import { useAudioEngine } from '../../hooks/useAudioEngine.js';
 import { useSoundboard } from '../../hooks/useSoundboard.js';
 import { PanelPopover } from '../PanelPopover.js';
@@ -20,11 +21,18 @@ import { MixSlider } from './MixSlider.js';
 export function SoundDrawer() {
   const sb = useSoundboard();
   const engine = useAudioEngine();
+  // A private talk turns effects off: only the running scene carries on, and it can be stopped, not changed.
+  const aside = useAsideOn();
   return (
     <div className="vtt-deck">
       <div className="vtt-deck-head">
         <span className="vtt-deck-title">Sound Effects</span>
         {!sb.connected && <EffectsOffNotice compact />}
+        {aside && (
+          <span className="vtt-muted" role="status">
+            Effects are off during a private talk. Stop scene still works.
+          </span>
+        )}
         <PanelPopover
           panel="soundboard"
           title="Soundboard"
@@ -51,7 +59,7 @@ export function SoundDrawer() {
         <div className="vtt-deck-side">
           <HoverPicker
             compact
-            disabled={!sb.connected}
+            disabled={!sb.connected || aside}
             side="bottom"
             title="Voice"
             idle="Your voice"
@@ -63,7 +71,7 @@ export function SoundDrawer() {
           />
           <HoverPicker
             compact
-            disabled={!sb.connected}
+            disabled={!sb.connected || aside}
             side="bottom"
             title="Scene"
             idle="No scene"
@@ -78,6 +86,7 @@ export function SoundDrawer() {
             icon={Volume2}
             value={sb.levels.scenes}
             onChange={(v) => sb.setLevels({ scenes: v })}
+            disabled={aside}
           />
           <ToolButton
             label="Stop every sound and go back to your own voice"
@@ -98,7 +107,7 @@ export function SoundDrawer() {
           onHoldStart={sb.hold}
           onHoldEnd={sb.release}
           onToggleFavourite={sb.toggleFavourite}
-          disabled={!sb.connected}
+          disabled={!sb.connected || aside}
         />
       </div>
       {sb.voice !== 'normal' && engine?.active !== 'mixer' && (

@@ -2,7 +2,9 @@ import { create } from 'zustand';
 
 interface MicrophoneStore {
   muted: boolean;
-  applyMuted: (muted: boolean) => void;
+  /** Muted because the DM asked, and not unmuted since (the Rust core clears it the moment the player unmutes). */
+  requested: boolean;
+  applyMic: (mic: { muted: boolean; requested?: boolean | undefined }) => void;
 }
 
 /**
@@ -11,10 +13,17 @@ interface MicrophoneStore {
  * it in would make the participant list re-render on each keypress, which is exactly the churn
  * docs/architecture/STATE-AND-RESILIENCE.md exists to prevent.
  *
- * `applyMuted` replaces wholesale and is a no-op when the value is unchanged, so the repeated
+ * `applyMic` replaces wholesale and is a no-op when nothing changed, so the repeated
  * events both hotkey delivery paths can produce don't wake subscribers needlessly.
  */
 export const useMicrophoneStore = create<MicrophoneStore>((set) => ({
   muted: true,
-  applyMuted: (muted) => set((state) => (state.muted === muted ? state : { muted })),
+  requested: false,
+  applyMic: ({ muted, requested }) =>
+    set((state) => {
+      const asked = requested === true;
+      return state.muted === muted && state.requested === asked
+        ? state
+        : { muted, requested: asked };
+    }),
 }));

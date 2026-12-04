@@ -20,7 +20,7 @@ import {
  */
 export function usePanelBridge(): void {
   const applyState = useLiveKitStore((state) => state.applyState);
-  const applyMuted = useMicrophoneStore((state) => state.applyMuted);
+  const applyMic = useMicrophoneStore((state) => state.applyMic);
   const applySpeakers = useSpeakingStore((state) => state.applySpeakers);
   const applyStatus = useStatusStore((state) => state.applyStatus);
 
@@ -31,8 +31,8 @@ export function usePanelBridge(): void {
       onLiveKitState((state) => {
         if (!cancelled) applyState(state);
       }),
-      onMicrophoneState(({ muted }) => {
-        if (!cancelled) applyMuted(muted);
+      onMicrophoneState((mic) => {
+        if (!cancelled) applyMic(mic);
       }),
       onStatus((status) => {
         if (!cancelled) applyStatus(status);
@@ -47,7 +47,7 @@ export function usePanelBridge(): void {
       ([state, mic]) => {
         if (cancelled) return;
         applyState(state);
-        applyMuted(mic.muted);
+        applyMic(mic);
       },
       (e: unknown) => console.error('[panels-ui] voice snapshot failed', e),
     );
@@ -61,5 +61,5 @@ export function usePanelBridge(): void {
       cancelled = true;
       for (const unlisten of unlisteners) void unlisten.then((fn) => fn());
     };
-  }, [applyState, applyMuted, applySpeakers, applyStatus]);
+  }, [applyState, applyMic, applySpeakers, applyStatus]);
 }
