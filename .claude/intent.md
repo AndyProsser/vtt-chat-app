@@ -11,13 +11,11 @@ Update this file as threads open, progress, or close — stale entries here are 
 
 _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2026-11.md](../docs/archive/INTENT-HISTORY-2026-11.md); [ROADMAP.md](../ROADMAP.md) and [docs/BUILD-STATUS.md](../docs/BUILD-STATUS.md) are the current record._
 
-- **0.7.1 (handouts and history screens): built, out as `0.7.1-dev.1`, waiting for Andy's test on real screens** (the
-  Windows and macOS right-click menu, the phone's picture upload). Then it is tagged as a release only when Andy asks, and
-  its plan and spec move from `docs/superpowers/` to `docs/tracker/`.
-- **0.7.2 (the DM's hand): not started** (aside finished, mute, activity on the other tables, `/npc`, the character
-  sheet). Its wire fields are already in protocol 5, so it needs no bump.
-- **0.7.x patches (soundboard extensions, voice tuning): unscheduled**, no wire change.
-- **Campaign memory (0.8.0, protocol 6): needs a full design pass first** ([the graph proposal](../docs/architecture/CAMPAIGN-GRAPH-MEMORY.md)).
+- **Stage 15, protocol 5 (0.7.0 to 0.7.2): closed 2026-12-04 (Andy).** 0.7.2 released the same day after Andy tested
+  every item on real machines. The 0.7.x patch list (hot slots, voice presets as data alone, voice tuning, longer remote
+  Whisper slices, LLM progress-watching) was dropped, not scheduled ([tracker](../docs/tracker/0.7-PROTOCOL-5.md)).
+  Work on `main` from here ships in 0.8.0 unless Andy cuts a patch.
+- **Campaign memory (0.8.0, protocol 6): needs a full design pass first** ([the graph draft specs](../docs/architecture/CAMPAIGN-GRAPH-MEMORY.md)).
 - **Real use:** the group stayed on Discord for voice after the first real session (2026-11-27), so audio quality is the
   top readiness bar ([READINESS.md](../docs/READINESS.md)).
 - **Screenshots are stale on purpose:** retake them after the 0.7.x UI changes are complete (Andy, 2026-12-03).

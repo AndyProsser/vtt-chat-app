@@ -28,6 +28,7 @@ Each is a section of the roadmap (written when the work was organised in numbere
 | [0.6.2-STORYTELLING.md](0.6.2-STORYTELLING.md)                                     | The AI roles, personas, campaign memory, the Claude and OpenAI connectors                                                                                                       |
 | [0.6-QUALITY-VALIDATION.md](0.6-QUALITY-VALIDATION.md)                             | The end-to-end validation: the demo campaign, its runs, the manual sweep (closed 2026-11-24)                                                                                    |
 | [0.6.3-TO-0.7.1-ROADMAP-DETAIL.md](0.6.3-TO-0.7.1-ROADMAP-DETAIL.md)               | The roadmap's long notes for quality validation, the 0.6.3 to 0.6.7 polish and protocol 5, and the original wording of the stages still to do (cut from the roadmap 2026-12-03) |
+| [0.7-PROTOCOL-5.md](0.7-PROTOCOL-5.md)                                             | Protocol 5: 0.7.0 to 0.7.2, closed 2026-12-04, and the 0.7.x patch list that was dropped                                                                                        |
 
 ## Completed plans and specs
 

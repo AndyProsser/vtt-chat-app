@@ -16,7 +16,7 @@ The part nothing else gives a table: **it remembers the session for you.** The s
 - **Pick your storyteller.** Each campaign chooses its bard: the grandiose Tavern Bard, the exact Dry Historian, the unreliable Tipsy Minstrel, the Wry Jester or the Bored Court Scribe. Each has its own voice. This is built and unit-tested; it has not yet been read on real sessions (see [quality validation (0.6)](ROADMAP.md)).
 - **Recording is never a secret.** Every recording starts with a visible and audible cue, and private talk is never recorded.
 
-Where the project stands is in the [roadmap](ROADMAP.md) (the latest release is 0.7.1, on protocol 5; 0.7.2, the DM's hand, is out as dev builds; the readiness list shows what is still unproven), the [changelog](CHANGELOG.md) and [what is built and verified](docs/BUILD-STATUS.md). The rest of this page is how to run it.
+Where the project stands is in the [roadmap](ROADMAP.md) (the latest release is 0.7.2, on protocol 5; next is campaign memory, 0.8.0; the readiness list shows what is still unproven), the [changelog](CHANGELOG.md) and [what is built and verified](docs/BUILD-STATUS.md). The rest of this page is how to run it.
 
 <p align="center">
   <img src="docs/images/screens/desktop-table-gm.png" alt="The desktop app during a session: the table down the left, chat with in-character lines, a whisper and a loot drop, and a recording running" width="310">
