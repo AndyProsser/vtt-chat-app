@@ -507,6 +507,48 @@ pub async fn account_rename(
     ))
 }
 
+/// What the weekly-digest switch needs: whether the server can send mail (`providers.mail`), and the account's own choice.
+fn digest_view(me: &Value, providers: &Value) -> Value {
+    serde_json::json!({
+        "available": providers.get("mail").and_then(Value::as_bool).unwrap_or(false),
+        "enabled": me.pointer("/user/emailDigest").and_then(Value::as_bool).unwrap_or(false),
+    })
+}
+
+/// Reads, or with `enabled` sets, the weekly email digest (`PATCH /api/auth/me`), and says whether the server can send it.
+#[tauri::command]
+pub async fn account_digest(
+    state: State<'_, AccountState>,
+    enabled: Option<bool>,
+) -> Result<Value, AccountError> {
+    let (server, token) = {
+        let inner = state.0.lock().await;
+        match (
+            inner.saved.server.clone(),
+            inner.saved.session_token.clone(),
+        ) {
+            (Some(s), Some(t)) => (s, t),
+            _ => return Err(error("signed_out", "sign in first")),
+        }
+    };
+    let client = AccountClient::new(&server);
+    let me = match enabled {
+        Some(on) => {
+            client
+                .relay(
+                    &token,
+                    "PATCH",
+                    "/api/auth/me",
+                    Some(serde_json::json!({ "emailDigest": on })),
+                )
+                .await?
+        }
+        None => client.relay(&token, "GET", "/api/auth/me", None).await?,
+    };
+    let providers = client.providers().await.unwrap_or(Value::Null);
+    Ok(digest_view(&me, &providers))
+}
+
 /// Sets (or, with `None`, clears) the player's own portrait: an uploaded picture's `avatar:<id>` or an
 /// `emblem:<name>`. The server validates the value.
 #[tauri::command]
@@ -1072,3 +1114,7 @@ mod external_link_tests;
 #[cfg(test)]
 #[path = "../test/account_commands/sign_out_tests.rs"]
 mod sign_out_tests;
+
+#[cfg(test)]
+#[path = "../test/account_commands/digest_tests.rs"]
+mod digest_tests;

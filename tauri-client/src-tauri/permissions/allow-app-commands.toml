@@ -48,6 +48,7 @@ commands.allow = [
   "account_select_campaign",
   "account_add_campaign",
   "account_rename",
+  "account_digest",
   "auth_providers",
   "account_open_sso",
   "account_request_code",

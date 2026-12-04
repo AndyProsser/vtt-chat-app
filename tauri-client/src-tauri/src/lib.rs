@@ -157,6 +157,7 @@ pub fn run() {
             account_commands::account_select_campaign,
             account_commands::account_add_campaign,
             account_commands::account_rename,
+            account_commands::account_digest,
             commands::audio_engine,
             commands::audio_engine_set,
             commands::mic_gain_set,
