@@ -48,9 +48,9 @@ flowchart LR
 
 ## Stage 16: campaign memory, protocol 6 (0.8.0)
 
-**Status:** ⚪ Not started. A **design pass comes first** (the graph, the lore pipeline and the glossary together, and the full wire list), and the contract is frozen from it; nothing is built before then. The cost, accepted: a second whole-stack update (0.7 to 0.8).
+**Status:** ⚪ Not started. **The design is approved (2026-12-04): [campaign memory and Recall](docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md)**, the DM's mid-session search over everything the campaign holds (hybrid pgvector + full-text, `nomic-embed-text` locally), feeding a grown memory graph. Next: a throwaway spike on the dev VM, then the protocol 6 wire inventory is frozen from it; nothing is built before then. The cost, accepted: a second whole-stack update (0.7 to 0.8).
 
-- ⚪ **Campaign knowledge graph as the core memory** (events, entities, relationships, story threads), so each AI call gets a small pre-resolved package and cost stays flat as a campaign grows. Andy's draft specs: [CAMPAIGN-GRAPH-MEMORY.md](docs/architecture/CAMPAIGN-GRAPH-MEMORY.md).
+- ⚪ **Campaign knowledge graph as the core memory** (events, entities, relationships, story threads), so each AI call gets a small pre-resolved package and cost stays flat as a campaign grows. Andy's draft specs: [CAMPAIGN-GRAPH-MEMORY.md](docs/architecture/CAMPAIGN-GRAPH-MEMORY.md), trimmed by the [approved design](docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md) (approach A: no scores, lifecycles or conflict queue).
 - ⚪ **Memory in the glossary, and the lore pipeline.** The glossary becomes the one place for names, places and lore. "Import lore" is an AI pipeline, not an upload: structured notes (read with no AI call), unstructured text, or an audio narration the DM records. It extracts, reconciles with what memory holds (never overwriting the DM's own entries), and the DM previews and ticks what to keep. Imported entries are DM-only by default, and the narration audio is deleted once transcribed.
 - ⚪ **Glossary suggestions filled from memory**, so Whisper learns them; **`/npc` choosing from the NPCs met so far**.
 

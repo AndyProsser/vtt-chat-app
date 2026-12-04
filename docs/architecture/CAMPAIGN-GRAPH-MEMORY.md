@@ -1,5 +1,7 @@
 # A campaign knowledge graph as the core memory (Stage 16, campaign memory, 0.8.0)
 
+**Superseded as the reference (2026-12-04)** by the approved design, [campaign memory and Recall](../tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md); kept as source material.
+
 **Status:** on the roadmap as [Stage 16, campaign memory (0.8.0)](../../ROADMAP.md#stage-16-campaign-memory-protocol-6-080),
 not built. A **design pass comes first** (the graph, the lore pipeline and the glossary together, and the full wire
 list); nothing here is agreed in detail until that pass, and the design it produces replaces this document as the

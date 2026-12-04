@@ -15,7 +15,7 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
   every item on real machines. The 0.7.x patch list (hot slots, voice presets as data alone, voice tuning, longer remote
   Whisper slices, LLM progress-watching) was dropped, not scheduled ([tracker](../docs/tracker/0.7-PROTOCOL-5.md)).
   Work on `main` from here ships in 0.8.0 unless Andy cuts a patch.
-- **Campaign memory (0.8.0, protocol 6): needs a full design pass first** ([the graph draft specs](../docs/architecture/CAMPAIGN-GRAPH-MEMORY.md)).
+- **Campaign memory (0.8.0, protocol 6): design approved 2026-12-04** ([the design](../docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md)): Recall (DM-only, search-only, mid-session) is the headline; next is the spike, then the wire inventory.
 - **Real use:** the group stayed on Discord for voice after the first real session (2026-11-27), so audio quality is the
   top readiness bar ([READINESS.md](../docs/READINESS.md)).
 - **Screenshots are stale on purpose:** retake them after the 0.7.x UI changes are complete (Andy, 2026-12-03).
