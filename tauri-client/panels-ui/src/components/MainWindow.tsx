@@ -37,7 +37,7 @@ export function MainWindow() {
       ) : (
         <Table key={status?.campaignId ?? ''} selfId={status?.userId ?? null} />
       )}
-      <UpdateRequiredModal signedIn={gate === 'ready'} />
+      <UpdateRequiredModal />
     </>
   );
 }

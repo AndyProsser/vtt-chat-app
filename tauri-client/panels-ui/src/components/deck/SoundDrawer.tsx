@@ -90,6 +90,7 @@ export function SoundDrawer() {
           />
           <ToolButton
             label="Stop every sound and go back to your own voice"
+            className="vtt-deck-stop"
             danger
             text="Stop Effects"
             onClick={sb.reset}

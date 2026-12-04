@@ -63,14 +63,14 @@ beforeEach(() => {
 });
 afterEach(() => document.body.replaceChildren());
 
-async function draw(signedIn = true): Promise<void> {
+async function draw(): Promise<void> {
   const { UpdateRequiredModal } = await import('../../src/components/UpdateRequiredModal.js');
   const host = document.createElement('div');
   document.body.append(host);
   await act(async () => {
     createRoot(host).render(
       <Theme>
-        <UpdateRequiredModal signedIn={signedIn} />
+        <UpdateRequiredModal />
       </Theme>,
     );
   });
@@ -89,7 +89,7 @@ async function click(el: Element | null | undefined) {
 }
 
 describe('an app older than its server', () => {
-  it('blocks with a modal, and looks for the update but does not install it', async () => {
+  it('blocks the whole window, and looks for the update but does not install it', async () => {
     await draw();
     expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
     expect(text()).toContain('Your server runs 0.7.0 and this app is 0.6.7');
@@ -163,12 +163,16 @@ describe('the other cases', () => {
     expect(document.body.querySelector('[role="alertdialog"]')).not.toBeNull();
   });
 
-  it('lets someone on the sign-in screen use another server, and not someone signed in', async () => {
-    await draw(false);
-    await click(button('Use another server'));
-    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull();
-    document.body.replaceChildren();
-    await draw(true);
+  it('fills the window and cannot be dismissed: no Escape, no "use another server", only update or quit', async () => {
+    await draw();
+    const screen = document.body.querySelector('.vtt-block');
+    expect(screen?.getAttribute('aria-modal')).toBe('true');
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(document.body.querySelector('.vtt-block')).not.toBeNull();
     expect(button('Use another server')).toBeUndefined();
+    const labels = [...document.body.querySelectorAll('button')].map((b) => b.textContent);
+    expect(labels).toEqual(['Quit', 'Update now']);
   });
 });

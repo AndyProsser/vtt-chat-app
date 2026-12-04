@@ -3622,13 +3622,17 @@ body,
   display: grid;
   grid-template-columns: 124px minmax(0, 1fr);
   gap: 10px;
-  align-items: start;
+  align-items: stretch;
 }
 .vtt-deck-side {
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+/* Stop Effects sits level with the foot of the Favourites and Recent boxes, which leaves the sliders room above it. */
+.vtt-deck-side .vtt-deck-stop {
+  margin-top: auto;
 }
 .vtt-deck-side .vtt-deck-mix {
   margin: 0;
@@ -4005,4 +4009,35 @@ html.vtt-popout #root {
 }
 .vtt-ask[data-result='unconfirmed'] {
   background: color-mix(in srgb, var(--vtt-warn, #d9a441) 22%, var(--vtt-bar));
+}
+
+/* "Update needed": it fills the window, covers the app and has no way out but updating or quitting. */
+.vtt-block {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--vtt-bar, #14111f) 96%, black);
+}
+.vtt-block-card {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vtt-block-card h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.vtt-block-card p {
+  margin: 0;
+}
+.vtt-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
 }
