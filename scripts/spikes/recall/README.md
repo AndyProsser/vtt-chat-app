@@ -18,6 +18,8 @@ Nothing here is product code. `fixtures/` and `results/` hold real campaign text
 
 ## Results
 
+Full results and decisions: [the design's spike section](../../../docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md#spike-results-2026-12-04).
+
 - **Image (2026-12-04):** `postgres:18-alpine` + pgvector **v0.8.7** builds on the VM; `CREATE EXTENSION vector`
   and `halfvec` work.
 - **Volume takeover (2026-12-04):** a `pg_basebackup` copy of the dev VM's real Postgres 18 Alpine volume (12 MB)

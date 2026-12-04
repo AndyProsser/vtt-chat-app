@@ -17,6 +17,17 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## Stage 16 (0.8.0): the Recall spike, 2026-12-04 — run on the dev VM; nothing built
+
+Throwaway code in `scripts/spikes/recall/`; full results in the [design](tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md#spike-results-2026-12-04).
+
+| What                                                  | State                                                                                                                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Postgres 18 Alpine + pgvector 0.8.7                   | Built; took over a copy of the VM's real volume with all 73 btree indexes passing `amcheck`. **The product image is not built yet.**                                                       |
+| Hybrid search (256-dim vectors + rare-word full-text) | 12/14 hits in the top 3 on the synthetic session (today's History search: 5/14); 0.63 s median at ~200 sessions on the no-AVX VM, idle. 2.6 s while a local LLM generates; 1.3–2.2 s cold. |
+| Indexing                                              | ~13 s per passage on the VM; ~45× faster on Andy's gaming PC (same model build, identical vectors).                                                                                        |
+| Not measured                                          | Voice glitches during searches on a live call; real four-hour transcripts (scale tests used synthetic copies).                                                                             |
+
 ## 0.7.2 (in progress): the D&D Beyond sheet link — built, unit-tested, not yet run on real machines
 
 No wire change (the roster's `character.sheetUrl` has been served since 0.7.0). Built: `sheetLink()` (shared; only a `https` D&D Beyond character page passes, rewritten to the clean public address), the icon in the desktop hover card and details (opens through the Rust `open_external_link`, which allows only `http` and `https`), and on the phone a link in the rail card and details (a new tab, `noopener`). **Not verified:** how the icon sits in the running apps, and the system browser opening on each OS.
