@@ -7,7 +7,7 @@ import { useAccount } from '../hooks/useAccount.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
 import { isDm } from '../lib/tableModel.js';
 import { useTableStore } from '../lib/tableStore.js';
-import { helpFetch, type HelpResult } from '../lib/tauriBridge.js';
+import { helpFetch, openExternalLink, type HelpResult } from '../lib/tauriBridge.js';
 
 const PLUGINS = [remarkGfm];
 type DesktopGuide = 'player' | 'dm';
@@ -92,6 +92,7 @@ export function HelpWindow() {
             remarkPlugins={PLUGINS}
             imageSrc={(path) => result.images[path]}
             onOpenGuide={open}
+            onOpenExternal={(href) => void openExternalLink(href).catch(console.error)}
           />
         </>
       )}

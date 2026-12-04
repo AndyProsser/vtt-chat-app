@@ -1080,6 +1080,7 @@ impl AccountClient {
         let response = self
             .http
             .get(format!("{}{path}", self.base))
+            .timeout(std::time::Duration::from_secs(30))
             .send()
             .await
             .map_err(Self::unreachable)?;
@@ -1098,11 +1099,16 @@ impl AccountClient {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("application/octet-stream")
             .to_string();
-        let bytes = response.bytes().await.map_err(Self::unreachable)?;
-        if bytes.len() as u64 > MAX {
-            return Err(AccountError::new("too_large", "that file is too large"));
+        // Read in pieces and stop at the cap: a server that lies about (or omits) its length cannot make us hold more than MAX.
+        let mut response = response;
+        let mut bytes: Vec<u8> = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(Self::unreachable)? {
+            if (bytes.len() + chunk.len()) as u64 > MAX {
+                return Err(AccountError::new("too_large", "that file is too large"));
+            }
+            bytes.extend_from_slice(&chunk);
         }
-        Ok(Some((mime, bytes.to_vec())))
+        Ok(Some((mime, bytes)))
     }
 
     pub async fn logout(&self, token: &str) {

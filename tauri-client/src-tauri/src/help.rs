@@ -121,11 +121,14 @@ async fn download(client: &AccountClient, file: &str) -> Result<Option<Kept>, ()
     };
     let text = String::from_utf8(body).map_err(|_| ())?;
     let mut images = HashMap::new();
+    // A budget across all pictures, so a hostile server cannot make the app hold gigabytes in the kept copy.
+    let mut budget: usize = 32 * 1024 * 1024;
     for path in image_paths(&text) {
         // A picture that will not come is left out; the guide reads fine without it.
         let served = format!("/help/{}", &path["../".len()..]);
         if let Ok(Some((mime, bytes))) = client.fetch_public(&served).await {
-            if mime.starts_with("image/") {
+            if mime.starts_with("image/") && bytes.len() <= budget {
+                budget -= bytes.len();
                 images.insert(path, data_url(&mime, &bytes));
             }
         }

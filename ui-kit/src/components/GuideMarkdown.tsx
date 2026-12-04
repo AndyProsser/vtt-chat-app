@@ -1,6 +1,6 @@
 import type { Components, Options } from 'react-markdown';
 import Markdown from 'react-markdown';
-import { Children, type ReactNode } from 'react';
+import { Children, type MouseEvent, type ReactNode } from 'react';
 
 import {
   classifyGuideLink,
@@ -19,6 +19,8 @@ export interface GuideMarkdownProps {
   imageSrc: (path: string) => string | undefined;
   /** Another guide was clicked: show it (and scroll to `anchor`). */
   onOpenGuide: (guide: GuideId, anchor?: string) => void;
+  /** An outside link was clicked. The desktop passes its system-browser opener, so the panel's webview never navigates away; the web app leaves it out and the link opens in a new tab. */
+  onOpenExternal?: (href: string) => void;
 }
 
 const textOf = (children: ReactNode): string =>
@@ -37,7 +39,13 @@ const heading =
  * only the guides' own pictures load, and a link goes where `classifyGuideLink` says: a section on the page, another guide
  * in the reader, GitHub or the web in the browser, or nowhere (plain text).
  */
-export function GuideMarkdown({ text, remarkPlugins, imageSrc, onOpenGuide }: GuideMarkdownProps) {
+export function GuideMarkdown({
+  text,
+  remarkPlugins,
+  imageSrc,
+  onOpenGuide,
+  onOpenExternal,
+}: GuideMarkdownProps) {
   const components: Components = {
     h1: heading('h1'),
     h2: heading('h2'),
@@ -85,7 +93,19 @@ export function GuideMarkdown({ text, remarkPlugins, imageSrc, onOpenGuide }: Gu
           </a>
         );
       return (
-        <a href={link.href} target="_blank" rel="noopener noreferrer">
+        <a
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          {...(onOpenExternal
+            ? {
+                onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+                  event.preventDefault();
+                  onOpenExternal(link.href);
+                },
+              }
+            : {})}
+        >
           {children}
         </a>
       );

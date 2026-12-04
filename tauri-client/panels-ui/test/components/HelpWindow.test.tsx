@@ -10,8 +10,15 @@ import type { HelpResult } from '../../src/lib/tauriBridge.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const fetched = vi.hoisted(() => ({ result: undefined as unknown, calls: [] as string[] }));
+const fetched = vi.hoisted(() => ({
+  result: undefined as unknown,
+  calls: [] as string[],
+  opened: [] as string[],
+}));
 vi.mock('../../src/lib/tauriBridge.js', () => ({
+  openExternalLink: vi.fn(async (url: string) => {
+    fetched.opened.push(url);
+  }),
   helpFetch: vi.fn(async (guide: string) => {
     fetched.calls.push(guide);
     return fetched.result;
@@ -26,6 +33,7 @@ let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   fetched.calls = [];
+  fetched.opened = [];
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -84,5 +92,24 @@ describe('HelpWindow', () => {
     await show({ state: 'failed' }, 'player');
     expect(host.textContent).toContain('could not be loaded');
     expect(host.textContent).toContain('Try again');
+  });
+
+  it('opens an outside link in the system browser and never navigates the panel', async () => {
+    await show(
+      {
+        state: 'ready',
+        text: 'See [the site](https://example.com/x).',
+        images: {},
+        fromCache: false,
+      },
+      'player',
+    );
+    const link = host.querySelector('a[href="https://example.com/x"]') as HTMLAnchorElement;
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    await act(async () => {
+      link.dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+    expect(fetched.opened).toEqual(['https://example.com/x']);
   });
 });
