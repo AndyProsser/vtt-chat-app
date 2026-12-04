@@ -6,8 +6,28 @@ import { readFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import pg from 'pg';
 import { embed, truncateNormalise, vec } from './embed.ts';
 
-export type Method = 'fts-and' | 'fts-or' | 'v768' | 'v256' | 'hybrid768' | 'hybrid256';
-export const METHODS: Method[] = ['fts-and', 'fts-or', 'v768', 'v256', 'hybrid768', 'hybrid256'];
+export type Method =
+  | 'fts-and'
+  | 'fts-or'
+  | 'fts-rare'
+  | 'v768'
+  | 'v256'
+  | 'hybrid768'
+  | 'hybrid256'
+  | 'hybrid768r'
+  | 'hybrid256r';
+export const METHODS: Method[] = [
+  'fts-and',
+  'fts-or',
+  'fts-rare',
+  'v768',
+  'v256',
+  'hybrid768',
+  'hybrid256',
+  'hybrid768r',
+  'hybrid256r',
+];
+const isFts = (m: Method): boolean => m.startsWith('fts');
 const POOL = 40;
 const TOP = 10;
 
@@ -30,6 +50,21 @@ export function percentile(xs: number[], p: number): number {
 const FTS_AND = `websearch_to_tsquery('english', $1)`;
 const FTS_OR = `to_tsquery('simple', coalesce((SELECT string_agg(quote_literal(l), ' | ')
                   FROM unnest(tsvector_to_array(to_tsvector('english', $1))) AS l), ''))`;
+/** OR over only the query's rare lexemes (in at most max(5, 2%) of passages): full-text's job in hybrid is exact
+ *  rare words such as names; common words match thousands of rows and cost seconds at 800 sessions. */
+const ftsRare = (
+  schema: string,
+): string => `to_tsquery('simple', coalesce((SELECT string_agg(quote_literal(l), ' | ')
+                  FROM unnest(tsvector_to_array(to_tsvector('english', $1))) AS l
+                  JOIN ${schema}.lexeme_df d ON d.word = l WHERE d.ndoc <= greatest(5, 0.02 * d.total)), ''))`;
+
+/** Per-schema lexeme document counts for `ftsRare` (built once, like the stats a product build would keep). */
+export async function ensureLexemeDf(db: pg.Client, schema: string): Promise<void> {
+  await db.query(`CREATE TABLE IF NOT EXISTS ${schema}.lexeme_df AS
+    SELECT word, ndoc, (SELECT count(*) FROM ${schema}.passages) AS total
+      FROM ts_stat('SELECT tsv FROM ${schema}.passages')`);
+  await db.query(`CREATE INDEX IF NOT EXISTS lexeme_df_word ON ${schema}.lexeme_df (word)`);
+}
 
 export async function search(
   db: pg.Client,
@@ -40,12 +75,12 @@ export async function search(
 ): Promise<{ ids: string[]; embedMs: number; sqlMs: number }> {
   let embedMs = 0;
   let v: number[] = [];
-  if (method !== 'fts-and' && method !== 'fts-or') {
+  if (!isFts(method)) {
     const t = Date.now();
     [v] = await embed(ollamaUrl, [`search_query: ${q}`]);
     embedMs = Date.now() - t;
   }
-  const col = method.endsWith('256') ? 'e256' : 'e768';
+  const col = method.includes('256') ? 'e256' : 'e768';
   const qv = vec(col === 'e256' ? truncateNormalise(v, 256) : v);
   const fts = (expr: string, limit: number): string =>
     `SELECT id FROM ${schema}.passages, ${expr} AS query WHERE tsv @@ query
@@ -54,8 +89,9 @@ export async function search(
     `SELECT id FROM ${schema}.passages ORDER BY ${col} <=> $1::vector LIMIT ${n}`;
   const t = Date.now();
   let ids: string[];
-  if (method === 'fts-and' || method === 'fts-or') {
-    ids = (await db.query(fts(method === 'fts-and' ? FTS_AND : FTS_OR, TOP), [q])).rows.map(
+  const ftsExpr = { 'fts-and': FTS_AND, 'fts-or': FTS_OR, 'fts-rare': ftsRare(schema) };
+  if (isFts(method)) {
+    ids = (await db.query(fts(ftsExpr[method as keyof typeof ftsExpr], TOP), [q])).rows.map(
       (r) => r.id as string,
     );
   } else if (method === 'v768' || method === 'v256') {
@@ -65,7 +101,7 @@ export async function search(
     // row_number() over the already-ordered subquery output carries each list's rank into array_agg's ORDER BY
     // (array_agg over a CTE alone does not promise order).
     const sql = `WITH v AS (SELECT id, row_number() OVER () AS rn FROM (${vsql(POOL)}) a),
-                      f AS (SELECT id, row_number() OVER () AS rn FROM (${fts(FTS_OR.replaceAll('$1', '$2'), POOL)}) b)
+                      f AS (SELECT id, row_number() OVER () AS rn FROM (${fts((method.endsWith('r') ? ftsRare(schema) : FTS_OR).replaceAll('$1', '$2'), POOL)}) b)
       SELECT (SELECT coalesce(array_agg(id ORDER BY rn), '{}') FROM v) AS v,
              (SELECT coalesce(array_agg(id ORDER BY rn), '{}') FROM f) AS f`;
     const row = (await db.query(sql, [qv, q])).rows[0] as { v: string[]; f: string[] };
@@ -92,6 +128,7 @@ async function main(): Promise<void> {
   const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await db.connect();
   mkdirSync('results', { recursive: true });
+  await ensureLexemeDf(db, schema);
 
   if (mode === 'score') {
     const rows: Record<string, Record<string, [number, number, number]>> = {};
@@ -124,7 +161,12 @@ async function main(): Promise<void> {
     }
   } else if (mode === 'time') {
     const runs = Number(runsArg ?? 5);
-    for (const m of ['fts-or', 'v256', 'hybrid256', 'hybrid768'] as Method[]) {
+    for (const m of (process.env.METHODS?.split(',') ?? [
+      'fts-or',
+      'v256',
+      'hybrid256',
+      'hybrid768',
+    ]) as Method[]) {
       const embedMs: number[] = [];
       const sqlMs: number[] = [];
       const total: number[] = [];
