@@ -31,6 +31,8 @@ interface Login {
 
 export interface Providers {
   consentVersion: string;
+  /** The server can send mail, so the weekly digest can be offered. */
+  mail?: boolean;
 }
 
 export const providers = () => request<Providers>('GET', '/api/auth/providers');
@@ -49,6 +51,18 @@ export const redeemCode = (code: string) =>
 
 export const acceptConsent = (version: string) =>
   request('POST', '/api/auth/consent', { body: { version } });
+
+/** Marks a table's chat read for this account (the unread counts on the other tables are measured from it). */
+export const markChatRead = (campaignId: string) =>
+  request<unknown>('POST', `/api/campaigns/${encodeURIComponent(campaignId)}/chat/read`);
+
+/** The weekly digest: whether this account has it on. `enabled` sets it first. */
+export const digestSetting = (enabled?: boolean) =>
+  enabled === undefined
+    ? request<{ user: { emailDigest?: boolean } }>('GET', '/api/auth/me')
+    : request<{ user: { emailDigest?: boolean } }>('PATCH', '/api/auth/me', {
+        body: { emailDigest: enabled },
+      });
 
 /** Is the browser's session cookie still good? Also slides its expiry, so opening the app keeps you signed in. */
 export const me = () =>
@@ -69,6 +83,8 @@ export async function campaigns(): Promise<CampaignItem[]> {
       dmUserId?: string | null;
       dmAvatarUrl?: string | null;
       playerCount?: number | null;
+      unreadChat?: number;
+      unreadWhispers?: number;
     }[];
   }>('GET', '/api/campaigns');
   return res.campaigns.map((c) => ({
@@ -82,6 +98,8 @@ export async function campaigns(): Promise<CampaignItem[]> {
     ...(c.dmUserId ? { dmUserId: c.dmUserId } : {}),
     ...(c.dmAvatarUrl ? { dmAvatarUrl: c.dmAvatarUrl } : {}),
     ...(typeof c.playerCount === 'number' ? { playerCount: c.playerCount } : {}),
+    unreadChat: typeof c.unreadChat === 'number' ? c.unreadChat : 0,
+    unreadWhispers: typeof c.unreadWhispers === 'number' ? c.unreadWhispers : 0,
   }));
 }
 

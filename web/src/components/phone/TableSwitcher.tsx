@@ -1,6 +1,7 @@
 import { Flex, Text } from '@radix-ui/themes';
 import { useEffect, useState } from 'react';
 
+import { activityText, shownCount, showsDot } from '@vtt-chat-app/shared';
 import { Icon, type IconName } from '@vtt-chat-app/ui-kit';
 import { campaigns as loadCampaigns, canCreateTable } from '../../lib/phone/phoneApi.js';
 import { usePhoneStore } from '../../lib/phone/phoneStore.js';
@@ -35,6 +36,8 @@ export function TableSwitcher({
   /** Whether this account may make a table. Left out, the switcher asks the server itself. */
   canCreate?: boolean;
 }) {
+  const activity = usePhoneStore((s) => s.activity);
+  const level = usePhoneStore((s) => s.level);
   const [open, setOpen] = useState<Action>();
   const [asked, setAsked] = useState(true);
   useEffect(() => {
@@ -61,7 +64,16 @@ export function TableSwitcher({
         </Text>
       )}
       {campaigns.map((c) => (
-        <TableCard key={c.id} table={c} current={c.id === currentId} onPick={() => onPick(c.id)} />
+        <TableCard
+          key={c.id}
+          table={c}
+          current={c.id === currentId}
+          unread={{
+            text: activityText(shownCount(activity[c.id], level)),
+            live: showsDot(activity[c.id], level),
+          }}
+          onPick={() => onPick(c.id)}
+        />
       ))}
 
       <div className="phone-switch-actions" role="toolbar" aria-label="Table actions">

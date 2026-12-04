@@ -1721,3 +1721,38 @@ button.phone-picture-button {
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
 }
+
+/* Activity on the other tables: a calm count and a quiet dot, never a sound or a pop-up. */
+.phone-table-unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--accent-9, #6e56cf) 28%, transparent);
+}
+.phone-table-live {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red-9, #e5484d);
+  flex: none;
+}
+.phone-title-count {
+  margin-left: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: var(--accent-9, #6e56cf);
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

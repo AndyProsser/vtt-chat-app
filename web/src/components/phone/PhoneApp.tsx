@@ -20,7 +20,9 @@ import { InvitesAndRequests } from './InvitesAndRequests.js';
 import { TableSwitcher } from './TableSwitcher.js';
 import { DecisionBanner } from './DecisionBanner.js';
 import { CharactersScreen } from './CharactersScreen.js';
+import { activityText, totalShown } from '@vtt-chat-app/shared';
 import { ChatTab } from './ChatTab.js';
+import { NotificationsScreen } from './NotificationsScreen.js';
 import { InstallHint } from './InstallHint.js';
 import { HandoutsTab } from './HandoutsTab.js';
 import { HistoryTab } from './HistoryTab.js';
@@ -216,7 +218,17 @@ function Shell({
   const say = useLiveChat(campaignId, onSessionEnded);
   const isDm = campaign?.role === 'dm';
   const pending = usePhoneStore((s) => s.joinPending.length);
-  const [screen, setScreen] = useState<'switch' | MenuScreen>();
+  const [screen, setScreen] = useState<'switch' | 'notifications' | MenuScreen>();
+  const activity = usePhoneStore((s) => s.activity);
+  const level = usePhoneStore((s) => s.level);
+  const elsewhere = totalShown(activity, level, campaignId ?? null);
+  // Opening the table list reads it again, so its counts are the server's, not what this page remembers.
+  useEffect(() => {
+    if (screen !== 'switch') return;
+    campaigns()
+      .then((list) => usePhoneStore.getState().setCampaigns(list))
+      .catch(() => undefined);
+  }, [screen]);
   // The DM changed the name, description or storyteller (a live frame): read the list again.
   const campaignRev = usePhoneStore((s) => s.campaignRev);
   useEffect(() => {
@@ -309,6 +321,9 @@ function Shell({
                     </DropdownMenu.Item>
                   ))}
                   <DropdownMenu.Separator />
+                  <DropdownMenu.Item onSelect={() => setScreen('notifications')}>
+                    Notifications
+                  </DropdownMenu.Item>
                   <DropdownMenu.Item asChild>
                     <a href="/">Home</a>
                   </DropdownMenu.Item>
@@ -347,6 +362,15 @@ function Shell({
               <Text size="4" weight="medium">
                 {campaign?.name ?? 'Your table'}
               </Text>
+              {elsewhere > 0 && (
+                <span
+                  className="phone-title-count"
+                  role="img"
+                  aria-label={`${elsewhere} new on other tables`}
+                >
+                  {activityText(elsewhere)}
+                </span>
+              )}
               <svg
                 viewBox="0 0 24 24"
                 width="16"
@@ -378,6 +402,11 @@ function Shell({
                   usePhoneStore.getState().pickCampaign(id);
                 }}
               />
+            </SubScreen>
+          )}
+          {screen === 'notifications' && (
+            <SubScreen title="Notifications" onBack={() => setScreen(undefined)}>
+              <NotificationsScreen />
             </SubScreen>
           )}
           {screen === 'characters' && (

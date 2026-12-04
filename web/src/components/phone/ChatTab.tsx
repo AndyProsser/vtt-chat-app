@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useIsDm } from '../../hooks/useIsDm.js';
 import { useLoad } from '../../hooks/useLoad.js';
+import { useMarkRead } from '../../hooks/useMarkRead.js';
 import { whisperPeer } from '../../lib/phone/chat.js';
 import { cardsByLine } from '../../lib/phone/lootCards.js';
 import {
@@ -42,6 +43,10 @@ export function ChatTab({
   const lootRev = usePhoneStore((s) => s.lootRev);
   const handoutsRev = usePhoneStore((s) => s.handoutsRev);
   const dm = useIsDm(campaignId);
+  // The chat is on screen: this table's count stays clear on the other devices too.
+  useMarkRead(campaignId, lines.length);
+  const clearActivity = usePhoneStore((s) => s.clearActivity);
+  useEffect(() => clearActivity(campaignId), [campaignId, lines.length, clearActivity]);
   const shared = useLoad(() => handouts(campaignId), `${campaignId}:${handoutsRev}`);
   const loot = useLoad(() => lootItems(campaignId), `${campaignId}:${lootRev}`);
   const [more, setMore] = useState<'idle' | 'loading' | 'done'>('idle');

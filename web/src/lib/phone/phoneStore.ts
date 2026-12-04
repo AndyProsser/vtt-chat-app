@@ -1,4 +1,13 @@
-import { describePartyChange, type PartyStateLike } from '@vtt-chat-app/shared';
+import {
+  ACTIVITY_LEVELS,
+  DEFAULT_ACTIVITY_LEVEL,
+  bumpActivity,
+  describePartyChange,
+  type ActivityKind,
+  type ActivityLevel,
+  type PartyStateLike,
+  type TableActivity,
+} from '@vtt-chat-app/shared';
 import { create } from 'zustand';
 
 import type { CampaignItem, ChatLine, LiveState, Member } from '../../types/phone.js';
@@ -14,6 +23,18 @@ export interface TableNotice {
   after: string | null;
 }
 
+const LEVEL_KEY = 'vtt.activityLevel';
+
+/** What other tables show: kept in this browser, like the desktop keeps its own. */
+export function readActivityLevel(): ActivityLevel {
+  try {
+    const v = localStorage.getItem(LEVEL_KEY);
+    return ACTIVITY_LEVELS.find((l) => l === v) ?? DEFAULT_ACTIVITY_LEVEL;
+  } catch {
+    return DEFAULT_ACTIVITY_LEVEL;
+  }
+}
+
 export type Tab = 'chat' | 'sessions' | 'handouts' | 'inventory' | 'history';
 
 interface PhoneState {
@@ -21,6 +42,10 @@ interface PhoneState {
   authed: boolean;
   userId: string | undefined;
   campaigns: CampaignItem[];
+  /** What happened on each table since it was last read (the server's counts, moved by `table.activity`). */
+  activity: Record<string, TableActivity>;
+  /** What other tables show: none, own (whispers to you) or default (all chat). */
+  level: ActivityLevel;
   campaignId: string | undefined;
   tab: Tab;
   /** A handout to open straight away when the Handouts tab shows (set by tapping its card in the chat). */
@@ -54,6 +79,9 @@ interface PhoneState {
   signedIn(userId: string | undefined): void;
   signedOut(): void;
   setCampaigns(campaigns: CampaignItem[]): void;
+  setLevel(level: ActivityLevel): void;
+  /** The table is being read: everything on it is seen. */
+  clearActivity(campaignId: string): void;
   pickCampaign(id: string | undefined): void;
   setTab(tab: Tab): void;
   /** Open this handout in the Handouts tab; Back there returns to the chat. */
@@ -84,6 +112,8 @@ export const usePhoneStore = create<PhoneState>((set, get) => ({
   authed: false,
   userId: undefined,
   campaigns: [],
+  activity: {},
+  level: readActivityLevel(),
   campaignId: undefined,
   tab: 'chat',
   handoutFocus: undefined,
@@ -103,12 +133,46 @@ export const usePhoneStore = create<PhoneState>((set, get) => ({
       decision: undefined,
       userId: undefined,
       campaigns: [],
+      activity: {},
       campaignId: undefined,
       handoutFocus: undefined,
       ...FRESH,
     }),
-  setCampaigns: (campaigns) => set({ campaigns }),
-  pickCampaign: (campaignId) => set({ campaignId, tab: 'chat', handoutFocus: undefined, ...FRESH }),
+  setCampaigns: (campaigns) =>
+    set((s) => {
+      // The server's counts are the truth; a live recording dot is kept until the table is read.
+      const activity: Record<string, TableActivity> = {};
+      for (const c of campaigns) {
+        activity[c.id] = {
+          chat: c.unreadChat ?? 0,
+          whispers: c.unreadWhispers ?? 0,
+          recording: s.activity[c.id]?.recording ?? false,
+        };
+      }
+      if (s.campaignId && activity[s.campaignId])
+        activity[s.campaignId] = { chat: 0, whispers: 0, recording: false };
+      return { campaigns, activity };
+    }),
+  setLevel: (level) => {
+    try {
+      localStorage.setItem(LEVEL_KEY, level);
+    } catch {
+      /* kept for this session only */
+    }
+    set({ level });
+  },
+  clearActivity: (campaignId) =>
+    set((s) => {
+      const cur = s.activity[campaignId];
+      if (!cur || (cur.chat === 0 && cur.whispers === 0 && !cur.recording)) return s;
+      return {
+        activity: { ...s.activity, [campaignId]: { chat: 0, whispers: 0, recording: false } },
+      };
+    }),
+  pickCampaign: (campaignId) => {
+    set({ campaignId, tab: 'chat', handoutFocus: undefined, ...FRESH });
+    if (campaignId) get().clearActivity(campaignId);
+  },
   setTab: (tab) => set({ tab, ...(tab === 'chat' ? { unread: 0 } : {}) }),
   openHandout: (id) => set({ tab: 'handouts', handoutFocus: id }),
   clearHandoutFocus: () => set({ handoutFocus: undefined }),
@@ -138,6 +202,17 @@ export const usePhoneStore = create<PhoneState>((set, get) => ({
           sessionsRev: s.sessionsRev + 1,
           lootRev: s.lootRev + 1,
         });
+        return;
+      }
+      case 'table.activity': {
+        // Sent only for a table this browser is not viewing; no text, no sender.
+        const d = data as { campaignId?: unknown; kind?: unknown };
+        const kind = (['chat', 'whisper', 'recording'] as const).find((k) => k === d?.kind);
+        if (typeof d?.campaignId !== 'string' || !kind) return;
+        const id = d.campaignId;
+        set((cur) => ({
+          activity: { ...cur.activity, [id]: bumpActivity(cur.activity[id], kind as ActivityKind) },
+        }));
         return;
       }
       case 'roster.update': {

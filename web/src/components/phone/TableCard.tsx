@@ -27,10 +27,13 @@ const ICON: Record<RsvpChoice, IconName> = { yes: 'check', late: 'clock', no: 'x
 export function TableCard({
   table,
   current,
+  unread,
   onPick,
 }: {
   table: CampaignItem;
   current: boolean;
+  /** What happened here while you were elsewhere, at your notification level. */
+  unread?: { text: string | undefined; live: boolean };
   onPick: () => void;
 }) {
   const dm = table.role === 'dm';
@@ -56,6 +59,22 @@ export function TableCard({
             <b className="phone-table-name" title={table.name}>
               {table.name}
             </b>
+            {unread?.live && (
+              <span
+                className="phone-table-live"
+                role="img"
+                aria-label="A recording just started here"
+              />
+            )}
+            {unread?.text && (
+              <span
+                className="phone-table-unread"
+                role="img"
+                aria-label={`${unread.text} new here`}
+              >
+                {unread.text}
+              </span>
+            )}
             {typeof table.playerCount === 'number' && (
               <span className="phone-table-count">
                 <Icon name="users" size={14} />

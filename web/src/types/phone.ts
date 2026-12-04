@@ -44,6 +44,10 @@ export interface CampaignItem {
   dmAvatarUrl?: string | null;
   /** How many players sit at the table (the DM not counted); absent from an older server. */
   playerCount?: number | null;
+  /** New public chat since you last read this table's chat (absent from an older server). */
+  unreadChat?: number;
+  /** New whispers to you since then. */
+  unreadWhispers?: number;
 }
 
 /** One line of the chat, public or whisper, from history or from the live stream. */
