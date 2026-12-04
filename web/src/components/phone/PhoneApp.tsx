@@ -321,14 +321,14 @@ function Shell({
                     </DropdownMenu.Item>
                   ))}
                   <DropdownMenu.Separator />
-                  <DropdownMenu.Item onSelect={() => setScreen('notifications')}>
-                    Notifications
-                  </DropdownMenu.Item>
                   <DropdownMenu.Item asChild>
                     <a href="/">Home</a>
                   </DropdownMenu.Item>
                   <DropdownMenu.Item asChild>
                     <a href="/account">Account</a>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item onSelect={() => setScreen('notifications')}>
+                    Notifications
                   </DropdownMenu.Item>
                   <DropdownMenu.Item asChild>
                     <a href="/download">Download</a>

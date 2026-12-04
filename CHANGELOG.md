@@ -14,6 +14,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **The voice test is tucked away until you want it.** In **Settings → Audio**, the flask icon before **Voice tone** shows
   and hides the test; it starts hidden. Hiding it (or closing Settings) stops a recording or playback that is running.
+- **Phone menu: Notifications sits under Account**, with the other things about you, rather than at the top of the second group.
 
 ## [0.7.2] - 2026-12-04
 
