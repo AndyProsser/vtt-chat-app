@@ -395,6 +395,44 @@ describe('loot and handout cards', () => {
   });
 });
 
+describe('a handout that is hidden and then shared again', () => {
+  const shown = (title = 'Crypt map') => ({
+    t: 'handout.shown',
+    d: { handoutId: 'h1', title, kind: 'map' },
+  });
+  it('comes back as a fresh card at the bottom of the chat, never two of it', () => {
+    let state = applyEvent(emptyTable, shown());
+    state = applyEvent(state, { t: 'handout.removed', d: { handoutId: 'h1' } });
+    expect(state.cards.find((c) => c.id === 'handout:h1')?.removed).toBe(true);
+    state = applyEvent(state, {
+      t: 'chat.message',
+      d: { id: 'm1', from: { userId: 'u', name: 'U' }, text: 'later', at: 5, kind: 'say' },
+    });
+    state = applyEvent(state, shown('Crypt map, redrawn'));
+    const cards = state.cards.filter((c) => c.id === 'handout:h1');
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.removed).toBeFalsy();
+    expect(cards[0]?.title).toBe('Crypt map, redrawn');
+    expect(cards[0]?.after).toBe('m1'); // after the line that was last when it was shared again
+  });
+  it('can be hidden and shared again as many times as the DM likes', () => {
+    let state = applyEvent(emptyTable, shown());
+    for (let i = 0; i < 3; i += 1) {
+      state = applyEvent(state, { t: 'handout.removed', d: { handoutId: 'h1' } });
+      state = applyEvent(state, shown());
+    }
+    const cards = state.cards.filter((c) => c.id === 'handout:h1');
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.removed).toBeFalsy();
+  });
+  it('still ignores a repeat of a handout that was never hidden', () => {
+    let state = applyEvent(emptyTable, shown());
+    const once = state.cards;
+    state = applyEvent(state, shown());
+    expect(state.cards).toBe(once);
+  });
+});
+
 describe('party inventory cards', () => {
   it('keeps what a coin pile is, who took an item and for whom, and a split', () => {
     let state = applyEvent(emptyTable, {

@@ -5,8 +5,10 @@ import type { InstallGuide } from '../types/index.js';
  * (which has the long version and the troubleshooting): keep the two in step. The app is not signed with a
  * paid certificate, so Windows and macOS each need a different "yes, I trust this" step.
  */
-export const INSTALL_GUIDE_URL =
-  'https://github.com/AndyProsser/vtt-chat-app/blob/main/docs/guides/INSTALLING-THE-APP.md';
+export const INSTALL_GUIDE_URL = '/help/install';
+
+/** The script that adds the AppImage's menu entry. This server serves it, so nothing points at GitHub. */
+export const APPIMAGE_SCRIPT_PATH = '/help/scripts/install-appimage.sh';
 
 export const WINDOWS_GUIDE: InstallGuide = {
   id: 'windows',
@@ -94,8 +96,8 @@ export const LINUX_GUIDES: readonly InstallGuide[] = [
       },
       {
         text: 'An AppImage is a single file, so your desktop does not know it exists. To add the menu entry and icon (no sudo, all inside your home folder), run:',
-        command:
-          'curl -fsSL https://raw.githubusercontent.com/AndyProsser/vtt-chat-app/main/tauri-client/scripts/install-appimage.sh | bash',
+        // Made absolute where it is shown (`InstallSteps`): the address of the server the page came from.
+        command: `curl -fsSL __SERVER__${APPIMAGE_SCRIPT_PATH} | bash`,
       },
       {
         text: 'For the tray icon you also need the AppIndicator library: libayatana-appindicator3-1 (Ubuntu, Debian) or libappindicator-gtk3 (Fedora).',

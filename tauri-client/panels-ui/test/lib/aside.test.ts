@@ -20,8 +20,10 @@ describe('aside', () => {
     expect(asideInfo(talk, members, 'p1')?.role).toBe('player');
     const other = asideInfo(talk, members, 'p2');
     expect(other?.role).toBe('table');
-    expect(asideText(other!).title).toBe('The DM is speaking privately with Aria');
-    expect(asideText(asideInfo(talk, members, 'dm')!).detail).toContain('cannot hear the table');
+    expect(asideText(other!)).toBe('The DM is speaking privately with Aria');
+    // Only the fact that it is private: no explainer under it.
+    expect(asideText(asideInfo(talk, members, 'dm')!)).toBe('Private talk with Aria');
+    expect(asideText(asideInfo(talk, members, 'p1')!)).toBe('Private talk with the DM');
   });
   it('a double-click starts the talk with that player, ends it on the same player, and switches to another', () => {
     expect(asideToggle(none, 'p1')).toBe('p1');

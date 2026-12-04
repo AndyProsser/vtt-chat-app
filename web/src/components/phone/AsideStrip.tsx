@@ -19,10 +19,10 @@ export function AsideStrip() {
   const name = m?.character?.name ?? m?.displayName ?? 'a player';
   const text =
     userId === aside.dmId
-      ? `Private talk with ${name}. You cannot hear the table.`
+      ? `Private talk with ${name}`
       : userId === aside.playerId
-        ? 'Private talk with the DM. You cannot hear the table. Chat still works.'
-        : `The DM is speaking privately with ${name}. They cannot hear the table. Chat still works.`;
+        ? 'Private talk with the DM'
+        : `The DM is speaking privately with ${name}`;
   return (
     <Text size="1" className="phone-aside" role="status">
       <svg

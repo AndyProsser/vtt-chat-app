@@ -37,24 +37,15 @@ export function asideInfo(
   };
 }
 
-/** The banner's words, for each person's side of it. */
-export function asideText(info: AsideInfo): { title: string; detail: string } {
+/** The banner's words, for each person's side of it: just that it is private. */
+export function asideText(info: AsideInfo): string {
   switch (info.role) {
     case 'dm':
-      return {
-        title: `Private talk with ${info.name}`,
-        detail: 'Only they can hear you, and you cannot hear the table.',
-      };
+      return `Private talk with ${info.name}`;
     case 'player':
-      return {
-        title: 'Private talk with the DM',
-        detail: 'Only the DM can hear you, and you cannot hear the table. Chat still works.',
-      };
+      return 'Private talk with the DM';
     case 'table':
-      return {
-        title: `The DM is speaking privately with ${info.name}`,
-        detail: 'The DM cannot hear the table right now. Chat still works.',
-      };
+      return `The DM is speaking privately with ${info.name}`;
   }
 }
 

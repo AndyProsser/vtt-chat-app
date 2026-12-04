@@ -16,11 +16,12 @@ use crate::account_commands::AccountState;
 /// The most pictures one guide may pull, and the largest one: a wrong server must not fill memory.
 const MAX_IMAGES: usize = 60;
 
-/// The Markdown file for a guide the desktop shows. The Operator guide is unlisted and lives in the browser.
+/// The Markdown file for a guide the desktop shows (Player, DM and the install guide). The Operator guide is unlisted and lives in the browser.
 pub fn guide_file(guide: &str) -> Option<&'static str> {
     match guide {
         "player" => Some("PLAYER-GUIDE.md"),
         "dm" => Some("DM-GUIDE.md"),
+        "install" => Some("INSTALLING-THE-APP.md"),
         _ => None,
     }
 }

@@ -16,12 +16,12 @@ export function AsideBanner({ selfId }: { selfId: string | null }) {
   // The clock ticks only while a talk is on and the window is showing (a hidden window has no timer).
   const now = useNow(info !== undefined);
   if (!info) return null;
-  const { title, detail } = asideText(info);
+  const title = asideText(info);
   return (
     <div className="vtt-aside" role="status" data-role={info.role}>
       <Lock size={14} aria-hidden />
       <span className="vtt-aside-text">
-        <strong>{title}</strong> <span>{detail}</span>
+        <strong>{title}</strong>
       </span>
       <span className="vtt-aside-clock" aria-label="Time in the private talk">
         {asideClock(info.startedAt, now)}

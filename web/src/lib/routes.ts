@@ -42,7 +42,7 @@ export function resolveRoute(pathname: string): SiteRoute {
   if (path === '/full-app') return 'full-app';
   if (path === '/email-signin') return 'email-signin';
   if (path === '/reset-password') return 'reset-password';
-  if (path === '/help') return 'help';
+  if (path === '/help' || path === '/help/install') return 'help';
   if (path === '/help/operator') return 'operator-help';
   if (path === '/join' || path.startsWith('/join/')) return 'join';
   return 'not-found';

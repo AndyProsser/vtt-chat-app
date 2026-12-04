@@ -84,6 +84,11 @@ list gains three fields that an older app ignores; a new app on a 0.7.0 server s
 
 ### Changed
 
+- **The install guide is a help page, and no guide links to GitHub.** The Help page has an **Install** tab (and `/help/install`), the
+  desktop help window an **Install guide** tab, and the download page's "full install guide" opens it. The AppImage menu-entry script
+  is served by your own server (`/help/scripts/install-appimage.sh`), so the command no longer fetches it from GitHub. A link in a
+  guide to some other file in the repository, or to GitHub, is plain text now.
+- **The private-talk banner says only that it is private** ("Private talk with Liath"), with no explanation under it.
 - **"Update needed" fills the window.** When the app and its server no longer match, the notice now covers the whole window and cannot be dismissed (no Escape, and nothing behind it can be used): update, quit, or **Change server**, which signs you out and forgets the server so the sign-in screen asks for another. The quiet "Version X is available" strip no longer shows beside it, so there is one notice, not two.
 - **Stop Effects sits at the foot of the sound drawer**, level with the bottom of the Favourites and Recent boxes, which leaves the sliders more room.
 - **"DM" everywhere, never "GM" or "Game Master"**, in the apps and the docs.
@@ -96,6 +101,8 @@ list gains three fields that an older app ignores; a new app on a 0.7.0 server s
 
 ### Fixed
 
+- **A handout shared again now shows in the chat again.** Hiding a handout removes its card from the chat, but sharing it a second time
+  (to the party or to a player) never brought the card back on the desktop. It now returns as a fresh card at the bottom, once.
 - **The History count catches up** with sessions read on another device: the phone page looks again when you return to
   it (and once a minute while in view), and the desktop app when its window is focused.
 - **Opening the table switcher no longer pops a tooltip open** over its first button; tips show on hover only.

@@ -48,6 +48,7 @@ WORKDIR /src
 COPY scripts/build-help.sh scripts/
 COPY docs/guides docs/guides
 COPY docs/images/screens docs/images/screens
+COPY tauri-client/scripts/install-appimage.sh tauri-client/scripts/
 RUN bash scripts/build-help.sh /out
 
 FROM manifests AS deps

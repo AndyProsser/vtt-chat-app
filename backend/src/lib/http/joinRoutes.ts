@@ -152,6 +152,7 @@ export function webPages(webDir: string, options?: WebPagesOptions): Router | un
       '/email-signin',
       '/reset-password',
       '/help',
+      '/help/install',
       '/help/operator',
     ],
     (req, res) => {

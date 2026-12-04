@@ -25,12 +25,14 @@ describe('GuideMarkdown', () => {
   it('never draws raw HTML', () => {
     expect(draw('<script>alert(1)</script> hello')).not.toContain('<script');
   });
-  it('opens web and repository links in a new tab, and shows a script link as plain text', () => {
+  it('opens web links in a new tab, and shows a script link or a repository file link as plain text', () => {
     const html = draw(
       '[a](https://example.com) [b](javascript:alert(1)) [c](../architecture/X.md)',
     );
     expect(html).toContain('href="https://example.com" target="_blank" rel="noopener noreferrer"');
     expect(html).not.toContain('javascript:');
-    expect(html).toContain('github.com/AndyProsser/vtt-chat-app/blob/main/docs/architecture/X.md');
+    // A link to a repository file is just words: no address, no GitHub.
+    expect(html).not.toContain('github.com');
+    expect(html).not.toContain('X.md"');
   });
 });

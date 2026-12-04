@@ -3,7 +3,7 @@
  * are read. Shared by the web app and the desktop app, which both draw the same Markdown.
  */
 
-export type GuideId = 'player' | 'dm' | 'operator';
+export type GuideId = 'player' | 'dm' | 'install' | 'operator';
 export type HelpRole = 'player' | 'dm';
 
 export interface GuideInfo {
@@ -16,6 +16,7 @@ export interface GuideInfo {
 export const GUIDES: readonly GuideInfo[] = [
   { id: 'player', label: 'Player', file: 'PLAYER-GUIDE.md' },
   { id: 'dm', label: 'DM', file: 'DM-GUIDE.md' },
+  { id: 'install', label: 'Install', file: 'INSTALLING-THE-APP.md' },
   { id: 'operator', label: 'Operator', file: 'OPERATOR-GUIDE.md' },
 ];
 
@@ -40,25 +41,25 @@ export type GuideLink =
   | { kind: 'external'; href: string }
   | { kind: 'text' };
 
-const REPO_DOCS = 'https://github.com/AndyProsser/vtt-chat-app/blob/main/docs/guides/';
-const REPO_BLOB = 'https://github.com/AndyProsser/vtt-chat-app/blob/main/';
+/** Links to GitHub are never followed from a guide. */
+const GITHUB = /^https?:\/\/([\w-]+\.)*(github\.com|githubusercontent\.com)(\/|$|:)/i;
 
 /**
- * What a link in a guide does: a `#section` stays on the page, another guide opens in the reader, a link to some other
- * file in the repository goes to GitHub, a web link is kept, and anything else (a script, a path out of the repository)
- * is shown as plain text.
+ * What a link in a guide does: a `#section` stays on the page, another guide opens in the reader, and a web link is kept.
+ * Anything else (another file in the repository, a script, a link to GitHub) is shown as plain text: the apps send a
+ * player nowhere near GitHub (Andy, 2026-12-04).
  */
 export function classifyGuideLink(href: string): GuideLink {
   if (href === '') return { kind: 'text' };
   if (href.startsWith('#')) return { kind: 'anchor', id: href.slice(1) };
-  if (/^https?:\/\//i.test(href)) return { kind: 'external', href };
+  if (/^https?:\/\//i.test(href))
+    return GITHUB.test(href) ? { kind: 'text' } : { kind: 'external', href };
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return { kind: 'text' };
   const [path = '', anchor] = href.split('#');
   const guide = GUIDES.find((g) => g.file === path);
   if (guide)
     return anchor ? { kind: 'guide', guide: guide.id, anchor } : { kind: 'guide', guide: guide.id };
-  const resolved = new URL(href, REPO_DOCS).href;
-  return resolved.startsWith(REPO_BLOB) ? { kind: 'external', href: resolved } : { kind: 'text' };
+  return { kind: 'text' };
 }
 
 /** The anchor GitHub gives a heading: lower case, spaces to hyphens, punctuation dropped. */

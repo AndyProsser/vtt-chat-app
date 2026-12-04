@@ -335,6 +335,12 @@ function applyCard(state: TableState, type: string, d: Obj): TableState {
     const rest = state.cards.filter((c) => c.id !== id);
     return { ...state, cards: [...rest, newCard(state, id, kind, d)] };
   }
+  // Shared again after it was hidden: the old card is gone from the chat, so a fresh one goes at the bottom (never two).
+  if (existing?.removed)
+    return {
+      ...state,
+      cards: [...state.cards.filter((c) => c.id !== id), newCard(state, id, kind, d)],
+    };
   if (existing) return state;
   return { ...state, cards: [...state.cards, newCard(state, id, kind, d)] };
 }

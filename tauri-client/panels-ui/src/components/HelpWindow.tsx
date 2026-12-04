@@ -10,7 +10,7 @@ import { useTableStore } from '../lib/tableStore.js';
 import { helpFetch, openExternalLink, type HelpResult } from '../lib/tauriBridge.js';
 
 const PLUGINS = [remarkGfm];
-type DesktopGuide = 'player' | 'dm';
+type DesktopGuide = 'player' | 'dm' | 'install';
 
 /**
  * The help guide (0.7.2): the page for your role, with a switch for the DM to read the player's page (to guide someone).
@@ -47,7 +47,7 @@ export function HelpWindow() {
   }, [result, anchor]);
 
   const open = (to: GuideId, section?: string) => {
-    // The Operator guide is read in a browser, from the address `vtt-admin` prints; the desktop shows two.
+    // The Operator guide is read in a browser, from the address `vtt-admin` prints; the desktop shows the others.
     if (to === 'operator') return;
     setAnchor(section);
     setPicked(to);
@@ -55,17 +55,16 @@ export function HelpWindow() {
 
   return (
     <div className="vtt-settings vtt-panel-pad">
-      {dm && (
-        <SegmentedControl.Root
-          value={guide}
-          onValueChange={(v) => open(v as DesktopGuide)}
-          aria-label="Guide"
-          style={{ marginBottom: 12 }}
-        >
-          <SegmentedControl.Item value="dm">DM guide</SegmentedControl.Item>
-          <SegmentedControl.Item value="player">Player guide</SegmentedControl.Item>
-        </SegmentedControl.Root>
-      )}
+      <SegmentedControl.Root
+        value={guide}
+        onValueChange={(v) => open(v as DesktopGuide)}
+        aria-label="Guide"
+        style={{ marginBottom: 12 }}
+      >
+        {dm && <SegmentedControl.Item value="dm">DM guide</SegmentedControl.Item>}
+        <SegmentedControl.Item value="player">Player guide</SegmentedControl.Item>
+        <SegmentedControl.Item value="install">Install guide</SegmentedControl.Item>
+      </SegmentedControl.Root>
       {result === undefined && <span className="vtt-muted">Loading the guide…</span>}
       {result?.state === 'missing' && (
         <div className="vtt-warning" role="status">

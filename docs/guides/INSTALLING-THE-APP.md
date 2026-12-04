@@ -69,10 +69,10 @@ An AppImage is a single file, so the desktop does not know it exists: with nothi
 generic icon in the dock and the app is missing from the application menu. One command fixes that. Or skip all
 of this and use the `.deb` or `.rpm`.
 
-Download the AppImage (it lands in `~/Downloads`), then run:
+Download the AppImage (it lands in `~/Downloads`), then run this, with your own server's address in place of `your-server` (the download page at `/download` fills it in for you):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AndyProsser/vtt-chat-app/main/tauri-client/scripts/install-appimage.sh | bash
+curl -fsSL https://your-server/help/scripts/install-appimage.sh | bash
 ```
 
 Then open **VTT Chat** from your application menu. If the icon looks generic, run the icon-cache command under
@@ -80,7 +80,7 @@ Then open **VTT Chat** from your application menu. If the icon looks generic, ru
 
 > **"curl: command not found"?** Minimal installs of Ubuntu and Debian do not include `curl`. Install it with
 > `sudo apt install curl` (Fedora: `sudo dnf install curl`), or use `wget`, which is often already there:
-> `wget -qO- https://raw.githubusercontent.com/AndyProsser/vtt-chat-app/main/tauri-client/scripts/install-appimage.sh | bash`
+> `wget -qO- https://your-server/help/scripts/install-appimage.sh | bash`
 
 What it does, all inside your home folder (no `sudo`): copies the newest `VTT.Chat*.AppImage` in `~/Downloads` to
 `~/.local/opt/VTT.Chat.AppImage`, pulls the real icon out of it, and writes

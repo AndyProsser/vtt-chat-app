@@ -46,6 +46,7 @@ describe('the phone’s private-talk strip', () => {
     });
     await draw();
     expect(host.textContent).toContain('The DM is speaking privately with Pat');
+    expect(host.textContent).not.toContain('Chat still works');
     expect(host.querySelector('.phone-aside-clock')?.textContent).toMatch(/^2:1\d$/);
     expect(host.querySelector('button')).toBeNull();
   });

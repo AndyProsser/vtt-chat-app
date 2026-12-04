@@ -299,10 +299,10 @@ from the table: no distractions); everyone else carries on among themselves. **C
 - **Model:** `PartyState.startAside/endAside`; `hears()` lets an aside override the groups. It is enforced by the same
   subscription reconciler as a split (checked every 2 s while a table is split **or** in an aside). `party.state` carries
   `aside: { dmId, playerId } | null`.
-- **Indicators, for the whole table:** a strip across the top of the main window (and above the web chat) that says what is
-  happening for each person: the DM ("Private talk with Mira. Only they can hear you, and you cannot hear the table"), the player
-  ("Private talk with the DM…"), and everyone else ("The DM is speaking privately with Mira. The DM cannot hear the table right now.
-  Chat still works."); a lock and ring on the two avatars on the rail.
+- **Indicators, for the whole table:** a strip across the top of the main window (and above the web chat) that says only that
+  it is private, for each person: the DM ("Private talk with Mira"), the player ("Private talk with the DM") and everyone else
+  ("The DM is speaking privately with Mira"), with how long it has run (0.7.2: no explanation under it, Andy 2026-12-04); a lock
+  and ring on the two avatars on the rail.
 - **It ends by itself** when the DM or the player goes offline, or drops out of the LiveKit room for 20 seconds (a crashed app),
   so nobody is left hearing nothing. A reset or a player leaving also ends it.
 - **Never recorded:** the DM's and the player's files are stopped when it starts and restarted when it ends, so what they say is

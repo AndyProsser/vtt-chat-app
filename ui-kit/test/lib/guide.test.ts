@@ -11,8 +11,9 @@ import {
 } from '../../src/lib/guide.js';
 
 describe('the guides', () => {
-  it('names the three guides and where the server serves each', () => {
-    expect(GUIDES.map((g) => g.id)).toEqual(['player', 'dm', 'operator']);
+  it('names the four guides and where the server serves each', () => {
+    expect(GUIDES.map((g) => g.id)).toEqual(['player', 'dm', 'install', 'operator']);
+    expect(guidePath('install')).toBe('/help/guides/INSTALLING-THE-APP.md');
     expect(guidePath('dm')).toBe('/help/guides/DM-GUIDE.md');
     expect(guidePath('operator')).toBe('/help/guides/OPERATOR-GUIDE.md');
   });
@@ -53,11 +54,24 @@ describe('classifyGuideLink', () => {
       anchor: '3-status',
     });
   });
-  it('sends a link to another repository file to GitHub, and a web link as it is', () => {
-    expect(classifyGuideLink('../architecture/NOTIFICATIONS.md')).toEqual({
-      kind: 'external',
-      href: 'https://github.com/AndyProsser/vtt-chat-app/blob/main/docs/architecture/NOTIFICATIONS.md',
+  it('opens the install guide in the reader', () => {
+    expect(classifyGuideLink('INSTALLING-THE-APP.md#windows')).toEqual({
+      kind: 'guide',
+      guide: 'install',
+      anchor: 'windows',
     });
+  });
+  it('shows a link to any other repository file, or to GitHub, as plain text: nothing sends a player there', () => {
+    expect(classifyGuideLink('../architecture/NOTIFICATIONS.md')).toEqual({ kind: 'text' });
+    expect(classifyGuideLink('../../README.md')).toEqual({ kind: 'text' });
+    expect(classifyGuideLink('https://github.com/AndyProsser/vtt-chat-app')).toEqual({
+      kind: 'text',
+    });
+    expect(classifyGuideLink('https://raw.githubusercontent.com/x/y/main/z.sh')).toEqual({
+      kind: 'text',
+    });
+  });
+  it('keeps any other web link as it is', () => {
     expect(classifyGuideLink('https://example.com/a')).toEqual({
       kind: 'external',
       href: 'https://example.com/a',

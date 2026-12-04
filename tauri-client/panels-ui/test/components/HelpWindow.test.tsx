@@ -112,4 +112,25 @@ describe('HelpWindow', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(fetched.opened).toEqual(['https://example.com/x']);
   });
+
+  it('offers the install guide to everyone, and opens it from a link in another guide', async () => {
+    await show(
+      {
+        state: 'ready',
+        text: 'Read [installing the app](INSTALLING-THE-APP.md).',
+        images: {},
+        fromCache: false,
+      },
+      'player',
+    );
+    expect(host.textContent).toContain('Install guide');
+    expect(host.textContent).not.toContain('DM guide');
+    const link = [...host.querySelectorAll('a')].find(
+      (a) => a.textContent === 'installing the app',
+    )!;
+    await act(async () => {
+      link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+    expect(fetched.calls).toContain('install');
+  });
 });

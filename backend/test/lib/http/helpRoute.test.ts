@@ -44,10 +44,16 @@ async function serve(helpDir?: string): Promise<string> {
 }
 
 describe('the help build (scripts/build-help.sh)', () => {
-  it('puts the three guides and the pictures they use where their relative links expect', () => {
+  it('puts the guides, the install guide, the AppImage script and the pictures where their relative links expect', () => {
     const out = mkdtempSync(path.join(tmpdir(), 'help-build-'));
     execFileSync('bash', [path.join(REPO, 'scripts/build-help.sh'), out]);
-    for (const guide of ['PLAYER-GUIDE.md', 'DM-GUIDE.md', 'OPERATOR-GUIDE.md']) {
+    expect(existsSync(path.join(out, 'scripts', 'install-appimage.sh'))).toBe(true);
+    for (const guide of [
+      'PLAYER-GUIDE.md',
+      'DM-GUIDE.md',
+      'OPERATOR-GUIDE.md',
+      'INSTALLING-THE-APP.md',
+    ]) {
       expect(existsSync(path.join(out, 'guides', guide))).toBe(true);
     }
     const player = readFileSync(path.join(out, 'guides', 'PLAYER-GUIDE.md'), 'utf8');
@@ -81,5 +87,18 @@ describe('the help files (/help)', () => {
     const base = await serve(helpDir());
     expect((await fetch(`${base}/help/guides/`)).status).toBe(404);
     expect((await fetch(`${base}/help/..%2f..%2fetc%2fpasswd`)).status).toBe(404);
+  });
+
+  it('serves the install guide and the AppImage script from a real build, so the guide never points at GitHub', async () => {
+    const out = mkdtempSync(path.join(tmpdir(), 'help-build-'));
+    execFileSync('bash', [path.join(REPO, 'scripts/build-help.sh'), out]);
+    const base = await serve(out);
+    const guide = await fetch(`${base}/help/guides/INSTALLING-THE-APP.md`);
+    expect(guide.status).toBe(200);
+    expect(await guide.text()).not.toContain('githubusercontent');
+    const script = await fetch(`${base}/help/scripts/install-appimage.sh`);
+    expect(script.status).toBe(200);
+    expect((await script.text()).startsWith('#!')).toBe(true);
+    expect(script.headers.get('x-content-type-options')).toBe('nosniff');
   });
 });

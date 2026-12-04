@@ -11,3 +11,4 @@ infra/compose/livekit.yaml
 # The help guides and their pictures are built into the image (scripts/build-help.sh).
 !docs/guides
 !docs/images/screens
+!tauri-client/scripts/install-appimage.sh

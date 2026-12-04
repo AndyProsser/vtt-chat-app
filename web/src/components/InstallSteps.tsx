@@ -54,6 +54,9 @@ export function Command({ command }: { command: string }) {
   );
 }
 
+/** A command that points at this server (`__SERVER__`) gets the address the page was loaded from. */
+const here = (command: string) => command.replace('__SERVER__', window.location.origin);
+
 /** The numbered instructions for one platform or package format; commands sit in a scrollable block. */
 export function InstallSteps({ guide }: { guide: InstallGuide }) {
   return (
@@ -62,7 +65,7 @@ export function InstallSteps({ guide }: { guide: InstallGuide }) {
         <li key={i}>
           <Flex direction="column" gap="2" className="fit">
             <Text size="2">{step.text}</Text>
-            {step.command && <Command command={step.command} />}
+            {step.command && <Command command={here(step.command)} />}
           </Flex>
         </li>
       ))}

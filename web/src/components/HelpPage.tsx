@@ -20,7 +20,11 @@ const PLUGINS = [remarkGfm];
  */
 export function HelpPage({ operator = false }: { operator?: boolean }) {
   const [guide, setGuide] = useState<GuideId>(
-    operator ? 'operator' : helpRole(window.location.search),
+    operator
+      ? 'operator'
+      : window.location.pathname === '/help/install'
+        ? 'install'
+        : helpRole(window.location.search),
   );
   const [result, setResult] = useState<GuideResult | undefined>();
   const [anchor, setAnchor] = useState<string | undefined>(
