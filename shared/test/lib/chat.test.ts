@@ -394,3 +394,27 @@ describe('/npc: the DM speaks as a character', () => {
     expect(suggest('/npc Elvish Gribbit', dmCtx).items).toEqual([]);
   });
 });
+
+describe('the /npc lines in the command list', () => {
+  const dmCtx: ChatContext = {
+    selfId: 'dm',
+    members: [{ id: 'dm', name: 'Dee', role: 'dm' }],
+  };
+  it('lists one for speech (with a language) and one for an action, side by side', () => {
+    const items = suggest('/npc', dmCtx).items;
+    expect(items.map((i) => i.label)).toEqual([
+      '/npc [language] <name> "words"',
+      '/npc do <name> "action"',
+    ]);
+    expect(items.map((i) => i.insert)).toEqual(['/npc ', '/npc do ']);
+    expect(items[0]?.description).not.toContain('/npc do');
+  });
+  it('shows both when only /n is typed, and neither to a player', () => {
+    expect(suggest('/n', dmCtx).items.filter((i) => i.label.startsWith('/npc'))).toHaveLength(2);
+    const player: ChatContext = {
+      selfId: 'p',
+      members: [{ id: 'p', name: 'Pat', role: 'player' }],
+    };
+    expect(suggest('/n', player).items.filter((i) => i.label.startsWith('/npc'))).toHaveLength(0);
+  });
+});

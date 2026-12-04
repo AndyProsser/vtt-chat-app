@@ -4120,3 +4120,9 @@ html.vtt-popout #root {
 .vtt-hover-card:has(.vtt-sheet-link-card) > :first-child {
   padding-right: 48px;
 }
+
+/* A character's avatar (/npc): a coloured disc with the character's initials, dashed so it reads as "not a player". */
+.vtt-av-npc {
+  border-style: dashed;
+  border-color: color-mix(in srgb, #fff 55%, transparent);
+}

@@ -11,6 +11,7 @@ import {
   KIND_CLASS,
   languageCaption,
   languageStyle,
+  isMine,
   lineKind,
   lineText,
 } from '../../lib/phone/lineStyle.js';
@@ -188,7 +189,8 @@ function Line({
   names: Map<string, string>;
   now: number;
 }) {
-  const mine = line.fromId === userId;
+  const mine = isMine(line, userId);
+  const sentByMe = line.speaker !== undefined && line.fromId === userId;
   const peer = whisperPeer(line, userId);
   const whisper = line.toId !== null;
   const switches = useLanguageSwitches();
@@ -206,7 +208,7 @@ function Line({
         <Text size="1" weight="medium">
           {line.speaker ?? (mine ? 'You' : line.fromName)}
         </Text>
-        {line.speaker && mine && (
+        {sentByMe && (
           <Text
             size="1"
             color="gray"

@@ -5,6 +5,7 @@ import { actionIconName, Icon, useLanguageSwitches } from '@vtt-chat-app/ui-kit'
 import { languageOf, languageStyle } from '../lib/chatStyle.js';
 import { lineKind } from '../lib/commands.js';
 import { Portrait } from './Portrait.js';
+import { avatarColor } from '../lib/avatarColor.js';
 import { initials, memberAvatar } from '../lib/rail.js';
 import type { ChatLine, Member } from '../types/index.js';
 
@@ -19,8 +20,12 @@ export const ChatMessage = memo(function ChatMessage({ line, members, selfId }: 
   const switches = useLanguageSwitches();
   const kind = lineKind(line, members);
   const sender = members.find((m) => m.userId === line.from.userId);
-  const mine = line.from.userId === selfId;
-  const fromDm = sender?.role === 'dm';
+  // A character's line (`/npc`) is the character speaking: it sits as another speaker's line, with the character's own
+  // avatar, even for the DM who sent it (who gets a quiet "you" mark instead).
+  const npc = line.speaker !== undefined;
+  const mine = !npc && line.from.userId === selfId;
+  const sentByMe = npc && line.from.userId === selfId;
+  const fromDm = !npc && sender?.role === 'dm';
   // A character's line (`/npc`) is shown as the character to everyone; only the DM, who sent it, gets a quiet "you" mark.
   const name = line.speaker ?? (mine ? 'You' : line.from.name);
   const emote = line.text.startsWith('* ');
@@ -39,12 +44,25 @@ export const ChatMessage = memo(function ChatMessage({ line, members, selfId }: 
           : `whisper → ${line.to?.name ?? ''}`;
   return (
     <div className={mine ? 'vtt-msg vtt-msg-mine' : 'vtt-msg'}>
-      <span className={sender?.role === 'dm' ? 'vtt-av vtt-av-sm vtt-av-dm' : 'vtt-av vtt-av-sm'}>
-        <Portrait
-          avatarUrl={sender ? memberAvatar(sender) : undefined}
-          fallback={initials(line.from.name)}
-          size={13}
-        />
+      <span
+        className={
+          npc
+            ? 'vtt-av vtt-av-sm vtt-av-npc'
+            : fromDm
+              ? 'vtt-av vtt-av-sm vtt-av-dm'
+              : 'vtt-av vtt-av-sm'
+        }
+        {...(npc ? { style: { background: avatarColor(line.speaker!) } } : {})}
+      >
+        {npc ? (
+          initials(line.speaker!)
+        ) : (
+          <Portrait
+            avatarUrl={sender ? memberAvatar(sender) : undefined}
+            fallback={initials(line.from.name)}
+            size={13}
+          />
+        )}
       </span>
       <div
         className={`vtt-bubble vtt-bubble-${kind}${style === 'chat' ? '' : ` vtt-kind-${style}`}${fromDm && kind === 'public' ? ' vtt-bubble-from-dm' : ''}${mine ? ' vtt-bubble-mine' : ''}`}
@@ -55,14 +73,14 @@ export const ChatMessage = memo(function ChatMessage({ line, members, selfId }: 
           <div className="vtt-do-text">
             <Icon name={actionIconName(line.text)} size={13} />{' '}
             {line.speaker ? <b>{line.speaker}</b> : null} {line.text}
-            {line.speaker && mine && <span className="vtt-npc-tag">you</span>}
+            {sentByMe && <span className="vtt-npc-tag">you</span>}
           </div>
         ) : (
           <>
             <div className="vtt-msg-meta">
               <b>{name}</b>
               {fromDm && !mine && !line.speaker && <span className="vtt-dm-tag">DM</span>}
-              {line.speaker && mine && (
+              {sentByMe && (
                 <span className="vtt-npc-tag" title={`You, speaking as ${line.speaker}`}>
                   you
                 </span>

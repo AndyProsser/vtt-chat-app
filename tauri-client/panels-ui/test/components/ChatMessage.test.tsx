@@ -57,11 +57,26 @@ describe('a character’s line', () => {
     expect(host.innerHTML).not.toContain('Dee');
     expect(host.querySelector('.vtt-msg-mine')).toBeNull();
   });
-  it('shows the DM their own line as the character, on their side, with a quiet "you" mark', async () => {
+  it('shows the DM their own line as another speaker, with the character’s avatar and a quiet "you" mark', async () => {
     await draw(npcSay, 'dm');
     expect(host.querySelector('.vtt-msg-meta b')?.textContent).toBe('Mother Tidewarden');
-    expect(host.querySelector('.vtt-msg-mine')).not.toBeNull();
+    expect(host.querySelector('.vtt-msg-mine')).toBeNull(); // not on the DM's own side: it is the character speaking
     expect(host.querySelector('.vtt-npc-tag')?.textContent).toBe('you');
+    expect(host.querySelector('.vtt-bubble-from-dm')).toBeNull();
+  });
+  it('draws the character’s own avatar, never the DM’s portrait or ring, for the DM and for players', async () => {
+    for (const [line, who] of [
+      [npcSay, 'dm'],
+      [asPlayerSees, 'p1'],
+    ] as const) {
+      await draw(line, who);
+      const av = host.querySelector('.vtt-av') as HTMLElement;
+      expect(av.classList.contains('vtt-av-npc')).toBe(true);
+      expect(av.classList.contains('vtt-av-dm')).toBe(false);
+      expect(av.textContent).toBe('MT'); // the character's initials
+      expect(av.querySelector('img')).toBeNull();
+      expect(av.style.background).not.toBe('');
+    }
   });
   it('names the character in an action line, which otherwise has no name', async () => {
     await draw(

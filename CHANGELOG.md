@@ -52,6 +52,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **A character's line looks like the character, not the DM.** `/npc` lines have their own avatar (a coloured disc with the character's
+  initials, dashed so it reads as "not a player") and sit on the left like anyone else's line, for the DM too, who keeps only a quiet
+  "you" mark. The command list shows two lines for it: `/npc [language] <name> "words"` and `/npc do <name> "action"`.
 - **Help guides have a header that stays in view, with a Contents list** (web and desktop): it holds the guide tabs and a
   **Contents** button that lists the guide's sections and jumps to the one you pick. Tables in the guides keep their first column
   readable (a command no longer breaks across lines), and the desktop help window shows only the Player and DM guides.

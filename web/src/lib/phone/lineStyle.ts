@@ -31,6 +31,10 @@ export const languageCaption = (key: string | undefined): string | undefined => 
   return l ? `in ${l.name}` : undefined;
 };
 
+/** Whether a line is the viewer's own (right-hand side). A character's line (`/npc`) never is: it is the character speaking. */
+export const isMine = (line: Pick<ChatLine, 'fromId' | 'speaker'>, userId: string): boolean =>
+  line.speaker === undefined && line.fromId === userId;
+
 /** Who a line is from, as the table reads it: the character when a DM spoke as one (`/npc`), else the sender. */
 export const lineName = (line: Pick<ChatLine, 'fromName' | 'speaker'>): string =>
   line.speaker ?? line.fromName;

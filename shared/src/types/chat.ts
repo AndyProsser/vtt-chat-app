@@ -70,6 +70,8 @@ export interface ChatCommand {
   kind: ChatKind | 'whisper' | 'loot' | 'help' | 'npc';
   /** Only the DM has it: left out of everyone else's list, and the server refuses it from anyone else. */
   dmOnly?: boolean;
+  /** More lines to list for this one command in the autocomplete (each its own usage), e.g. `/npc do`. */
+  alsoListed?: readonly { usage: string; description: string; insert: string }[];
 }
 
 export interface ChatSuggestion {

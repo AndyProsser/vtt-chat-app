@@ -130,6 +130,9 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
         insert: `/${word} `,
         description: c.description,
       });
+      // A command with more than one form lists each on its own line (`/npc` and `/npc do`).
+      for (const extra of c.alsoListed ?? [])
+        items.push({ label: extra.usage, insert: extra.insert, description: extra.description });
     }
     return items.length ? { kind: 'commands', items } : NONE;
   }

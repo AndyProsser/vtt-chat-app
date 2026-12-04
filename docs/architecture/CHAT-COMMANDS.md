@@ -120,7 +120,8 @@ language caption when there is one: `/npc Elvish Mother Tidewarden "Welcome."`.
   is Elvish, `Old Pete` is a name, and a name that starts with a language (`Orcish Pete`) is read as that language, so it needs
   `Common` written first. `do` is the action marker only as the first word. No quotes, no name or no words: the composer says what
   is missing and sends nothing. The name is at most 64 characters.
-- **Autocomplete:** after `/npc ` the language list opens as for `/say`; the command is in the DM's list only.
+- **Autocomplete:** the command list shows two lines for it, `/npc [language] <name> "words"` and `/npc do <name> "action"`; after `/npc ` the language list opens as for `/say`. It is in the DM's list only.
+- **How it looks:** the character has its own avatar (a coloured disc with its initials, dashed) and the line sits on the left as another speaker's does, for the DM too, who gets only a quiet "you" beside the name.
 - **Only the DM.** A player who types it is told it is the DM's command; the **server rejects** it from anyone else.
 - **Who sees the sender.** The line is sent by the DM's account but **players never receive it**: the server swaps it for
   `{ userId: "", name: <character> }` for everyone who is not a DM, in the live frame, in a reconnect's replay, in the snapshot a window
