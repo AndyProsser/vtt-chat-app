@@ -63,6 +63,8 @@ export interface ChatLine {
   kind: ChatLineKind;
   /** Only on a `say` line: the language key (see CHAT_LANGUAGES). */
   lang?: string;
+  /** The character a DM is speaking as (`/npc`). A player's copy has no account (`fromId` null) and `fromName` is this name. */
+  speaker?: string;
 }
 
 export type RsvpStatus = 'yes' | 'late' | 'no';

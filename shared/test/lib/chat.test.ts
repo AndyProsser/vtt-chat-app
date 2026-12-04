@@ -372,7 +372,7 @@ describe('/npc: the DM speaks as a character', () => {
   });
   it('allows a closing quote to be missing, and quotes inside the words', () => {
     expect(npc('/npc Gribbit "Hello')).toMatchObject({ text: 'Hello', speaker: 'Gribbit' });
-    expect(npc('/npc Gribbit "He said \"no\" twice."')).toMatchObject({
+    expect(npc('/npc Gribbit "He said \\"no\\" twice."')).toMatchObject({
       text: 'He said "no" twice.',
     });
   });

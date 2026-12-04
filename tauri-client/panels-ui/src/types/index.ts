@@ -79,6 +79,8 @@ export interface ChatLine {
   kind: 'chat' | 'say' | 'do' | 'ooc' | 'notice';
   /** The language key of a `say` line. */
   lang?: string;
+  /** The character a DM is speaking as (`/npc`); `from` is then the DM's account only for the DM. */
+  speaker?: string;
 }
 
 /** One forwarded server event (`sync:event`). */
@@ -145,6 +147,8 @@ export interface TableCard {
   excerpt?: string;
   /** How many pictures a picture handout holds. */
   fileCount?: number;
+  /** Who a handout was shared with: the whole party, or only chosen players (private). Absent from an older server. */
+  audience?: 'all' | 'some';
   removed?: boolean;
   after: string | null;
 }

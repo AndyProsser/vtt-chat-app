@@ -1,5 +1,6 @@
 import type { ABILITY_KEYS, SenseKind } from '@vtt-chat-app/shared';
 import {
+  Lock,
   Brain,
   KeyRound,
   ListTree,
@@ -120,6 +121,7 @@ export const ICON = {
   unlink: Unlink,
   play: Play,
   userRound: UserRound,
+  lock: Lock,
   imagePlus: ImagePlus,
   x: X,
   guitar: Guitar,

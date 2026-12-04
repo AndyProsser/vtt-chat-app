@@ -125,7 +125,14 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
       }
       const plan = planSend(parsed)!;
       if (plan.whisper) await chatSend(plan.whisper.text, plan.whisper.to);
-      if (plan.chat) await chatSend(plan.chat.text, undefined, plan.chat.kind, plan.chat.lang);
+      if (plan.chat)
+        await chatSend(
+          plan.chat.text,
+          undefined,
+          plan.chat.kind,
+          plan.chat.lang,
+          plan.chat.speaker,
+        );
       setText('');
       setArmed(undefined);
       if (plan.rsvp) {

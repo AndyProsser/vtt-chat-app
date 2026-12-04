@@ -4063,3 +4063,23 @@ html.vtt-popout #root {
   background: var(--vtt-danger, #e5484d);
   flex: none;
 }
+
+/* A character's line (/npc): the DM alone sees a quiet "you" beside the character's name. */
+.vtt-npc-tag {
+  margin-left: 6px;
+  font-size: 10px;
+  opacity: 0.6;
+  font-style: italic;
+}
+
+/* A handout card says who it was shared with, at the right of its title: the party, or private (amber). */
+.vtt-card-audience {
+  margin-left: auto;
+  display: inline-flex;
+  flex: none;
+  opacity: 0.75;
+}
+.vtt-card-audience-private {
+  color: var(--vtt-warn, #d9a441);
+  opacity: 1;
+}

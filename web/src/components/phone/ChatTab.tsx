@@ -204,8 +204,18 @@ function Line({
     <div className={`phone-line ${KIND_CLASS[kind]} ${mine ? 'phone-line-mine' : ''}`}>
       <Flex gap="2" align="baseline" className="phone-line-head">
         <Text size="1" weight="medium">
-          {mine ? 'You' : line.fromName}
+          {line.speaker ?? (mine ? 'You' : line.fromName)}
         </Text>
+        {line.speaker && mine && (
+          <Text
+            size="1"
+            color="gray"
+            className="phone-npc-tag"
+            title={`You, speaking as ${line.speaker}`}
+          >
+            you
+          </Text>
+        )}
         {whisper && (
           <Text size="1" color="violet">
             whisper to {mine ? (names.get(peer ?? '') ?? 'someone') : 'you'}

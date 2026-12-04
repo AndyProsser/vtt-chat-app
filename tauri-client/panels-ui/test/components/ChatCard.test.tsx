@@ -36,3 +36,28 @@ describe('a coin card in chat', () => {
     expect(html(coin({ coin: false, title: 'Rope' }), 'p1')).not.toContain('Split the coin');
   });
 });
+
+describe('a handout card in chat says who it was shared with', () => {
+  const handout = (over: Partial<TableCard> = {}): TableCard => ({
+    id: 'handout:h1',
+    kind: 'handout',
+    title: 'Crypt map',
+    handoutKind: 'text',
+    after: null,
+    ...over,
+  });
+  it('marks one shared with the whole party, and one shared privately', () => {
+    const party = html(handout({ audience: 'all' }), 'p1');
+    expect(party).toContain('Shared with the whole party');
+    expect(party).not.toContain('Shared privately');
+    const private_ = html(handout({ audience: 'some' }), 'p1');
+    expect(private_).toContain('Shared privately');
+    expect(private_).not.toContain('whole party');
+  });
+  it('says nothing for a card from a server that does not say, and marks picture handouts too', () => {
+    expect(html(handout(), 'p1')).not.toContain('Shared');
+    expect(html(handout({ handoutKind: 'map', audience: 'some', fileCount: 1 }), 'p1')).toContain(
+      'Shared privately',
+    );
+  });
+});

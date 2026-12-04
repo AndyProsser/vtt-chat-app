@@ -46,19 +46,22 @@ function toLine(raw: unknown): ChatLine | undefined {
     at: Number(o.at ?? 0),
     kind: kindOf(o.kind),
     ...(typeof o.lang === 'string' && o.lang !== '' ? { lang: o.lang } : {}),
+    ...(typeof o.speaker === 'string' && o.speaker !== '' ? { speaker: o.speaker } : {}),
   };
 }
 
 /** A row of `GET /api/campaigns/:id/chat` (older history). */
 export interface HistoryRow {
   id: string;
-  senderId: string;
+  /** `null` for a character's line, as a player sees it (`/npc`). */
+  senderId: string | null;
   senderName: string;
   recipientId: string | null;
   text: string;
   at: number;
   kind?: string | null;
   lang?: string | null;
+  speaker?: string | null;
 }
 
 /** A history row as a chat line; a whisper's recipient is named from the roster when known. */
@@ -72,12 +75,13 @@ export function lineFromHistory(row: HistoryRow, members: Member[] = []): ChatLi
         };
   return {
     id: row.id,
-    from: { userId: row.senderId, name: row.senderName },
+    from: { userId: row.senderId ?? '', name: row.senderName },
     ...(to ? { to } : {}),
     text: row.text,
     at: row.at,
     kind: kindOf(row.kind),
     ...(row.lang ? { lang: row.lang } : {}),
+    ...(row.speaker ? { speaker: row.speaker } : {}),
   };
 }
 
@@ -369,6 +373,7 @@ function newCard(state: TableState, id: string, kind: TableCard['kind'], d: Obj)
           : {}),
         ...(typeof d.excerpt === 'string' ? { excerpt: d.excerpt } : {}),
         ...(typeof d.fileCount === 'number' ? { fileCount: d.fileCount } : {}),
+        ...(d.audience === 'all' || d.audience === 'some' ? { audience: d.audience } : {}),
         after: lastChatId(state),
       };
 }

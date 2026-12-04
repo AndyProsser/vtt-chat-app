@@ -1756,3 +1756,19 @@ button.phone-picture-button {
   align-items: center;
   justify-content: center;
 }
+
+/* A character's line (/npc): the DM alone sees a quiet "you" beside the character's name. */
+.phone-npc-tag {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+/* A handout card says who it was shared with: the party, or private (amber). */
+.phone-card-audience {
+  display: inline-flex;
+  opacity: 0.75;
+}
+.phone-card-audience-private {
+  color: var(--amber-11, #d9a441);
+  opacity: 1;
+}

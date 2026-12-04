@@ -331,6 +331,7 @@ pub fn chat_send(
     to: Option<String>,
     kind: Option<String>,
     lang: Option<String>,
+    speaker: Option<String>,
 ) -> Result<(), String> {
     let text = text.trim().to_string();
     if text.is_empty() {
@@ -339,7 +340,13 @@ pub fn chat_send(
     crate::session::send_for_campaign(&state, |campaign_id| {
         Some(match &to {
             Some(to) => rust_sync::whisper_frame(campaign_id, to, &text),
-            None => rust_sync::chat_frame(campaign_id, &text, kind.as_deref(), lang.as_deref()),
+            None => rust_sync::chat_frame(
+                campaign_id,
+                &text,
+                kind.as_deref(),
+                lang.as_deref(),
+                speaker.as_deref(),
+            ),
         })
     })
 }

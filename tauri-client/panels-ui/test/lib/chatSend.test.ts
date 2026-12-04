@@ -59,3 +59,14 @@ describe('nextUpcoming', () => {
     expect(nextUpcoming([], 100)).toBeUndefined();
   });
 });
+
+describe('a character’s line (/npc)', () => {
+  it('carries the speaker with the kind and the language', () => {
+    expect(
+      planSend({ type: 'send', kind: 'say', lang: 'elvish', text: 'Welcome.', speaker: 'Gribbit' }),
+    ).toEqual({ chat: { text: 'Welcome.', kind: 'say', lang: 'elvish', speaker: 'Gribbit' } });
+    expect(planSend({ type: 'send', kind: 'do', text: 'waves', speaker: 'Gribbit' })).toEqual({
+      chat: { text: 'waves', kind: 'do', speaker: 'Gribbit' },
+    });
+  });
+});

@@ -539,3 +539,68 @@ describe('loot returned to the table', () => {
     expect(state.cards.at(-1)).toMatchObject({ claimedBy: null });
   });
 });
+
+describe('a character’s line (/npc) in the model', () => {
+  it('keeps the speaker from a live line and from History, and the player’s missing account', () => {
+    const live = applyEvent(emptyTable, {
+      t: 'chat.message',
+      d: {
+        id: 'm1',
+        from: { userId: '', name: 'Gribbit' },
+        text: 'Hi',
+        at: 1,
+        kind: 'say',
+        speaker: 'Gribbit',
+      },
+    }).chat[0];
+    expect(live).toMatchObject({ from: { userId: '', name: 'Gribbit' }, speaker: 'Gribbit' });
+    const old = lineFromHistory({
+      id: 'm2',
+      senderId: null,
+      senderName: 'Gribbit',
+      recipientId: null,
+      text: 'Hi',
+      at: 2,
+      kind: 'say',
+      speaker: 'Gribbit',
+    });
+    expect(old.from).toEqual({ userId: '', name: 'Gribbit' });
+    expect(old.speaker).toBe('Gribbit');
+    expect(
+      lineFromHistory({
+        id: 'm3',
+        senderId: 'u',
+        senderName: 'U',
+        recipientId: null,
+        text: 'x',
+        at: 3,
+      }),
+    ).not.toHaveProperty('speaker');
+  });
+});
+
+describe('a live handout card remembers who it was shared with', () => {
+  it('reads all or some from the event, and nothing from an older server', () => {
+    const shown = (audience?: string) =>
+      applyEvent(emptyTable, {
+        t: 'handout.shown',
+        d: { handoutId: 'h9', title: 'Map', kind: 'map', ...(audience ? { audience } : {}) },
+      }).cards[0];
+    expect(shown('all')?.audience).toBe('all');
+    expect(shown('some')?.audience).toBe('some');
+    expect(shown()).not.toHaveProperty('audience');
+    expect(shown('nonsense')).not.toHaveProperty('audience');
+  });
+  it('takes the new audience when a hidden handout is shared again', () => {
+    let state = applyEvent(emptyTable, {
+      t: 'handout.shown',
+      d: { handoutId: 'h1', title: 'Map', kind: 'map', audience: 'some' },
+    });
+    state = applyEvent(state, { t: 'handout.removed', d: { handoutId: 'h1' } });
+    state = applyEvent(state, {
+      t: 'handout.shown',
+      d: { handoutId: 'h1', title: 'Map', kind: 'map', audience: 'all' },
+    });
+    expect(state.cards.find((c) => c.id === 'handout:h1')?.audience).toBe('all');
+  });
+});

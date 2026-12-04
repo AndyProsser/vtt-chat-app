@@ -24,9 +24,31 @@ export function HandoutChatCard({ item }: { item: HandoutItem }) {
                 {item.title}
               </Text>
             </Flex>
-            <Badge color="gray" size="1" style={{ flex: 'none' }}>
-              {KIND_LABEL[item.kind]}
-            </Badge>
+            <Flex gap="2" align="center" style={{ flex: 'none' }}>
+              {item.visibility === 'all' && (
+                <span
+                  className="phone-card-audience"
+                  role="img"
+                  aria-label="Shared with the whole party"
+                  title="Shared with the whole party"
+                >
+                  <Icon name="users" size={14} />
+                </span>
+              )}
+              {item.visibility === 'some' && (
+                <span
+                  className="phone-card-audience phone-card-audience-private"
+                  role="img"
+                  aria-label="Shared privately"
+                  title="Shared privately: only some players have it"
+                >
+                  <Icon name="lock" size={14} />
+                </span>
+              )}
+              <Badge color="gray" size="1">
+                {KIND_LABEL[item.kind]}
+              </Badge>
+            </Flex>
           </Flex>
           {item.kind === 'text' && item.body && (
             <Text size="1" color="gray" className="phone-clamp">

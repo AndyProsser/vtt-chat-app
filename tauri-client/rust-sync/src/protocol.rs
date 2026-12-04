@@ -404,13 +404,23 @@ pub fn recording_ack_frame(campaign_id: &str, recording_id: &str) -> String {
 /// A public chat line. `kind` (`say`, `do`, `ooc`; absent means plain `chat`) and `lang` (only on
 /// `say`) are optional and sent only when set. The server validates both; the client never parses
 /// commands here (CHAT-COMMANDS.md).
-pub fn chat_frame(campaign_id: &str, text: &str, kind: Option<&str>, lang: Option<&str>) -> String {
+pub fn chat_frame(
+    campaign_id: &str,
+    text: &str,
+    kind: Option<&str>,
+    lang: Option<&str>,
+    speaker: Option<&str>,
+) -> String {
     let mut data = json!({ "campaignId": campaign_id, "text": text });
     if let Some(kind) = kind.filter(|k| !k.is_empty()) {
         data["kind"] = json!(kind);
     }
     if let Some(lang) = lang.filter(|l| !l.is_empty()) {
         data["lang"] = json!(lang);
+    }
+    // The DM speaking as a character (`/npc`); the server accepts it only from the DM.
+    if let Some(speaker) = speaker.filter(|s| !s.is_empty()) {
+        data["speaker"] = json!(speaker);
     }
     frame("chat.message", data)
 }

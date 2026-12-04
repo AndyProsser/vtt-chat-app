@@ -12,6 +12,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **`/npc`: the DM speaks as a character.** `/npc Mother Tidewarden "The bell rings once more."` posts a line as that character, in the
+  quoted serif style under the character's name; put a language first for its own typeface (`/npc Elvish Gribbit "Hail."`), or use
+  `/npc do Gribbit "waves"` for an action. Only the DM has it, in the desktop app and on the phone. **Players never see who sent it**:
+  the server leaves the DM's account out of the line, live, after a reconnect and in History; the DM sees a quiet "you". The recording
+  and the summaries hear the character.
+- **A handout card in the chat says who it was shared with.** A small mark at the top right: two people for the whole party, a
+  padlock for private (chosen players). Both apps.
 - **Activity on the other tables.** The table switcher shows a quiet count of what you missed at each table (chat and whispers) and a
   dot when a recording starts there, in the desktop app and on the phone, with one mark on the switcher button so you can see it
   without opening it. A table's chat counts as read while it is on screen. Never a sound or a pop-up. **Settings → Notifications**

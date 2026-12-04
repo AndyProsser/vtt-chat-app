@@ -5,7 +5,7 @@ import type { RsvpStatus, SessionView } from '../types/index.js';
 /** What the composer does for one typed line; each part is optional and runs in this order. */
 export interface SendPlan {
   /** A public line; `kind` and `lang` are left out for a plain `chat` line. */
-  chat?: { text: string; kind?: 'say' | 'do' | 'ooc'; lang?: string };
+  chat?: { text: string; kind?: 'say' | 'do' | 'ooc'; lang?: string; speaker?: string };
   whisper?: { to: string; text: string };
   /** Set the user's RSVP for the next upcoming session (the caller finds it; none means skip). */
   rsvp?: RsvpStatus;
@@ -29,6 +29,7 @@ export function planSend(parsed: ParsedComposerInput): SendPlan | undefined {
           text: parsed.text,
           ...(parsed.kind !== 'chat' ? { kind: parsed.kind } : {}),
           ...(parsed.lang ? { lang: parsed.lang } : {}),
+          ...(parsed.speaker ? { speaker: parsed.speaker } : {}),
         },
       };
   }

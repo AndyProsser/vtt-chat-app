@@ -169,7 +169,8 @@ The DM shares **handouts**: a **note** (text), a **set of pictures** (one to twe
 a **PDF**. Each can have a short caption.
 
 - They appear in the chat as a card. A note shows its first three lines; a picture shows a larger picture
-  with arrows to flip through a set; a PDF shows a paperclip.
+  with arrows to flip through a set; a PDF shows a paperclip. A small mark at the top right of the card says who it was shared with:
+  two people for **the whole party**, a padlock for **private** (only some players have it, and you are one).
 - **Click a card** to open it big, in its own window you can place beside the game. Pictures have **zoom**
   buttons (also Ctrl + the mouse wheel; drag to move around), which is useful for a large map. A PDF is
   read page by page inside the window.

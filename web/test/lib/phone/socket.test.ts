@@ -178,3 +178,19 @@ describe('LiveSocket', () => {
     expect(socketUrl({ protocol: 'http:', host: 'localhost:3000' })).toBe('ws://localhost:3000/ws');
   });
 });
+
+describe('a character’s line (/npc) over the socket', () => {
+  it('carries the speaker, and leaves it off an ordinary line', () => {
+    const t = setup();
+    t.live.start();
+    const s = t.sockets[0]!;
+    s.open();
+    s.say('auth.ok');
+    t.live.say('Welcome.', { kind: 'say', lang: 'elvish', speaker: 'Mother Tidewarden' });
+    expect(s.sent.at(-1)).toMatchObject({
+      d: { text: 'Welcome.', kind: 'say', lang: 'elvish', speaker: 'Mother Tidewarden' },
+    });
+    t.live.say('plain');
+    expect((s.sent.at(-1) as { d: object }).d).not.toHaveProperty('speaker');
+  });
+});

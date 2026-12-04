@@ -109,22 +109,26 @@ each recipient either the text or a masked version, so the original never reache
 and the **text is never altered by the speaker's client**. Open questions for then: what the recording keeps (the
 original, or only what an average listener would understand) and how a DM sees everything.
 
-### Planned: `/npc` (the DM speaks as a character; 0.7.2, designed 2026-11-24, not built)
+### `/npc`: the DM speaks as a character (0.7.2)
 
-`/npc <Name> "words"` is the DM's version of `/say`, and **only the DM has it**. It posts a `say` line spoken by the
-named non-player character, in the same quoted, serif style, with the NPC's name where a player's character name would
-be: `/npc Mother Tidewarden "The bell rings once more."`
+`/npc [language] <name> "words"` is the DM's version of `/say`, and `/npc do <name> "action"` of `/do`. **Only the DM has it.** The line
+shows the character's name where a player's character name would be, in the same quoted serif style (or the action style), with the
+language caption when there is one: `/npc Elvish Mother Tidewarden "Welcome."`.
 
-- **Syntax:** the name is everything before the first double quote, so names with spaces need no extra syntax; the
-  words go in quotes. A line without quotes is not sent: the composer says "put the words in quotes".
-- **Languages:** `/npc-<language> <Name> "words"` follows `/say-<language>`, so an NPC can speak Elvish in Elvish type.
-- **Only the DM.** The command is not listed in anyone else's autocomplete, and the **server rejects** it from anyone
-  who is not the campaign's DM (the server is the truth, as for every other DM-only action).
-- **In the record.** It is in-character speech, so it is transcribed with the rest and the summaries see the NPC as the
-  speaker, not the DM's own character. It is not OOC and not a whisper.
-- **Wire:** this needs a new optional `speaker` on the `send` message and on `ChatMessage` (valid only with `say`),
-  so it is a **wire change** and rides protocol 5 (0.7.0). Until then the DM can use `/do` or plain chat.
-- **Not included:** remembering or autocompleting NPC names, NPC portraits. Add them if the plain form proves tedious.
+- **Syntax:** the name is everything before the first double quote; the words are inside the quotes (a closing quote may be left
+  off). A language comes first, but only if the first one to three words name one **and** a name is left: `Elvish Mother Tidewarden`
+  is Elvish, `Old Pete` is a name, and a name that starts with a language (`Orcish Pete`) is read as that language, so it needs
+  `Common` written first. `do` is the action marker only as the first word. No quotes, no name or no words: the composer says what
+  is missing and sends nothing. The name is at most 64 characters.
+- **Autocomplete:** after `/npc ` the language list opens as for `/say`; the command is in the DM's list only.
+- **Only the DM.** A player who types it is told it is the DM's command; the **server rejects** it from anyone else.
+- **Who sees the sender.** The line is sent by the DM's account but **players never receive it**: the server swaps it for
+  `{ userId: "", name: <character> }` for everyone who is not a DM, in the live frame, in a reconnect's replay, in the snapshot a window
+  opens with, and in History (`backend/src/lib/chat/npcView.ts`). The DM gets the whole line and sees a quiet "you" beside the name.
+- **In the record.** It is in-character speech, transcribed with the rest; the recording's chat events and so the summaries name the
+  character, not the DM. It is never `ooc` and never a whisper.
+- **Wire:** the optional `speaker` on `send` and on `ChatMessage` (protocol 5, 0.7.0). No new field.
+- **Not included:** remembering or autocompleting NPC names (0.8.0), portraits.
 
 ## Wire and storage
 

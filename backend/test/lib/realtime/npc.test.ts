@@ -75,12 +75,6 @@ async function join(id: string, who: keyof Table['users'], resume: object = {}):
   await t.hub.receive(id, frame('resume', { campaignId: t.campaignId, ...resume }));
   return conn;
 }
-const say = (id: string, text: string, to?: string) =>
-  t.hub.receive(
-    id,
-    frame('chat.message', { campaignId: t.campaignId, text, ...(to ? { to } : {}) }),
-  );
-
 const npc = (id: string, extra: object = {}) =>
   t.hub.receive(
     id,

@@ -38,6 +38,8 @@ export interface SayOptions {
   to?: string;
   kind?: ChatKind;
   lang?: string;
+  /** The DM speaking as a character (`/npc`); the server accepts it only from the DM. */
+  speaker?: string;
 }
 
 const OPEN = 1;
@@ -88,6 +90,7 @@ export class LiveSocket {
       ...(o.to === undefined ? {} : { to: o.to }),
       ...(o.kind === undefined || o.kind === 'chat' ? {} : { kind: o.kind }),
       ...(o.lang === undefined ? {} : { lang: o.lang }),
+      ...(o.speaker === undefined ? {} : { speaker: o.speaker }),
     });
   }
 

@@ -104,3 +104,31 @@ describe('kind and language', () => {
     ).toMatchObject({ kind: 'do' });
   });
 });
+
+describe('a character’s line (/npc) in the phone’s model', () => {
+  it('keeps the speaker from a live frame and from History, and an absent account as null', () => {
+    const live = lineFromFrame({
+      id: 'm1',
+      at: 1,
+      text: 'Hi',
+      kind: 'say',
+      from: { userId: '', name: 'Gribbit' },
+      speaker: 'Gribbit',
+    });
+    expect(live).toMatchObject({ fromName: 'Gribbit', speaker: 'Gribbit' });
+    const old = lineFromHistory({
+      id: 'm2',
+      senderId: null,
+      senderName: 'Gribbit',
+      recipientId: null,
+      text: 'Hi',
+      at: 2,
+      kind: 'say',
+      speaker: 'Gribbit',
+    });
+    expect(old).toMatchObject({ fromId: null, fromName: 'Gribbit', speaker: 'Gribbit' });
+    expect(
+      lineFromFrame({ id: 'm3', at: 3, text: 'x', from: { userId: 'u', name: 'U' } }),
+    ).not.toHaveProperty('speaker');
+  });
+});

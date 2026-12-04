@@ -114,18 +114,18 @@ fn data_of(frame: &str) -> Value {
 
 #[test]
 fn plain_chat_frame_has_no_kind_or_lang() {
-    let d = data_of(&chat_frame("c", "hi", None, None));
+    let d = data_of(&chat_frame("c", "hi", None, None, None));
     assert_eq!(d, json!({ "campaignId": "c", "text": "hi" }));
 }
 
 #[test]
 fn chat_frame_carries_kind_and_lang_when_set() {
-    let d = data_of(&chat_frame("c", "Hail", Some("say"), Some("elvish")));
+    let d = data_of(&chat_frame("c", "Hail", Some("say"), Some("elvish"), None));
     assert_eq!(
         d,
         json!({ "campaignId": "c", "text": "Hail", "kind": "say", "lang": "elvish" })
     );
-    let d = data_of(&chat_frame("c", "late", Some("ooc"), Some("")));
+    let d = data_of(&chat_frame("c", "late", Some("ooc"), Some(""), None));
     assert_eq!(d["kind"], "ooc");
     assert!(d.get("lang").is_none());
 }
@@ -399,4 +399,19 @@ fn the_mute_request_reaches_the_app_and_the_dm_may_send_it() {
 #[test]
 fn table_activity_reaches_the_app_as_a_table_frame() {
     assert!(is_table_frame("table.activity"));
+}
+
+#[test]
+fn a_character_line_carries_the_speaker_and_a_blank_one_does_not() {
+    let d = data_of(&chat_frame(
+        "c",
+        "Welcome.",
+        Some("say"),
+        Some("elvish"),
+        Some("Mother Tidewarden"),
+    ));
+    assert_eq!(d["speaker"], "Mother Tidewarden");
+    assert_eq!(d["kind"], "say");
+    let plain = data_of(&chat_frame("c", "hi", None, None, Some("")));
+    assert!(plain.get("speaker").is_none());
 }

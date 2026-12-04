@@ -320,6 +320,8 @@ export class Hub {
         kind: handout.kind,
         excerpt: handoutExcerpt(handout.kind, handout.body),
         fileCount: handout.mediaIds?.length ?? 0,
+        // Whole party, or only chosen players: so the chat card can say which (an additive field; an older app ignores it).
+        audience: audience.everyone ? 'all' : 'some',
       },
       audience.everyone ? {} : { only: (s) => s.auth !== null && allowed.has(s.auth.user.id) },
     );

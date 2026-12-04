@@ -109,3 +109,14 @@ describe('restoreCards', () => {
     expect(restoreCards(next, [])).toBe(next);
   });
 });
+
+describe('a restored handout card remembers who it was shared with', () => {
+  const row = (visibility: 'all' | 'some' | 'dm'): HandoutRow => ({
+    ...handout('h', 20),
+    visibility,
+  });
+  it('carries all or some from the server’s list', () => {
+    expect(historyCards([], [row('all')], [], null, true)[0]?.audience).toBe('all');
+    expect(historyCards([], [row('some')], [], null, true)[0]?.audience).toBe('some');
+  });
+});

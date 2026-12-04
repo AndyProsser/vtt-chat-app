@@ -134,3 +134,23 @@ describe('composerPlaceholder', () => {
     expect(composerPlaceholder(true).length).toBeLessThan(24);
   });
 });
+
+describe('/npc on the phone', () => {
+  const dmCtx = {
+    selfId: 'dm',
+    members: [
+      { id: 'dm', name: 'Dee', role: 'dm' as const },
+      { id: 'p1', name: 'Pat', role: 'player' as const },
+    ],
+  };
+  it('sends the speaker with the kind and the language', () => {
+    expect(planSend(parseComposerInput('/npc Elvish Gribbit "Hail."', dmCtx))).toEqual({
+      text: 'Hail.',
+      say: { kind: 'say', lang: 'elvish', speaker: 'Gribbit' },
+    });
+    expect(planSend(parseComposerInput('/npc do Gribbit "waves"', dmCtx))).toEqual({
+      text: 'waves',
+      say: { kind: 'do', speaker: 'Gribbit' },
+    });
+  });
+});

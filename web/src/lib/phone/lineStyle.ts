@@ -31,9 +31,13 @@ export const languageCaption = (key: string | undefined): string | undefined => 
   return l ? `in ${l.name}` : undefined;
 };
 
+/** Who a line is from, as the table reads it: the character when a DM spoke as one (`/npc`), else the sender. */
+export const lineName = (line: Pick<ChatLine, 'fromName' | 'speaker'>): string =>
+  line.speaker ?? line.fromName;
+
 /** What a line shows as its text: a `do` line reads as a stage direction, a `say` line is quoted. */
-export function lineText(line: Pick<ChatLine, 'kind' | 'text' | 'fromName'>): string {
-  if (line.kind === 'do') return `${line.fromName} ${line.text}`; // the bubble draws the action icon before it
+export function lineText(line: Pick<ChatLine, 'kind' | 'text' | 'fromName' | 'speaker'>): string {
+  if (line.kind === 'do') return `${lineName(line)} ${line.text}`; // the bubble draws the action icon before it
   if (line.kind === 'say') return `“${line.text}”`;
   return line.text;
 }

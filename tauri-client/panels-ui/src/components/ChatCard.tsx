@@ -1,4 +1,12 @@
-import { ChevronDown, FileText, Image as ImageIcon, ImageOff, Paperclip } from 'lucide-react';
+import {
+  ChevronDown,
+  FileText,
+  Image as ImageIcon,
+  ImageOff,
+  Lock,
+  Paperclip,
+  Users,
+} from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { FlipPanel } from './FlipPanel.js';
@@ -50,6 +58,26 @@ function CardText({ card, icon }: { card: TableCard; icon: ReactNode }) {
       <span className="vtt-card-title">
         {icon}
         <b>{card.title}</b>
+        {card.audience === 'all' && (
+          <span
+            className="vtt-card-audience"
+            role="img"
+            aria-label="Shared with the whole party"
+            title="Shared with the whole party"
+          >
+            <Users size={13} aria-hidden />
+          </span>
+        )}
+        {card.audience === 'some' && (
+          <span
+            className="vtt-card-audience vtt-card-audience-private"
+            role="img"
+            aria-label="Shared privately"
+            title="Shared privately: only some players have it"
+          >
+            <Lock size={13} aria-hidden />
+          </span>
+        )}
       </span>
       {preview && <span className="vtt-card-excerpt">{preview}</span>}
     </span>

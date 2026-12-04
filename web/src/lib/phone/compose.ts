@@ -24,7 +24,11 @@ export function planSend(parsed: ParsedComposerInput): SendPlan | undefined {
     case 'send':
       return {
         text: parsed.text,
-        say: { kind: parsed.kind, ...(parsed.lang === undefined ? {} : { lang: parsed.lang }) },
+        say: {
+          kind: parsed.kind,
+          ...(parsed.lang === undefined ? {} : { lang: parsed.lang }),
+          ...(parsed.speaker === undefined ? {} : { speaker: parsed.speaker }),
+        },
       };
     case 'whisper':
       return { text: parsed.text, say: { to: parsed.recipientId } };

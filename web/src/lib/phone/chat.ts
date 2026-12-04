@@ -14,6 +14,7 @@ interface HistoryRow {
   at: number;
   kind?: unknown;
   lang?: unknown;
+  speaker?: unknown;
 }
 
 /** `kind` and `lang` as the phone keeps them: a missing or unknown kind is `chat`; `lang` only rides on `say`. */
@@ -22,6 +23,10 @@ export function kindFields(kind: unknown, lang: unknown): Pick<ChatLine, 'kind' 
   const k = kind === 'notice' || isChatKind(kind) ? kind : 'chat';
   return k === 'say' && isChatLanguageKey(lang) ? { kind: k, lang: lang as string } : { kind: k };
 }
+
+/** The character a DM spoke as (`/npc`), when the line has one. */
+const speakerField = (speaker: unknown): Pick<ChatLine, 'speaker'> | Record<string, never> =>
+  typeof speaker === 'string' && speaker !== '' ? { speaker } : {};
 
 /** A row of `GET /api/campaigns/:id/chat`. */
 export const lineFromHistory = (m: HistoryRow): ChatLine => ({
@@ -32,6 +37,7 @@ export const lineFromHistory = (m: HistoryRow): ChatLine => ({
   toId: m.recipientId,
   text: m.text,
   ...kindFields(m.kind, m.lang),
+  ...speakerField(m.speaker),
 });
 
 interface FrameData {
@@ -42,6 +48,7 @@ interface FrameData {
   to?: { userId?: unknown } | null;
   kind?: unknown;
   lang?: unknown;
+  speaker?: unknown;
 }
 
 /** The data of a live `chat.message` or `chat.whisper` frame (or an entry of a snapshot's lists). */
@@ -58,6 +65,7 @@ export function lineFromFrame(d: unknown): ChatLine | undefined {
     toId: typeof f.to?.userId === 'string' ? f.to.userId : null,
     text: f.text,
     ...kindFields(f.kind, f.lang),
+    ...speakerField(f.speaker),
   };
 }
 

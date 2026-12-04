@@ -38,6 +38,7 @@ const handoutCard = (h: HandoutRow, after: string | null): TableCard => ({
     : {}),
   ...(h.body?.trim() ? { excerpt: h.body.trim().slice(0, EXCERPT_CHARS) } : {}),
   fileCount: h.fileCount,
+  audience: h.visibility === 'all' ? 'all' : 'some',
   after,
 });
 

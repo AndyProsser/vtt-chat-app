@@ -51,6 +51,14 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 - **Ask someone to mute**: right-click a player's portrait (or focus it and press Enter) and choose **Ask to mute** when their microphone is open: a walked-away open mic, a barking dog. It is a **request**: their app mutes and tells them it was you, and they can unmute with one click. You see "Pat is muted" when it lands, or "Pat's app did not confirm" after five seconds. You can never unmute anyone.
 - **Everyone sees group changes**: when someone is moved into or out of a group, a line appears in the chat.
 
+**Speak as a character** (`/npc`): `/npc Mother Tidewarden "The bell rings once more."` posts the line as that character, in the
+same quoted serif style as `/say`, under the character's name. Put an **Elvish** (or any language from the `/say` list) before the name
+to speak in it: `/npc Elvish Mother Tidewarden "Welcome, friend."`; the language list opens as you type, as it does for `/say`.
+`/npc do Mother Tidewarden "rings the bell"` posts an action. The name is everything before the first quote, so names with spaces need
+nothing extra (a name that starts with a language, like "Orcish Pete", needs `Common` first). **Players never see who sent it**: not in
+the chat, not after a reconnect, not in History. You see a quiet "you" beside it. The recording and the summaries hear the character,
+not you. It also works from the phone. Only the DM has `/npc`.
+
 **The soundboard and scenes** (the effects drawer)
 
 - **Sounds and boards**: your own library of clips (several takes each), as big buttons: one-shot or looping.

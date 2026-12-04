@@ -21,7 +21,8 @@ export const ChatMessage = memo(function ChatMessage({ line, members, selfId }: 
   const sender = members.find((m) => m.userId === line.from.userId);
   const mine = line.from.userId === selfId;
   const fromDm = sender?.role === 'dm';
-  const name = mine ? 'You' : line.from.name;
+  // A character's line (`/npc`) is shown as the character to everyone; only the DM, who sent it, gets a quiet "you" mark.
+  const name = line.speaker ?? (mine ? 'You' : line.from.name);
   const emote = line.text.startsWith('* ');
   // A whisper keeps its own look whatever its kind; only public lines are styled by kind.
   const style = kind === 'public' ? line.kind : 'chat';
@@ -52,13 +53,20 @@ export const ChatMessage = memo(function ChatMessage({ line, members, selfId }: 
           // No name here: the avatar already shows who, and an action line conventionally names
           // the character in its own text ("Aelwen writes: ...") — this used to say it twice.
           <div className="vtt-do-text">
-            <Icon name={actionIconName(line.text)} size={13} /> {line.text}
+            <Icon name={actionIconName(line.text)} size={13} />{' '}
+            {line.speaker ? <b>{line.speaker}</b> : null} {line.text}
+            {line.speaker && mine && <span className="vtt-npc-tag">you</span>}
           </div>
         ) : (
           <>
             <div className="vtt-msg-meta">
               <b>{name}</b>
-              {fromDm && !mine && <span className="vtt-dm-tag">DM</span>}
+              {fromDm && !mine && !line.speaker && <span className="vtt-dm-tag">DM</span>}
+              {line.speaker && mine && (
+                <span className="vtt-npc-tag" title={`You, speaking as ${line.speaker}`}>
+                  you
+                </span>
+              )}
               {label && <span className="vtt-msg-label">{label}</span>}
               {style === 'ooc' && (
                 <span className="vtt-ooc-tag" role="img" aria-label="out of character">
