@@ -1,4 +1,7 @@
 import { Text } from '@radix-ui/themes';
+import { asideClock } from '@vtt-chat-app/shared';
+import { useEffect, useState } from 'react';
+
 import { usePhoneStore } from '../../lib/phone/phoneStore.js';
 
 /**
@@ -7,6 +10,8 @@ import { usePhoneStore } from '../../lib/phone/phoneStore.js';
  */
 export function AsideStrip() {
   const aside = usePhoneStore((s) => s.parties.aside);
+  // The clock ticks only while a talk is on and the page is showing: a hidden tab has no timer.
+  const now = useTicker(aside != null);
   const members = usePhoneStore((s) => s.members);
   const userId = usePhoneStore((s) => s.userId);
   if (!aside) return null;
@@ -34,7 +39,27 @@ export function AsideStrip() {
         <rect x="4" y="11" width="16" height="10" rx="2" />
         <path d="M8 11V7a4 4 0 0 1 8 0v4" />
       </svg>{' '}
-      {text}
+      {text}{' '}
+      <span className="phone-aside-clock" aria-label="Time in the private talk">
+        {asideClock(aside.startedAt, now)}
+      </span>
     </Text>
   );
+}
+
+/** `Date.now()`, refreshed each second while `active` and the page is visible. */
+function useTicker(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const tick = () => document.visibilityState === 'visible' && setNow(Date.now());
+    tick();
+    const id = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [active]);
+  return now;
 }

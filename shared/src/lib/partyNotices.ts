@@ -4,7 +4,7 @@ export interface PartyStateLike {
   /** userId → party id; absent means the main table. */
   assignments: Readonly<Record<string, string>>;
   /** A private talk in progress: the DM and one player hear only each other. */
-  aside?: { dmId: string; playerId: string } | null;
+  aside?: { dmId: string; playerId: string; startedAt?: number | null } | null;
 }
 
 /**
@@ -46,4 +46,16 @@ export function describePartyChange(
   if (hadSplit && next.parties.length === 0) out.push('The table is together again');
   else out.push(...moves);
   return out;
+}
+
+/** How long a private talk has run, for the banner in both apps: `2:10`, or `1:02:05` past an hour. Never negative. */
+export function asideClock(startedAt: number | null | undefined, now: number): string {
+  const total =
+    startedAt === null || startedAt === undefined
+      ? 0
+      : Math.max(0, Math.floor((now - startedAt) / 1000));
+  const two = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(total / 3600);
+  const m = Math.floor(total / 60) % 60;
+  return h > 0 ? `${h}:${two(m)}:${two(total % 60)}` : `${m}:${two(total % 60)}`;
 }

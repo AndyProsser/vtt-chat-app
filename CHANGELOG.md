@@ -12,6 +12,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **The DM's aside, finished.** The banner counts up how long a private talk has run, for everyone (the phone too). The **player in
+  it can end it** as well as the DM, from the banner or with **Ctrl+Shift+E** (the hotkey does nothing unless you are in a talk;
+  like your other global shortcuts it is silent on Wayland, where the banner button still works). While it lasts the DM's **sound
+  effects are off**: the sound drawer dims, the character voice goes back to normal, the server refuses new effects, and only the
+  running scene carries on for the table (the player taken aside does not hear it). It was never recorded, and still is not.
+- **Ask to mute.** A DM can ask a player with an open microphone to mute (right-click their portrait, **Ask to mute**). The player's app
+  closes the microphone and says **who** asked, with a one-click **Unmute** (and a pop-up if the app is hidden). The DM sees
+  "Pat is muted", or "Pat's app did not confirm" after five seconds. It is a request: the player can unmute at once, and the DM can
+  never unmute anyone.
 - **Help guides that match your server.** Three guides, **Player**, **DM** and **Operator**, are held by the server as
   Markdown and drawn by each app, so a guide always matches the version of the server you use. The old user guide is
   split in two (the DM's tools are now the DM guide). **Web app:** **Help** in the menu (before Status), opening at your

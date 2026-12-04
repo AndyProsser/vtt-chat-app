@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { describePartyChange, type PartyStateLike } from '../../src/lib/partyNotices.js';
+import {
+  asideClock,
+  describePartyChange,
+  type PartyStateLike,
+} from '../../src/lib/partyNotices.js';
 
 const name = (id: string) => ({ a: 'Aria', b: 'Bram', c: 'Cade' })[id] ?? id;
 const none: PartyStateLike = { parties: [], assignments: {} };
@@ -39,5 +43,15 @@ describe('describePartyChange', () => {
       'The DM took Bram aside for a private talk',
     ]);
     expect(describePartyChange(talk('b'), none, name)).toEqual(['The private talk ended']);
+  });
+});
+
+describe('asideClock', () => {
+  it('counts up as m:ss, then h:mm:ss, and is never negative or blank', () => {
+    expect(asideClock(null, 5_000)).toBe('0:00');
+    expect(asideClock(undefined, 5_000)).toBe('0:00');
+    expect(asideClock(1_000, 131_000)).toBe('2:10');
+    expect(asideClock(0, 3_725_000)).toBe('1:02:05');
+    expect(asideClock(9_000, 1_000)).toBe('0:00');
   });
 });

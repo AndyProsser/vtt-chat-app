@@ -106,6 +106,8 @@ item in the tray menu, and **Settings → Profile → Status**.
 
 - **Mute and unmute**: click the microphone button, or press **Ctrl+Shift+M**. While muted, **hold Left
   Ctrl to talk** (push to talk). The tray icon and the button show whether your microphone is live. Muting also lets go of your microphone, so your computer's "microphone in use" light goes out.
+- **If the DM asks you to mute**: your microphone closes and a notice says who asked, with an **Unmute** button for when you are back (a pop-up says so too if the app is hidden). It is only a request: you can unmute at once, and the DM can never unmute you.
+- **If the DM takes you aside**: a banner says you are in a private talk with the DM and how long it has run. Only the two of you hear each other, and it is never recorded. **End** in the banner, or **Ctrl+Shift+E**, ends it whenever you like.
 - **Meter**: green is normal talking, amber is loud, red is too loud. It shows what the table hears after
   the app has cleaned your sound, so typing and fans you have filtered out do not show.
 - **Echo and noise**: if people hear an echo of themselves, wear headphones. In **Settings → Audio**

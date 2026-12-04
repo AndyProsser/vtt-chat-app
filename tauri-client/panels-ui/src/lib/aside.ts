@@ -66,11 +66,4 @@ export function asideToggle(view: PartyView, userId: string): string | null {
   return view.aside?.playerId === userId ? null : userId;
 }
 
-/** How long the talk has run, for the banner: `2:10`, or `1:02:05` past an hour. Never negative. */
-export function asideClock(startedAt: number | null, now: number): string {
-  const total = startedAt === null ? 0 : Math.max(0, Math.floor((now - startedAt) / 1000));
-  const two = (n: number) => String(n).padStart(2, '0');
-  const h = Math.floor(total / 3600);
-  const m = Math.floor(total / 60) % 60;
-  return h > 0 ? `${h}:${two(m)}:${two(total % 60)}` : `${m}:${two(total % 60)}`;
-}
+export { asideClock } from '@vtt-chat-app/shared';

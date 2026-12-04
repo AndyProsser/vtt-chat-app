@@ -149,7 +149,7 @@ export const usePhoneStore = create<PhoneState>((set, get) => ({
         const d = data as {
           parties?: { id: string; name: string }[];
           assignments?: Record<string, string>;
-          aside?: { dmId: string; playerId: string } | null;
+          aside?: { dmId: string; playerId: string; startedAt?: number | null } | null;
         };
         const next: PartyStateLike = {
           parties: Array.isArray(d.parties) ? d.parties : [],

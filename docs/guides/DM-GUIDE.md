@@ -47,6 +47,8 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
   groups, or focus one and press Enter for a menu. The small tag button above a group renames it or removes it
   (its players go back to the Main Party). You are in every group.
 - **Talk to one player privately**: **double-click** their portrait on the rail (double-click again, or press **End** in the banner, to stop). Only you and that player hear each other; the rest of the table cannot hear either of you, and you cannot hear the table, so there are no distractions. Chat still works. Everyone sees a banner saying what is happening, so nobody wonders why you went quiet. It is **not recorded**, and it ends by itself if either of you disconnects.
+  The banner counts up how long it has run, for everyone. You or the player can end it with **End** in the banner or **Ctrl+Shift+E**. While it lasts your **sound effects are off**: the drawer dims, your character voice goes back to normal, and only the running scene carries on for the table (you can stop it, not change it).
+- **Ask someone to mute**: right-click a player's portrait (or focus it and press Enter) and choose **Ask to mute** when their microphone is open: a walked-away open mic, a barking dog. It is a **request**: their app mutes and tells them it was you, and they can unmute with one click. You see "Pat is muted" when it lands, or "Pat's app did not confirm" after five seconds. You can never unmute anyone.
 - **Everyone sees group changes**: when someone is moved into or out of a group, a line appears in the chat.
 
 **The soundboard and scenes** (the effects drawer)

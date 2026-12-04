@@ -308,7 +308,26 @@ from the table: no distractions); everyone else carries on among themselves. **C
 - **Never recorded:** the DM's and the player's files are stopped when it starts and restarted when it ends, so what they say is
   not in the audio, the transcript or any summary. The timeline notes only that it happened and with whom (`aside` event; the
   summaries are told it was not recorded and not to guess). See [RECORDING-AND-SUMMARIES.md](RECORDING-AND-SUMMARIES.md).
-- **Note:** the DM's soundboard effects and scene ambience travel on the DM's audio, so they are cut for the table during an aside too.
+- **Effects during a talk (0.7.2):** the DM's soundboard rides its own published `soundboard` track. While a talk runs, only the
+  **running scene** carries on: the router keeps that track subscribed for the table and cuts it for the player taken aside only,
+  and only the DM **in the talk** is trusted to publish it (a track's name is the publisher's to choose, so anyone else's
+  "soundboard" is cut like a voice). The server refuses `sound.play`, `scene.start` and `sound.volume` with `conflict`;
+  `scene.stop` and `sound.stop` stay allowed. The DM's app puts the character voice back to normal when a talk starts, and the
+  drawer dims. New loops are not stopped server-side when a talk starts (the DM's app does it).
+- **The banner (0.7.2):** counts up from `startedAt` for everyone (the phone shows the same clock, with no End button, since it has
+  no voice); the DM and the player in it can end it from the banner or with **Ctrl+Shift+E** (fixed, like the other two hotkeys: there
+  is no rebinding in the app; a global shortcut does nothing on Wayland, so the banner button is always there). The hotkey does
+  nothing unless this player is in a talk (the app tracks that from `party.state`).
+
+## Mute request: the DM asks, the player decides (0.7.2)
+
+`player.mute` `{ campaignId, userId }` (DM only, rate limited) makes the server send `player.muteRequested` `{ campaignId }` to
+that player only. Their **app** (Rust, so it works with every window hidden) mutes exactly as the mute button does, releasing the
+capture device, remembers that it was asked (`requested` in the microphone state) and pops up a notification. The panels show
+"<DM> (the DM) asked you to mute" with **Unmute** while the player is muted **and** it was a request; the first unmute clears
+it. A request to someone already muted does nothing and shows no notice. There is no server mute state, no unmute frame and no
+ack: the DM's "landed" is that player's `muted` audio state flipping within 5 s ("Pat is muted"), else "Pat's app did not
+confirm". The DM can never unmute anyone. The phone has no microphone and takes no part.
 
 ## Group changes are announced (built 2026-11-14)
 

@@ -78,8 +78,8 @@ All of its wire is already in protocol 5, so it needs no bump.
 - **`/npc`:** chat and history show the NPC's name; only the DM sees who sent it. Languages use the existing language spans.
 - **D&D Beyond sheet:** a player opens their own, the DM opens anyone's; it opens in the system browser on desktop and phone.
 
-- ⚪ **The DM takes a player aside.** Exists since 0.4.0; finish it: the player can end it, a timer, a hotkey, and it is unmistakable to everyone and never recorded.
-- ⚪ **The DM mutes a player who left their microphone open.** A request, not an enforced mute: the player's app mutes them and says so, and they can unmute at once. The DM can never unmute anyone.
+- 🟡 **The DM takes a player aside.** Built, not yet run on real machines (design: [aside and mute](docs/tracker/specs/2026-12-04-0.7.2-aside-and-mute-design.md)): the player can end it, an elapsed clock for everyone (no limit; Andy, 2026-12-04), one fixed **Ctrl+Shift+E** hotkey that ends it, effects off while it lasts (only the running scene carries on), and it is never recorded.
+- 🟡 **The DM mutes a player who left their microphone open.** Built, not yet run on real machines: **Ask to mute** on a player's portrait; their app mutes, names the DM and offers a one-click Unmute; the DM sees whether it landed. The DM can never unmute anyone.
 - ⚪ **Activity on the tables you are not in.** A calm unread count per table in the switcher and a live dot for a recording starting; no sound or popup. The server already sends it; the screens are to do. A None, Own or Default notification level is an app setting, and an optional weekly email digest of counts.
 - ⚪ **`/npc`: the DM speaks as a character.** `/npc <language> <name> "message"`, `/npc do <name> "action"`, DM only (the `speaker` field is already on the wire). Picking from the NPCs met so far waits for Stage 16.
 - ⚪ **Open a player's D&D Beyond sheet** from their card, in the default browser. The link is already served; open: who may open whose, and the phone.

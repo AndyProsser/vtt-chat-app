@@ -1717,3 +1717,7 @@ button.phone-picture-button {
   color: inherit;
   border-radius: 2px;
 }
+.phone-aside-clock {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
