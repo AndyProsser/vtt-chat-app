@@ -30,6 +30,11 @@ export interface LoreServiceDeps {
 }
 
 const LORE_TEXT_MAX = 200_000;
+/**
+ * Narrations a campaign may have waiting to be transcribed: each is up to the DM-attachment ceiling, and the audio is
+ * deleted once transcribed, so this bounds the disk a campaign's lore can hold (security review, 2026-12-05).
+ */
+const PENDING_NARRATIONS_MAX = 2;
 const TITLE_MAX = 200;
 
 export class LoreService {

@@ -165,6 +165,16 @@ describe('lore import (row 5)', () => {
     });
   });
 
+  it('holds at most two narrations waiting to be transcribed per campaign (security review)', async () => {
+    expect((await call('POST', '?title=One', 'dm', undefined, OGG)).status).toBe(201);
+    expect((await call('POST', '?title=Two', 'dm', undefined, OGG)).status).toBe(201);
+    const third = await call('POST', '?title=Three', 'dm', undefined, OGG);
+    expect(third.status).toBe(409);
+    expect(third.body.message).toMatch(/wait/i);
+    // Text is not held back: it takes no disk.
+    expect((await call('POST', '', 'dm', { text: 'More lore.' })).status).toBe(201);
+  });
+
   it('refuses proposals before they are ready', async () => {
     const created = await call('POST', '', 'dm', { text: 'Long ago…' });
     expect((await call('GET', `/${created.body.importId}/proposals`, 'dm')).status).toBe(409);
