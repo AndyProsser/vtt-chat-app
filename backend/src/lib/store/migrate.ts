@@ -35,7 +35,7 @@ export async function migrate(pool: pg.Pool, dir: URL = MIGRATIONS_DIR): Promise
         await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK');
-        throw new Error(`migration ${file} failed: ${(error as Error).message}`, { cause: error });
+        throw friendlyMigrationError(file, error);
       }
       applied.push(file);
     }
@@ -44,4 +44,25 @@ export async function migrate(pool: pg.Pool, dir: URL = MIGRATIONS_DIR): Promise
     client.release();
   }
   return applied;
+}
+
+/**
+ * The error a failed migration is reported with. A missing pgvector (0.8.0, Recall) gets a plain message saying what to
+ * install, because an operator updating by hand is the likely reader; everything else keeps Postgres's own words.
+ */
+export function friendlyMigrationError(file: string, error: unknown): Error {
+  const message = (error as Error).message;
+  if (
+    /extension "vector" is not available|could not open extension control file.*vector/i.test(
+      message,
+    )
+  )
+    return new Error(
+      `migration ${file} needs the pgvector extension, which this Postgres does not have. ` +
+        'Docker Compose: run the vtt-chat-postgres image (`vtt-admin update` switches to it). ' +
+        'Native: install `postgresql-<major>-pgvector` for your Postgres major, then start again. ' +
+        'Nothing was changed.',
+      { cause: error },
+    );
+  return new Error(`migration ${file} failed: ${message}`, { cause: error });
 }

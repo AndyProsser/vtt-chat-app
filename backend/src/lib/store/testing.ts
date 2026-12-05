@@ -52,7 +52,7 @@ export async function openTestBackend(): Promise<TestBackend> {
   await admin.query(`CREATE SCHEMA ${schema}`);
 
   // `options` is applied at connection start, so every pooled connection lands in the test schema.
-  const pool = createPool(TEST_DATABASE_URL, { options: `-c search_path=${schema}` });
+  const pool = createPool(TEST_DATABASE_URL, { options: `-c search_path=${schema},public` });
   await migrate(pool);
 
   const store = new PostgresStore(pool);

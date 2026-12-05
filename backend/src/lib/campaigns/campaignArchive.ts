@@ -158,6 +158,11 @@ export const NOT_EXPORTED: Record<string, string> = {
   chat_reads: 'when each person last read the chat: personal, and starts again on a new server',
   session_reads: 'which sessions each person has read: personal, and starts again on a new server',
   handout_marks: 'each person’s own pins and archive of handouts: personal view state',
+  recall_passages:
+    'Recall’s index: rebuilt from the campaign’s own text by re-indexing after an import',
+  recall_lexemes: 'word counts for Recall: rebuilt with the index',
+  recall_index_state: 'which model the index was built with: rebuilt with the index',
+  recall_marks: 'what the DM opened in Recall: short-lived, folded into memory by the next session',
 };
 
 type Row = Record<string, unknown>;
