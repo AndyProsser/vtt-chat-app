@@ -68,3 +68,43 @@ describe('createQuietGate', () => {
     await expect(gate()).resolves.toBeUndefined();
   });
 });
+
+describe('createQuietGate and Recall (0.8.0)', () => {
+  function recallSetup(llm: 'local' | 'remote', activeUntil: number) {
+    let t = 0;
+    const gate = createQuietGate({
+      records: {
+        getAiSettings: async () => ({
+          ...DEFAULT_AI_SETTINGS,
+          llm: { ...DEFAULT_AI_SETTINGS.llm, kind: llm, url: llm === 'remote' ? 'http://pc:11434' : null },
+        }),
+        anyRecordingLive: async () => false,
+        recallActiveUntil: async () => activeUntil,
+      },
+      now: () => t,
+      sleep: async (ms) => void (t += ms),
+      pollMs: 1000,
+      recallPollMs: 2000,
+      goodForMs: 0,
+    });
+    return { gate, time: () => t };
+  }
+
+  it('gives way while a DM is searching, when the model runs on this server', async () => {
+    const s = recallSetup('local', 5000);
+    await s.gate();
+    expect(s.time()).toBeGreaterThanOrEqual(5000);
+  });
+
+  it('does not wait for Recall when the model runs elsewhere', async () => {
+    const s = recallSetup('remote', 5000);
+    await s.gate();
+    expect(s.time()).toBe(0);
+  });
+
+  it('carries on at once when nobody has searched lately', async () => {
+    const s = recallSetup('local', 0);
+    await s.gate();
+    expect(s.time()).toBe(0);
+  });
+});

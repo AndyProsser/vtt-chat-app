@@ -9,13 +9,14 @@ see [BUILD-STATUS](../BUILD-STATUS.md) for what has been run for real.
 
 **Text only.** The audio is the server backup's job (and the operator's, see the retention rules), so a file stays small.
 
-| In the file                                                                   | Left out, and why                                                                          |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| the campaign, its members and roles, characters (with their D&D Beyond sheet) | invite codes (a secret; the DM makes a new one), join requests, notifications, queued jobs |
-| chat, whispers included                                                       | sound libraries, soundboards and scenes (they belong to a person, not a campaign)          |
-| handouts and their picture/PDF files (the bytes are inside the file)          | portraits (the picture files are not carried; the character's link stays)                  |
-| loot, scheduled sessions with RSVPs and reminders                             | the raw audio                                                                              |
-| every recording's tracks, timeline, transcript, notes and summaries           |                                                                                            |
+| In the file                                                                   | Left out, and why                                                                           |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| the campaign, its members and roles, characters (with their D&D Beyond sheet) | invite codes (a secret; the DM makes a new one), join requests, notifications, queued jobs  |
+| chat, whispers included                                                       | sound libraries, soundboards and scenes (they belong to a person, not a campaign)           |
+| handouts and their picture/PDF files (the bytes are inside the file)          | portraits (the picture files are not carried; the character's link stays)                   |
+| loot, scheduled sessions with RSVPs and reminders                             | the raw audio                                                                               |
+| every recording's tracks, timeline, transcript, notes and summaries           | Recall's index (passages and vectors): rebuilt from the campaign's own text after an import |
+| the glossary with its memory (gists, seen counts, relations) and lore imports | a lore narration's audio (it is deleted once transcribed)                                   |
 
 ## The file: `.vttcampaign`, a zip
 
@@ -60,6 +61,10 @@ So the command lists those sessions and stops. The operator either **waits** (`j
   who. Accounts are never overwritten.
 - **A session cut off by the export** (still `recording` or `processing`) comes back as `failed`, so nothing looks stuck;
   `recording reprocess` works if the audio was restored.
+- **Recall is rebuilt, not carried (format version 2, 0.8.0).** The import queues an index of the campaign straight
+  away; it is embeddings only, no AI reprocessing. A **version 1** file (before 0.8.0) still imports: its separate
+  `campaign_memory` rows are merged into the glossary by the upgrade's rule (the DM's own term of the same name wins and
+  absorbs the entry's aliases and counts, and its gist only if the DM wrote none).
 - **All or nothing.** The database part is one transaction; handout files are written after it and removed again if it fails.
 
 ## Why this shape

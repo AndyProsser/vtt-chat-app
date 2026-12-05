@@ -213,6 +213,9 @@ export class MemoryRecordsStore implements RecordsStore {
   campaignBard = async (campaignId: string): Promise<BardId> =>
     this.bards.get(campaignId) ?? DEFAULT_BARD;
   gmNotes = async (campaignId: string) => this.notesOf.get(campaignId) ?? '';
+  /** Until when a DM is searching (test-facing). */
+  recallUntil = 0;
+  recallActiveUntil = async () => this.recallUntil;
   memory = new Map<string, MemoryEntry[]>();
   appliedMemory = new Set<string>();
   listMemory = async (campaignId: string) =>

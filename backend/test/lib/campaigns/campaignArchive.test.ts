@@ -307,4 +307,114 @@ describe.runIf(run)('campaign export and import', () => {
       /MEDIA_DIR/,
     );
   });
+
+  describe('version 2 (0.8.0): memory lives in the glossary', () => {
+    it('exports as version 2, with the glossary’s memory fields and relations', async () => {
+      const s = await seed();
+      const q = (t: string, v: unknown[] = []) => backend.pool!.query(t, v);
+      const [a, b] = [randomUUID(), randomUUID()];
+      await q(
+        `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, gist, source, visibility, dm_owned)
+         VALUES ($1, $3, 'Mabel', 'person', '[]', 'approved', 1, 'ferrywoman', 'session', 'table', false),
+                ($2, $3, 'Osric', 'person', '[]', 'approved', 1, '', 'dm', 'dm', true)`,
+        [a, b, s.campaign],
+      );
+      await q(
+        `INSERT INTO glossary_relations (id, campaign_id, from_id, to_id, fact) VALUES ($1, $2, $3, $4, 'ferried him')`,
+        [randomUUID(), s.campaign, a, b],
+      );
+      const exported = await exportCampaign(backend.pool!, s.campaign);
+      const { bytes } = await pack(exported, memoryMedia());
+      const source = readArchive(bytes);
+      expect(source.manifest.version).toBe(2);
+      expect(source.rows('glossary_terms').find((r) => r.term === 'Mabel')).toMatchObject({
+        gist: 'ferrywoman',
+        source: 'session',
+      });
+      expect(source.rows('glossary_relations')).toHaveLength(1);
+    });
+
+    it('merges a version-1 archive’s memory into the glossary, the DM’s term winning', async () => {
+      const s = await seed();
+      const media = memoryMedia();
+      media.files.set(s.media, Buffer.from('PNG!'));
+      const { bytes } = await pack(await exportCampaign(backend.pool!, s.campaign), media);
+      await backend.store.deleteCampaign(s.campaign);
+      const v2 = readArchive(bytes);
+      const dmTerm = { ...v2.rows('glossary_terms')[0] };
+      const v1: typeof v2 = {
+        manifest: { ...v2.manifest, version: 1 },
+        file: (id) => v2.file(id),
+        rows: (table) => {
+          if (table === 'glossary_terms')
+            return [
+              {
+                id: randomUUID(),
+                campaign_id: s.campaign,
+                term: 'Osric',
+                kind: 'person',
+                aliases: [],
+                status: 'approved',
+                created_at: 1,
+              },
+            ];
+          if (table === 'campaign_memory')
+            return [
+              {
+                id: randomUUID(),
+                campaign_id: s.campaign,
+                kind: 'npc',
+                name: 'osric',
+                aliases: ['the ringer'],
+                gist: 'ghost',
+                first_recording_id: null,
+                first_seen: 1,
+                last_seen: 2,
+                times_seen: 3,
+              },
+              {
+                id: randomUUID(),
+                campaign_id: s.campaign,
+                kind: 'location',
+                name: 'Greywick Light',
+                aliases: [],
+                gist: 'lighthouse',
+                first_recording_id: null,
+                first_seen: 1,
+                last_seen: 2,
+                times_seen: 1,
+              },
+            ];
+          return v2.rows(table);
+        },
+      };
+      void dmTerm;
+      await importCampaign(backend.pool!, v1, { media });
+      const { rows } = await backend.pool!.query(
+        `SELECT term, kind, gist, aliases, source, dm_owned FROM glossary_terms WHERE campaign_id = $1 ORDER BY term`,
+        [s.campaign],
+      );
+      expect(rows.map((r) => [r.term, r.kind, r.source, r.dm_owned])).toEqual([
+        ['Greywick Light', 'place', 'session', false],
+        ['Osric', 'person', 'dm', true],
+      ]);
+      expect(rows.find((r) => r.term === 'Osric')).toMatchObject({
+        gist: 'ghost',
+        aliases: ['the ringer'],
+      });
+    });
+
+    it('queues an index for the imported campaign, and brings no passages of its own (never a whisper)', async () => {
+      const s = await seed();
+      const media = memoryMedia();
+      media.files.set(s.media, Buffer.from('PNG!'));
+      const { bytes } = await pack(await exportCampaign(backend.pool!, s.campaign), media);
+      await backend.store.deleteCampaign(s.campaign);
+      await importCampaign(backend.pool!, readArchive(bytes), { media });
+      expect(
+        await count('jobs', `kind = 'index-passages' AND campaign_id = $1`, [s.campaign]),
+      ).toBe(1);
+      expect(await count('recall_passages')).toBe(0);
+    });
+  });
 });

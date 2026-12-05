@@ -111,6 +111,8 @@ export interface RecordsStore {
   campaignBard(campaignId: string): Promise<BardId>;
   /** The Game Master's notes page, as written (empty when there is none). Only the Chronicler and the Tipsy Minstrel may read it. */
   gmNotes(campaignId: string): Promise<string>;
+  /** Until when a DM is searching with Recall (0.8.0): local AI work gives way until then. */
+  recallActiveUntil(): Promise<number>;
   /** The campaign's memory (Stage 12 F), every entry. */
   listMemory(campaignId: string): Promise<MemoryEntry[]>;
   /** Removes the entries whose name or an alias is `name` (any case); how many went. For `vtt-admin memory forget`. */

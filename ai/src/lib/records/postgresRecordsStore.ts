@@ -622,6 +622,13 @@ export class PostgresRecordsStore implements RecordsStore {
     return normaliseAiSettings(rows[0]?.ai);
   }
 
+  async recallActiveUntil(): Promise<number> {
+    const { rows } = await this.pool.query<Row>(
+      'SELECT recall_active_until FROM instance_runtime WHERE id = 1',
+    );
+    return Number(rows[0]?.recall_active_until ?? 0);
+  }
+
   async anyRecordingLive(now: number): Promise<boolean> {
     const { rows } = await this.pool.query(
       `SELECT 1 FROM recordings WHERE status = 'recording' AND stopped_at IS NULL AND started_at > $1 LIMIT 1`,

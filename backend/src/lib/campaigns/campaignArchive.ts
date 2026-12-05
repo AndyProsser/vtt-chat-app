@@ -20,7 +20,11 @@ import type { MediaStorage } from '../media/mediaStorage.js';
  */
 
 export const ARCHIVE_FORMAT = 'vtt-campaign';
-export const ARCHIVE_VERSION = 1;
+/**
+ * 2 (0.8.0): campaign memory lives in the glossary (memory fields, relations, lore imports). A version-1 file's
+ * `campaign_memory` rows are merged into the glossary on import, by migration 0058's rule.
+ */
+export const ARCHIVE_VERSION = 2;
 
 interface TableSpec {
   name: string;
@@ -564,6 +568,17 @@ export async function importCampaign(
       }
     }
 
+    const campaignId = ids.get(manifest.campaign.id) ?? manifest.campaign.id;
+    if (manifest.version < 2)
+      await mergeV1Memory(client, campaignId, source.rows('campaign_memory'), ids);
+    // Recall: the index is not in the file (it is rebuilt from the campaign's own text), so build it now rather than
+    // at the worker's next sweep. Embeddings only: no AI reprocessing.
+    await client.query(
+      `INSERT INTO jobs (id, kind, campaign_id, max_attempts, run_after, created_at, updated_at)
+       VALUES (gen_random_uuid(), 'index-passages', $1, 5, $2, $2, $2)`,
+      [campaignId, now],
+    );
+
     // Files last, so a failure above leaves nothing on disk; a failure here rolls the database back and the
     // files already written are removed (anything missed is swept as unused).
     for (const fileId of files) {
@@ -591,5 +606,63 @@ export async function importCampaign(
     throw error;
   } finally {
     client.release();
+  }
+}
+
+/**
+ * A version-1 archive's memory (before 0.8.0 it had its own table): each entry joins the glossary, the DM's own term of
+ * the same name winning (it absorbs the entry's aliases and counts, and its gist only if the DM wrote none).
+ */
+async function mergeV1Memory(
+  client: pg.PoolClient,
+  campaignId: string,
+  rows: Row[],
+  ids: Map<string, string>,
+): Promise<void> {
+  const kinds: Record<string, string> = { npc: 'person', location: 'place', faction: 'group' };
+  for (const m of rows) {
+    const name = String(m.name ?? '').trim();
+    if (!name) continue;
+    const aliases = Array.isArray(m.aliases) ? m.aliases.map(String) : [];
+    const first =
+      typeof m.first_recording_id === 'string'
+        ? (ids.get(m.first_recording_id) ?? m.first_recording_id)
+        : null;
+    const merged = await client.query(
+      `UPDATE glossary_terms g SET
+         aliases = (SELECT coalesce(jsonb_agg(DISTINCT a), '[]'::jsonb)
+                      FROM jsonb_array_elements_text(g.aliases || $3::jsonb) AS a WHERE lower(a) <> lower(g.term)),
+         gist = CASE WHEN g.gist = '' THEN $4 ELSE g.gist END,
+         first_recording_id = coalesce(g.first_recording_id, $5), first_seen = $6, last_seen = $7, times_seen = $8
+       WHERE g.campaign_id = $1 AND lower(g.term) = lower($2)`,
+      [
+        campaignId,
+        name,
+        JSON.stringify(aliases),
+        String(m.gist ?? ''),
+        first,
+        m.first_seen,
+        m.last_seen,
+        m.times_seen ?? 0,
+      ],
+    );
+    if ((merged.rowCount ?? 0) > 0) continue;
+    await client.query(
+      `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, gist, source, visibility,
+                                   dm_owned, first_recording_id, first_seen, last_seen, times_seen)
+       VALUES ($1, $2, $3, $4, $5::jsonb, 'approved', $6, $7, 'session', 'table', FALSE, $8, $6, $9, $10)`,
+      [
+        ids.get(String(m.id)) ?? String(m.id),
+        campaignId,
+        name,
+        kinds[String(m.kind)] ?? String(m.kind),
+        JSON.stringify(aliases),
+        m.first_seen ?? 0,
+        String(m.gist ?? ''),
+        first,
+        m.last_seen ?? 0,
+        m.times_seen ?? 0,
+      ],
+    );
   }
 }
