@@ -79,6 +79,21 @@ const inScope = (p: PassageInput & { id: string }, campaignId: string, scope: Pa
   (scope.recordingId === undefined || p.recordingId === scope.recordingId) &&
   (scope.ref === undefined || p.ref === scope.ref);
 
+/** Every passage must sit inside the scope it replaces, so a caller can never write rows a later replace would not
+ *  delete, nor put one campaign's text into another's index (security review, 2026-12-05). */
+function assertInScope(campaignId: string, scope: PassageScope, passages: PassageInput[]): void {
+  for (const p of passages)
+    if (
+      p.campaignId !== campaignId ||
+      p.source !== scope.source ||
+      (scope.recordingId !== undefined && p.recordingId !== scope.recordingId) ||
+      (scope.ref !== undefined && p.ref !== scope.ref)
+    )
+      throw new Error(
+        `a ${p.source} passage for campaign ${p.campaignId} is outside the scope it replaces (${campaignId}, ${scope.source})`,
+      );
+}
+
 const STOP = new Set(
   'a an and are as at be but by for from had has have he her his i in is it its of on or she so that the their them they this to was were what when where which who will with you'.split(
     ' ',
@@ -125,6 +140,7 @@ export class MemoryPassageStore implements PassageStore {
   private seq = 0;
 
   async replace(campaignId: string, scope: PassageScope, passages: PassageInput[]): Promise<void> {
+    assertInScope(campaignId, scope, passages);
     this.rows = this.rows.filter((p) => !inScope(p, campaignId, scope));
     for (const p of passages) this.rows.push({ ...p, id: randomUUID(), seq: this.seq++ });
   }
@@ -264,6 +280,7 @@ export class PostgresPassageStore implements PassageStore {
   constructor(private readonly pool: pg.Pool) {}
 
   async replace(campaignId: string, scope: PassageScope, passages: PassageInput[]): Promise<void> {
+    assertInScope(campaignId, scope, passages);
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');

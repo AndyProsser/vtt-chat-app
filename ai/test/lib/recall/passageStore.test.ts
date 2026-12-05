@@ -183,6 +183,31 @@ describe.each(harnesses)('the %s passage store', (_name, open) => {
     expect(p!.snippet).toContain('<mark>Osric</mark>');
   });
 
+  it('refuses a passage outside the scope it replaces (another campaign, source, session or ref)', async () => {
+    const other = await h.campaign();
+    const rec = await h.recording(campaign, 1);
+    await expect(
+      h.store.replace(campaign, { source: 'handout', ref: 'h1' }, [
+        input(other, { source: 'handout', ref: 'h1' }),
+      ]),
+    ).rejects.toThrow(/scope/);
+    await expect(
+      h.store.replace(campaign, { source: 'handout', ref: 'h1' }, [
+        input(campaign, { source: 'chat', ref: 'h1' }),
+      ]),
+    ).rejects.toThrow(/scope/);
+    await expect(
+      h.store.replace(campaign, { source: 'handout', ref: 'h1' }, [
+        input(campaign, { source: 'handout', ref: 'h2' }),
+      ]),
+    ).rejects.toThrow(/scope/);
+    await expect(
+      h.store.replace(campaign, { source: 'transcript', recordingId: rec }, [
+        input(campaign, { recordingId: null }),
+      ]),
+    ).rejects.toThrow(/scope/);
+  });
+
   it('lists and fills passages that have no embedding yet', async () => {
     await h.store.replace(campaign, { source: 'chat', ref: 'c1' }, [
       input(campaign, { source: 'chat', ref: 'c1', text: 'hello', embedding: null, model: null }),
