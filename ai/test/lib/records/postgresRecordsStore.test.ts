@@ -377,7 +377,12 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
 
     it('reads the DM’s terms as memory, in memory’s own kinds', async () => {
       const [osric] = await store.listMemory(campaign);
-      expect(osric).toMatchObject({ name: 'Osric Fennwater', kind: 'npc', dmOwned: true });
+      expect(osric).toMatchObject({
+        name: 'Osric Fennwater',
+        kind: 'npc',
+        dmOwned: true,
+        visibility: 'dm',
+      });
     });
 
     it('writes a new entry as one the sessions taught, and leaves the DM’s text alone', async () => {

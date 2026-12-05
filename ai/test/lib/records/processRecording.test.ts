@@ -971,6 +971,32 @@ describe('campaign memory (Stage 12 F)', () => {
     );
   });
 
+  it('never hands the bard a DM-only entry, but gives it to the DM’s brief (security review, 2026-12-05)', async () => {
+    const secret = {
+      ...gary,
+      id: 'm-secret',
+      name: 'Mother Tidewarden',
+      aliases: [],
+      gist: 'Secretly rang the Skelling Bell herself.',
+      visibility: 'dm' as const,
+      dmOwned: true,
+    };
+    records.memory.set('camp-1', [gary, secret]);
+    // The scribe names her, so memory would pick her for any prompt that may see her.
+    await handler({
+      localGenerate: async (prompt) => {
+        prompts.push(prompt);
+        if (prompt.startsWith('You keep the campaign memory')) return 'NONE';
+        return prompt.startsWith('You are the scribe')
+          ? '## Events\n- Mother Tidewarden and Gary met the party at the bell.'
+          : 'told';
+      },
+    }).run(job());
+    expect(prompts.find((p) => p.includes('You are the bard'))).toContain('Gary the Grumpy');
+    expect(prompts.find((p) => p.includes('You are the bard'))).not.toContain('Secretly rang');
+    expect(prompts.find((p) => p.includes('You are the Chronicler'))).toContain('Secretly rang');
+  });
+
   it('does not show a session the entries it taught itself', async () => {
     records.memory.set('camp-1', [{ ...gary, firstRecordingId: REC }]);
     await handlerWith('NONE').run(job());

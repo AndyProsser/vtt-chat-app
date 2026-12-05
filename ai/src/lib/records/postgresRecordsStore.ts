@@ -500,6 +500,7 @@ export class PostgresRecordsStore implements RecordsStore {
       lastSeen: Number(r.last_seen ?? r.created_at),
       timesSeen: Number(r.times_seen),
       dmOwned: r.dm_owned as boolean,
+      visibility: r.visibility as 'table' | 'dm',
     }));
   }
 

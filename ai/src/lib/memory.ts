@@ -33,6 +33,11 @@ export interface MemoryEntry {
   timesSeen: number;
   /** The DM wrote or edited it (0.8.0, the glossary): its name, aliases and gist are never changed by the AI. */
   dmOwned?: boolean;
+  /**
+   * Who may know it (0.8.0). `dm` entries (the DM's own, or learned only from DM-only sources) reach only the DM's
+   * brief and a storyteller the DM chose to let secrets slip; never a tale. Absent means `table` (what was said there).
+   */
+  visibility?: 'table' | 'dm';
 }
 
 /** Memory's kinds and the glossary's words for them (0.8.0: memory lives in the glossary). */

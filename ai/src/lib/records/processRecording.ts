@@ -222,11 +222,14 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       kind: SummaryKind,
       notes: readonly string[],
     ): Promise<Partial<SummaryContext>> => {
-      const remembered = relevantMemory(known, notes.join('\n'), MEMORY_MAX_SHOWN_FOR_TALE, {
+      const wantsNotes = kind === 'dm-only' || storyteller === 'drunken';
+      // A DM-only entry (0.8.0: the DM's own glossary terms are memory now) never reaches a tale the players read;
+      // only the brief, and the Tipsy Minstrel, who already gets the DM's notes by the DM's choice.
+      const mayKnow = wantsNotes ? known : known.filter((e) => e.visibility !== 'dm');
+      const remembered = relevantMemory(mayKnow, notes.join('\n'), MEMORY_MAX_SHOWN_FOR_TALE, {
         alwaysQuests: kind === 'dm-only',
         excludeFirstRecording: recording.id,
       }).map(memoryLine);
-      const wantsNotes = kind === 'dm-only' || storyteller === 'drunken';
       gmNotes ??= wantsNotes ? deps.records.gmNotes(recording.campaignId) : undefined;
       const gm = wantsNotes ? await gmNotes : undefined;
       return {
