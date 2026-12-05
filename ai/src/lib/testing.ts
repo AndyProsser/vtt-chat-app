@@ -31,7 +31,7 @@ export async function openTestDb(): Promise<TestDb> {
   const admin = new pg.Client({ connectionString: TEST_DATABASE_URL });
   await admin.connect();
   await admin.query(`CREATE SCHEMA ${schema}`);
-  const pool = createPool(TEST_DATABASE_URL, { options: `-c search_path=${schema}` });
+  const pool = createPool(TEST_DATABASE_URL, { options: `-c search_path=${schema},public` });
   for (const file of (await readdir(MIGRATIONS)).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort()) {
     await pool.query(await readFile(new URL(file, MIGRATIONS), 'utf8'));
   }

@@ -1,0 +1,409 @@
+import { randomUUID } from 'node:crypto';
+
+import type pg from 'pg';
+
+/**
+ * Recall's passages (0.8.0, `recall_passages`): what the DM searches. Postgres is the real store (pgvector + full-text);
+ * the in-memory one backs unit tests with naive but similar ranking. Search here returns two ranked id lists, merged
+ * by the caller (`search.ts`); full-text uses only the query's rare words (spike, 2026-12-04).
+ */
+export type PassageSource =
+  'transcript' | 'notes' | 'dm-summary' | 'dm-notes' | 'handout' | 'lore' | 'chat';
+
+export interface PassageInput {
+  campaignId: string;
+  source: PassageSource;
+  recordingId: string | null;
+  atMs: number | null;
+  ref: string | null;
+  label: string;
+  visibility: 'table' | 'dm';
+  /** Track ids of a transcript window, message ids of a chat passage: checked by the privacy trigger. */
+  sourceIds: string[];
+  text: string;
+  embedding: number[] | null;
+  model: string | null;
+}
+
+export interface Passage {
+  id: string;
+  campaignId: string;
+  source: PassageSource;
+  recordingId: string | null;
+  atMs: number | null;
+  ref: string | null;
+  label: string;
+  visibility: 'table' | 'dm';
+  text: string;
+  /** With a query: the text around the matched words, each wrapped in `<mark>`, as History search's snippets are. */
+  snippet?: string;
+}
+
+export interface PassageScope {
+  source: PassageSource;
+  recordingId?: string;
+  ref?: string;
+}
+
+export interface PassageStore {
+  /** Deletes the scope's passages and inserts these, in one transaction. */
+  replace(campaignId: string, scope: PassageScope, passages: PassageInput[]): Promise<void>;
+  /** Recounts the campaign's word document-frequencies (what makes a word "rare"). */
+  refreshLexemes(campaignId: string): Promise<void>;
+  /** Ranked ids by meaning (`vector`, only vectors from `model`) and by rare words (`text`). */
+  hybrid(
+    campaignId: string,
+    q: string,
+    vector: number[] | null,
+    model: string,
+    filter: { recordingIds?: string[] },
+    pool?: number,
+  ): Promise<{ vector: string[]; text: string[] }>;
+  /** The passages, in the order asked; with `q`, each carries a snippet. */
+  get(ids: string[], q?: string): Promise<Passage[]>;
+  /** A passage and the text of up to two passages either side of it in the same source. */
+  context(id: string): Promise<{ passage: Passage; before: string[]; after: string[] } | undefined>;
+  missingEmbeddings(campaignId: string, limit: number): Promise<{ id: string; text: string }[]>;
+  setEmbeddings(rows: { id: string; embedding: number[]; model: string }[]): Promise<void>;
+}
+
+export const DEFAULT_POOL = 40;
+const NEIGHBOURS = 2;
+/** A word is rare in at most this many passages, or 2% of them, whichever is more. */
+const RARE_MIN_DOCS = 5;
+const RARE_FRACTION = 0.02;
+
+const inScope = (p: PassageInput & { id: string }, campaignId: string, scope: PassageScope) =>
+  p.campaignId === campaignId &&
+  p.source === scope.source &&
+  (scope.recordingId === undefined || p.recordingId === scope.recordingId) &&
+  (scope.ref === undefined || p.ref === scope.ref);
+
+const STOP = new Set(
+  'a an and are as at be but by for from had has have he her his i in is it its of on or she so that the their them they this to was were what when where which who will with you'.split(
+    ' ',
+  ),
+);
+const words = (text: string): string[] =>
+  (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 1 && !STOP.has(w));
+
+const cosine = (a: number[], b: number[]): number => {
+  let dot = 0;
+  for (let i = 0; i < a.length; i++) dot += a[i]! * b[i]!;
+  return dot; // both are unit vectors
+};
+
+const toPassage = (p: PassageInput & { id: string }): Passage => ({
+  id: p.id,
+  campaignId: p.campaignId,
+  source: p.source,
+  recordingId: p.recordingId,
+  atMs: p.atMs,
+  ref: p.ref,
+  label: p.label,
+  visibility: p.visibility,
+  text: p.text,
+});
+
+const siblingsOf = <
+  T extends { source: string; recordingId: string | null; ref: string | null; atMs: number | null },
+>(
+  all: T[],
+  p: T,
+) =>
+  all.filter(
+    (o) =>
+      o.source === p.source &&
+      o.recordingId === p.recordingId &&
+      (p.atMs !== null || o.ref === p.ref),
+  );
+
+/** In memory, for tests: naive word matching and JS cosine, with the same rare-word rule. */
+export class MemoryPassageStore implements PassageStore {
+  private rows: (PassageInput & { id: string; seq: number })[] = [];
+  private lexemes = new Map<string, { counts: Map<string, number>; total: number }>();
+  private seq = 0;
+
+  async replace(campaignId: string, scope: PassageScope, passages: PassageInput[]): Promise<void> {
+    this.rows = this.rows.filter((p) => !inScope(p, campaignId, scope));
+    for (const p of passages) this.rows.push({ ...p, id: randomUUID(), seq: this.seq++ });
+  }
+
+  async refreshLexemes(campaignId: string): Promise<void> {
+    const mine = this.rows.filter((p) => p.campaignId === campaignId);
+    const counts = new Map<string, number>();
+    for (const p of mine)
+      for (const w of new Set(words(p.text))) counts.set(w, (counts.get(w) ?? 0) + 1);
+    this.lexemes.set(campaignId, { counts, total: mine.length });
+  }
+
+  async hybrid(
+    campaignId: string,
+    q: string,
+    vector: number[] | null,
+    model: string,
+    filter: { recordingIds?: string[] },
+    pool = DEFAULT_POOL,
+  ) {
+    const rows = this.rows.filter(
+      (p) =>
+        p.campaignId === campaignId &&
+        (filter.recordingIds === undefined ||
+          p.recordingId === null ||
+          filter.recordingIds.includes(p.recordingId)),
+    );
+    const vectorIds = vector
+      ? rows
+          .filter((p) => p.embedding !== null && p.model === model)
+          .map((p) => ({ id: p.id, d: cosine(p.embedding!, vector) }))
+          .sort((a, b) => b.d - a.d)
+          .slice(0, pool)
+          .map((x) => x.id)
+      : [];
+    const lex = this.lexemes.get(campaignId);
+    const limit = lex ? Math.max(RARE_MIN_DOCS, RARE_FRACTION * lex.total) : 0;
+    const rare = new Set(words(q).filter((w) => (lex?.counts.get(w) ?? Infinity) <= limit));
+    const textIds = rows
+      .map((p) => ({ id: p.id, n: words(p.text).filter((w) => rare.has(w)).length }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, pool)
+      .map((x) => x.id);
+    return { vector: vectorIds, text: textIds };
+  }
+
+  async get(ids: string[], q?: string): Promise<Passage[]> {
+    const marks = q ? new Set(words(q)) : undefined;
+    return ids.flatMap((id) => {
+      const p = this.rows.find((r) => r.id === id);
+      if (!p) return [];
+      const out = toPassage(p);
+      if (marks)
+        out.snippet = p.text.replace(/[\p{L}\p{N}]+/gu, (w) =>
+          marks.has(w.toLowerCase()) ? `<mark>${w}</mark>` : w,
+        );
+      return [out];
+    });
+  }
+
+  async context(id: string) {
+    const p = this.rows.find((r) => r.id === id);
+    if (!p) return undefined;
+    const sibs = siblingsOf(
+      this.rows.filter((o) => o.campaignId === p.campaignId),
+      p,
+    ).sort((a, b) => (a.atMs ?? 0) - (b.atMs ?? 0) || a.seq - b.seq);
+    const i = sibs.indexOf(p);
+    return {
+      passage: toPassage(p),
+      before: sibs.slice(Math.max(0, i - NEIGHBOURS), i).map((s) => s.text),
+      after: sibs.slice(i + 1, i + 1 + NEIGHBOURS).map((s) => s.text),
+    };
+  }
+
+  async missingEmbeddings(campaignId: string, limit: number) {
+    return this.rows
+      .filter((p) => p.campaignId === campaignId && p.embedding === null)
+      .slice(0, limit)
+      .map((p) => ({ id: p.id, text: p.text }));
+  }
+
+  async setEmbeddings(rows: { id: string; embedding: number[]; model: string }[]) {
+    for (const r of rows) {
+      const p = this.rows.find((x) => x.id === r.id);
+      if (p) {
+        p.embedding = r.embedding;
+        p.model = r.model;
+      }
+    }
+  }
+}
+
+const vec = (v: number[]): string => `[${v.join(',')}]`;
+const HEADLINE = `'StartSel=<mark>,StopSel=</mark>,MaxWords=30,MinWords=10,MaxFragments=1'`;
+
+/** Every lexeme of the query, OR-ed (for highlighting): `$n` is the query text. Backslashes are dropped so
+ *  `quote_literal` never produces an `E'…'` string `to_tsquery` cannot read. */
+const allWords = (n: number) =>
+  `to_tsquery('simple', coalesce((SELECT string_agg(quote_literal(l), ' | ')
+     FROM unnest(tsvector_to_array(to_tsvector('english', $${n}))) AS l WHERE l NOT LIKE '%\\%'), ''))`;
+/** Only the rare ones (the campaign's recall_lexemes): `$c` the campaign id, `$n` the query text. */
+const rareWords = (c: number, n: number) =>
+  `to_tsquery('simple', coalesce((SELECT string_agg(quote_literal(l), ' | ')
+     FROM unnest(tsvector_to_array(to_tsvector('english', $${n}))) AS l
+     JOIN recall_lexemes d ON d.campaign_id = $${c} AND d.word = l
+     WHERE d.ndoc <= greatest(${RARE_MIN_DOCS}, ${RARE_FRACTION} * d.total) AND l NOT LIKE '%\\%'), ''))`;
+
+interface Row {
+  id: string;
+  campaign_id: string;
+  source: PassageSource;
+  recording_id: string | null;
+  at_ms: string | number | null;
+  ref: string | null;
+  label: string;
+  visibility: 'table' | 'dm';
+  text: string;
+  snippet?: string | null;
+}
+const fromRow = (r: Row): Passage => ({
+  id: r.id,
+  campaignId: r.campaign_id,
+  source: r.source,
+  recordingId: r.recording_id,
+  atMs: r.at_ms === null ? null : Number(r.at_ms),
+  ref: r.ref,
+  label: r.label,
+  visibility: r.visibility,
+  text: r.text,
+  ...(r.snippet ? { snippet: r.snippet } : {}),
+});
+const COLUMNS = 'id, campaign_id, source, recording_id, at_ms, ref, label, visibility, text';
+
+export class PostgresPassageStore implements PassageStore {
+  constructor(private readonly pool: pg.Pool) {}
+
+  async replace(campaignId: string, scope: PassageScope, passages: PassageInput[]): Promise<void> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `DELETE FROM recall_passages WHERE campaign_id = $1 AND source = $2
+           AND ($3::uuid IS NULL OR recording_id = $3::uuid) AND ($4::text IS NULL OR ref = $4::text)`,
+        [campaignId, scope.source, scope.recordingId ?? null, scope.ref ?? null],
+      );
+      const now = Date.now();
+      for (const p of passages)
+        await client.query(
+          `INSERT INTO recall_passages (id, campaign_id, source, recording_id, at_ms, ref, label, visibility,
+             source_ids, text, embedding, model, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::public.vector, $12, $13)`,
+          [
+            randomUUID(),
+            p.campaignId,
+            p.source,
+            p.recordingId,
+            p.atMs,
+            p.ref,
+            p.label,
+            p.visibility,
+            p.sourceIds,
+            p.text,
+            p.embedding ? vec(p.embedding) : null,
+            p.model,
+            now,
+          ],
+        );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async refreshLexemes(campaignId: string): Promise<void> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('DELETE FROM recall_lexemes WHERE campaign_id = $1', [campaignId]);
+      // ts_stat takes its query as text; the campaign id is a UUID we have read back from Postgres, quoted here.
+      await client.query(
+        `INSERT INTO recall_lexemes (campaign_id, word, ndoc, total)
+         SELECT $1::uuid, word, ndoc, (SELECT count(*) FROM recall_passages WHERE campaign_id = $1::uuid)
+           FROM ts_stat(format('SELECT tsv FROM recall_passages WHERE campaign_id = %L', $1::text))`,
+        [campaignId],
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async hybrid(
+    campaignId: string,
+    q: string,
+    vector: number[] | null,
+    model: string,
+    filter: { recordingIds?: string[] },
+    pool = DEFAULT_POOL,
+  ) {
+    const where = `campaign_id = $1 AND ($2::uuid[] IS NULL OR recording_id IS NULL OR recording_id = ANY ($2))`;
+    const args: unknown[] = [campaignId, filter.recordingIds ?? null, q, pool];
+    const text = `SELECT id, row_number() OVER (ORDER BY rank DESC, id) AS rn FROM (
+        SELECT id, ts_rank(tsv, query) AS rank FROM recall_passages, ${rareWords(1, 3)} AS query
+         WHERE ${where} AND tsv @@ query ORDER BY rank DESC, id LIMIT $4) t`;
+    let vectorCte = `SELECT NULL::uuid AS id, 0::bigint AS rn WHERE false`;
+    if (vector) {
+      args.push(vec(vector), model);
+      vectorCte = `SELECT id, row_number() OVER (ORDER BY dist, id) AS rn FROM (
+          SELECT id, embedding OPERATOR(public.<=>) $5::public.vector AS dist FROM recall_passages
+           WHERE ${where} AND model = $6 AND embedding IS NOT NULL
+           ORDER BY embedding OPERATOR(public.<=>) $5::public.vector LIMIT $4) v`;
+    }
+    const { rows } = await this.pool.query<{ v: string[]; f: string[] }>(
+      `WITH v AS (${vectorCte}), f AS (${text})
+       SELECT (SELECT coalesce(array_agg(id ORDER BY rn), '{}') FROM v) AS v,
+              (SELECT coalesce(array_agg(id ORDER BY rn), '{}') FROM f) AS f`,
+      args,
+    );
+    return { vector: rows[0]!.v, text: rows[0]!.f };
+  }
+
+  async get(ids: string[], q?: string): Promise<Passage[]> {
+    if (ids.length === 0) return [];
+    const snippet = q
+      ? `, ts_headline('english', text, ${allWords(2)}, ${HEADLINE}) AS snippet`
+      : '';
+    const { rows } = await this.pool.query<Row>(
+      `SELECT ${COLUMNS}${snippet} FROM recall_passages WHERE id = ANY ($1::uuid[])`,
+      q ? [ids, q] : [ids],
+    );
+    const byId = new Map(rows.map((r) => [r.id, fromRow(r)]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
+  }
+
+  async context(id: string) {
+    const { rows } = await this.pool.query<Row>(
+      `SELECT ${COLUMNS} FROM recall_passages WHERE id = $1`,
+      [id],
+    );
+    if (!rows[0]) return undefined;
+    const p = fromRow(rows[0]);
+    const sibs = (
+      await this.pool.query<Row>(
+        `SELECT ${COLUMNS} FROM recall_passages
+          WHERE campaign_id = $1 AND source = $2 AND recording_id IS NOT DISTINCT FROM $3::uuid
+            AND ($4::bigint IS NOT NULL OR ref IS NOT DISTINCT FROM $5)
+          ORDER BY at_ms NULLS LAST, created_at, id`,
+        [p.campaignId, p.source, p.recordingId, p.atMs, p.ref],
+      )
+    ).rows.map(fromRow);
+    const i = sibs.findIndex((s) => s.id === id);
+    return {
+      passage: p,
+      before: sibs.slice(Math.max(0, i - NEIGHBOURS), i).map((s) => s.text),
+      after: sibs.slice(i + 1, i + 1 + NEIGHBOURS).map((s) => s.text),
+    };
+  }
+
+  async missingEmbeddings(campaignId: string, limit: number) {
+    const { rows } = await this.pool.query<{ id: string; text: string }>(
+      'SELECT id, text FROM recall_passages WHERE campaign_id = $1 AND embedding IS NULL ORDER BY created_at, id LIMIT $2',
+      [campaignId, limit],
+    );
+    return rows;
+  }
+
+  async setEmbeddings(rows: { id: string; embedding: number[]; model: string }[]) {
+    for (const r of rows)
+      await this.pool.query(
+        'UPDATE recall_passages SET embedding = $2::public.vector, model = $3 WHERE id = $1',
+        [r.id, vec(r.embedding), r.model],
+      );
+  }
+}
