@@ -48,6 +48,7 @@ grep -q 'cap_drop: \[ALL\]' "$src/compose.yml" || fail "compose.yml no longer dr
 grep -q 'vtt-chat-postgres:' "$src/compose.yml" || fail "compose.yml must run the vtt-chat-postgres image (pgvector)"
 grep -q '^FROM postgres:18-alpine' "$src/postgres.Dockerfile" || fail "postgres.Dockerfile must build FROM postgres:18-alpine"
 grep -q '^ARG PGVECTOR_VERSION=v0\.8\.7' "$src/postgres.Dockerfile" || fail "postgres.Dockerfile must pin PGVECTOR_VERSION v0.8.7"
+grep -q 'OPTFLAGS=""' "$src/postgres.Dockerfile" || fail "pgvector must be built portably (OPTFLAGS=\"\"): CI's CPU is not the server's"
 grep -q 'image: vtt-chat-postgres' "$src/../../.github/workflows/images.yml" || fail "images.yml must build vtt-chat-postgres"
 grep -q 'pgvector' "$src/../install.sh" || fail "the native install must install pgvector"
 grep -q 'CREATE EXTENSION IF NOT EXISTS vector' "$src/../install.sh" || fail "the native install must create the vector extension as the postgres superuser"

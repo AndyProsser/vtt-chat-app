@@ -9,7 +9,9 @@ ARG PGVECTOR_VERSION=v0.8.7
 RUN apk add --no-cache --virtual .build-deps git make gcc musl-dev \
     && git clone --depth 1 --branch "${PGVECTOR_VERSION}" https://github.com/pgvector/pgvector.git /tmp/pgvector \
     && cd /tmp/pgvector \
-    && make with_llvm=no \
-    && make install with_llvm=no \
+    # OPTFLAGS="": pgvector builds with -march=native by default, which uses the build machine's newest instructions; an
+    # image built in CI then dies with "Illegal instruction" on an older CPU (a no-AVX server did, on 0.8.0-dev.1).
+    && make with_llvm=no OPTFLAGS="" \
+    && make install with_llvm=no OPTFLAGS="" \
     && rm -rf /tmp/pgvector \
     && apk del .build-deps
