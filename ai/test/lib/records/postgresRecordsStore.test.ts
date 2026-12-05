@@ -344,3 +344,105 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('audio purge warnings on Postgr
     }
   });
 });
+
+describe.skipIf(TEST_DATABASE_URL === undefined)(
+  'campaign memory in the glossary (0.8.0), on Postgres',
+  () => {
+    let db: TestDb;
+    let store: PostgresRecordsStore;
+    let campaign: string;
+    beforeEach(async () => {
+      db ??= await openTestDb();
+      await db.reset();
+      store = new PostgresRecordsStore(db.pool);
+      campaign = await db.campaign('Saltmarrow');
+      await db.pool.query(
+        `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, gist)
+       VALUES ($1, $2, 'Osric Fennwater', 'person', '["Osric"]', 'approved', 1, 'The DM’s words.')`,
+        [randomUUID(), campaign],
+      );
+    });
+
+    const recording = async () => {
+      const id = randomUUID();
+      await store.putRecording({
+        id,
+        campaignId: campaign,
+        startedAt: 1,
+        stoppedAt: 2,
+        status: 'stopped',
+      });
+      return id;
+    };
+
+    it('reads the DM’s terms as memory, in memory’s own kinds', async () => {
+      const [osric] = await store.listMemory(campaign);
+      expect(osric).toMatchObject({ name: 'Osric Fennwater', kind: 'npc', dmOwned: true });
+    });
+
+    it('writes a new entry as one the sessions taught, and leaves the DM’s text alone', async () => {
+      const rec = await recording();
+      const [osric] = await store.listMemory(campaign);
+      await store.saveMemory(
+        campaign,
+        rec,
+        [
+          { ...osric!, gist: 'AI words', aliases: ['the ringer'], timesSeen: 4, lastSeen: 50 },
+          {
+            id: randomUUID(),
+            kind: 'location',
+            name: 'Greywick Light',
+            aliases: [],
+            gist: 'the lighthouse',
+            firstRecordingId: rec,
+            firstSeen: 50,
+            lastSeen: 50,
+            timesSeen: 1,
+          },
+        ],
+        50,
+      );
+      const { rows } = await db.pool.query(
+        `SELECT term, kind, gist, aliases, source, visibility, dm_owned, times_seen, last_recording_id
+         FROM glossary_terms WHERE campaign_id = $1 ORDER BY term`,
+        [campaign],
+      );
+      expect(rows[0]).toMatchObject({
+        term: 'Greywick Light',
+        kind: 'place',
+        source: 'session',
+        visibility: 'table',
+        dm_owned: false,
+        last_recording_id: rec,
+      });
+      expect(rows[1]).toMatchObject({
+        term: 'Osric Fennwater',
+        gist: 'The DM’s words.',
+        aliases: ['Osric'],
+        times_seen: 4,
+        last_recording_id: rec,
+      });
+    });
+
+    it('only forgets entries the sessions taught', async () => {
+      await db.pool.query(
+        `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, source, dm_owned)
+       VALUES ($1, $2, 'Pell', 'person', '[]', 'approved', 1, 'session', false)`,
+        [randomUUID(), campaign],
+      );
+      expect(await store.forgetMemory(campaign, 'pell')).toBe(1);
+      expect(await store.forgetMemory(campaign, 'osric')).toBe(0);
+    });
+
+    it('tells Whisper only the DM’s own terms (memory names wait for 0.8.1)', async () => {
+      await db.pool.query(
+        `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, source, dm_owned)
+       VALUES ($1, $2, 'Pell', 'person', '[]', 'approved', 1, 'session', false)`,
+        [randomUUID(), campaign],
+      );
+      const terms = (await store.campaignVocabulary(campaign)).map((t) => t.term);
+      expect(terms).toContain('Osric Fennwater');
+      expect(terms).not.toContain('Pell');
+    });
+  },
+);

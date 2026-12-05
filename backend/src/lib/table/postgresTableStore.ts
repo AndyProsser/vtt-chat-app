@@ -1,4 +1,10 @@
-import type { GlossaryKind, GlossaryStatus, ItemType, Rarity } from '@vtt-chat-app/shared';
+import type {
+  GlossaryKind,
+  GlossarySource,
+  GlossaryStatus,
+  ItemType,
+  Rarity,
+} from '@vtt-chat-app/shared';
 import type pg from 'pg';
 
 import type { MediaKind } from '../media/mediaStorage.js';
@@ -40,6 +46,19 @@ const toGlossary = (r: Row): GlossaryTerm => ({
   aliases: r.aliases as string[],
   status: r.status as GlossaryStatus,
   createdAt: Number(r.created_at),
+  gist: r.gist as string,
+  source: r.source as GlossarySource,
+  visibility: r.visibility as 'table' | 'dm',
+  resolved: r.resolved as boolean,
+  dmOwned: r.dm_owned as boolean,
+  firstRecordingId: (r.first_recording_id as string | null) ?? null,
+  lastRecordingId: (r.last_recording_id as string | null) ?? null,
+  firstSeen: r.first_seen === null ? null : Number(r.first_seen),
+  lastSeen: r.last_seen === null ? null : Number(r.last_seen),
+  timesSeen: Number(r.times_seen),
+  timesRecalled: Number(r.times_recalled),
+  pendingGist: (r.pending_gist as string | null) ?? null,
+  pendingGistRecordingId: (r.pending_gist_recording_id as string | null) ?? null,
 });
 
 const toMedia = (r: Row): MediaFile => ({

@@ -31,7 +31,22 @@ export interface MemoryEntry {
   firstSeen: number;
   lastSeen: number;
   timesSeen: number;
+  /** The DM wrote or edited it (0.8.0, the glossary): its name, aliases and gist are never changed by the AI. */
+  dmOwned?: boolean;
 }
+
+/** Memory's kinds and the glossary's words for them (0.8.0: memory lives in the glossary). */
+export const MEMORY_TO_GLOSSARY_KIND = {
+  npc: 'person',
+  creature: 'creature',
+  location: 'place',
+  faction: 'group',
+  quest: 'quest',
+  item: 'item',
+} as const satisfies Record<MemoryKind, string>;
+export const GLOSSARY_TO_MEMORY_KIND: Record<string, MemoryKind | undefined> = Object.fromEntries(
+  Object.entries(MEMORY_TO_GLOSSARY_KIND).map(([m, g]) => [g, m as MemoryKind]),
+);
 
 /** What the model returns for one entry. */
 export interface MemoryUpdate {
@@ -226,10 +241,11 @@ export function applyMemoryUpdate(
       .slice(0, 8);
     // A second line for the same entry in one answer counts once for this session.
     const first = !touched.has(base.id);
+    // The DM's own words are never changed (Andy, 2026-12-05): only when and how often it was seen.
     const next: MemoryEntry = {
       ...base,
-      aliases,
-      gist: u.gist,
+      aliases: base.dmOwned ? base.aliases : aliases,
+      gist: base.dmOwned ? base.gist : u.gist,
       lastSeen: context.now,
       timesSeen: first ? base.timesSeen + 1 : base.timesSeen,
     };

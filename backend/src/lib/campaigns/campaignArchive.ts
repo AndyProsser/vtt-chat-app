@@ -95,7 +95,12 @@ export const TABLES: readonly TableSpec[] = [
     ids: ['id'],
     refs: ['campaign_id', 'media_id'],
   },
-  { name: 'glossary_terms', where: 'campaign_id = $1', ids: ['id'], refs: ['campaign_id'] },
+  {
+    name: 'glossary_terms',
+    where: 'campaign_id = $1',
+    ids: ['id'],
+    refs: ['campaign_id', 'first_recording_id', 'last_recording_id', 'pending_gist_recording_id'],
+  },
   {
     name: 'loot_items',
     where: 'campaign_id = $1',
@@ -134,12 +139,13 @@ export const TABLES: readonly TableSpec[] = [
     refs: ['track_id'],
   },
   { name: 'summaries', where: IN_CAMPAIGN_RECORDINGS, ids: ['id'], refs: ['recording_id'] },
-  // Campaign memory (Stage 12 F). The marker table travels with it so a re-imported session is not counted twice.
+  // Campaign memory lives in glossary_terms since 0.8.0 (it is exported above). The marker table travels so a
+  // re-imported session is not counted twice; relations come after both ends of them.
   {
-    name: 'campaign_memory',
+    name: 'glossary_relations',
     where: 'campaign_id = $1',
     ids: ['id'],
-    refs: ['campaign_id', 'first_recording_id'],
+    refs: ['campaign_id', 'from_id', 'to_id', 'first_recording_id', 'last_recording_id'],
   },
   {
     name: 'campaign_memory_applied',
@@ -158,6 +164,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   chat_reads: 'when each person last read the chat: personal, and starts again on a new server',
   session_reads: 'which sessions each person has read: personal, and starts again on a new server',
   handout_marks: 'each person’s own pins and archive of handouts: personal view state',
+  campaign_memory_premerge:
+    'the pre-0.8 memory, kept for one release after the move: its rows are in glossary_terms',
   recall_passages:
     'Recall’s index: rebuilt from the campaign’s own text by re-indexing after an import',
   recall_lexemes: 'word counts for Recall: rebuilt with the index',

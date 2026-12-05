@@ -98,6 +98,22 @@ describe('applyMemoryUpdate', () => {
   let n = 0;
   const ctx = { recordingId: 'rec-1', now: 100, newId: () => `new-${(n += 1)}` };
 
+  it('never changes the text of an entry the DM wrote, but records that it was seen', () => {
+    const out = applyMemoryUpdate(
+      [{ ...entry(), dmOwned: true, gist: 'The DM’s words.' }],
+      [{ kind: 'npc', name: 'Gary', aliases: ['Gaz'], gist: 'Sold a lantern.' }],
+      ctx,
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({
+      id: 'e1',
+      gist: 'The DM’s words.',
+      aliases: ['Gary'],
+      lastSeen: 100,
+    });
+    expect(out[0]!.timesSeen).toBe(entry().timesSeen + 1);
+  });
+
   it('updates a known entry by name or alias and counts the session once', () => {
     const out = applyMemoryUpdate(
       [entry()],

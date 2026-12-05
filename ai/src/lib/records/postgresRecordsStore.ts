@@ -21,7 +21,7 @@ import type {
   JobModels,
 } from '../../types/index.js';
 import type { LlmUsage } from '../../consts/claude.js';
-import type { MemoryEntry } from '../memory.js';
+import { GLOSSARY_TO_MEMORY_KIND, MEMORY_TO_GLOSSARY_KIND, type MemoryEntry } from '../memory.js';
 import type { VocabularyTerm } from '../vocabulary.js';
 import type { RecordsStore } from './recordsStore.js';
 
@@ -446,7 +446,7 @@ export class PostgresRecordsStore implements RecordsStore {
     // One round trip: each source with the rank that decides who gets into a full prompt. Glossary terms that wait
     // for approval are not used. A title of more than five words is a sentence, not a name.
     const { rows } = await this.pool.query<Row>(
-      `SELECT term, aliases, 0 AS rank FROM glossary_terms WHERE campaign_id = $1 AND status = 'approved'
+      `SELECT term, aliases, 0 AS rank FROM glossary_terms WHERE campaign_id = $1 AND status = 'approved' AND source = 'dm'
        UNION ALL SELECT name, '[]'::jsonb, 1 FROM characters WHERE campaign_id = $1
        UNION ALL SELECT u.display_name, '[]'::jsonb, 2 FROM memberships m JOIN users u ON u.id = m.user_id
                  WHERE m.campaign_id = $1
@@ -483,26 +483,31 @@ export class PostgresRecordsStore implements RecordsStore {
 
   async listMemory(campaignId: string): Promise<MemoryEntry[]> {
     const { rows } = await this.pool.query<Row>(
-      'SELECT * FROM campaign_memory WHERE campaign_id = $1 ORDER BY times_seen DESC, lower(name)',
+      // Memory lives in the glossary (0.8.0): every entry of a kind memory knows, the DM's own included.
+      `SELECT * FROM glossary_terms WHERE campaign_id = $1
+          AND kind IN ('person', 'creature', 'place', 'group', 'quest', 'item')
+        ORDER BY times_seen DESC, lower(term)`,
       [campaignId],
     );
     return rows.map((r) => ({
       id: r.id as string,
-      kind: r.kind as MemoryEntry['kind'],
-      name: r.name as string,
+      kind: GLOSSARY_TO_MEMORY_KIND[r.kind as string] ?? 'npc',
+      name: r.term as string,
       aliases: Array.isArray(r.aliases) ? (r.aliases as unknown[]).map(String) : [],
       gist: r.gist as string,
       firstRecordingId: (r.first_recording_id as string | null) ?? null,
-      firstSeen: Number(r.first_seen),
-      lastSeen: Number(r.last_seen),
+      firstSeen: Number(r.first_seen ?? r.created_at),
+      lastSeen: Number(r.last_seen ?? r.created_at),
       timesSeen: Number(r.times_seen),
+      dmOwned: r.dm_owned as boolean,
     }));
   }
 
   async forgetMemory(campaignId: string, name: string): Promise<number> {
     const { rowCount } = await this.pool.query(
-      `DELETE FROM campaign_memory WHERE campaign_id = $1
-         AND (lower(name) = lower($2)
+      // Only what the sessions taught: the DM's own entries are theirs to delete (in the app).
+      `DELETE FROM glossary_terms WHERE campaign_id = $1 AND NOT dm_owned
+         AND (lower(term) = lower($2)
               OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(aliases) a WHERE lower(a) = lower($2)))`,
       [campaignId, name.trim()],
     );
@@ -564,24 +569,33 @@ export class PostgresRecordsStore implements RecordsStore {
         return false;
       }
       for (const e of entries) {
+        // Text changes only on entries the sessions taught; a DM-owned entry gets its seen fields alone (the DM's
+        // words are never changed, Andy 2026-12-05). The SQL enforces it too, whatever the caller sent.
+        const seen = `last_seen = $3, times_seen = $4, last_recording_id = $5`;
+        const text = `aliases = CASE WHEN dm_owned THEN aliases ELSE $6::jsonb END,
+                      gist = CASE WHEN dm_owned THEN gist ELSE $7 END`;
+        const args = [
+          e.id,
+          campaignId,
+          e.lastSeen,
+          e.timesSeen,
+          recordingId,
+          JSON.stringify(e.aliases),
+          e.gist,
+        ];
+        const updated = await client.query(
+          `UPDATE glossary_terms SET ${seen}, ${text} WHERE id = $1 AND campaign_id = $2`,
+          args,
+        );
+        if ((updated.rowCount ?? 0) > 0) continue;
+        // New to memory. A same-spelled glossary term (any case) of a kind memory skips is the one meant.
         await client.query(
-          `INSERT INTO campaign_memory
-             (id, campaign_id, kind, name, aliases, gist, first_recording_id, first_seen, last_seen, times_seen)
-           VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10)
-           ON CONFLICT (id) DO UPDATE SET aliases = EXCLUDED.aliases, gist = EXCLUDED.gist,
-             last_seen = EXCLUDED.last_seen, times_seen = EXCLUDED.times_seen`,
-          [
-            e.id,
-            campaignId,
-            e.kind,
-            e.name,
-            JSON.stringify(e.aliases),
-            e.gist,
-            e.firstRecordingId,
-            e.firstSeen,
-            e.lastSeen,
-            e.timesSeen,
-          ],
+          `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, gist, source,
+             visibility, dm_owned, first_recording_id, last_recording_id, first_seen, last_seen, times_seen)
+           VALUES ($1, $2, $8, $9, $6::jsonb, 'approved', $10, $7, 'session', 'table', FALSE, $11, $5, $10, $3, $4)
+           ON CONFLICT (campaign_id, lower(term)) DO UPDATE SET last_seen = EXCLUDED.last_seen,
+             times_seen = glossary_terms.times_seen + 1, last_recording_id = EXCLUDED.last_recording_id`,
+          [...args, e.name, MEMORY_TO_GLOSSARY_KIND[e.kind], e.firstSeen, e.firstRecordingId],
         );
       }
       await client.query('COMMIT');

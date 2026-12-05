@@ -21,16 +21,35 @@ export const GM_NOTES_STARTER = `# Overview
 ## To prepare
 `;
 
-export const GLOSSARY_KINDS = ['person', 'place', 'item', 'spell', 'other'] as const;
+/** 0.8.0: the glossary is also campaign memory, so it gained memory's kinds (creature, group, quest) and `thread`. */
+export const GLOSSARY_KINDS = [
+  'person',
+  'creature',
+  'place',
+  'group',
+  'item',
+  'quest',
+  'thread',
+  'spell',
+  'other',
+] as const;
 export type GlossaryKind = (typeof GLOSSARY_KINDS)[number];
 
 export const GLOSSARY_KIND_LABELS: Record<GlossaryKind, string> = {
   person: 'Person',
+  creature: 'Creature',
   place: 'Place',
+  group: 'Group',
   item: 'Item',
+  quest: 'Quest',
+  thread: 'Thread',
   spell: 'Spell',
   other: 'Other',
 };
+
+/** Where a glossary entry came from (0.8.0). */
+export const GLOSSARY_SOURCES = ['dm', 'session', 'recall', 'import-text', 'import-audio'] as const;
+export type GlossarySource = (typeof GLOSSARY_SOURCES)[number];
 
 export type GlossaryStatus = 'approved' | 'suggested';
 

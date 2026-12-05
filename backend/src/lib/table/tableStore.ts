@@ -1,4 +1,10 @@
-import type { GlossaryKind, GlossaryStatus, ItemType, Rarity } from '@vtt-chat-app/shared';
+import type {
+  GlossaryKind,
+  GlossarySource,
+  GlossaryStatus,
+  ItemType,
+  Rarity,
+} from '@vtt-chat-app/shared';
 
 import type { MediaKind } from '../media/mediaStorage.js';
 
@@ -114,6 +120,23 @@ export interface GlossaryTerm {
   aliases: string[];
   status: GlossaryStatus;
   createdAt: number;
+  /**
+   * Memory (0.8.0): absent on a term the DM just typed (the store's defaults apply: the DM's, DM-only, no gist).
+   * `dmOwned` terms are never changed by the AI.
+   */
+  gist?: string;
+  source?: GlossarySource;
+  visibility?: 'table' | 'dm';
+  resolved?: boolean;
+  dmOwned?: boolean;
+  firstRecordingId?: string | null;
+  lastRecordingId?: string | null;
+  firstSeen?: number | null;
+  lastSeen?: number | null;
+  timesSeen?: number;
+  timesRecalled?: number;
+  pendingGist?: string | null;
+  pendingGistRecordingId?: string | null;
 }
 
 /**
