@@ -65,6 +65,15 @@ export class LoreService {
     if (!this.deps.media) throw new DomainError('unsupported_media', 'this server keeps no files');
     if (bytes.length > this.deps.maxAudioBytes)
       throw new DomainError('too_large', 'that recording is too long');
+    const waiting = (await this.deps.lore.list(campaignId)).filter(
+      (r) =>
+        r.kind === 'audio' && r.mediaId !== null && r.status !== 'applied' && r.status !== 'failed',
+    );
+    if (waiting.length >= PENDING_NARRATIONS_MAX)
+      throw new DomainError(
+        'conflict',
+        'wait for the narrations already sent to be transcribed, or delete one, before sending another',
+      );
     const detected = detectMedia(bytes);
     if (detected?.kind !== 'audio')
       throw new DomainError('unsupported_media', 'that is not a recording');
