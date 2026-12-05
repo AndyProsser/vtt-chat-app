@@ -1,6 +1,6 @@
 {
   "protocolVersion": 6,
-  "hash": "f23e269fe58ac9a14e0116c0f3a12ccae6e49680161f9a0d65202caf0db92d96",
+  "hash": "fbb90305a02673b6ab2cd85c45bb04adc55b6144d072c8f7cf780f300152972f",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -70,6 +70,7 @@
       "app.ts USE /api/campaigns/:campaignId/gm",
       "app.ts USE /api/campaigns/:campaignId/handouts",
       "app.ts USE /api/campaigns/:campaignId/loot",
+      "app.ts USE /api/campaigns/:campaignId/recall",
       "app.ts USE /api/campaigns/:campaignId/recordings",
       "app.ts USE /api/campaigns/:campaignId/sessions",
       "app.ts USE /api/campaigns/:campaignId/sounds",
@@ -173,6 +174,9 @@
       "http/lootRoutes.ts POST /roll/reroll",
       "http/oidcRoutes.ts GET /",
       "http/oidcRoutes.ts GET /callback",
+      "http/recallRoutes.ts GET /",
+      "http/recallRoutes.ts GET /passages/:passageId",
+      "http/recallRoutes.ts POST /marks",
       "http/recordsRoutes.ts DELETE /:recordingId",
       "http/recordsRoutes.ts GET /",
       "http/recordsRoutes.ts GET /:recordingId",

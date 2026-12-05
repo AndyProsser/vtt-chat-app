@@ -38,6 +38,8 @@ import type { SoundStore } from './soundboard/soundStore.js';
 import { GmNotesService } from './table/gmNotesService.js';
 import { HandoutService } from './table/handoutService.js';
 import type { RecallLive } from './recall/liveIndex.js';
+import type { RecallService } from './recall/recallService.js';
+import { recallRoutes } from './http/recallRoutes.js';
 import { LootService } from './table/lootService.js';
 import type { TableStore } from './table/tableStore.js';
 import { RecordingState } from './recording/recordingState.js';
@@ -124,6 +126,8 @@ export interface AppDeps {
   table?: TableStore;
   /** Recall's live writes (0.8.0); needs Postgres. */
   liveIndex?: RecallLive;
+  /** Recall's search (0.8.0, rows 1–2); needs Postgres. */
+  recall?: RecallService;
   /** Where uploaded file bytes live. Without it only text snippets work. */
   media?: MediaStorage;
   /** The DM's sound library. Needs `table` and (for clips) `media`. */
@@ -153,6 +157,7 @@ export function createApp({
   jobs,
   table,
   liveIndex,
+  recall,
   media,
   sounds,
   schedule,
@@ -355,6 +360,7 @@ export function createApp({
     );
   }
 
+  if (recall) app.use('/api/campaigns/:campaignId/recall', recallRoutes({ accounts, recall }));
   if (media) app.use('/api/avatars', avatarRoutes({ accounts, media, store }));
   app.use('/api/ddb', ddbRoutes({ accounts, ...(ddb ? { ddb } : {}) }));
 

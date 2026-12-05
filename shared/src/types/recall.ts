@@ -1,0 +1,58 @@
+import type { GlossaryKind } from '../consts/gm.js';
+
+/**
+ * Recall (0.8.0, protocol 6 rows 1–2): the DM's search over everything the campaign holds. Search only: no model
+ * writes an answer. DM only at the API. Frozen in docs/tracker/specs/2026-12-04-protocol-6-wire-inventory.md.
+ */
+export interface RecallResult {
+  /** `learning`: indexing or re-embedding; results are by words only meanwhile. */
+  state: 'ready' | 'learning';
+  /** At most 3 memory cards. */
+  entries: RecallEntry[];
+  /** At most 10. */
+  passages: RecallPassage[];
+}
+
+export interface RecallEntry {
+  /** A glossary entry id. */
+  id: string;
+  kind: GlossaryKind;
+  name: string;
+  gist: string;
+  /** Where it was seen, newest first, at most 5. */
+  sessions: { recordingId: string; number: number }[];
+}
+
+export type RecallSource =
+  | 'transcript'
+  | 'notes'
+  | 'dm-summary'
+  | 'dm-notes'
+  | 'handout'
+  | 'lore'
+  | 'chat';
+
+export interface RecallPassage {
+  id: string;
+  source: RecallSource;
+  /** "Session 12 · 1:14:02", "DM Notes · Places", a handout's title. */
+  label: string;
+  /** Transcript, notes, the DM brief; `null` for campaign-wide sources. */
+  recordingId: string | null;
+  /** Offset in the recording (transcript only). */
+  atMs: number | null;
+  /** Handout id, lore import id, DM Notes heading, first chat message id. */
+  ref: string | null;
+  /** Matched words wrapped in `<mark>…</mark>`, as History search's snippets are. */
+  snippet: string;
+}
+
+/** `GET …/recall/passages/:passageId`: a result in its surroundings. */
+export interface RecallContext {
+  passage: RecallPassage;
+  before: string[];
+  after: string[];
+}
+
+/** Which sessions a search covers: the last few, all, or one recording by id. */
+export type RecallSessions = 'last3' | 'last10' | 'all' | (string & {});

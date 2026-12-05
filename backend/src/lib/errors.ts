@@ -11,7 +11,9 @@ export type ErrorCode =
   | 'conflict'
   | 'too_large'
   | 'unsupported_media'
-  | 'dm_must_transfer';
+  | 'dm_must_transfer'
+  /** Recall is switched off on this server (0.8.0). */
+  | 'recall_off';
 
 /** An expected, reportable failure (as opposed to a bug). The HTTP layer maps `code` to a status. */
 export class DomainError extends Error {

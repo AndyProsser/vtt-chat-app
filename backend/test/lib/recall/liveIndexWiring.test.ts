@@ -23,7 +23,7 @@ class Conn implements Connection {
 }
 const frame = (t: string, d: unknown): string => JSON.stringify({ v: 1, t, d });
 
-let calls: { method: string; arg: any }[];
+let calls: { method: string; arg: Record<string, unknown> }[];
 const spy: RecallLive = {
   chat: async (arg) => void calls.push({ method: 'chat', arg }),
   dmNotes: async (campaignId, body, hasPdfs) =>

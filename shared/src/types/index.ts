@@ -2,3 +2,4 @@ export * from './ipc.js';
 export * from './aiSettings.js';
 export * from './chat.js';
 export * from './records.js';
+export * from './recall.js';
