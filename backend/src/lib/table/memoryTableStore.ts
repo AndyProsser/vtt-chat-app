@@ -3,6 +3,7 @@ import {
   type Handout,
   type HandoutMarks,
   type ClaimedFor,
+  type GlossaryRelation,
   type GlossaryTerm,
   type GmNoteFile,
   type GmNotes,
@@ -88,6 +89,14 @@ export class MemoryTableStore implements TableStore {
   getGlossaryTerm = async (id: string) => {
     const t = this.glossary.get(id);
     return t ? copy(t) : undefined;
+  };
+  readonly relations = new Map<string, GlossaryRelation>();
+  listGlossaryRelations = async (campaignId: string) =>
+    [...this.relations.values()].filter((r) => r.campaignId === campaignId).map(copy);
+  putGlossaryRelation = async (r: GlossaryRelation) => void this.relations.set(r.id, copy(r));
+  deleteGlossaryRelation = async (campaignId: string, id: string) => {
+    if (this.relations.get(id)?.campaignId !== campaignId) return false;
+    return this.relations.delete(id);
   };
   putGlossaryTerm = async (t: GlossaryTerm) => {
     const clash = [...this.glossary.values()].some(

@@ -378,6 +378,16 @@ export function createApp({
       media,
       maxFileBytes,
       ...(liveIndex ? { liveIndex } : {}),
+      ...(records
+        ? {
+            recordingNumbers: async (campaignId: string) =>
+              new Map(
+                (await records.listRecordingsForCampaign(campaignId))
+                  .sort((a, b) => a.startedAt - b.startedAt)
+                  .map((r, i) => [r.id, i + 1]),
+              ),
+          }
+        : {}),
     });
     app.use('/api/campaigns/:campaignId/gm', gmNotesRoutes({ accounts, gm, maxFileBytes }));
     app.use(

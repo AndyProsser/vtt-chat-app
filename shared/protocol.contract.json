@@ -1,6 +1,6 @@
 {
   "protocolVersion": 6,
-  "hash": "9449c4c7e8e8040f655b053713d79cf09852678ceaa9a90355f53f8fbca0a343",
+  "hash": "f388224bc7c2f3706af9b9b8e65836310fcb776158ee9bf1a214de3c642cdbf5",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -126,6 +126,7 @@
       "http/ddbRoutes.ts POST /sync",
       "http/ddbRoutes.ts POST /unlink",
       "http/gmNotesRoutes.ts DELETE /glossary/:termId",
+      "http/gmNotesRoutes.ts DELETE /glossary/:termId/relations/:relationId",
       "http/gmNotesRoutes.ts DELETE /notes/files/:fileId",
       "http/gmNotesRoutes.ts GET /glossary",
       "http/gmNotesRoutes.ts GET /notes",
@@ -133,6 +134,7 @@
       "http/gmNotesRoutes.ts PATCH /glossary/:termId",
       "http/gmNotesRoutes.ts POST /glossary",
       "http/gmNotesRoutes.ts POST /glossary/:termId/approve",
+      "http/gmNotesRoutes.ts POST /glossary/:termId/pending",
       "http/gmNotesRoutes.ts POST /notes/files",
       "http/gmNotesRoutes.ts PUT /notes",
       "http/handoutRoutes.ts DELETE /:handoutId",

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 
+import type { GlossaryEntry } from '@vtt-chat-app/shared';
 import {
   GLOSSARY_ALIASES_MAX,
   GLOSSARY_TERM_MAX,
@@ -25,6 +26,8 @@ export interface GmNotesDeps {
   maxFileBytes: number;
   /** Recall's live writes (0.8.0); absent when Recall cannot run (no Postgres) or in tests that do not need it. */
   liveIndex?: RecallLive;
+  /** Each session's 1-based number in its campaign, for "first seen in session 3" (0.8.0). Absent: no numbers. */
+  recordingNumbers?: (campaignId: string) => Promise<Map<string, number>>;
   now?: () => number;
   newId?: () => string;
 }
@@ -230,7 +233,14 @@ export class GmNotesService {
     user: User,
     campaignId: string,
     id: string,
-    input: { term?: string; kind?: string; aliases?: string[] },
+    input: {
+      term?: string;
+      kind?: string;
+      aliases?: string[];
+      gist?: string;
+      visibility?: 'table' | 'dm';
+      resolved?: boolean;
+    },
   ): Promise<GlossaryTerm> {
     await this.requireDm(user, campaignId);
     const current = await this.ownTerm(campaignId, id);
@@ -241,6 +251,11 @@ export class GmNotesService {
         kind: input.kind ?? current.kind,
         aliases: input.aliases ?? current.aliases,
       }),
+      ...(input.gist === undefined ? {} : { gist: input.gist.trim().replace(/\s+/g, ' ') }),
+      ...(input.visibility === undefined ? {} : { visibility: input.visibility }),
+      ...(input.resolved === undefined ? {} : { resolved: input.resolved }),
+      // Any edit makes it the DM's: from now on the AI never changes its words (key rule, Andy 2026-12-05).
+      dmOwned: true,
     };
     if (!(await this.deps.table.putGlossaryTerm(next)))
       throw new DomainError('conflict', 'the glossary already has that term');
@@ -286,6 +301,77 @@ export class GmNotesService {
       aliases: t.aliases,
       gist: t.gist ?? '',
     });
+  }
+
+  /** The AI's suggested gist for the DM's own entry: take it, or drop it. Either way it is gone. */
+  async resolvePending(
+    user: User,
+    campaignId: string,
+    id: string,
+    accept: boolean,
+  ): Promise<GlossaryTerm> {
+    await this.requireDm(user, campaignId);
+    const current = await this.ownTerm(campaignId, id);
+    if (!current.pendingGist) return current;
+    const next: GlossaryTerm = {
+      ...current,
+      ...(accept ? { gist: current.pendingGist } : {}),
+      pendingGist: null,
+      pendingGistRecordingId: null,
+    };
+    await this.deps.table.putGlossaryTerm(next);
+    if (accept) this.indexTerm(next);
+    return next;
+  }
+
+  /** Deletes a wrong relation (read-only otherwise in 0.8). */
+  async removeRelation(user: User, campaignId: string, relationId: string): Promise<void> {
+    await this.requireDm(user, campaignId);
+    if (!(await this.deps.table.deleteGlossaryRelation(campaignId, relationId)))
+      throw new DomainError('not_found');
+  }
+
+  /** What the routes serve (row 4): each term with its memory fields, relations and session numbers. */
+  async entries(campaignId: string, terms: GlossaryTerm[]): Promise<GlossaryEntry[]> {
+    const relations = await this.deps.table.listGlossaryRelations(campaignId);
+    const names = new Map(
+      (await this.deps.table.listGlossary(campaignId)).map((t) => [t.id, t.term]),
+    );
+    const numbers = (await this.deps.recordingNumbers?.(campaignId)) ?? new Map<string, number>();
+    const seen = (recordingId: string | null | undefined) =>
+      recordingId && numbers.has(recordingId)
+        ? { recordingId, number: numbers.get(recordingId)! }
+        : null;
+    return terms.map((t) => ({
+      id: t.id,
+      term: t.term,
+      kind: t.kind,
+      aliases: t.aliases,
+      status: t.status,
+      gist: t.gist ?? '',
+      source: t.source ?? 'dm',
+      visibility: t.visibility ?? 'dm',
+      resolved: t.resolved ?? false,
+      firstSeen: seen(t.firstRecordingId),
+      lastSeen: seen(t.lastRecordingId),
+      timesSeen: t.timesSeen ?? 0,
+      timesRecalled: t.timesRecalled ?? 0,
+      relations: relations
+        .filter((r) => r.fromId === t.id || r.toId === t.id)
+        .map((r) => {
+          const otherId = r.fromId === t.id ? r.toId : r.fromId;
+          return {
+            id: r.id,
+            otherId,
+            otherName: names.get(otherId) ?? '',
+            fact: r.fact,
+            lastSeen: seen(r.lastRecordingId),
+          };
+        }),
+      pendingGist: t.pendingGist
+        ? { text: t.pendingGist, recordingId: t.pendingGistRecordingId ?? null }
+        : null,
+    }));
   }
 
   /** Removes a term, or turns a suggestion down. */

@@ -5,7 +5,6 @@ import { z } from 'zod';
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
 import type { GmNotesService } from '../table/gmNotesService.js';
-import type { GlossaryTerm } from '../table/tableStore.js';
 import { authOf, requireAuth } from './middleware.js';
 
 export interface GmNotesRouteDeps {
@@ -25,20 +24,17 @@ const termBody = z.object({
   kind: z.string().max(40).optional(),
   aliases: z.array(z.string().max(1000)).max(100).optional(),
 });
-const termPatch = termBody.partial();
+const termPatch = termBody.partial().extend({
+  gist: z.string().max(400).optional(),
+  visibility: z.enum(['table', 'dm']).optional(),
+  resolved: z.boolean().optional(),
+});
+const pendingBody = z.object({ accept: z.boolean() });
 
 function param(value: string | string[] | undefined): string {
   if (typeof value !== 'string' || value.length === 0) throw new DomainError('invalid_input');
   return value;
 }
-
-const termView = (t: GlossaryTerm) => ({
-  id: t.id,
-  term: t.term,
-  kind: t.kind,
-  aliases: t.aliases,
-  status: t.status,
-});
 
 /**
  * The DM's notes and glossary, mounted at `/api/campaigns/:campaignId/gm`. **Everything here is the Game
@@ -100,14 +96,14 @@ export function gmNotesRoutes(deps: GmNotesRouteDeps): Router {
 
   router.get('/glossary', async (req, res) => {
     const terms = await gm.listGlossary(authOf(res).user, campaign(req));
-    res.json({ terms: terms.map(termView) });
+    res.json({ terms: await gm.entries(campaign(req), terms) });
   });
 
   router.post('/glossary', async (req, res) => {
     const body = termBody.safeParse(req.body);
     if (!body.success) throw new DomainError('invalid_input', 'a term needs its text');
     const term = await gm.addTerm(authOf(res).user, campaign(req), body.data);
-    res.status(201).json({ term: termView(term) });
+    res.status(201).json({ term: (await gm.entries(campaign(req), [term]))[0] });
   });
 
   router.patch('/glossary/:termId', async (req, res) => {
@@ -117,13 +113,33 @@ export function gmNotesRoutes(deps: GmNotesRouteDeps): Router {
       ...(body.data.term === undefined ? {} : { term: body.data.term }),
       ...(body.data.kind === undefined ? {} : { kind: body.data.kind }),
       ...(body.data.aliases === undefined ? {} : { aliases: body.data.aliases }),
+      ...(body.data.gist === undefined ? {} : { gist: body.data.gist }),
+      ...(body.data.visibility === undefined ? {} : { visibility: body.data.visibility }),
+      ...(body.data.resolved === undefined ? {} : { resolved: body.data.resolved }),
     });
-    res.json({ term: termView(term) });
+    res.json({ term: (await gm.entries(campaign(req), [term]))[0] });
   });
 
   router.post('/glossary/:termId/approve', async (req, res) => {
     const term = await gm.approveTerm(authOf(res).user, campaign(req), param(req.params.termId));
-    res.json({ term: termView(term) });
+    res.json({ term: (await gm.entries(campaign(req), [term]))[0] });
+  });
+
+  router.post('/glossary/:termId/pending', async (req, res) => {
+    const body = pendingBody.safeParse(req.body);
+    if (!body.success) throw new DomainError('invalid_input', 'say whether to accept it');
+    const term = await gm.resolvePending(
+      authOf(res).user,
+      campaign(req),
+      param(req.params.termId),
+      body.data.accept,
+    );
+    res.json({ term: (await gm.entries(campaign(req), [term]))[0] });
+  });
+
+  router.delete('/glossary/:termId/relations/:relationId', async (req, res) => {
+    await gm.removeRelation(authOf(res).user, campaign(req), param(req.params.relationId));
+    res.status(204).end();
   });
 
   router.delete('/glossary/:termId', async (req, res) => {

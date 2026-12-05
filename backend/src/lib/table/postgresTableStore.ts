@@ -14,6 +14,7 @@ import type {
   HandoutKind,
   HandoutVisibility,
   ClaimedFor,
+  GlossaryRelation,
   GlossaryTerm,
   GmNoteFile,
   GmNotes,
@@ -249,14 +250,72 @@ export class PostgresTableStore implements TableStore {
   async putGlossaryTerm(t: GlossaryTerm): Promise<boolean> {
     try {
       await this.pool.query(
-        `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at)
-         VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)
-         ON CONFLICT (id) DO UPDATE SET term = $3, kind = $4, aliases = $5::jsonb, status = $6`,
-        [t.id, t.campaignId, t.term, t.kind, JSON.stringify(t.aliases), t.status, t.createdAt],
+        // The memory fields the DM may set travel with the term; what the sessions count (seen, recalled) is the
+        // worker's and is never written from here.
+        `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, gist, source, visibility,
+                                     resolved, dm_owned, pending_gist, pending_gist_recording_id, times_seen)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+         ON CONFLICT (id) DO UPDATE SET term = $3, kind = $4, aliases = $5::jsonb, status = $6, gist = $8,
+           visibility = $10, resolved = $11, dm_owned = $12, pending_gist = $13, pending_gist_recording_id = $14`,
+        [
+          t.id,
+          t.campaignId,
+          t.term,
+          t.kind,
+          JSON.stringify(t.aliases),
+          t.status,
+          t.createdAt,
+          t.gist ?? '',
+          t.source ?? 'dm',
+          t.visibility ?? 'dm',
+          t.resolved ?? false,
+          t.dmOwned ?? true,
+          t.pendingGist ?? null,
+          t.pendingGistRecordingId ?? null,
+          t.timesSeen ?? 0,
+        ],
       );
       return true;
     } catch (error) {
       if ((error as { code?: string }).code === '23505') return false; // unique_violation: same spelling
+      throw error;
+    }
+  }
+
+  async listGlossaryRelations(campaignId: string): Promise<GlossaryRelation[]> {
+    const { rows } = await this.pool.query(
+      'SELECT * FROM glossary_relations WHERE campaign_id = $1 ORDER BY id',
+      [campaignId],
+    );
+    return rows.map((r) => ({
+      id: r.id as string,
+      campaignId: r.campaign_id as string,
+      fromId: r.from_id as string,
+      toId: r.to_id as string,
+      fact: r.fact as string,
+      firstRecordingId: (r.first_recording_id as string | null) ?? null,
+      lastRecordingId: (r.last_recording_id as string | null) ?? null,
+    }));
+  }
+
+  async putGlossaryRelation(r: GlossaryRelation): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO glossary_relations (id, campaign_id, from_id, to_id, fact, first_recording_id, last_recording_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (id) DO UPDATE SET fact = $5, last_recording_id = $7`,
+      [r.id, r.campaignId, r.fromId, r.toId, r.fact, r.firstRecordingId, r.lastRecordingId],
+    );
+  }
+
+  async deleteGlossaryRelation(campaignId: string, id: string): Promise<boolean> {
+    try {
+      const { rowCount } = await this.pool.query(
+        'DELETE FROM glossary_relations WHERE id = $1 AND campaign_id = $2',
+        [id, campaignId],
+      );
+      return (rowCount ?? 0) > 0;
+    } catch (error) {
+      if ((error as { code?: string }).code === BAD_UUID) return false;
       throw error;
     }
   }

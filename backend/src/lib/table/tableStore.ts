@@ -139,6 +139,17 @@ export interface GlossaryTerm {
   pendingGistRecordingId?: string | null;
 }
 
+/** A one-line fact between two glossary entries (0.8.0, approach A: no scores). */
+export interface GlossaryRelation {
+  id: string;
+  campaignId: string;
+  fromId: string;
+  toId: string;
+  fact: string;
+  firstRecordingId: string | null;
+  lastRecordingId: string | null;
+}
+
 /**
  * Storage for the table features (Stage 6): uploaded files' metadata, handouts, and — as they are
  * built — loot and the soundboard. Postgres is the real one; the in-memory one backs tests.
@@ -171,6 +182,11 @@ export interface TableStore {
   /** Adds or replaces a term. Refuses (`false`) when another term of the campaign already has that spelling (any case). */
   putGlossaryTerm(term: GlossaryTerm): Promise<boolean>;
   deleteGlossaryTerm(id: string): Promise<void>;
+  /** Relations between a campaign's entries (written by the memory call from 0.8.1). */
+  listGlossaryRelations(campaignId: string): Promise<GlossaryRelation[]>;
+  putGlossaryRelation(relation: GlossaryRelation): Promise<void>;
+  /** Whether it was there (in this campaign) to delete. */
+  deleteGlossaryRelation(campaignId: string, id: string): Promise<boolean>;
 
   putHandout(handout: Handout): Promise<void>;
   getHandout(id: string): Promise<Handout | undefined>;

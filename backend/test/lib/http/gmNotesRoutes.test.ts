@@ -272,3 +272,128 @@ describe('the glossary (protocol 4)', () => {
     expect(approved.body.term.status).toBe('approved');
   });
 });
+
+describe('glossary entries carry memory (protocol 6, row 4)', () => {
+  const learned = async (over: Record<string, unknown> = {}) => {
+    const id = backend.newId();
+    await table.putGlossaryTerm({
+      id,
+      campaignId: campaign,
+      term: 'Mabel Thrupp',
+      kind: 'person',
+      aliases: ['Mabel'],
+      status: 'approved',
+      createdAt: 1,
+      gist: 'one-eyed ferrywoman',
+      source: 'session',
+      visibility: 'table',
+      dmOwned: false,
+      timesSeen: 3,
+      ...over,
+    } as never);
+    return id;
+  };
+
+  it('lists an entry the sessions taught, with its memory fields', async () => {
+    await learned();
+    const [mabel] = (await call('GET', `${gm()}/glossary`, dm.token)).body.terms;
+    expect(mabel).toMatchObject({
+      term: 'Mabel Thrupp',
+      kind: 'person',
+      gist: 'one-eyed ferrywoman',
+      source: 'session',
+      visibility: 'table',
+      resolved: false,
+      timesSeen: 3,
+      timesRecalled: 0,
+      firstSeen: null,
+      lastSeen: null,
+      relations: [],
+      pendingGist: null,
+    });
+  });
+
+  it('takes a gist, visibility and resolved from the DM, and the entry becomes the DM’s', async () => {
+    const id = await learned();
+    const res = await call('PATCH', `${gm()}/glossary/${id}`, dm.token, {
+      gist: 'acting harbourmaster',
+      visibility: 'dm',
+      resolved: true,
+    });
+    expect(res.body.term).toMatchObject({
+      gist: 'acting harbourmaster',
+      visibility: 'dm',
+      resolved: true,
+    });
+    expect((await table.getGlossaryTerm(id))?.dmOwned).toBe(true);
+  });
+
+  it('accepts or dismisses the AI’s suggested gist for the DM’s own entry', async () => {
+    const take = await learned({
+      term: 'Osric',
+      dmOwned: true,
+      gist: 'mine',
+      pendingGist: 'the AI’s',
+    });
+    const drop = await learned({
+      term: 'Pell',
+      dmOwned: true,
+      gist: 'mine too',
+      pendingGist: 'nope',
+    });
+    const accepted = await call('POST', `${gm()}/glossary/${take}/pending`, dm.token, {
+      accept: true,
+    });
+    expect(accepted.body.term).toMatchObject({ gist: 'the AI’s', pendingGist: null });
+    const dismissed = await call('POST', `${gm()}/glossary/${drop}/pending`, dm.token, {
+      accept: false,
+    });
+    expect(dismissed.body.term).toMatchObject({ gist: 'mine too', pendingGist: null });
+  });
+
+  it('serves a relation, and lets the DM delete a wrong one', async () => {
+    const mabel = await learned();
+    const osric = await learned({ term: 'Osric' });
+    const relationId = backend.newId();
+    await table.putGlossaryRelation({
+      id: relationId,
+      campaignId: campaign,
+      fromId: mabel,
+      toId: osric,
+      fact: 'ferried Osric to Skelling',
+      firstRecordingId: null,
+      lastRecordingId: null,
+    });
+    const listed = (await call('GET', `${gm()}/glossary`, dm.token)).body.terms;
+    expect(listed.find((t: { id: string }) => t.id === mabel).relations).toEqual([
+      {
+        id: relationId,
+        otherId: osric,
+        otherName: 'Osric',
+        fact: 'ferried Osric to Skelling',
+        lastSeen: null,
+      },
+    ]);
+    expect(listed.find((t: { id: string }) => t.id === osric).relations).toHaveLength(1);
+    expect(
+      (await call('DELETE', `${gm()}/glossary/${mabel}/relations/${relationId}`, dm.token)).status,
+    ).toBe(204);
+    expect((await call('GET', `${gm()}/glossary`, dm.token)).body.terms[0].relations).toEqual([]);
+  });
+
+  it('refuses players on the new routes, and an unknown kind', async () => {
+    const id = await learned();
+    expect(
+      (await call('POST', `${gm()}/glossary/${id}/pending`, alice.token, { accept: true })).status,
+    ).toBe(403);
+    expect((await call('DELETE', `${gm()}/glossary/${id}/relations/x`, alice.token)).status).toBe(
+      403,
+    );
+    expect(
+      (await call('PATCH', `${gm()}/glossary/${id}`, dm.token, { kind: 'dragon' })).status,
+    ).toBe(400);
+    expect(
+      (await call('PATCH', `${gm()}/glossary/${id}`, dm.token, { visibility: 'everyone' })).status,
+    ).toBe(400);
+  });
+});
