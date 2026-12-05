@@ -175,6 +175,33 @@ describe('lore import (row 5)', () => {
     expect((await call('POST', '', 'dm', { text: 'More lore.' })).status).toBe(201);
   });
 
+  it('cannot be raced past the cap by sending narrations at once (security review)', async () => {
+    const results = await Promise.all(
+      ['A', 'B', 'C', 'D'].map((t) => call('POST', `?title=${t}`, 'dm', undefined, OGG)),
+    );
+    expect(results.filter((r) => r.status === 201)).toHaveLength(2);
+  });
+
+  it('counts a narration until its audio is gone: applying one frees its slot and deletes the audio', async () => {
+    const first = await call('POST', '?title=One', 'dm', undefined, OGG);
+    await call('POST', '?title=Two', 'dm', undefined, OGG);
+    await lore.setProposals(first.body.importId, []); // transcribed and read by the 0.8.2 pipeline
+    expect(
+      (await call('POST', `/${first.body.importId}/apply`, 'dm', { keep: [], tableKnows: [] }))
+        .status,
+    ).toBe(204);
+    expect((await lore.get(first.body.importId))?.mediaId).toBeNull();
+    expect((await call('POST', '?title=Three', 'dm', undefined, OGG)).status).toBe(201);
+  });
+
+  it('still counts a failed narration that holds its audio', async () => {
+    const one = await call('POST', '?title=One', 'dm', undefined, OGG);
+    await call('POST', '?title=Two', 'dm', undefined, OGG);
+    const failed = await lore.get(one.body.importId);
+    await lore.put({ ...failed!, status: 'failed' });
+    expect((await call('POST', '?title=Three', 'dm', undefined, OGG)).status).toBe(409);
+  });
+
   it('refuses proposals before they are ready', async () => {
     const created = await call('POST', '', 'dm', { text: 'Long ago…' });
     expect((await call('GET', `/${created.body.importId}/proposals`, 'dm')).status).toBe(409);

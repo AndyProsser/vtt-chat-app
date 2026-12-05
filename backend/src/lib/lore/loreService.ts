@@ -60,14 +60,34 @@ export class LoreService {
     return this.create(campaignId, { kind: 'text', title: input.title, text, mediaId: null });
   }
 
-  async createAudio(user: User, campaignId: string, bytes: Buffer, title?: string) {
+  /**
+   * One narration upload at a time per campaign (this backend is one process per server), so two sent at once cannot
+   * both pass the cap below (security review, 2026-12-05).
+   */
+  private readonly audioLocks = new Map<string, Promise<unknown>>();
+
+  createAudio(user: User, campaignId: string, bytes: Buffer, title?: string) {
+    const previous = this.audioLocks.get(campaignId) ?? Promise.resolve();
+    const next = previous
+      .catch(() => undefined)
+      .then(() => this.createAudioNow(user, campaignId, bytes, title));
+    this.audioLocks.set(campaignId, next);
+    void next
+      .catch(() => undefined)
+      .then(() => {
+        if (this.audioLocks.get(campaignId) === next) this.audioLocks.delete(campaignId);
+      });
+    return next;
+  }
+
+  private async createAudioNow(user: User, campaignId: string, bytes: Buffer, title?: string) {
     await this.requireDm(user, campaignId);
     if (!this.deps.media) throw new DomainError('unsupported_media', 'this server keeps no files');
     if (bytes.length > this.deps.maxAudioBytes)
       throw new DomainError('too_large', 'that recording is too long');
     const waiting = (await this.deps.lore.list(campaignId)).filter(
-      (r) =>
-        r.kind === 'audio' && r.mediaId !== null && r.status !== 'applied' && r.status !== 'failed',
+      // Every narration still holding its audio counts, whatever its state: freeing a slot is freeing the disk.
+      (r) => r.kind === 'audio' && r.mediaId !== null,
     );
     if (waiting.length >= PENDING_NARRATIONS_MAX)
       throw new DomainError(
@@ -111,6 +131,8 @@ export class LoreService {
     for (const p of kept) await this.keep(campaignId, p, source, tableKnows.includes(p.tempId));
     await this.relate(campaignId, kept);
     if (r.text) void this.deps.liveIndex?.lore(campaignId, id, r.text, r.title);
+    // The narration's audio goes once it has been read (Andy, 2026-11-24): applied means transcribed.
+    if (r.mediaId) await this.dropAudio({ ...r, status: 'applied', appliedAt: this.now() });
     this.deps.onState?.(campaignId, id, 'applied');
   }
 
@@ -124,6 +146,13 @@ export class LoreService {
       await this.deps.media?.delete(gone.mediaId).catch(() => undefined);
       await this.deps.table.deleteMedia(gone.mediaId).catch(() => undefined);
     }
+  }
+
+  private async dropAudio(r: LoreRecord): Promise<void> {
+    const mediaId = r.mediaId!;
+    await this.deps.lore.put({ ...r, mediaId: null });
+    await this.deps.media?.delete(mediaId).catch(() => undefined);
+    await this.deps.table.deleteMedia(mediaId).catch(() => undefined);
   }
 
   private async create(
