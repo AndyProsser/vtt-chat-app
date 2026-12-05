@@ -228,6 +228,7 @@ pub async fn start_session(
                     if let Some((value, retain)) = crate::bridge::panel_event(server_event) {
                         app.state::<crate::bridge::PanelFeed>()
                             .record(&value, retain);
+                        crate::recall::observe(&app, &value);
                         let _ = app.emit(crate::bridge::SYNC_EVENT, value);
                     }
                     crate::attention::on_server_event(&app, server_event);

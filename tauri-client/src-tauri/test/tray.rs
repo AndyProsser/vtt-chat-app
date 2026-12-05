@@ -34,7 +34,8 @@ fn the_mute_item_follows_the_mute_and_is_off_while_offline() {
         menu_spec(Online, false),
         MenuSpec {
             mute_label: "Mute",
-            mute_enabled: true
+            mute_enabled: true,
+            recall: false
         }
     );
     assert_eq!(menu_spec(Away, true).mute_label, "Unmute");
@@ -174,4 +175,11 @@ fn a_live_logo_keeps_its_colour() {
         coloured,
         "the dragon's red/orange should survive downscaling"
     );
+}
+
+#[test]
+fn the_recall_item_shows_only_when_recall_is_available() {
+    use crate::status::Status::Online;
+    assert!(menu_spec_with_recall(Online, false, true).recall);
+    assert!(!menu_spec_with_recall(Online, false, false).recall);
 }

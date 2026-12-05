@@ -283,6 +283,41 @@ pub fn join_call(
     })
 }
 
+/// `/api/campaigns/<id>/recall?q=…&sessions=…` (Recall, 0.8.0): 3 to 200 characters, and `sessions` one of
+/// `last3`, `last10`, `all` or a plain recording id.
+pub fn recall_search_path(campaign_id: &str, query: &str, sessions: &str) -> Result<String, AccountError> {
+    let bad = |m: &str| AccountError::new("invalid_input", m);
+    if !plain_id(campaign_id) {
+        return Err(bad("that request is not allowed"));
+    }
+    let query = query.trim();
+    let n = query.chars().count();
+    if !(3..=200).contains(&n) {
+        return Err(bad("search for 3 to 200 characters"));
+    }
+    if !(matches!(sessions, "last3" | "last10" | "all") || plain_id(sessions)) {
+        return Err(bad("that request is not allowed"));
+    }
+    Ok(format!(
+        "/api/campaigns/{campaign_id}/recall?q={}&sessions={sessions}",
+        percent_encode_component(query)
+    ))
+}
+
+/// `/api/campaigns/<id>/recall/passages/<passage>`: a Recall result in its surroundings.
+pub fn recall_passage_path(campaign_id: &str, passage_id: &str) -> Result<String, AccountError> {
+    if !plain_id(campaign_id) || !plain_id(passage_id) {
+        return Err(AccountError::new("invalid_input", "that request is not allowed"));
+    }
+    Ok(format!("/api/campaigns/{campaign_id}/recall/passages/{passage_id}"))
+}
+
+fn plain_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
 /// `/api/campaigns/<id>/recordings/search?q=…&limit=20`, with the search text percent-encoded. A
 /// separate builder because [`relay_path`] allows plain path segments only, never a query string.
 pub fn records_search_path(campaign_id: &str, query: &str) -> Result<String, AccountError> {

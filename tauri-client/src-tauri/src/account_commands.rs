@@ -857,6 +857,50 @@ pub async fn records_search(
         .await
 }
 
+/// Recall (0.8.0): the DM's search over the campaign's memory. The server refuses anyone but the DM.
+#[tauri::command]
+pub async fn recall_search(
+    state: State<'_, AccountState>,
+    query: String,
+    sessions: Option<String>,
+) -> Result<Value, AccountError> {
+    let (server, token, campaign) = credentials(&state).await?;
+    let path =
+        crate::account::recall_search_path(&campaign, &query, sessions.as_deref().unwrap_or("all"))?;
+    AccountClient::new(&server).relay(&token, "GET", &path, None).await
+}
+
+/// A Recall result in its surroundings (marks nothing).
+#[tauri::command]
+pub async fn recall_passage(
+    state: State<'_, AccountState>,
+    passage_id: String,
+) -> Result<Value, AccountError> {
+    let (server, token, campaign) = credentials(&state).await?;
+    let path = crate::account::recall_passage_path(&campaign, &passage_id)?;
+    AccountClient::new(&server).relay(&token, "GET", &path, None).await
+}
+
+/// The DM opened a Recall result: the next session's processing folds it into memory.
+#[tauri::command]
+pub async fn recall_mark(
+    state: State<'_, AccountState>,
+    passage_id: Option<String>,
+    entry_id: Option<String>,
+) -> Result<Value, AccountError> {
+    let (server, token, campaign) = credentials(&state).await?;
+    let body = match (passage_id, entry_id) {
+        (Some(p), None) => serde_json::json!({ "passageId": p }),
+        (None, Some(e)) => serde_json::json!({ "entryId": e }),
+        _ => return Err(error("invalid_input", "mark one result")),
+    };
+    // Checked like the passage path: a plain id only.
+    let check = body.as_object().and_then(|o| o.values().next()).and_then(Value::as_str).unwrap_or("");
+    crate::account::recall_passage_path(&campaign, check)?;
+    let path = format!("/api/campaigns/{campaign}/recall/marks");
+    AccountClient::new(&server).relay(&token, "POST", &path, Some(body)).await
+}
+
 /// D&D Beyond sync for one of the player's characters: `status`, `link` (with a sheet address),
 /// `sync` or `unlink`. The server does the work; this only keeps the paths fixed.
 #[tauri::command]

@@ -399,6 +399,8 @@ fn the_mute_request_reaches_the_app_and_the_dm_may_send_it() {
 #[test]
 fn table_activity_reaches_the_app_as_a_table_frame() {
     assert!(is_table_frame("table.activity"));
+    assert!(is_table_frame("recall.state"));
+    assert!(is_table_frame("lore.state"));
 }
 
 #[test]

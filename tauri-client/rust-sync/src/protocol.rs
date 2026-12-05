@@ -190,6 +190,9 @@ pub fn is_table_frame(t: &str) -> bool {
             | "sound.prefs"
             | "player.muteRequested"
             | "table.activity"
+            // Recall's state and lore imports (0.8.0, protocol 6 rows 3 and 5): sent to the DM only.
+            | "recall.state"
+            | "lore.state"
     ) || t.starts_with("loot.")
 }
 

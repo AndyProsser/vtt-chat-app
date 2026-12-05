@@ -165,6 +165,7 @@ const TRAY_ID: &str = "vtt-chat"; // shown by KDE's tray settings, so a readable
 const MENU_TOGGLE_MUTE: &str = "toggle_mute";
 const MENU_QUIT: &str = "quit";
 const MENU_SHOW: &str = "show";
+const MENU_RECALL: &str = "recall";
 const MENU_ONLINE: &str = "status_online";
 const MENU_AWAY: &str = "status_away";
 const MENU_OFFLINE: &str = "status_offline";
@@ -175,12 +176,24 @@ const MENU_OFFLINE: &str = "status_offline";
 pub struct MenuSpec {
     pub mute_label: &'static str,
     pub mute_enabled: bool,
+    /// Recall (0.8.0): shown only to the DM of a table that offers it.
+    pub recall: bool,
 }
 
+#[cfg(test)]
 pub fn menu_spec(status: crate::status::Status, user_muted: bool) -> MenuSpec {
+    menu_spec_with_recall(status, user_muted, false)
+}
+
+pub fn menu_spec_with_recall(
+    status: crate::status::Status,
+    user_muted: bool,
+    recall: bool,
+) -> MenuSpec {
     MenuSpec {
         mute_label: if user_muted { "Unmute" } else { "Mute" },
         mute_enabled: status != crate::status::Status::Offline,
+        recall,
     }
 }
 
@@ -190,7 +203,11 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     use tauri::Manager;
 
     let status = crate::status_commands::current(app);
-    let spec = menu_spec(status, app.state::<crate::mic_gate::MicGate>().user_muted());
+    let spec = menu_spec_with_recall(
+        status,
+        app.state::<crate::mic_gate::MicGate>().user_muted(),
+        app.state::<crate::recall::RecallAvailable>().get(),
+    );
     let show = MenuItem::with_id(app, MENU_SHOW, "Show VTT Chat", true, None::<&str>)?;
     let item = |id: &str, label: &str, mine: Status| {
         CheckMenuItem::with_id(app, id, label, true, status == mine, None::<&str>)
@@ -213,6 +230,10 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     )?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
+    if spec.recall {
+        let recall = MenuItem::with_id(app, MENU_RECALL, "Recall…", true, None::<&str>)?;
+        return Menu::with_items(app, &[&show, &recall, &status_menu, &mute, &separator, &quit]);
+    }
     Menu::with_items(app, &[&show, &status_menu, &mute, &separator, &quit])
 }
 
@@ -245,6 +266,7 @@ pub fn install(app: &tauri::AppHandle) -> tauri::Result<()> {
             MENU_SHOW => {
                 let _ = crate::windows::open_main(app);
             }
+            MENU_RECALL => crate::recall::open(app),
             MENU_ONLINE => {
                 crate::status_commands::apply_from_menu(app, crate::status::Status::Online)
             }

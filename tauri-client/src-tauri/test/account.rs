@@ -733,3 +733,22 @@ fn the_campaign_list_carries_the_unread_counts_for_the_switcher() {
     assert_eq!(out["unreadChat"], 7);
     assert_eq!(out["unreadWhispers"], 2);
 }
+
+#[test]
+fn recall_paths_check_the_query_the_sessions_and_the_ids() {
+    use super::{recall_passage_path, recall_search_path};
+    assert_eq!(
+        recall_search_path("c1", " the trader&cart ", "last3").unwrap(),
+        "/api/campaigns/c1/recall?q=the%20trader%26cart&sessions=last3"
+    );
+    assert!(recall_search_path("c1", "ab", "all").is_err());
+    assert!(recall_search_path("c1", &"x".repeat(201), "all").is_err());
+    assert!(recall_search_path("c1", "trader", "drop table").is_err());
+    assert!(recall_search_path("c1", "trader", "0b9e6c1e-1f00-4a5e-9a0c-2b7d1a2b3c4d").is_ok());
+    assert!(recall_search_path("c/1", "trader", "all").is_err());
+    assert_eq!(
+        recall_passage_path("c1", "p-1").unwrap(),
+        "/api/campaigns/c1/recall/passages/p-1"
+    );
+    assert!(recall_passage_path("c1", "../x").is_err());
+}

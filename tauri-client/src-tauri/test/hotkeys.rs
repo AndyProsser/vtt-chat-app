@@ -66,3 +66,8 @@ fn end_aside_never_touches_the_microphone_and_is_found_by_name() {
         Some(HotkeyAction::EndAside)
     );
 }
+
+#[test]
+fn open_recall_is_a_named_action() {
+    assert_eq!(HotkeyAction::from_name("open_recall"), Some(HotkeyAction::OpenRecall));
+}

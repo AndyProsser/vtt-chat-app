@@ -20,6 +20,8 @@ pub enum HotkeyAction {
     TogglePanel,
     /// Ends the private talk this player is in (the DM or the player taken aside); starting one has no hotkey.
     EndAside,
+    /// Opens Recall (0.8.0), when this is the DM of a table that offers it.
+    OpenRecall,
 }
 
 impl HotkeyAction {
@@ -32,6 +34,7 @@ impl HotkeyAction {
             "toggle_mute" => Some(Self::ToggleMute),
             "toggle_panel" => Some(Self::TogglePanel),
             "end_aside" => Some(Self::EndAside),
+            "open_recall" => Some(Self::OpenRecall),
             _ => None,
         }
     }
@@ -48,7 +51,7 @@ pub fn mute_state_for(action: HotkeyAction, currently_muted: bool) -> Option<boo
         HotkeyAction::PushToTalkPressed => Some(false),
         HotkeyAction::PushToTalkReleased => Some(true),
         HotkeyAction::ToggleMute => Some(!currently_muted),
-        HotkeyAction::TogglePanel | HotkeyAction::EndAside => None,
+        HotkeyAction::TogglePanel | HotkeyAction::EndAside | HotkeyAction::OpenRecall => None,
     }
 }
 
@@ -126,6 +129,11 @@ pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
         return;
     }
 
+    if action == HotkeyAction::OpenRecall {
+        crate::recall::open(app);
+        return;
+    }
+
     let currently_muted = {
         let state = app.state::<SharedClient>();
         let guard = match state.lock() {
@@ -162,6 +170,10 @@ fn toggle_mute_shortcut() -> Shortcut {
 
 fn end_aside_shortcut() -> Shortcut {
     Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyE)
+}
+
+fn open_recall_shortcut() -> Shortcut {
+    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyR)
 }
 
 fn toggle_panel_shortcut() -> Shortcut {
@@ -206,6 +218,9 @@ pub fn register_global_shortcuts(app: &AppHandle) {
     });
     register_one(app, end_aside_shortcut(), |state| {
         (state == ShortcutState::Pressed).then_some(HotkeyAction::EndAside)
+    });
+    register_one(app, open_recall_shortcut(), |state| {
+        (state == ShortcutState::Pressed).then_some(HotkeyAction::OpenRecall)
     });
 }
 

@@ -38,7 +38,8 @@ fn secondary_panels_are_exactly_the_closed_set() {
             "inventory",
             "campaign",
             "help",
-            "soundboard"
+            "soundboard",
+            "recall"
         ]
     );
     assert!(panel("chat").is_none());

@@ -1,6 +1,7 @@
 mod account;
 mod account_commands;
 mod aside;
+mod recall;
 mod attention;
 mod audio_prefs;
 mod autostart;
@@ -109,6 +110,7 @@ pub fn run() {
         .manage(rust_livekit::SharedClient::default())
         .manage(rust_livekit::engine::voice_test::VoiceTest::default())
         .manage(mic_gate::MicGate::default())
+        .manage(recall::RecallAvailable::default())
         .manage(aside::InAside::default())
         .manage(status_commands::StatusState::default())
         .manage(attention::Unread::default())
@@ -190,6 +192,9 @@ pub fn run() {
             account_commands::dev_signin_enabled,
             account_commands::ddb_api,
             account_commands::records_search,
+            account_commands::recall_search,
+            account_commands::recall_passage,
+            account_commands::recall_mark,
             account_commands::account_set_avatar,
             account_commands::avatar_upload,
             account_commands::avatar_image,
