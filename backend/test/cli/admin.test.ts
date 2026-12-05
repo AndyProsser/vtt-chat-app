@@ -111,6 +111,14 @@ describe('settings', () => {
     expect(text).toContain('ai.fallback.max-local-minutes        none');
   });
 
+  it('shows the Recall settings in their own section (0.8.0)', async () => {
+    expect(await run('settings show')).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain('Recall');
+    expect(text).toContain('ai.recall.enabled                    true');
+    expect(text).toContain('ai.recall.indexing                   local');
+  });
+
   it('lists the keys it accepts', async () => {
     await run('settings keys');
     expect(out.join('\n')).toContain('ai.fallback.enabled');

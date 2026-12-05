@@ -208,6 +208,7 @@ const SETTING_SECTIONS: [title: string, matches: (key: string) => boolean][] = [
       k.startsWith('ai.memory.') ||
       k.startsWith('ai.processing.'),
   ],
+  ["Recall (the DM's search)", (k) => k.startsWith('ai.recall.')],
   ['Storyteller', (k) => k.startsWith('ai.tale.') || k.startsWith('ai.storyteller')],
 ];
 
