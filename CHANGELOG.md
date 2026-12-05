@@ -31,6 +31,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Protocol 6.** A 0.7 app cannot join a 0.8 server; update the whole stack together.
+- **The database image is now `vtt-chat-postgres`** (Postgres 18 on Alpine with pgvector). Compose installs switch with
+  `vtt-admin update` and keep their data as it is; native installs add Ubuntu's `postgresql-<major>-pgvector`. On the
+  first start every campaign is indexed once (embeddings only, no AI reprocessing).
+- **Campaign exports are format version 2.** Version 1 files still import, their memory merged into the glossary.
+
 - **The voice test is tucked away until you want it.** In **Settings → Audio**, the flask icon before **Voice tone** shows
   and hides the test; it starts hidden. Hiding it (or closing Settings) stops a recording or playback that is running.
 - **Buttons no longer wrap on a narrow phone.** The Tables screen's actions are one row (**Find**, **Join code**,

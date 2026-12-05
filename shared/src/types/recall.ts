@@ -24,13 +24,7 @@ export interface RecallEntry {
 }
 
 export type RecallSource =
-  | 'transcript'
-  | 'notes'
-  | 'dm-summary'
-  | 'dm-notes'
-  | 'handout'
-  | 'lore'
-  | 'chat';
+  'transcript' | 'notes' | 'dm-summary' | 'dm-notes' | 'handout' | 'lore' | 'chat';
 
 export interface RecallPassage {
   id: string;

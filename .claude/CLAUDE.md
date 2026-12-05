@@ -374,7 +374,11 @@ Claude must implement:
 - Players read their campaign's **tales** (the bard's summaries) and can search them. The DM also reads the
   DM‑only summaries, which include the **scribe's notes**. The **transcript** is the DM's alone at the API, and
   the desktop app shows it only with "Include dev builds" on; the operator reaches it through the database
-  (decided 2026‑11‑17, RECORDING-AND-SUMMARIES.md "Access & retention")
+  (decided 2026‑11‑17, RECORDING-AND-SUMMARIES.md "Access & retention"). **Since 0.8.0 the DM also reaches the
+  transcript through Recall** (search-only, DM-only), quoted passage by passage
+- **Recall (0.8.0)** is the DM's mid-session search over everything the campaign holds; it never generates an answer,
+  never searches whispers or private audio, and never adds DM workload or affects active sessions (key rules, Andy
+  2026‑12‑05). Design: `docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md`
 - Retention and deletion are operator‑controlled (CLI) and DM‑visible
 
 ### **8.5 LiveKit (Native)**

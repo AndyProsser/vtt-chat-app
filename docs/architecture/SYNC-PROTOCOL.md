@@ -164,6 +164,18 @@ comes online. It is `app` if any of their connections is the desktop app (frame 
 session cookie). Clients use it only for wording: a person out of voice on the web app reads "On the web (chat only)"
 instead of "Offline (chat only)". It is an additive field, so the old wording is what an older client still shows.
 
+## Protocol 6 (0.8.0): what was added
+
+Frozen in [the protocol 6 wire inventory](../tracker/specs/2026-12-04-protocol-6-wire-inventory.md); all DM-only.
+
+| Row | Wire                                                                                                                                                                                               |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `GET /api/campaigns/:id/recall?q=&sessions=` → `RecallResult` (`shared/src/types/recall.ts`): up to 3 entries, 10 passages; `403` for non-DMs, `409 recall_off` when the operator has it off       |
+| 2   | `GET …/recall/passages/:passageId` (context, marks nothing); `POST …/recall/marks` `{ passageId } \| { entryId }` → `204`                                                                          |
+| 3   | `recall: 'off' \| 'learning' \| 'ready'` on the DM's snapshot only; server event `recall.state` `{ campaignId, state }` to the DM                                                                  |
+| 4   | Glossary entries are `GlossaryEntry` (`shared/src/types/glossary.ts`): memory fields, relations, `pendingGist`; `POST …/glossary/:id/pending` `{ accept }`; `DELETE …/glossary/:id/relations/:rid` |
+| 5   | `/api/campaigns/:id/lore`: create (JSON text, or a narration's raw bytes with `?title=`), list, `:id/proposals`, `:id/apply` `{ keep, tableKnows }`, delete; event `lore.state`                    |
+
 ## Protocol 5 (0.7.0): what was added
 
 **Added in 0.7.1, deliberately after the freeze (Andy, 2026-12-03):** three more additive fields on each item of

@@ -232,7 +232,10 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
     if spec.recall {
         let recall = MenuItem::with_id(app, MENU_RECALL, "Recall…", true, None::<&str>)?;
-        return Menu::with_items(app, &[&show, &recall, &status_menu, &mute, &separator, &quit]);
+        return Menu::with_items(
+            app,
+            &[&show, &recall, &status_menu, &mute, &separator, &quit],
+        );
     }
     Menu::with_items(app, &[&show, &status_menu, &mute, &separator, &quit])
 }

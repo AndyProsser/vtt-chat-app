@@ -186,6 +186,7 @@ and the timeline event, and records whether a summary names the scene as a metri
   | The tales (session, each part, each hero)         | yes     | yes                        | in the database |
   | The scribe's notes, the DM's brief                | no      | yes                        | in the database |
   | The transcript (spoken and typed lines), searched | no      | desktop app, dev builds on | in the database |
+  | Recall (0.8.0): every source, passage by passage  | no      | desktop app (Recall panel) | in the database |
 
   The API enforces the first two columns: a player asking for the transcript gets `forbidden`, and a player's
   search covers the tales only. "Dev builds on" is the desktop app's own setting (Settings → App → Include dev
@@ -194,6 +195,11 @@ and the timeline event, and records whether a summary names the scene as a metri
   hearing the table?), and a DM is already trusted with everything said at their table. The phone app
   has no transcript view. The operator needs the transcript only so a recording can be reprocessed, which works
   from the database; there is no CLI command that prints one.
+
+- **Recall (0.8.0)** quotes the transcript to the DM passage by passage, with the notes, DM Notes, handouts, lore and
+  table chat, through its own DM-only routes; the transcript route's rules are unchanged. Whispers and private tracks are
+  never indexed (a database trigger refuses them as passages). Deleting a recording deletes its passages; the memory it
+  taught stays. Design: [campaign memory and Recall](../tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md).
 
 - **Retention is operator-controlled** via the Admin CLI (raw tracks are the big files; transcripts
   and summaries are small). Backup/restore/delete exist for recordings, transcripts and summaries

@@ -27,6 +27,12 @@ export interface GlossaryEntry {
   timesSeen: number;
   timesRecalled: number;
   /** One-line facts linking it to other entries (read-only in 0.8; the DM may delete a wrong one). */
-  relations: { id: string; otherId: string; otherName: string; fact: string; lastSeen: SessionRef | null }[];
+  relations: {
+    id: string;
+    otherId: string;
+    otherName: string;
+    fact: string;
+    lastSeen: SessionRef | null;
+  }[];
   pendingGist: { text: string; recordingId: string | null } | null;
 }

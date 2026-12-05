@@ -1,7 +1,6 @@
 mod account;
 mod account_commands;
 mod aside;
-mod recall;
 mod attention;
 mod audio_prefs;
 mod autostart;
@@ -17,6 +16,7 @@ mod main_layout;
 mod mic_gate;
 mod notify_prefs;
 mod platform;
+mod recall;
 mod recording;
 mod session;
 mod shell;

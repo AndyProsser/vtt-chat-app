@@ -17,6 +17,18 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.0 (in progress), 2026-12-05: protocol 6 and Recall — built and tested; not yet run as a whole stack or in the app
+
+Plan: [0.8.0 contract and Recall](tracker/plans/2026-12-04-0.8.0-contract-and-recall-plan.md).
+
+| What                                                                                                     | State                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server, rows 1–5 (Recall search, context, marks; Recall state; glossary memory; lore routes)             | Built; backend suite green in memory and **on Postgres 18 + pgvector** (1184 tests), `ai` 522, `shared` 213.                                                                                                                                                                               |
+| Indexing (bulk job, backfill, re-embed, PDFs, live writes, voice gate, remote indexing with model probe) | Built and unit-tested on both stores. **Not yet run against a real Ollama** in the built stack.                                                                                                                                                                                            |
+| Upgrade of a 0.7.2 database                                                                              | Verified on a **scratch volume** (not the VM): a `postgres:18-alpine` volume with 0.7.2 data started on `vtt-chat-postgres`, migrations 0057–0059 applied, memory merged into the glossary (the DM's term kept), `campaign_memory_premerge` kept, the campaign queued for its first index. |
+| Desktop app (Recall panel, tray item, Ctrl+Shift+R, relays)                                              | Built; panels 680 tests, Rust 211 + clippy clean. **Not yet opened in the running app.**                                                                                                                                                                                                   |
+| Not in 0.8.0                                                                                             | Relations and threads written by the memory call, promotion of recall marks, the ranked package, glossary suggestions from memory (0.8.1); the lore pipeline and screens (0.8.2).                                                                                                          |
+
 ## Stage 16 (0.8.0): the Recall spike, 2026-12-04 — run on the dev VM; nothing built
 
 Throwaway code in `scripts/spikes/recall/`; full results in the [design](tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md#spike-results-2026-12-04).

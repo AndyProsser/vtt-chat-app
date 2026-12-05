@@ -373,7 +373,18 @@ vtt-admin settings set ai.storyteller.drunken off
 | `ai.transcription.glossary` | `corrections`, `prompt`, `both`, `off` | Uses the campaign's own names (the DM's glossary, characters, players, scene, handout and loot titles) to fix what Whisper misheard (`corrections`, the default), and/or to tell Whisper the names up front (`prompt`, which is off until you try it). |
 | `ai.memory.enabled`         | `true`, `false`                        | Campaign memory: after each session one more model call keeps a list of the people, places, groups, quests and items the party has met, so the tale can say "once again". On by default; turn it off on a very slow CPU-only server to save that call. |
 
-`vtt-admin memory show <campaign-id>` lists what a campaign remembers; `vtt-admin memory forget <campaign-id> <name>` removes a wrong entry (a later session may learn it again if its notes mention it). Memory is kept only from what was said and typed at the table, never from whispers or private audio. It is **not** part of a `.vttcampaign` export, and deleting a session does not remove what it taught; deleting the campaign does.
+**Recall (0.8.0)**, the DM's search over a campaign's memory:
+
+| Setting              | Values            | What it does                                                                                                                                                                                                                                                                                        |
+| -------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ai.recall.enabled`  | `true`, `false`   | On by default. Indexes each session after processing (embeddings with `nomic-embed-text`, pulled automatically), plus chat, notes and handouts as they change. Off: no indexing and no Recall in the app.                                                                                           |
+| `ai.recall.indexing` | `local`, `remote` | Where bulk indexing runs. `remote` (with `ai.recall.indexing.url` and `.model`) suits an old CPU: a gaming PC on the LAN indexed ~45× faster in testing. It must run the same model; if not, or if it is asleep past the fallback time, indexing runs locally. Searching always runs on the server. |
+
+Indexing on the server's own CPU **waits while anyone is in voice**, so it never competes with a game. Changing the model
+re-indexes every campaign in the background (Recall says "still learning" meanwhile). A remote on another network counts
+as off-site and shows the off-site notice.
+
+`vtt-admin memory show <campaign-id>` lists what a campaign remembers; `vtt-admin memory forget <campaign-id> <name>` removes a wrong entry (a later session may learn it again if its notes mention it). Memory is kept only from what was said and typed at the table, never from whispers or private audio. Since 0.8.0 memory lives in the glossary and **is** part of a `.vttcampaign` export (format 2); `forget` removes only what the sessions taught, never the DM's own terms. Deleting a session does not remove what it taught; deleting the campaign does.
 
 ### With an NVIDIA GPU (including GTX 10-series)
 

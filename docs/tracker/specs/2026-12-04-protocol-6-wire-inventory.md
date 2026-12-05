@@ -9,7 +9,7 @@ is any new or changed field, route or message between server and apps
 version to 0.8.0, a 0.7 app cannot join a 0.8 server, and the guard (`backend/src/lib/wire/contract.ts` against
 `shared/protocol.contract.json`) is updated from these rows at the start of 0.8.0, not before.
 
-**Status: frozen 2026-12-04 (Andy).** All six rows went through with Andy, his answers are in each row, and the release split below is agreed. Calls marked **my call** are Claude's, for Andy to
+**Built in 0.8.0 (2026-12-05):** the server side of all six rows and Recall's desktop panel; rows 4 and 5 serve fields their 0.8.1 and 0.8.2 behaviour will fill. **Status: frozen 2026-12-04 (Andy).** All six rows went through with Andy, his answers are in each row, and the release split below is agreed. Calls marked **my call** are Claude's, for Andy to
 veto; **Open** is for Andy to answer.
 
 ```mermaid

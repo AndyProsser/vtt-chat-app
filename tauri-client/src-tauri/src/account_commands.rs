@@ -865,9 +865,14 @@ pub async fn recall_search(
     sessions: Option<String>,
 ) -> Result<Value, AccountError> {
     let (server, token, campaign) = credentials(&state).await?;
-    let path =
-        crate::account::recall_search_path(&campaign, &query, sessions.as_deref().unwrap_or("all"))?;
-    AccountClient::new(&server).relay(&token, "GET", &path, None).await
+    let path = crate::account::recall_search_path(
+        &campaign,
+        &query,
+        sessions.as_deref().unwrap_or("all"),
+    )?;
+    AccountClient::new(&server)
+        .relay(&token, "GET", &path, None)
+        .await
 }
 
 /// A Recall result in its surroundings (marks nothing).
@@ -878,7 +883,9 @@ pub async fn recall_passage(
 ) -> Result<Value, AccountError> {
     let (server, token, campaign) = credentials(&state).await?;
     let path = crate::account::recall_passage_path(&campaign, &passage_id)?;
-    AccountClient::new(&server).relay(&token, "GET", &path, None).await
+    AccountClient::new(&server)
+        .relay(&token, "GET", &path, None)
+        .await
 }
 
 /// The DM opened a Recall result: the next session's processing folds it into memory.
@@ -895,10 +902,16 @@ pub async fn recall_mark(
         _ => return Err(error("invalid_input", "mark one result")),
     };
     // Checked like the passage path: a plain id only.
-    let check = body.as_object().and_then(|o| o.values().next()).and_then(Value::as_str).unwrap_or("");
+    let check = body
+        .as_object()
+        .and_then(|o| o.values().next())
+        .and_then(Value::as_str)
+        .unwrap_or("");
     crate::account::recall_passage_path(&campaign, check)?;
     let path = format!("/api/campaigns/{campaign}/recall/marks");
-    AccountClient::new(&server).relay(&token, "POST", &path, Some(body)).await
+    AccountClient::new(&server)
+        .relay(&token, "POST", &path, Some(body))
+        .await
 }
 
 /// D&D Beyond sync for one of the player's characters: `status`, `link` (with a sheet address),

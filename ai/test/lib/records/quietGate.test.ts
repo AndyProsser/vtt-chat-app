@@ -76,7 +76,11 @@ describe('createQuietGate and Recall (0.8.0)', () => {
       records: {
         getAiSettings: async () => ({
           ...DEFAULT_AI_SETTINGS,
-          llm: { ...DEFAULT_AI_SETTINGS.llm, kind: llm, url: llm === 'remote' ? 'http://pc:11434' : null },
+          llm: {
+            ...DEFAULT_AI_SETTINGS.llm,
+            kind: llm,
+            url: llm === 'remote' ? 'http://pc:11434' : null,
+          },
         }),
         anyRecordingLive: async () => false,
         recallActiveUntil: async () => activeUntil,
