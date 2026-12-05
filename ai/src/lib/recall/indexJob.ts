@@ -15,6 +15,16 @@ import type { RecallSources } from './sources.js';
  * Key rule 2 (Andy, 2026-12-05): on the server's own CPU it waits while anyone is in voice; on a remote it carries on.
  */
 export const INDEX_PASSAGES_JOB = 'index-passages';
+/**
+ * The small one (final review): DM Notes and handouts with their PDFs, after one of them changed. A whole-campaign job
+ * would re-embed every session for one notes save, hours on a no-AVX CPU.
+ */
+export const INDEX_FILES_JOB = 'index-campaign-files';
+/** A job handed back because people are in voice is tried again this much later. */
+export const VOICE_DEFER_MS = 300_000;
+
+/** Thrown inside a job to hand it back (the server's CPU is busy with a game); caught by `run`. */
+class Deferred extends Error {}
 /** How often a waiting job looks again for the voice room to empty. */
 const VOICE_RECHECK_MS = 30_000;
 
@@ -29,6 +39,11 @@ export interface IndexPassagesDeps {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   log?: (message: string) => void;
+  /**
+   * Hands the job back to run again at `runAfter` (the worker re-queues it). With it, a job never sleeps while holding
+   * the one worker: other campaigns' sessions keep moving during someone's game night. Without it (tests), it waits.
+   */
+  defer?: (job: Job, runAfter: number) => Promise<void>;
 }
 
 const hms = (ms: number): string => {
@@ -53,7 +68,10 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
 
     const quietCpu = async (): Promise<void> => {
       if (embedder.where !== 'local') return;
-      while ((await deps.sources.voiceUsers()) > 0) await sleep(VOICE_RECHECK_MS);
+      while ((await deps.sources.voiceUsers()) > 0) {
+        if (deps.defer) throw new Deferred();
+        await sleep(VOICE_RECHECK_MS);
+      }
     };
     const embed = async (texts: string[]): Promise<number[][]> => {
       const out: number[][] = [];
@@ -123,9 +141,11 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
       return campaignId;
     }
 
-    async function indexCampaign(campaignId: string): Promise<void> {
+    /** DM Notes and handouts, read after the voice gate so what is written is what is there now. */
+    async function indexFiles(campaignId: string): Promise<boolean> {
+      await quietCpu();
       const parts = await deps.sources.campaignParts(campaignId);
-      if (!parts) return;
+      if (!parts) return false;
       const notesPdfs = (await Promise.all(parts.dmNoteFileIds.map(pdf)))
         .filter(Boolean)
         .join('\n\n');
@@ -136,6 +156,12 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
         handouts.push(...handoutDrafts(h, pdfs));
       }
       await write(campaignId, { source: 'handout' }, handouts);
+      return true;
+    }
+
+    async function indexCampaign(campaignId: string): Promise<void> {
+      if (!(await indexFiles(campaignId))) return;
+      const parts = (await deps.sources.campaignParts(campaignId))!;
       await write(campaignId, { source: 'chat' }, chatDrafts(parts.chat));
       for (const id of parts.recordingIds) await indexRecording(id);
       const vectors = await embed(parts.terms.map((t) => t.text));
@@ -153,12 +179,23 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
       await deps.sources.setIndexState(campaignId, model, RECALL_DIMENSIONS, now());
     }
 
-    if (job.campaignId) {
-      await indexCampaign(job.campaignId);
-      await deps.passages.refreshLexemes(job.campaignId);
-    } else if (job.recordingId) {
-      const campaignId = await indexRecording(job.recordingId);
-      if (campaignId) await deps.passages.refreshLexemes(campaignId);
+    try {
+      if (job.campaignId && job.kind === INDEX_FILES_JOB) {
+        if (await indexFiles(job.campaignId)) await deps.passages.refreshLexemes(job.campaignId);
+      } else if (job.campaignId) {
+        await indexCampaign(job.campaignId);
+        await deps.passages.refreshLexemes(job.campaignId);
+      } else if (job.recordingId) {
+        const campaignId = await indexRecording(job.recordingId);
+        if (campaignId) await deps.passages.refreshLexemes(campaignId);
+      }
+    } catch (error) {
+      if (!(error instanceof Deferred) || !deps.defer) throw error;
+      // Each scope is replaced whole, so what was done stays good and the rerun redoes the rest from fresh reads.
+      log(
+        `recall: people are in voice; ${job.kind} comes back in ${VOICE_DEFER_MS / 60_000} minutes`,
+      );
+      await deps.defer(job, now() + VOICE_DEFER_MS);
     }
   }
 

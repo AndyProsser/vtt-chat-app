@@ -81,6 +81,17 @@ async function join(id: string, who: keyof typeof tokens): Promise<Conn> {
 const settle = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
 describe('the voice headcount the worker reads', () => {
+  it('starts at zero when the server starts, whatever a crash left behind (final review)', async () => {
+    await store.recordVoiceCount(3);
+    const fresh = new Hub({
+      store,
+      accounts: new AccountService({ store }),
+      replay: new MemoryReplayBuffer(),
+    });
+    await expect.poll(() => store.voiceUserCount()).toBe(0);
+    fresh.close();
+  });
+
   it('counts people in a voice room, not people merely online', async () => {
     await join('p', 'pat');
     await join('s', 'sam');

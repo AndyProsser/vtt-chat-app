@@ -7,6 +7,13 @@ export interface EnqueueInput {
   recordingId?: string;
   /** A campaign-scoped job (0.8.0, Recall's backfill or re-embed); deduplicated by kind + campaign. */
   campaignId?: string;
+  /** Not before this time (a deferred index job comes back later). Default: now. */
+  runAfter?: number;
+  /**
+   * Deduplicate against a queued job only, not a running one: a request made while a job runs gets its own run after
+   * it (Recall's index jobs read the campaign when they start, so a running one may already be stale).
+   */
+  dedupeQueuedOnly?: boolean;
   maxAttempts?: number;
 }
 
@@ -93,7 +100,7 @@ export class MemoryJobQueue implements JobQueue {
         j.kind === input.kind &&
         j.recordingId === (input.recordingId ?? null) &&
         (j.campaignId ?? null) === (input.campaignId ?? null) &&
-        ACTIVE.has(j.state),
+        (input.dedupeQueuedOnly ? j.state === 'queued' : ACTIVE.has(j.state)),
     );
     if (existing) return { ...existing };
     const job: Job = {
@@ -104,7 +111,7 @@ export class MemoryJobQueue implements JobQueue {
       state: 'queued',
       attempts: 0,
       maxAttempts: input.maxAttempts ?? 5,
-      runAfter: now,
+      runAfter: input.runAfter ?? now,
       lockedUntil: null,
       lastError: null,
       createdAt: now,

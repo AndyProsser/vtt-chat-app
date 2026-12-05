@@ -242,9 +242,10 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
     };
 
     const learn = async (notes: readonly string[]): Promise<void> => {
-      // A DM-only entry is shown by name only (so the model matches it rather than inventing a twin), never by its
-      // gist: what the model writes back is saved as the table's, and a DM's secret must not travel that way.
-      const named = known.map((e) => (e.visibility === 'dm' ? { ...e, gist: '' } : e));
+      // A DM-only entry is never shown to this step, not even by name (a name or alias can be the secret): what the
+      // model writes back is saved as the table's. Its answers are still matched against DM entries after parsing
+      // (applyMemoryUpdate gets every entry), so a DM's term is not duplicated, only never revealed.
+      const named = known.filter((e) => e.visibility !== 'dm');
       const shown = relevantMemory(named, notes.join('\n'), MEMORY_MAX_SHOWN_FOR_UPDATE, {
         alwaysQuests: true,
       });

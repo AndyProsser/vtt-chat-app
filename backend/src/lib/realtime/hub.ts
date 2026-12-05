@@ -186,6 +186,8 @@ export class Hub {
     this.maxBadFrames = options.maxBadFrames ?? 20;
     this.graceMs = options.recordingGraceMs ?? 30_000;
     this.startedAt = this.now();
+    // Nobody is in voice when the server starts: a count left over from a crash would hold local indexing back for good.
+    this.mirrorVoiceCount();
   }
 
   /** Registers a new socket. It must authenticate before the timeout or it is dropped. */

@@ -1013,6 +1013,8 @@ describe('campaign memory (Stage 12 F)', () => {
     const memoryPrompt = prompts.find((p) => p.startsWith('You keep the campaign memory'));
     expect(memoryPrompt).toBeDefined();
     expect(memoryPrompt).not.toContain('secretly the lich');
+    // Not even its name: a DM-only name or alias can be the secret itself (security review).
+    expect(memoryPrompt).not.toContain('The Patron');
   });
 
   it('does not show a session the entries it taught itself', async () => {

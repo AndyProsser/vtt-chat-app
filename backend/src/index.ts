@@ -57,7 +57,7 @@ import {
   type RecordsStore,
 } from '@vtt-chat-app/ai';
 import type pg from 'pg';
-import { INDEX_PASSAGES_JOB, PostgresPassageStore, PostgresRecallSources } from '@vtt-chat-app/ai';
+import { INDEX_FILES_JOB, PostgresPassageStore, PostgresRecallSources } from '@vtt-chat-app/ai';
 import { LiveIndex } from './lib/recall/liveIndex.js';
 import { MemoryLoreStore, PostgresLoreStore } from './lib/lore/loreStore.js';
 import { RecallService } from './lib/recall/recallService.js';
@@ -111,7 +111,11 @@ if (isEntryPoint) {
             embedder,
             settings: aiSettings,
             enqueueCampaign: async (campaignId) =>
-              void (await jobs.enqueue({ kind: INDEX_PASSAGES_JOB, campaignId }, Date.now())),
+              // Notes or a handout changed: redo those (with their PDFs), not the whole campaign (final review).
+              void (await jobs.enqueue(
+                { kind: INDEX_FILES_JOB, campaignId, dedupeQueuedOnly: true },
+                Date.now(),
+              )),
             log,
           }),
           recall: new RecallService({

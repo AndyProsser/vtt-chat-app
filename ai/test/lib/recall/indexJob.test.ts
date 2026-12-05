@@ -250,3 +250,45 @@ describe('scheduleRecallIndexing', () => {
     ).toBe(0);
   });
 });
+
+describe('the index jobs never hold the worker while people play (final review)', () => {
+  it('hands a local job back for later, instead of waiting, while anyone is in voice', async () => {
+    const passages = new MemoryPassageStore();
+    const sources = new MemoryRecallSources();
+    sources.voice = 2;
+    sources.recordings.set('r1', {
+      campaignId: 'c1',
+      number: 1,
+      lines: [{ trackId: 't', speaker: 'A', startMs: 0, text: 'Osric, he said.' }],
+      notes: null,
+      dmSummary: null,
+    });
+    const { e, embedded } = fakeEmbedder('local');
+    const deferred: { job: Job; runAfter: number }[] = [];
+    const handler = createIndexPassagesHandler({
+      passages,
+      sources,
+      embedder: async () => e,
+      settings: async () => DEFAULT_AI_SETTINGS,
+      pdfText: async () => '',
+      now: () => 1000,
+      sleep: async () => {
+        throw new Error('must not sleep while holding the worker');
+      },
+      defer: async (job, runAfter) => void deferred.push({ job, runAfter }),
+    });
+    await handler.run(job({ recordingId: 'r1' }));
+    expect(embedded).toEqual([]);
+    expect(deferred).toEqual([
+      { job: expect.objectContaining({ recordingId: 'r1' }), runAfter: 1000 + 300_000 },
+    ]);
+  });
+
+  it('a files job redoes DM Notes and handouts only, never the sessions', async () => {
+    const { INDEX_FILES_JOB } = await import('../../../src/lib/recall/indexJob.js');
+    const { handler, passages } = setup();
+    await handler.run(job({ kind: INDEX_FILES_JOB, campaignId: 'c1' }));
+    const sources = new Set((await all(passages)).map((p) => p.source));
+    expect(sources).toEqual(new Set(['dm-notes', 'handout']));
+  });
+});

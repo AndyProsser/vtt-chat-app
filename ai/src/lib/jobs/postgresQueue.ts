@@ -51,8 +51,13 @@ export class PostgresJobQueue implements JobQueue {
       if (scope) await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [scope]);
       const existing = await client.query<Row>(
         `SELECT * FROM jobs WHERE kind = $1 AND recording_id IS NOT DISTINCT FROM $2::uuid
-           AND campaign_id IS NOT DISTINCT FROM $3::uuid AND state IN ('queued', 'running') LIMIT 1`,
-        [input.kind, input.recordingId ?? null, input.campaignId ?? null],
+           AND campaign_id IS NOT DISTINCT FROM $3::uuid AND state = ANY ($4::text[]) LIMIT 1`,
+        [
+          input.kind,
+          input.recordingId ?? null,
+          input.campaignId ?? null,
+          input.dedupeQueuedOnly ? ['queued'] : ['queued', 'running'],
+        ],
       );
       if (existing.rows[0]) {
         await client.query('COMMIT');
@@ -60,13 +65,14 @@ export class PostgresJobQueue implements JobQueue {
       }
       const { rows } = await client.query<Row>(
         `INSERT INTO jobs (id, kind, recording_id, campaign_id, max_attempts, run_after, created_at, updated_at)
-         VALUES (gen_random_uuid(), $1, $2, $5, $3, $4, $4, $4) RETURNING *`,
+         VALUES (gen_random_uuid(), $1, $2, $5, $3, $6, $4, $4) RETURNING *`,
         [
           input.kind,
           input.recordingId ?? null,
           input.maxAttempts ?? 5,
           now,
           input.campaignId ?? null,
+          input.runAfter ?? now,
         ],
       );
       await client.query('COMMIT');

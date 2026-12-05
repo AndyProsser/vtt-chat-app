@@ -117,7 +117,9 @@ describe('embedding timeouts (final review)', () => {
   it('gives up on a query that does not answer, so Recall can search by words instead', async () => {
     const hanging = ((_url: string, init: RequestInit) =>
       new Promise((_, reject) =>
-        init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))),
+        init.signal?.addEventListener('abort', () =>
+          reject(new DOMException('aborted', 'AbortError')),
+        ),
       )) as unknown as typeof fetch;
     const e = createLocalEmbedder(LOCAL, 'nomic-embed-text', hanging, { queryTimeoutMs: 20 });
     const started = Date.now();

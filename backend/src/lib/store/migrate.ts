@@ -53,7 +53,7 @@ export async function migrate(pool: pg.Pool, dir: URL = MIGRATIONS_DIR): Promise
 export function friendlyMigrationError(file: string, error: unknown): Error {
   const message = (error as Error).message;
   if (
-    /extension "vector" is not available|could not open extension control file.*vector|permission denied to create extension \"vector\"/i.test(
+    /extension "vector" is not available|could not open extension control file.*vector|permission denied to create extension "vector"/i.test(
       message,
     )
   )

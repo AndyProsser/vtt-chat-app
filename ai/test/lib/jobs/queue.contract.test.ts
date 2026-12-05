@@ -37,6 +37,32 @@ function queueContract(
       expect((await q.claim(2000, 60_000))?.campaignId).toBe(c1);
     });
 
+    it('holds a job back until its runAfter', async () => {
+      const c = await campaignId(1);
+      await q.enqueue({ kind: 'index-passages', campaignId: c, runAfter: 5000 }, 1000);
+      expect(await q.claim(2000, 60_000)).toBeUndefined();
+      expect((await q.claim(6000, 60_000))?.campaignId).toBe(c);
+    });
+
+    it('queues a fresh job behind a running one when asked to (index requests are never swallowed)', async () => {
+      const c = await campaignId(1);
+      const a = await q.enqueue(
+        { kind: 'index-campaign-files', campaignId: c, dedupeQueuedOnly: true },
+        1000,
+      );
+      await q.claim(1001, 60_000);
+      const b = await q.enqueue(
+        { kind: 'index-campaign-files', campaignId: c, dedupeQueuedOnly: true },
+        1002,
+      );
+      expect(b.id).not.toBe(a.id);
+      const again = await q.enqueue(
+        { kind: 'index-campaign-files', campaignId: c, dedupeQueuedOnly: true },
+        1003,
+      );
+      expect(again.id).toBe(b.id); // but one queued is enough
+    });
+
     it('claims the oldest due job, counts the attempt and takes a lease', async () => {
       const first = await q.enqueue({ kind: 'a' }, 1000);
       await q.enqueue({ kind: 'b' }, 1001);

@@ -74,6 +74,7 @@ import { createQuietGate } from '../lib/records/quietGate.js';
 import {
   createIndexingEmbedder,
   createIndexPassagesHandler,
+  INDEX_FILES_JOB,
   INDEX_PASSAGES_JOB,
   pdfText,
   PostgresPassageStore,
@@ -223,6 +224,18 @@ async function main(): Promise<void> {
     sources: recallSources,
     settings: () => records.getAiSettings(),
     embedder: async () => createIndexingEmbedder(await records.getAiSettings(), { ollamaUrl, log }),
+    // Never sleep holding the one worker while people play: hand the job back for later (final review).
+    defer: async (job, runAfter) =>
+      void (await queue.enqueue(
+        {
+          kind: job.kind,
+          ...(job.recordingId ? { recordingId: job.recordingId } : {}),
+          ...(job.campaignId ? { campaignId: job.campaignId } : {}),
+          runAfter,
+          dedupeQueuedOnly: true,
+        },
+        Date.now(),
+      )),
     pdfText: (mediaId) =>
       mediaDir && /^[0-9a-f-]{36}$/i.test(mediaId)
         ? pdfText(path.join(mediaDir, mediaId))
@@ -235,7 +248,10 @@ async function main(): Promise<void> {
     run: async (job) => {
       await handler.run(job);
       if (job.recordingId && (await records.getAiSettings()).recall.enabled)
-        await queue.enqueue({ kind: INDEX_PASSAGES_JOB, recordingId: job.recordingId }, Date.now());
+        await queue.enqueue(
+          { kind: INDEX_PASSAGES_JOB, recordingId: job.recordingId, dedupeQueuedOnly: true },
+          Date.now(),
+        );
     },
   };
   const workerId = resolveWorkerId(process.env, hostname());
@@ -245,6 +261,7 @@ async function main(): Promise<void> {
     handlers: {
       [PROCESS_RECORDING_JOB]: processThenIndex,
       [INDEX_PASSAGES_JOB]: indexPassages,
+      [INDEX_FILES_JOB]: indexPassages,
       [PURGE_RECORDING_JOB]: purge,
       [DELETE_RECORDING_JOB]: removeRecording,
     },
