@@ -16,6 +16,12 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   fallback: { enabled: true, afterSeconds: 600, retrySeconds: 30, maxLocalMinutes: null },
   tale: { length: 'default', content: 'default', storytellersOff: [] },
   memory: { enabled: true },
+  recall: {
+    enabled: true,
+    indexing: { kind: 'local', url: null, model: null },
+    model: 'nomic-embed-text',
+    dimensions: 256,
+  },
   processing: { pauseWhileRecording: false, activeConcurrency: 2, cpuThresholdPercent: 70 },
 };
 
@@ -41,6 +47,13 @@ export const AI_SETTING_KEYS = {
   'ai.fallback.max-local-minutes':
     'whole number of minutes, or "none" for no limit (default; the LLM only — 0 = never fall back to local at all, a number = a cap, above which a job fails instead of running on local CPU)',
   'ai.memory.enabled': 'true | false (campaign memory: one more model call per session)',
+  'ai.recall.enabled':
+    "true | false (Recall, the DM's search over the campaign; indexing uses some CPU after sessions)",
+  'ai.recall.indexing':
+    'local | remote (where bulk indexing runs; searching always stays local; a remote must run the same model)',
+  'ai.recall.indexing.url': 'http(s) URL of an OpenAI-compatible server (e.g. Ollama), or "none"',
+  'ai.recall.indexing.model':
+    'the model name on that server (e.g. nomic-embed-text:v1.5), or "none"',
   'ai.pause-while-recording':
     'true | false (local AI waits while any table is recording; delays tales, protects the recording on a busy machine)',
   'ai.processing.active-concurrency':
@@ -193,6 +206,18 @@ export function setAiSetting(settings: AiSettings, key: AiSettingKey, value: str
     case 'ai.memory.enabled':
       next.memory.enabled = parseBool(value);
       break;
+    case 'ai.recall.enabled':
+      next.recall.enabled = parseBool(value);
+      break;
+    case 'ai.recall.indexing':
+      next.recall.indexing.kind = parseKind(value);
+      break;
+    case 'ai.recall.indexing.url':
+      next.recall.indexing.url = parseUrl(value);
+      break;
+    case 'ai.recall.indexing.model':
+      next.recall.indexing.model = parseText(value);
+      break;
     case 'ai.pause-while-recording':
       next.processing.pauseWhileRecording = parseBool(value);
       break;
@@ -265,6 +290,9 @@ export function validateAiSettings(settings: AiSettings): string[] {
   if (settings.llm.kind === 'openai' && settings.llm.model === null) {
     problems.push('the LLM is set to openai but no model is named (ai.llm.model)');
   }
+  if (settings.recall.indexing.kind === 'remote' && settings.recall.indexing.url === null) {
+    problems.push('Recall indexing is set to remote but has no URL (ai.recall.indexing.url)');
+  }
   if (settings.tale.storytellersOff.includes(ALWAYS_ON_BARD)) {
     problems.push('the Tavern Bard cannot be turned off');
   }
@@ -298,6 +326,8 @@ export function normaliseAiSettings(raw: unknown): AiSettings {
   const ta = o.tale ?? {};
   const m = o.memory ?? {};
   const pr = o.processing ?? {};
+  const rc = o.recall ?? {};
+  const rci = (rc.indexing ?? {}) as Record<string, unknown>;
   const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T =>
     typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : fallback;
   return {
@@ -323,6 +353,16 @@ export function normaliseAiSettings(raw: unknown): AiSettings {
       maxLocalMinutes: intOrNull(f.maxLocalMinutes, d.fallback.maxLocalMinutes, 0),
     },
     memory: { enabled: typeof m.enabled === 'boolean' ? m.enabled : d.memory.enabled },
+    recall: {
+      enabled: typeof rc.enabled === 'boolean' ? rc.enabled : d.recall.enabled,
+      indexing: {
+        kind: kind(rci.kind, d.recall.indexing.kind),
+        url: str(rci.url, d.recall.indexing.url),
+        model: str(rci.model, d.recall.indexing.model),
+      },
+      model: typeof rc.model === 'string' && rc.model !== '' ? rc.model : d.recall.model,
+      dimensions: 256,
+    },
     processing: {
       pauseWhileRecording:
         typeof pr.pauseWhileRecording === 'boolean'

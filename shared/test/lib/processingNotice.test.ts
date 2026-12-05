@@ -83,3 +83,17 @@ describe('processingLocation', () => {
     }
   });
 });
+
+describe('processingLocation and Recall indexing', () => {
+  it('is offsite when Recall indexes on a public host', () => {
+    let s = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.indexing', 'remote');
+    s = setAiSetting(s, 'ai.recall.indexing.url', 'https://embeddings.example.com');
+    expect(processingLocation(s)).toBe('offsite');
+  });
+
+  it('stays local when Recall indexes on a LAN machine', () => {
+    let s = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.indexing', 'remote');
+    s = setAiSetting(s, 'ai.recall.indexing.url', 'http://192.168.1.44:11434');
+    expect(processingLocation(s)).toBe('local');
+  });
+});

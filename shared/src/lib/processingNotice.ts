@@ -42,7 +42,7 @@ export function isOwnNetworkHost(hostname: string): boolean {
 export function processingLocation(ai: AiSettings): ProcessingLocation {
   // Claude and OpenAI are always off-site: the transcript text goes to Anthropic or OpenAI.
   if (ai.llm.kind === 'claude' || ai.llm.kind === 'openai') return 'offsite';
-  for (const backend of [ai.transcription, ai.llm]) {
+  for (const backend of [ai.transcription, ai.llm, ai.recall.indexing]) {
     if (backend.kind !== 'remote' || backend.url === null) continue;
     try {
       if (!isOwnNetworkHost(new URL(backend.url).hostname)) return 'offsite';

@@ -263,3 +263,37 @@ describe('the tale settings', () => {
     expect(normalised.processing.cpuThresholdPercent).toBe(70);
   });
 });
+
+describe('Recall settings (0.8.0)', () => {
+  it('defaults to on, indexing locally with nomic-embed-text at 256 dimensions', () => {
+    expect(DEFAULT_AI_SETTINGS.recall).toEqual({
+      enabled: true,
+      indexing: { kind: 'local', url: null, model: null },
+      model: 'nomic-embed-text',
+      dimensions: 256,
+    });
+  });
+
+  it('sets the four Recall keys', () => {
+    let s = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.enabled', 'false');
+    s = setAiSetting(s, 'ai.recall.indexing', 'remote');
+    s = setAiSetting(s, 'ai.recall.indexing.url', 'http://gaming-pc:11434/');
+    s = setAiSetting(s, 'ai.recall.indexing.model', 'nomic-embed-text:v1.5');
+    expect(s.recall).toEqual({
+      enabled: false,
+      indexing: { kind: 'remote', url: 'http://gaming-pc:11434', model: 'nomic-embed-text:v1.5' },
+      model: 'nomic-embed-text',
+      dimensions: 256,
+    });
+  });
+
+  it('flags remote indexing without a URL', () => {
+    const s = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.indexing', 'remote');
+    expect(validateAiSettings(s).join(' ')).toMatch(/ai\.recall\.indexing\.url/);
+  });
+
+  it('reads old stored settings with no recall section as the defaults', () => {
+    const { recall: _, ...old } = DEFAULT_AI_SETTINGS;
+    expect(normaliseAiSettings(old).recall).toEqual(DEFAULT_AI_SETTINGS.recall);
+  });
+});

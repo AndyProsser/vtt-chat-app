@@ -81,6 +81,18 @@ export interface AiSettings {
    */
   memory: { enabled: boolean };
   /**
+   * Recall (0.8.0): the DM's search over everything the campaign holds. On by default, embedding locally with
+   * `nomic-embed-text`. `indexing` is where the bulk indexing runs (a session, a backfill, a re-embed): a remote the
+   * operator controls is much faster on an old CPU; searching always embeds locally (it must not depend on another
+   * machine being awake mid-session). Vectors are 256 dimensions (decided by the spike, 2026-12-04).
+   */
+  recall: {
+    enabled: boolean;
+    indexing: AiBackendSetting;
+    model: string;
+    dimensions: 256;
+  };
+  /**
    * Local AI work (transcribing, the model's calls) waits while any table is recording, so a recording's own services
    * (LiveKit, Egress) never compete with it for the CPU. Off by default: it delays the tales, and a server with a
    * strong GPU or a cloud backend does not need it. The call in progress finishes first (minutes, not the whole job).
