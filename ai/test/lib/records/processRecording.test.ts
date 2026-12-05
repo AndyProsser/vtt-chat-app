@@ -997,6 +997,24 @@ describe('campaign memory (Stage 12 F)', () => {
     expect(prompts.find((p) => p.includes('You are the Chronicler'))).toContain('Secretly rang');
   });
 
+  it('never shows the memory step a DM-only gist, so it cannot copy it into a table entry (final review)', async () => {
+    const secret = {
+      ...gary,
+      id: 'm-quest',
+      kind: 'quest' as const,
+      name: 'The Patron',
+      aliases: [],
+      gist: 'the patron is secretly the lich',
+      visibility: 'dm' as const,
+      dmOwned: true,
+    };
+    records.memory.set('camp-1', [gary, secret]);
+    await handlerWith('NONE').run(job());
+    const memoryPrompt = prompts.find((p) => p.startsWith('You keep the campaign memory'));
+    expect(memoryPrompt).toBeDefined();
+    expect(memoryPrompt).not.toContain('secretly the lich');
+  });
+
   it('does not show a session the entries it taught itself', async () => {
     records.memory.set('camp-1', [{ ...gary, firstRecordingId: REC }]);
     await handlerWith('NONE').run(job());

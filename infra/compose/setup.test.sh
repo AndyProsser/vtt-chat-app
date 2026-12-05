@@ -50,6 +50,7 @@ grep -q '^FROM postgres:18-alpine' "$src/postgres.Dockerfile" || fail "postgres.
 grep -q '^ARG PGVECTOR_VERSION=v0\.8\.7' "$src/postgres.Dockerfile" || fail "postgres.Dockerfile must pin PGVECTOR_VERSION v0.8.7"
 grep -q 'image: vtt-chat-postgres' "$src/../../.github/workflows/images.yml" || fail "images.yml must build vtt-chat-postgres"
 grep -q 'pgvector' "$src/../install.sh" || fail "the native install must install pgvector"
+grep -q 'CREATE EXTENSION IF NOT EXISTS vector' "$src/../install.sh" || fail "the native install must create the vector extension as the postgres superuser"
 grep -q 'postgres.Dockerfile' "$src/../dev/compose.yml" || fail "the dev database must have pgvector too (tests need it)"
 awk '/^  backend:/,/^  livekit:/' "$src/compose.yml" | grep -q 'OLLAMA_URL: http://ollama:11434' || fail "the backend must know OLLAMA_URL (Recall)"
 # 0.8.0: the worker indexes PDFs for Recall, so it reads uploaded files (read-only) and has pdftotext

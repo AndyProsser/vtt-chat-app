@@ -14,6 +14,15 @@ export const EMBED_BATCH = 8;
 /** Two vectors this close are the same model (the spike measured 1.000000 across machines). */
 const SAME_MODEL_COSINE = 0.9999;
 const PROBE = 'search_document: recall probe';
+/** A DM's search must answer: past this, Recall searches by words (a busy CPU or a cold model, final review). */
+export const QUERY_TIMEOUT_MS = 5_000;
+/** One batch of documents on a no-AVX CPU took minutes in the spike; past this the batch counts as unreachable. */
+export const DOCUMENT_TIMEOUT_MS = 600_000;
+
+export interface EmbedTimeouts {
+  queryTimeoutMs?: number;
+  documentTimeoutMs?: number;
+}
 
 export interface Embedder {
   /** The model name sent to the server. */
@@ -31,15 +40,16 @@ export function truncateNormalise(v: number[], dims: number): number[] {
   return len === 0 ? cut : cut.map((x) => x / len);
 }
 
-type Raw = (inputs: string[], keepAlive?: string) => Promise<number[][]>;
+type Raw = (inputs: string[], keepAlive?: string, timeoutMs?: number) => Promise<number[][]>;
 
 /** One server's raw (full-length) embeddings. Network failures are {@link ProviderUnavailableError}, so the failover
  *  waits and retries them; an HTTP error is a configuration problem and propagates. */
 function rawEmbedder(baseUrl: string, model: string, fetchImpl: typeof fetch): Raw {
-  return async (inputs, keepAlive) => {
+  return async (inputs, keepAlive, timeoutMs = DOCUMENT_TIMEOUT_MS) => {
     let res: Response;
     try {
       res = await fetchImpl(`${baseUrl}/v1/embeddings`, {
+        signal: AbortSignal.timeout(timeoutMs),
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -59,7 +69,12 @@ function rawEmbedder(baseUrl: string, model: string, fetchImpl: typeof fetch): R
   };
 }
 
-function wrap(raw: Raw, model: string, where: () => 'local' | 'remote'): Embedder {
+function wrap(
+  raw: Raw,
+  model: string,
+  where: () => 'local' | 'remote',
+  timeouts: EmbedTimeouts = {},
+): Embedder {
   return {
     model,
     get where() {
@@ -69,12 +84,21 @@ function wrap(raw: Raw, model: string, where: () => 'local' | 'remote'): Embedde
       const out: number[][] = [];
       for (let i = 0; i < texts.length; i += EMBED_BATCH) {
         const batch = texts.slice(i, i + EMBED_BATCH).map((t) => `search_document: ${t}`);
-        for (const v of await raw(batch)) out.push(truncateNormalise(v, RECALL_DIMENSIONS));
+        for (const v of await raw(
+          batch,
+          undefined,
+          timeouts.documentTimeoutMs ?? DOCUMENT_TIMEOUT_MS,
+        ))
+          out.push(truncateNormalise(v, RECALL_DIMENSIONS));
       }
       return out;
     },
     async embedQuery(text, opts) {
-      const [v] = await raw([`search_query: ${text}`], opts?.keepAlive);
+      const [v] = await raw(
+        [`search_query: ${text}`],
+        opts?.keepAlive,
+        timeouts.queryTimeoutMs ?? QUERY_TIMEOUT_MS,
+      );
       return truncateNormalise(v!, RECALL_DIMENSIONS);
     },
   };
@@ -85,8 +109,14 @@ export function createLocalEmbedder(
   ollamaUrl: string,
   model: string,
   fetchImpl: typeof fetch = fetch,
+  timeouts: EmbedTimeouts = {},
 ): Embedder {
-  return wrap(rawEmbedder(ollamaUrl.replace(/\/+$/, ''), model, fetchImpl), model, () => 'local');
+  return wrap(
+    rawEmbedder(ollamaUrl.replace(/\/+$/, ''), model, fetchImpl),
+    model,
+    () => 'local',
+    timeouts,
+  );
 }
 
 const cosine = (a: number[], b: number[]): number => {

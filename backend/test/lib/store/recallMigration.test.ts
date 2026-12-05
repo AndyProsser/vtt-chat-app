@@ -150,6 +150,11 @@ describe('a missing pgvector extension', () => {
     );
   });
 
+  it('explains a database user that may not create the extension (a native install, final review)', () => {
+    const error = new Error('permission denied to create extension "vector"');
+    expect(friendlyMigrationError('0057_recall.sql', error).message).toMatch(/pgvector/);
+  });
+
   it('leaves any other error as it was', () => {
     const error = new Error('syntax error at or near "SELEKT"');
     expect(friendlyMigrationError('0057_recall.sql', error).message).toBe(

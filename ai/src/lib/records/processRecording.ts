@@ -242,7 +242,10 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
     };
 
     const learn = async (notes: readonly string[]): Promise<void> => {
-      const shown = relevantMemory(known, notes.join('\n'), MEMORY_MAX_SHOWN_FOR_UPDATE, {
+      // A DM-only entry is shown by name only (so the model matches it rather than inventing a twin), never by its
+      // gist: what the model writes back is saved as the table's, and a DM's secret must not travel that way.
+      const named = known.map((e) => (e.visibility === 'dm' ? { ...e, gist: '' } : e));
+      const shown = relevantMemory(named, notes.join('\n'), MEMORY_MAX_SHOWN_FOR_UPDATE, {
         alwaysQuests: true,
       });
       const prompt = buildMemoryPrompt(notes, shown, {
