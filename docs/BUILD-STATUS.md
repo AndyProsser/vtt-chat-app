@@ -19,6 +19,12 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 ## 0.8.0 (in progress), 2026-12-05: protocol 6 and Recall — built and tested; not yet run as a whole stack or in the app
 
+**On the dev VM (2026-12-05):** `v0.8.0-dev.1` failed safely: CI had built pgvector with `-march=native`, and Postgres died with
+"Illegal instruction" on the VM's no-AVX Xeon when the migration created the extension (rolled back; the database stayed at
+0056). `v0.8.0-dev.2` builds it portably (`OPTFLAGS=""`, proven on the VM's CPU first) and is running: migrations to 0059,
+pgvector 0.8.7, memory merged into the glossary (43 old rows kept as `campaign_memory_premerge`), backend healthy, and the
+first indexing of 3 campaigns under way on the VM's CPU.
+
 Plan: [0.8.0 contract and Recall](tracker/plans/2026-12-04-0.8.0-contract-and-recall-plan.md).
 
 | What                                                                                                     | State                                                                                                                                                                                                                                                                                      |
