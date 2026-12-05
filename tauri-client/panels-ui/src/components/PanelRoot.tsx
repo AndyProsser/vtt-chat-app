@@ -9,6 +9,7 @@ import { MainWindow } from './MainWindow.js';
 import { SessionWindow } from './SessionWindow.js';
 import { SettingsWindow } from './SettingsWindow.js';
 import { SoundboardPanel } from './soundboard/SoundboardPanel.js';
+import { RecallPanel } from './recall/RecallPanel.js';
 
 export function PanelRoot() {
   switch (panelFromHash(window.location.hash)) {
@@ -48,6 +49,12 @@ export function PanelRoot() {
       return (
         <div className="vtt-settings vtt-panel-pad vtt-panel-tight">
           <SoundboardPanel />
+        </div>
+      );
+    case 'recall':
+      return (
+        <div className="vtt-settings vtt-panel-pad vtt-panel-tight">
+          <RecallPanel />
         </div>
       );
     default:

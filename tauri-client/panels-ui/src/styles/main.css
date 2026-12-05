@@ -4161,3 +4161,38 @@ html.vtt-popout #root {
 .vtt-voice-test {
   display: contents;
 }
+
+/* Recall (0.8.0): the DM's search panel. Cards and moments reuse the History search's look. */
+.vtt-recall {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vtt-recall-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--radius-3);
+  background: color-mix(in srgb, var(--vtt-accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vtt-accent) 35%, transparent);
+}
+.vtt-recall-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vtt-recall-snippet mark {
+  background: color-mix(in srgb, var(--vtt-accent) 35%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+.vtt-recall-context {
+  padding: 4px 12px 8px;
+  border-left: 2px solid var(--vtt-accent);
+  margin-left: 6px;
+}
+.vtt-recall-context p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}

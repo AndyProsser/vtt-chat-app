@@ -12,6 +12,19 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Recall** (DM only, desktop app): describe what you remember (_the trader with the cart_) and see the matching people,
+  places and things, then the moments themselves, quoted with where they came from. It searches transcripts, notes, DM
+  Notes, handouts and their PDFs, lore and table chat, by meaning as well as by words, and answers in under a second
+  even on a server with no GPU. Open it from the tray (**Recall…**) or **Ctrl+Shift+R**. Whispers and private talk are
+  never searched.
+- **Campaign memory lives in the glossary**: what the sessions taught sits beside the DM's own terms, with a one-line
+  summary, how often it was seen, and links between entries. The AI never changes the DM's own words.
+- **Lore import, server side** (the screens come in 0.8.2): text or a narration recording can be stored for the coming
+  import pipeline.
+- **Operators**: `ai.recall.enabled` (on by default) and `ai.recall.indexing` (`local`, or `remote` with `.url` and
+  `.model`): indexing may run on another machine, such as a gaming PC, while searching stays on the server. Indexing on
+  the server's own CPU waits while anyone is in voice.
+
 - **`vtt-admin digest test <email> [--sample]`** sends one weekly digest to that account now: its last 7 days of counts,
   or with `--sample` three made-up tables, so an operator can see the email and prove mail works. It needs `SMTP_URL`
   (it says so without it) and leaves the account's opt-in and weekly schedule untouched.

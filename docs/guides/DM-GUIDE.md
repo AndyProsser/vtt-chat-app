@@ -23,9 +23,30 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
   Markdown editor, where you can also attach pictures and PDFs. Links open in your normal browser, never inside the app.
   **On the phone** the DM has the same page (menu, **DM notes**): read it, tap the pencil to edit, jump to a
   heading, and attach or open pictures and PDFs. The glossary is the desktop app's.
-- **Glossary** is your campaign's words: names, places, items, spells, with the other ways each is said. Players never see
-  either tab, and the server refuses them if they ask.
+- **Glossary** is your campaign's words: names, places, items, spells, with the other ways each is said. Since 0.8 it is
+  also the campaign's **memory**: the people, places, groups, quests and threads the sessions taught are listed beside
+  your own terms. **Your own words are never changed by the AI**; at most it suggests an update you can take or ignore.
+  Players never see either tab, and the server refuses them if they ask.
 - The notes and attachments are part of a campaign's export. The server's operator sets how large one attachment may be.
+
+## Recall: find any memory mid-session
+
+The players want to visit the random trader from three sessions ago, and nobody remembers his name. Open **Recall** from
+the tray menu (**Recall…**) or press **Ctrl+Shift+R**, and describe what you remember: _the trader with the cart_.
+
+- Results come as you type. First up to three **cards** (people, places and things the campaign has met, with the
+  sessions they were seen in), then up to ten **moments**, quoted with where they came from: a session and the time in
+  it, your notes, DM Notes, a handout, imported lore or the chat. Matched words are highlighted.
+- It searches by meaning as well as by words, so _trader_ finds _peddler_. It does not write an answer; it finds what was
+  said and written. **All**, **Last 3** and **Last 10** choose which sessions to search (notes, handouts and lore are
+  always included).
+- **Click a moment** to see the text around it. Opening one tells the campaign's memory it mattered, and the next session
+  remembers it; you never have to do anything with it.
+- It is **yours only**: players have no Recall, and the server refuses them. Whispers and private talk are never searched.
+- Mid-session it finds everything up to the last session, plus tonight's chat and your notes; what is said tonight is
+  findable once the session has been processed. While a campaign is first being indexed (after an update, for example)
+  Recall says it is **still learning** and searches by words only.
+- On Linux with Wayland global shortcuts do not work; use the tray menu.
 
 ## Start and end a session
 

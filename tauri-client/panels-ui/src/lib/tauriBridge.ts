@@ -163,6 +163,14 @@ export const accountSetAvatar = (avatar: string | null) =>
 export const recordsSearch = (query: string) =>
   invoke<{ hits: import('./history.js').SearchHit[] }>('records_search', { query });
 
+/** Recall (0.8.0): the DM's search over the campaign's memory, a result in context, and "the DM opened this". */
+export const recallSearch = (query: string, sessions: string) =>
+  invoke<import('@vtt-chat-app/shared').RecallResult>('recall_search', { query, sessions });
+export const recallPassage = (passageId: string) =>
+  invoke<import('@vtt-chat-app/shared').RecallContext>('recall_passage', { passageId });
+export const recallMark = (target: { passageId: string } | { entryId: string }) =>
+  invoke<void>('recall_mark', target);
+
 /** D&D Beyond sync (`ddb_api`): is it on, link a sheet, sync now, unlink. Answers the updated character. */
 export const ddbStatus = () => invoke<{ enabled: boolean }>('ddb_api', { action: 'status' });
 export const ddbAction = (action: 'link' | 'sync' | 'unlink', characterId: string, url?: string) =>
