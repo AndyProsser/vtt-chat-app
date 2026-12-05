@@ -51,6 +51,12 @@ grep -q '^ARG PGVECTOR_VERSION=v0\.8\.7' "$src/postgres.Dockerfile" || fail "pos
 grep -q 'image: vtt-chat-postgres' "$src/../../.github/workflows/images.yml" || fail "images.yml must build vtt-chat-postgres"
 grep -q 'pgvector' "$src/../install.sh" || fail "the native install must install pgvector"
 grep -q 'postgres.Dockerfile' "$src/../dev/compose.yml" || fail "the dev database must have pgvector too (tests need it)"
+# 0.8.0: the worker indexes PDFs for Recall, so it reads uploaded files (read-only) and has pdftotext
+awk '/^  worker:/,/^  caddy:/' "$src/compose.yml" | grep -q 'media:/data/media:ro' || fail "the worker must mount the media volume read-only"
+awk '/^  worker:/,/^  caddy:/' "$src/compose.yml" | grep -q 'MEDIA_DIR: /data/media' || fail "the worker must be told MEDIA_DIR"
+awk '/^  worker:/,/^  caddy:/' "$src/compose.yml" | grep -q "group_add: \['1000'\]" || fail "the worker must join the backend's group to read 0640 media files"
+awk '/AS worker/,/^CMD/' "$src/backend.Dockerfile" | grep -q 'poppler-utils' || fail "the worker image needs poppler-utils (pdftotext)"
+grep -q 'poppler-utils' "$src/../install.sh" || fail "the native install needs poppler-utils with records"
 grep -q 'postgres18-data:/var/lib/postgresql\]' "$src/compose.yml" || fail "Postgres 18 needs its own volume mounted at /var/lib/postgresql (not .../data)"
 grep -q 'valkey/valkey:9.1.4-alpine' "$src/compose.yml" || fail "compose.yml must pin valkey/valkey:9.1.4-alpine"
 [[ -x $src/upgrade-postgres-18.sh ]] || fail "upgrade-postgres-18.sh must exist and be executable"

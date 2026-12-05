@@ -77,8 +77,9 @@ COPY --from=statuspage /app/status/dist status/dist
 COPY --from=help /out help/dist
 
 FROM app AS worker
-# ffmpeg/ffprobe cut each track into speech windows; Whisper and the LLM are separate services.
-RUN apk add --no-cache ffmpeg
+# ffmpeg/ffprobe cut each track into speech windows; Whisper and the LLM are separate services. poppler-utils gives
+# pdftotext, which Recall (0.8.0) uses to index uploaded PDFs.
+RUN apk add --no-cache ffmpeg poppler-utils
 # Runs as uid 1001, gid 0: the user LiveKit Egress writes the audio files as, so the worker can delete raw audio (the
 # purge rules). The image owns /out the same way because Docker gives a new, empty named volume the ownership of the
 # image directory it is first mounted on; that replaced a one-shot "chown" container (compose.yml starts Egress after this).

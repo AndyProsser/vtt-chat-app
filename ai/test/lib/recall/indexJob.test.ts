@@ -1,0 +1,252 @@
+import { DEFAULT_AI_SETTINGS, setAiSetting, type AiSettings } from '@vtt-chat-app/shared';
+import { describe, expect, it } from 'vitest';
+
+import type { Embedder } from '../../../src/lib/recall/embeddings.js';
+import {
+  createIndexPassagesHandler,
+  INDEX_PASSAGES_JOB,
+} from '../../../src/lib/recall/indexJob.js';
+import { MemoryPassageStore } from '../../../src/lib/recall/passageStore.js';
+import { MemoryRecallSources } from '../../../src/lib/recall/sources.js';
+import type { Job } from '../../../src/types/index.js';
+
+const unit = (seed: number): number[] => {
+  const v = Array.from({ length: 256 }, (_, i) => Math.sin(seed + i));
+  const len = Math.hypot(...v);
+  return v.map((x) => x / len);
+};
+
+function fakeEmbedder(where: 'local' | 'remote' = 'local') {
+  const embedded: string[] = [];
+  const e: Embedder = {
+    model: where === 'remote' ? 'nomic-embed-text:v1.5' : 'nomic-embed-text',
+    where,
+    embedDocuments: async (texts) => {
+      embedded.push(...texts);
+      return texts.map((t) => unit(t.length));
+    },
+    embedQuery: async (t) => unit(t.length),
+  };
+  return { e, embedded };
+}
+
+const job = (over: Partial<Job>): Job => ({
+  id: 'j1',
+  kind: INDEX_PASSAGES_JOB,
+  recordingId: null,
+  campaignId: null,
+  state: 'running',
+  attempts: 1,
+  maxAttempts: 5,
+  runAfter: 0,
+  lockedUntil: null,
+  lastError: null,
+  createdAt: 0,
+  updatedAt: 0,
+  ...over,
+});
+
+function setup(
+  opts: {
+    settings?: AiSettings;
+    where?: 'local' | 'remote';
+    pdf?: (id: string) => Promise<string>;
+  } = {},
+) {
+  const passages = new MemoryPassageStore();
+  const sources = new MemoryRecallSources();
+  const { e, embedded } = fakeEmbedder(opts.where);
+  const log: string[] = [];
+  const handler = createIndexPassagesHandler({
+    passages,
+    sources,
+    embedder: async () => e,
+    settings: async () => opts.settings ?? DEFAULT_AI_SETTINGS,
+    pdfText: opts.pdf ?? (async () => 'Text from a PDF about Skelling.'),
+    now: () => 1000,
+    sleep: async () => {
+      sources.voice = 0; // the game ends while the job waits
+    },
+    log: (m) => log.push(m),
+  });
+  sources.campaigns.set('c1', {
+    dmNotes: '## NPCs\n\nOsric sells maps.\n\n## Secrets\n\nThe bell is cursed.',
+    dmNoteFileIds: ['pdf-notes'],
+    handouts: [
+      {
+        id: 'h-party',
+        title: 'The Skelling map',
+        body: 'Drawn on sailcloth.',
+        tags: ['map'],
+        toParty: true,
+        pdfMediaIds: [],
+      },
+      {
+        id: 'h-one',
+        title: 'A private letter',
+        body: 'For Ghorrim only.',
+        tags: [],
+        toParty: false,
+        pdfMediaIds: ['pdf-h'],
+      },
+    ],
+    chat: [
+      { id: 'm1', at: 60_000, name: 'Pat', text: 'hello' },
+      { id: 'm2', at: 61_000, name: 'Dee', text: 'welcome' },
+    ],
+    recordingIds: ['r1'],
+    terms: [{ id: 't1', text: 'Osric Fennwater; Osric; ghost bell-ringer' }],
+  });
+  sources.recordings.set('r1', {
+    campaignId: 'c1',
+    number: 1,
+    lines: [
+      { trackId: 'pub-a', speaker: 'Al', startMs: 0, text: 'Osric, he said his name was.' },
+      { trackId: 'pub-b', speaker: 'Bea', startMs: 1000, text: 'Smelled of onions.' },
+    ],
+    notes: '#### Events\n\n- Met Osric at the market.',
+    dmSummary: '- **Osric**: knows about the bell.',
+  });
+  return { handler, passages, sources, embedded, log };
+}
+
+const all = async (passages: MemoryPassageStore, campaignId = 'c1') => {
+  const r = await passages.hybrid(campaignId, 'x', unit(1), 'nomic-embed-text', {}, 1000);
+  return passages.get(r.vector);
+};
+
+describe('the index-passages job', () => {
+  it('indexes a recording: transcript windows for the table, notes for the table, the brief for the DM', async () => {
+    const { handler, passages } = setup();
+    await handler.run(job({ recordingId: 'r1' }));
+    const got = await all(passages);
+    const by = (s: string) => got.filter((p) => p.source === s);
+    expect(by('transcript')).toHaveLength(1);
+    expect(by('transcript')[0]).toMatchObject({
+      visibility: 'table',
+      label: 'Session 1 · 0:00:00',
+      recordingId: 'r1',
+    });
+    expect(by('notes')[0]!.visibility).toBe('table');
+    expect(by('dm-summary')[0]!.visibility).toBe('dm');
+  });
+
+  it('replaces a recording’s passages when run again', async () => {
+    const { handler, passages } = setup();
+    await handler.run(job({ recordingId: 'r1' }));
+    const first = (await all(passages)).length;
+    await handler.run(job({ recordingId: 'r1' }));
+    expect(await all(passages)).toHaveLength(first);
+  });
+
+  it('indexes a campaign: DM Notes and its PDFs for the DM, handouts by who they were shared with, table chat', async () => {
+    const { handler, passages, sources } = setup();
+    await handler.run(job({ campaignId: 'c1' }));
+    const got = await all(passages);
+    const of = (s: string) => got.filter((p) => p.source === s);
+    expect(of('dm-notes').every((p) => p.visibility === 'dm')).toBe(true);
+    expect(
+      of('dm-notes')
+        .map((p) => p.text)
+        .join(' '),
+    ).toContain('Text from a PDF');
+    expect(of('handout').find((p) => p.ref === 'h-party')!.visibility).toBe('table');
+    expect(of('handout').find((p) => p.ref === 'h-one')!.visibility).toBe('dm');
+    expect(of('chat')).toHaveLength(1); // two lines in one minute
+    expect(of('transcript')).toHaveLength(1); // its recordings too
+    expect(sources.termEmbeddings.get('t1')).toHaveLength(256);
+    expect(sources.states.get('c1')).toEqual({ model: 'nomic-embed-text', dimensions: 256 });
+  });
+
+  it('stores the configured model name, even when a remote with another tag did the work', async () => {
+    const { handler, passages } = setup({ where: 'remote' });
+    await handler.run(job({ recordingId: 'r1' }));
+    expect(await all(passages)).not.toHaveLength(0); // searchable under 'nomic-embed-text'
+  });
+
+  it('still indexes a handout whose PDF cannot be read', async () => {
+    const { handler, passages, log } = setup({
+      pdf: async (id) => {
+        if (id === 'pdf-h') throw new Error('broken PDF');
+        return '';
+      },
+    });
+    await handler.run(job({ campaignId: 'c1' }));
+    expect((await all(passages)).some((p) => p.ref === 'h-one')).toBe(true);
+    expect(log.join(' ')).toMatch(/PDF/);
+  });
+
+  it('waits while anyone is in voice when indexing locally, then carries on', async () => {
+    const { handler, passages, sources, embedded } = setup();
+    sources.voice = 2;
+    await handler.run(job({ recordingId: 'r1' }));
+    expect(sources.voice).toBe(0); // it slept until the game ended
+    expect(embedded.length).toBeGreaterThan(0);
+    expect(await all(passages)).not.toHaveLength(0);
+  });
+
+  it('does not wait for voice when a remote does the work', async () => {
+    const { handler, sources } = setup({ where: 'remote' });
+    sources.voice = 2;
+    await handler.run(job({ recordingId: 'r1' }));
+    expect(sources.voice).toBe(2); // never slept
+  });
+
+  it('does nothing when Recall is off', async () => {
+    const settings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.enabled', 'false');
+    const { handler, passages, embedded } = setup({ settings });
+    await handler.run(job({ campaignId: 'c1' }));
+    expect(embedded).toEqual([]);
+    expect(await all(passages)).toEqual([]);
+  });
+});
+
+describe('scheduleRecallIndexing', () => {
+  it('queues a whole-campaign job for each campaign never indexed or indexed with another model', async () => {
+    const { MemoryJobQueue } = await import('../../../src/lib/jobs/queue.js');
+    const { scheduleRecallIndexing } = await import('../../../src/lib/recall/indexJob.js');
+    const sources = new MemoryRecallSources();
+    const empty = {
+      dmNotes: '',
+      dmNoteFileIds: [],
+      handouts: [],
+      chat: [],
+      recordingIds: [],
+      terms: [],
+    };
+    for (const c of ['c-new', 'c-old', 'c-done']) sources.campaigns.set(c, empty);
+    sources.states.set('c-old', { model: 'some-older-model', dimensions: 256 });
+    sources.states.set('c-done', { model: 'nomic-embed-text', dimensions: 256 });
+    const queue = new MemoryJobQueue();
+    const n = await scheduleRecallIndexing({
+      sources,
+      queue,
+      settings: DEFAULT_AI_SETTINGS,
+      now: 5,
+    });
+    expect(n).toBe(2);
+    const jobs = await queue.list();
+    expect(jobs.map((j) => [j.kind, j.campaignId]).sort()).toEqual([
+      [INDEX_PASSAGES_JOB, 'c-new'],
+      [INDEX_PASSAGES_JOB, 'c-old'],
+    ]);
+  });
+
+  it('queues nothing when Recall is off', async () => {
+    const { MemoryJobQueue } = await import('../../../src/lib/jobs/queue.js');
+    const { scheduleRecallIndexing } = await import('../../../src/lib/recall/indexJob.js');
+    const sources = new MemoryRecallSources();
+    sources.campaigns.set('c', {
+      dmNotes: '',
+      dmNoteFileIds: [],
+      handouts: [],
+      chat: [],
+      recordingIds: [],
+      terms: [],
+    });
+    const settings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.enabled', 'false');
+    expect(
+      await scheduleRecallIndexing({ sources, queue: new MemoryJobQueue(), settings, now: 5 }),
+    ).toBe(0);
+  });
+});

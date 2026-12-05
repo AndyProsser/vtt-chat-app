@@ -311,10 +311,15 @@ services:
       RECORDING_RETENTION_DAYS: ${RECORDING_RETENTION_DAYS:-}
       # 0 turns off the disk rule (warn the DM, then delete the oldest audio when the disk is below 10% free).
       AUDIO_DISK_PURGE: ${AUDIO_DISK_PURGE:-}
+      # Recall (0.8.0) reads the text of uploaded PDFs (handouts, DM Notes) to index them.
+      MEDIA_DIR: /data/media
+    # The backend writes uploads as uid 1000, mode 0640: joining its group lets the worker read them, never write.
+    group_add: ['1000']
     volumes:
       # Writable so the worker can purge raw audio (retention or `vtt-admin recording purge`): the worker image runs as
       # uid 1001, the same user Egress writes the files as.
       - recordings:/out
+      - media:/data/media:ro
 
   caddy:
     <<: *hardened

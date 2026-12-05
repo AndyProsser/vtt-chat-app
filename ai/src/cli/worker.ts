@@ -71,6 +71,16 @@ import {
   scheduleRetentionPurges,
 } from '../lib/records/purgeRecording.js';
 import { createQuietGate } from '../lib/records/quietGate.js';
+import {
+  createIndexingEmbedder,
+  createIndexPassagesHandler,
+  INDEX_PASSAGES_JOB,
+  pdfText,
+  PostgresPassageStore,
+  PostgresRecallSources,
+  scheduleRecallIndexing,
+} from '../lib/recall/index.js';
+import { ollamaHasModel, pullOllamaModel } from '../lib/localAi/ollamaModel.js';
 import { createActivityGovernor } from '../lib/records/activityGovernor.js';
 import { freePercentOf, sweepDiskPurges } from '../lib/records/diskPurge.js';
 import { transcribeTrackFile } from '../lib/records/transcribeTrack.js';
@@ -204,12 +214,37 @@ async function main(): Promise<void> {
   };
   const purge = createPurgeRecordingHandler({ records, deleteFile, log });
   const removeRecording = createDeleteRecordingHandler({ records, deleteFile, log });
+  // Recall (0.8.0): bulk indexing of sessions and campaigns. Uploaded files are read from MEDIA_DIR (mounted read-only
+  // into the worker), only by their media id; a missing MEDIA_DIR leaves PDFs unread, never the job failed.
+  const recallSources = new PostgresRecallSources(pool);
+  const mediaDir = process.env.MEDIA_DIR;
+  const indexPassages = createIndexPassagesHandler({
+    passages: new PostgresPassageStore(pool),
+    sources: recallSources,
+    settings: () => records.getAiSettings(),
+    embedder: async () => createIndexingEmbedder(await records.getAiSettings(), { ollamaUrl, log }),
+    pdfText: (mediaId) =>
+      mediaDir && /^[0-9a-f-]{36}$/i.test(mediaId)
+        ? pdfText(path.join(mediaDir, mediaId))
+        : Promise.reject(new Error('MEDIA_DIR is not set for the worker')),
+    log,
+  });
+  // A processed session is indexed next, as its own job (a slow embed never holds up the tale).
+  const processThenIndex: typeof handler = {
+    ...handler,
+    run: async (job) => {
+      await handler.run(job);
+      if (job.recordingId && (await records.getAiSettings()).recall.enabled)
+        await queue.enqueue({ kind: INDEX_PASSAGES_JOB, recordingId: job.recordingId }, Date.now());
+    },
+  };
   const workerId = resolveWorkerId(process.env, hostname());
   const options = {
     queue,
     workerId,
     handlers: {
-      [PROCESS_RECORDING_JOB]: handler,
+      [PROCESS_RECORDING_JOB]: processThenIndex,
+      [INDEX_PASSAGES_JOB]: indexPassages,
       [PURGE_RECORDING_JOB]: purge,
       [DELETE_RECORDING_JOB]: removeRecording,
     },
@@ -220,6 +255,23 @@ async function main(): Promise<void> {
   // oldest unconfirmed audio. On by default; AUDIO_DISK_PURGE=0 turns it off.
   const diskRule = recordingsDir !== undefined && process.env.AUDIO_DISK_PURGE !== '0';
   const sweep = (): void => {
+    // Recall: index campaigns never indexed (the upgrade's backfill) or indexed with another model (a re-embed), and
+    // make sure the embedding model is present locally (searching always embeds locally).
+    records
+      .getAiSettings()
+      .then(async (settings) => {
+        if (!settings.recall.enabled) return;
+        if (!(await ollamaHasModel(ollamaUrl, settings.recall.model).catch(() => true)))
+          await pullOllamaModel(ollamaUrl, settings.recall.model, { signal: abort.signal });
+        const n = await scheduleRecallIndexing({
+          sources: recallSources,
+          queue,
+          settings,
+          now: Date.now(),
+        });
+        if (n > 0) log(`recall: queued indexing for ${n} campaign(s)`);
+      })
+      .catch((error: unknown) => log(`recall sweep failed: ${String(error)}`));
     scheduleRetentionPurges({ records, queue, days: retentionDays })
       .then((n) => n > 0 && log(`retention: queued ${n} purge(s) of raw audio`))
       .catch((error: unknown) => log(`retention sweep failed: ${String(error)}`));

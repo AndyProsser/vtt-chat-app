@@ -131,7 +131,7 @@ install_packages() {
   install_pgvector
   if ((WITH_RECORDS)); then
     run env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-      ffmpeg build-essential cmake git zstd
+      ffmpeg build-essential cmake git zstd poppler-utils
   fi
 }
 

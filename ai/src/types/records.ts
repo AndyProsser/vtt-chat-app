@@ -111,6 +111,8 @@ export interface Job {
   id: string;
   kind: string;
   recordingId: string | null;
+  /** A campaign-scoped job (0.8.0: a Recall backfill or re-embed); `null` or absent otherwise. */
+  campaignId?: string | null;
   state: JobState;
   attempts: number;
   maxAttempts: number;

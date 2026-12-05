@@ -5,6 +5,8 @@ import type { Job } from '../../types/index.js';
 export interface EnqueueInput {
   kind: string;
   recordingId?: string;
+  /** A campaign-scoped job (0.8.0, Recall's backfill or re-embed); deduplicated by kind + campaign. */
+  campaignId?: string;
   maxAttempts?: number;
 }
 
@@ -90,6 +92,7 @@ export class MemoryJobQueue implements JobQueue {
       (j) =>
         j.kind === input.kind &&
         j.recordingId === (input.recordingId ?? null) &&
+        (j.campaignId ?? null) === (input.campaignId ?? null) &&
         ACTIVE.has(j.state),
     );
     if (existing) return { ...existing };
@@ -97,6 +100,7 @@ export class MemoryJobQueue implements JobQueue {
       id: this.newId(),
       kind: input.kind,
       recordingId: input.recordingId ?? null,
+      campaignId: input.campaignId ?? null,
       state: 'queued',
       attempts: 0,
       maxAttempts: input.maxAttempts ?? 5,

@@ -5,7 +5,11 @@ import { PostgresJobQueue } from '../../../src/lib/jobs/postgresQueue.js';
 import { MemoryJobQueue, type JobQueue } from '../../../src/lib/jobs/queue.js';
 
 /** Behaviour every JobQueue must share. */
-function queueContract(name: string, make: () => Promise<JobQueue>): void {
+function queueContract(
+  name: string,
+  make: () => Promise<JobQueue>,
+  campaignId: (n: number) => Promise<string> = async (n) => `camp-${n}`,
+): void {
   describe(`JobQueue contract: ${name}`, () => {
     let q: JobQueue;
     beforeEach(async () => {
@@ -20,6 +24,17 @@ function queueContract(name: string, make: () => Promise<JobQueue>): void {
       expect((await q.enqueue({ kind: 'k' }, 1003)).id).toBe(a.id);
       await q.complete(a.id, 1004);
       expect((await q.enqueue({ kind: 'k' }, 1005)).id).not.toBe(a.id);
+    });
+
+    it('keeps campaign-scoped jobs apart by campaign, and gives the campaign back on the job', async () => {
+      const c1 = await campaignId(1);
+      const c2 = await campaignId(2);
+      const a = await q.enqueue({ kind: 'index-passages', campaignId: c1 }, 1000);
+      expect((await q.enqueue({ kind: 'index-passages', campaignId: c1 }, 1001)).id).toBe(a.id);
+      const b = await q.enqueue({ kind: 'index-passages', campaignId: c2 }, 1002);
+      expect(b.id).not.toBe(a.id);
+      expect((await q.get(a.id))?.campaignId).toBe(c1);
+      expect((await q.claim(2000, 60_000))?.campaignId).toBe(c1);
     });
 
     it('claims the oldest due job, counts the attempt and takes a lease', async () => {
@@ -137,8 +152,12 @@ queueContract('memory', async () => new MemoryJobQueue());
 if (TEST_DATABASE_URL !== undefined) {
   const db: TestDb = await openTestDb();
   afterAll(() => db.close());
-  queueContract('postgres', async () => {
-    await db.reset();
-    return new PostgresJobQueue(db.pool);
-  });
+  queueContract(
+    'postgres',
+    async () => {
+      await db.reset();
+      return new PostgresJobQueue(db.pool);
+    },
+    () => db.campaign(),
+  );
 }
