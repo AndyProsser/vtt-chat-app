@@ -118,8 +118,12 @@ client-side filters by kind and source; `/npc`'s picker is this list filtered to
 
 - **A. Decided (Andy, 2026-12-04):** no hand-added relations in 0.8; editing the gist is enough until real use says
   otherwise.
-- **B. Decided (Andy, 2026-12-04):** yes, a quiet "suggested update" with Accept / Dismiss on the DM's own entry; never
-  an overwrite.
+- **B. Decided (Andy, 2026-12-04; confirmed 2026-12-05):** yes, a quiet "suggested update" with Accept / Dismiss on the
+  DM's own entry; never an overwrite. **The DM's words are never changed.** Entries the AI learned update automatically
+  when it is confident, and `pendingGist` is used for them only when it is unsure (the design's key rule 1). It is
+  passive: no notification, nothing during play, nothing breaks if it is never answered.
+- **Also decided 2026-12-05 (no wire change):** `status: 'suggested'` is used only for an **unsure** name; confident
+  names go straight to Whisper's vocabulary.
 
 ### 5. ✅ Lore import
 
@@ -144,6 +148,10 @@ row; the phone web app can upload a file with the same route whenever it gets a 
 **Open:**
 
 - **C. Decided (Andy, 2026-12-04):** lore import is 0.8.2, after Recall and the memory graph.
+- **Decided 2026-12-05 (Andy, key rule 1; no wire change):** confident proposals are applied as soon as extraction
+  finishes; `proposals` lists **only the unsure ones**, and `apply` ticks among those. An import whose proposals are
+  never looked at keeps its confident entries and loses nothing. This replaces Step H's "nothing is saved before the DM
+  approves".
 
 ### 6. ✅ Nothing else on the chat, roster or records routes
 
