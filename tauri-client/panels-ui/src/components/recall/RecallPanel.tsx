@@ -1,5 +1,5 @@
 import { SegmentedControl, TextField } from '@radix-ui/themes';
-import type { RecallContext } from '@vtt-chat-app/shared';
+import type { RecallContext, RecallPassage } from '@vtt-chat-app/shared';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 
@@ -36,6 +36,19 @@ export function RecallPanel() {
       void recallMark({ passageId }).catch(() => marked.delete(passageId));
     }
   };
+
+  // Passages that hold the words come first (the server's order); those found by meaning alone follow, apart.
+  const words = result?.passages.filter((p) => p.match !== 'meaning') ?? [];
+  const related = result?.passages.filter((p) => p.match === 'meaning') ?? [];
+  const row = (p: RecallPassage) => (
+    <RecallPassageRow
+      key={p.id}
+      passage={p}
+      open={open === p.id}
+      context={open === p.id ? context : null}
+      onToggle={() => toggle(p.id)}
+    />
+  );
 
   return (
     <div className="vtt-recall">
@@ -75,15 +88,13 @@ export function RecallPanel() {
       {result?.entries.map((e) => (
         <RecallEntryCard key={e.id} entry={e} />
       ))}
-      {result?.passages.map((p) => (
-        <RecallPassageRow
-          key={p.id}
-          passage={p}
-          open={open === p.id}
-          context={open === p.id ? context : null}
-          onToggle={() => toggle(p.id)}
-        />
-      ))}
+      {words.map((p) => row(p))}
+      {related.length > 0 && (
+        <span className="vtt-recall-group">
+          {words.length === 0 ? 'Nothing holds those words. Might be related:' : 'Might be related'}
+        </span>
+      )}
+      {related.map((p) => row(p))}
     </div>
   );
 }

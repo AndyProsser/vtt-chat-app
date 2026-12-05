@@ -53,7 +53,7 @@ export function PanelRoot() {
       );
     case 'recall':
       return (
-        <div className="vtt-settings vtt-panel-pad vtt-panel-tight">
+        <div className="vtt-settings vtt-panel-pad">
           <RecallPanel />
         </div>
       );

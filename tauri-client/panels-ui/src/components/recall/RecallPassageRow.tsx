@@ -1,8 +1,13 @@
 import type { RecallContext, RecallPassage } from '@vtt-chat-app/shared';
 
-import { RecallSnippet } from './RecallSnippet.js';
+import { snippetParts } from '../../lib/history.js';
+import { MarkdownSnippet } from '../MarkdownSnippet.js';
+import { MarkdownView } from '../MarkdownView.js';
 
-/** One moment found: where it came from, the matched words, and when opened, the text around it. */
+/**
+ * One moment found: where it came from and its text as Markdown, the matched words marked. Opened, the whole passage
+ * with a little of what came before and after, every place the words appear marked.
+ */
 export function RecallPassageRow({
   passage,
   open,
@@ -14,26 +19,27 @@ export function RecallPassageRow({
   context: RecallContext | null;
   onToggle: () => void;
 }) {
+  const words = snippetParts(passage.snippet)
+    .filter((p) => p.mark)
+    .map((p) => p.text);
   return (
     <div className="vtt-recall-passage">
       <button type="button" className="vtt-hit" aria-expanded={open} onClick={onToggle}>
-        <b>{passage.label}</b>
-        <RecallSnippet snippet={passage.snippet} />
+        <span className="vtt-recall-label">{passage.label}</span>
+        <MarkdownSnippet snippet={passage.snippet} rich everywhere />
       </button>
       {open && context && (
         <div className="vtt-recall-context">
           {context.before.map((t, i) => (
-            <p key={`b${i}`} className="vtt-muted">
-              {t}
-            </p>
+            <div key={`b${i}`} className="vtt-muted">
+              <MarkdownView text={t} rich />
+            </div>
           ))}
-          <p>
-            <RecallSnippet snippet={context.passage.snippet} />
-          </p>
+          <MarkdownSnippet snippet={context.passage.snippet} rich everywhere extra={words} />
           {context.after.map((t, i) => (
-            <p key={`a${i}`} className="vtt-muted">
-              {t}
-            </p>
+            <div key={`a${i}`} className="vtt-muted">
+              <MarkdownView text={t} rich />
+            </div>
           ))}
         </div>
       )}

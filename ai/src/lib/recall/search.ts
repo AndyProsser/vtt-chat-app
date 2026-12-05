@@ -15,10 +15,24 @@ export function rrf(lists: string[][], k = RRF_K): { id: string; score: number }
   return [...scores].map(([id, score]) => ({ id, score })).sort((a, b) => b.score - a.score);
 }
 
-export const mergeHybrid = (
+/** At most this many passages found by meaning alone, listed after every passage that holds the words. */
+export const RECALL_MAX_RELATED = 5;
+
+/**
+ * Recall reads like a search (Andy, 2026-12-05, after first use on the dev VM): passages that hold the query's words
+ * come first, ranked by both lists together, then a few found by meaning alone ("trader" finding "peddler"). Meaning
+ * alone always has a nearest neighbour, and nomic's similarities sit in a narrow band (unrelated 0.55-0.61, a right
+ * answer 0.57-0.70 on the dev VM's 144 passages), so no score cut-off separates them: the order and the cap do.
+ */
+export function mergeHybrid(
   lists: { vector: string[]; text: string[] },
   limit = RECALL_MAX_PASSAGES,
-): string[] =>
-  rrf([lists.vector, lists.text])
-    .slice(0, limit)
-    .map((x) => x.id);
+): { words: string[]; related: string[] } {
+  const hasWords = new Set(lists.text);
+  const ranked = rrf([lists.vector, lists.text]).map((x) => x.id);
+  const words = ranked.filter((id) => hasWords.has(id)).slice(0, limit);
+  const related = ranked
+    .filter((id) => !hasWords.has(id))
+    .slice(0, Math.min(RECALL_MAX_RELATED, limit - words.length));
+  return { words, related };
+}

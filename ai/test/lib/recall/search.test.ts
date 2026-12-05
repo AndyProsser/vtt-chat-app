@@ -22,15 +22,29 @@ describe('rrf', () => {
 });
 
 describe('mergeHybrid', () => {
-  it('returns at most the limit, merged', () => {
+  it('puts passages that hold the words first, then a few found by meaning only', () => {
     const vector = Array.from({ length: 40 }, (_, i) => `v${i}`);
     const text = ['t0', 'v3'];
     const out = mergeHybrid({ vector, text }, 10);
-    expect(out).toHaveLength(10);
-    expect(out[0]).toBe('v3');
+    expect(out.words).toEqual(['v3', 't0']);
+    expect(out.related).toEqual(['v0', 'v1', 'v2', 'v4', 'v5']);
+  });
+
+  it('keeps the total to the limit, word matches first', () => {
+    const text = Array.from({ length: 12 }, (_, i) => `t${i}`);
+    const out = mergeHybrid({ vector: ['v0'], text }, 10);
+    expect(out.words).toHaveLength(10);
+    expect(out.related).toEqual([]);
   });
 
   it('works with only one list', () => {
-    expect(mergeHybrid({ vector: [], text: ['t0', 't1'] }, 10)).toEqual(['t0', 't1']);
+    expect(mergeHybrid({ vector: [], text: ['t0', 't1'] }, 10)).toEqual({
+      words: ['t0', 't1'],
+      related: [],
+    });
+    expect(mergeHybrid({ vector: ['v0'], text: [] }, 10)).toEqual({
+      words: [],
+      related: ['v0'],
+    });
   });
 });

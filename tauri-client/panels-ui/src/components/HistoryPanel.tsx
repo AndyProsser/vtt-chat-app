@@ -16,7 +16,6 @@ import {
   durationLabel,
   sessionHeading,
   shownHits,
-  snippetMarkdown,
   snippetParts,
   speakerName,
   summaryLabel,
@@ -39,7 +38,7 @@ import {
   sessionViewOpen,
 } from '../lib/tauriBridge.js';
 import { HeaderActions } from './HeaderActions.js';
-import { MarkdownView } from './MarkdownView.js';
+import { MarkdownSnippet } from './MarkdownSnippet.js';
 import { SessionTabs } from './SessionTabs.js';
 import { SessionDelete } from './SessionDelete.js';
 import { EmptyState } from './EmptyState.js';
@@ -243,29 +242,10 @@ function SearchBox({
               ? summaryLabel(h.kind ?? 'session')
               : `${h.speakerName ?? 'Someone'}${h.source === 'chat' ? ' (typed)' : ''}${h.atMs !== undefined ? ` at ${clock(h.atMs)}` : ''}`}
           </span>
-          <Snippet snippet={h.snippet} />
+          <MarkdownSnippet snippet={h.snippet} />
         </button>
       ))}
     </div>
-  );
-}
-
-/** A search hit's text as Markdown (cut cleanly), with the words that matched marked. */
-function Snippet({ snippet }: { snippet: string }) {
-  const { text, marks } = snippetMarkdown(snippet);
-  const root = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const seen = new Set<string>();
-    for (const m of marks) {
-      if (seen.has(m.toLowerCase()) || !root.current) continue;
-      seen.add(m.toLowerCase());
-      markFirst(root.current, m);
-    }
-  }, [text]);
-  return (
-    <span ref={root}>
-      <MarkdownView text={text} />
-    </span>
   );
 }
 

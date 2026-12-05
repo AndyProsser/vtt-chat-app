@@ -4182,17 +4182,32 @@ html.vtt-popout #root {
   justify-content: space-between;
   gap: 8px;
 }
-.vtt-recall-snippet mark {
-  background: color-mix(in srgb, var(--vtt-accent) 35%, transparent);
-  color: inherit;
-  border-radius: 2px;
+.vtt-recall-label {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--vtt-gold);
+}
+/* "Might be related": results found by meaning alone, set apart below the word matches. */
+.vtt-recall-group {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vtt-edge);
+  font-size: 12px;
+  opacity: 0.75;
+}
+/* A snippet is a few lines of Markdown: keep it compact inside the result card. */
+.vtt-recall .vtt-hit .vtt-md > :first-child {
+  margin-top: 0;
+}
+.vtt-recall .vtt-hit .vtt-md > :last-child {
+  margin-bottom: 0;
+}
+.vtt-recall .vtt-hit .vtt-md ul,
+.vtt-recall .vtt-hit .vtt-md ol {
+  margin: 0.2em 0;
 }
 .vtt-recall-context {
-  padding: 4px 12px 8px;
+  margin: 6px 0 4px 6px;
+  padding: 2px 4px 2px 12px;
   border-left: 2px solid var(--vtt-accent);
-  margin-left: 6px;
-}
-.vtt-recall-context p {
-  margin: 4px 0;
-  white-space: pre-wrap;
 }

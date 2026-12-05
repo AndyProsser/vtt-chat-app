@@ -109,10 +109,22 @@ describe.each(harnesses)('the %s passage store', (_name, open) => {
     expect(first!.text).toContain('Osric');
   });
 
-  it('gives no full-text hits for a common word alone', async () => {
+  it('falls back to every word when none of them is rare', async () => {
     await seed([]);
     const r = await h.store.hybrid(campaign, 'the road', null, MODEL, {});
-    expect(r.text).toEqual([]);
+    expect(r.text.length).toBeGreaterThan(0);
+    const texts = (await h.store.get(r.text)).map((p) => p.text);
+    expect(texts.every((t) => t.includes('road'))).toBe(true);
+  });
+
+  it('treats a word added since the last recount as rare', async () => {
+    await seed([]);
+    await h.store.replace(campaign, { source: 'dm-notes', ref: 'n1' }, [
+      input(campaign, { source: 'dm-notes', ref: 'n1', text: 'Quillon the tinker sells lamps' }),
+    ]);
+    const r = await h.store.hybrid(campaign, 'Quillon', null, MODEL, {});
+    const [first] = await h.store.get(r.text.slice(0, 1));
+    expect(first?.text).toContain('Quillon');
   });
 
   it('ranks the nearest vector first', async () => {

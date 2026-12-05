@@ -30,8 +30,23 @@ const result = (q: string) => ({
       recordingId: 'r12',
       atMs: 4442000,
       ref: null,
-      snippet: `Osric, he said his name was. <mark>${q}</mark>`,
+      snippet: `**Osric**, he said his name was. <mark>${q}</mark>`,
+      match: 'words',
     },
+    ...(q.includes('related')
+      ? [
+          {
+            id: 'p-near',
+            source: 'dm-notes',
+            label: 'DM Notes · Places',
+            recordingId: null,
+            atMs: null,
+            ref: 'Places',
+            snippet: 'A peddler sells maps by the bridge.',
+            match: 'meaning',
+          },
+        ]
+      : []),
   ],
 });
 
@@ -54,7 +69,10 @@ vi.mock('@tauri-apps/api/core', () => ({
       }
       case 'recall_passage':
         return {
-          passage: result('x').passages[0],
+          passage: {
+            ...result('x').passages[0],
+            snippet: 'The trader came by.\n\n- The **trader** left a map.',
+          },
           before: ['The rain fell.'],
           after: ['He left at dawn.'],
         };
@@ -183,6 +201,42 @@ describe('RecallPanel', () => {
     await type(host, 'trader');
     await wait(300);
     expect(searches.at(-1)).toEqual({ query: 'trader', sessions: 'last3' });
+  });
+
+  it('shows a snippet as Markdown, with the matched words marked', async () => {
+    const host = await draw();
+    await type(host, 'trader');
+    await wait(300);
+    expect(host.querySelector('.vtt-recall-passage strong')?.textContent).toBe('Osric');
+    expect(host.textContent).not.toContain('**');
+    expect(host.querySelector('.vtt-recall-passage mark')?.textContent).toBe('trader');
+  });
+
+  it('lists results found by meaning alone after the word matches, under their own heading', async () => {
+    const host = await draw();
+    await type(host, 'trader related');
+    await wait(300);
+    const text = host.textContent ?? '';
+    expect(text).toMatch(/might be related/i);
+    expect(text.indexOf('Session 12')).toBeLessThan(text.search(/might be related/i));
+    expect(text.search(/might be related/i)).toBeLessThan(text.indexOf('DM Notes · Places'));
+  });
+
+  it('marks every place the words appear when a passage is opened', async () => {
+    const host = await draw();
+    await type(host, 'trader');
+    await wait(300);
+    const open = [...host.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Session 12'),
+    )!;
+    await act(async () => open.click());
+    await wait(10);
+    const context = host.querySelector('.vtt-recall-context')!;
+    expect([...context.querySelectorAll('mark')].map((m) => m.textContent)).toEqual([
+      'trader',
+      'trader',
+    ]);
+    expect(context.querySelector('li strong')).not.toBeNull();
   });
 
   it('says it is still learning while the table is being indexed', async () => {

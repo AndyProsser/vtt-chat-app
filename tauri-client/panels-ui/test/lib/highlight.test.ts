@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { markFirst } from '../../src/lib/highlight.js';
+import { markAll, markFirst } from '../../src/lib/highlight.js';
 
 function page(html: string): HTMLElement {
   const root = document.createElement('div');
@@ -31,5 +31,24 @@ describe('markFirst', () => {
 
   it('returns null for an empty needle', () => {
     expect(markFirst(page('<p>x</p>'), '  ')).toBeNull();
+  });
+});
+
+describe('markAll', () => {
+  it('wraps every match, across elements, and returns the first', () => {
+    const root = page('<p>A dragon, a Dragon.</p><p>No dragons here? dragon!</p>');
+    const first = markAll(root, 'dragon');
+    expect([...root.querySelectorAll('mark')].map((m) => m.textContent)).toEqual([
+      'dragon',
+      'Dragon',
+      'dragon',
+      'dragon',
+    ]);
+    expect(first).toBe(root.querySelector('mark'));
+    expect(root.textContent).toBe('A dragon, a Dragon.No dragons here? dragon!');
+  });
+
+  it('gives null when nothing matches', () => {
+    expect(markAll(page('<p>x</p>'), 'dragon')).toBeNull();
   });
 });

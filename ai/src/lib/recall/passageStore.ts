@@ -50,7 +50,7 @@ export interface PassageStore {
   replace(campaignId: string, scope: PassageScope, passages: PassageInput[]): Promise<void>;
   /** Recounts the campaign's word document-frequencies (what makes a word "rare"). */
   refreshLexemes(campaignId: string): Promise<void>;
-  /** Ranked ids by meaning (`vector`, only vectors from `model`) and by rare words (`text`). */
+  /** Ranked ids by meaning (`vector`, only vectors from `model`) and by words (`text`: rare ones, else all). */
   hybrid(
     campaignId: string,
     q: string,
@@ -177,10 +177,18 @@ export class MemoryPassageStore implements PassageStore {
           .map((x) => x.id)
       : [];
     const lex = this.lexemes.get(campaignId);
-    const limit = lex ? Math.max(RARE_MIN_DOCS, RARE_FRACTION * lex.total) : 0;
-    const rare = new Set(words(q).filter((w) => (lex?.counts.get(w) ?? Infinity) <= limit));
+    const limit = lex ? Math.max(RARE_MIN_DOCS, RARE_FRACTION * lex.total) : Infinity;
+    const asked = [...new Set(words(q))];
+    // Rare (or not counted yet) words, any of them; else every word, all of them (as the SQL does).
+    const rare = asked.filter((w) => (lex?.counts.get(w) ?? 0) <= limit);
+    const score = (text: string[]) =>
+      rare.length > 0
+        ? text.filter((w) => rare.includes(w)).length
+        : asked.length > 0 && asked.every((w) => text.includes(w))
+          ? asked.length
+          : 0;
     const textIds = rows
-      .map((p) => ({ id: p.id, n: words(p.text).filter((w) => rare.has(w)).length }))
+      .map((p) => ({ id: p.id, n: score(words(p.text)) }))
       .filter((x) => x.n > 0)
       .sort((a, b) => b.n - a.n)
       .slice(0, pool)
@@ -243,12 +251,22 @@ const HEADLINE = `'StartSel=<mark>,StopSel=</mark>,MaxWords=30,MinWords=10,MaxFr
 const allWords = (n: number) =>
   `to_tsquery('simple', coalesce((SELECT string_agg(quote_literal(l), ' | ')
      FROM unnest(tsvector_to_array(to_tsvector('english', $${n}))) AS l WHERE l NOT LIKE '%\\%'), ''))`;
-/** Only the rare ones (the campaign's recall_lexemes): `$c` the campaign id, `$n` the query text. */
-const rareWords = (c: number, n: number) =>
-  `to_tsquery('simple', coalesce((SELECT string_agg(quote_literal(l), ' | ')
-     FROM unnest(tsvector_to_array(to_tsvector('english', $${n}))) AS l
-     JOIN recall_lexemes d ON d.campaign_id = $${c} AND d.word = l
-     WHERE d.ndoc <= greatest(${RARE_MIN_DOCS}, ${RARE_FRACTION} * d.total) AND l NOT LIKE '%\\%'), ''))`;
+/**
+ * The words full-text searches for: `$c` the campaign id, `$n` the query text. The query's rare words OR-ed (those in
+ * at most max(5, 2%) of the campaign's passages, or not counted yet: added since the last recount, so new), which is
+ * fast at any size (spike, 2026-12-04). When none is rare, every word AND-ed, as History search does: a query of
+ * common words still finds the passages that hold them all (2026-12-05), and an AND stays selective.
+ */
+const searchWords = (c: number, n: number) =>
+  `to_tsquery('simple', coalesce(
+     (SELECT string_agg(quote_literal(l), ' | ')
+        FROM unnest(tsvector_to_array(to_tsvector('english', $${n}))) AS l
+        LEFT JOIN recall_lexemes d ON d.campaign_id = $${c} AND d.word = l
+       WHERE (d.word IS NULL OR d.ndoc <= greatest(${RARE_MIN_DOCS}, ${RARE_FRACTION} * d.total))
+         AND l NOT LIKE '%\\%'),
+     (SELECT string_agg(quote_literal(l), ' & ')
+        FROM unnest(tsvector_to_array(to_tsvector('english', $${n}))) AS l WHERE l NOT LIKE '%\\%'),
+     ''))`;
 
 interface Row {
   id: string;
@@ -352,7 +370,7 @@ export class PostgresPassageStore implements PassageStore {
     const where = `campaign_id = $1 AND ($2::uuid[] IS NULL OR recording_id IS NULL OR recording_id = ANY ($2))`;
     const args: unknown[] = [campaignId, filter.recordingIds ?? null, q, pool];
     const text = `SELECT id, row_number() OVER (ORDER BY rank DESC, id) AS rn FROM (
-        SELECT id, ts_rank(tsv, query) AS rank FROM recall_passages, ${rareWords(1, 3)} AS query
+        SELECT id, ts_rank(tsv, query) AS rank FROM recall_passages, ${searchWords(1, 3)} AS query
          WHERE ${where} AND tsv @@ query ORDER BY rank DESC, id LIMIT $4) t`;
     let vectorCte = `SELECT NULL::uuid AS id, 0::bigint AS rn WHERE false`;
     if (vector) {

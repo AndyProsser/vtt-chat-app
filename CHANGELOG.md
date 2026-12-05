@@ -14,8 +14,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **Recall** (DM only, desktop app): describe what you remember (_the trader with the cart_) and see the matching people,
   places and things, then the moments themselves, quoted with where they came from. It searches transcripts, notes, DM
-  Notes, handouts and their PDFs, lore and table chat, by meaning as well as by words, and answers in under a second
-  even on a server with no GPU. Open it from the tray (**Recall…**) or **Ctrl+Shift+R**. Whispers and private talk are
+  Notes, handouts and their PDFs, lore and table chat, and answers in under a second even on a server with no GPU.
+  Moments that hold your words come first, highlighted and shown with their formatting; a few found by meaning alone
+  (_trader_ finding _peddler_) follow under **Might be related**. Open it from the tray (**Recall…**) or **Ctrl+Shift+R**. Whispers and private talk are
   never searched.
 - **Campaign memory lives in the glossary**: what the sessions taught sits beside the DM's own terms, with a one-line
   summary, how often it was seen, and links between entries. The AI never changes the DM's own words.

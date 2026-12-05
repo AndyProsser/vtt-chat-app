@@ -159,6 +159,25 @@ describe('RecallService.search', () => {
     expect(r.passages[0]!.snippet).toContain('peddler');
   });
 
+  it('lists passages holding the words first, then a few related by meaning', async () => {
+    await add({ recordingId: 'rec-2', text: 'a peddler with a cart of maps', ref: 'p' });
+    await add({ recordingId: 'rec-8', text: 'Osric, he said his name was.', ref: 'osric' });
+    const r = await service.search(users.dm, campaignId, 'Osric peddler', 'all');
+    const kinds = r.passages.map((p) => p.match);
+    expect(kinds.slice(0, 2)).toEqual(['words', 'words']);
+    expect(kinds.filter((k) => k === 'meaning').length).toBeLessThanOrEqual(5);
+    expect(kinds.indexOf('meaning')).toBeGreaterThan(kinds.lastIndexOf('words'));
+  });
+
+  it('shows no marks on a passage found by meaning only', async () => {
+    const r = await service.search(users.dm, campaignId, 'Zanzibar', 'all');
+    expect(r.passages.length).toBeGreaterThan(0);
+    for (const p of r.passages) {
+      expect(p.match).toBe('meaning');
+      expect(p.snippet).not.toContain('<mark>');
+    }
+  });
+
   it('keeps to the last three sessions, and to sources outside any session', async () => {
     await add({ recordingId: 'rec-2', text: 'Osric in an old session', ref: 'old' });
     await add({ recordingId: 'rec-8', text: 'Osric in a new session', ref: 'new' });

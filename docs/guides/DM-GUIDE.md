@@ -37,10 +37,11 @@ the tray menu (**Recall…**) or press **Ctrl+Shift+R**, and describe what you r
 - Results come as you type. First up to three **cards** (people, places and things the campaign has met, with the
   sessions they were seen in), then up to ten **moments**, quoted with where they came from: a session and the time in
   it, your notes, DM Notes, a handout, imported lore or the chat. Matched words are highlighted.
-- It searches by meaning as well as by words, so _trader_ finds _peddler_. It does not write an answer; it finds what was
-  said and written. **All**, **Last 3** and **Last 10** choose which sessions to search (notes, handouts and lore are
+- It reads like a search: moments that hold your words come first, with every match highlighted, and keep their
+  formatting (bold, lists, checklists). Below them, under **Might be related**, come up to five found by meaning alone,
+  so _trader_ can still find _peddler_. It does not write an answer; it finds what was said and written. **All**, **Last 3** and **Last 10** choose which sessions to search (notes, handouts and lore are
   always included).
-- **Click a moment** to see the text around it. Opening one tells the campaign's memory it mattered, and the next session
+- **Click a moment** to read it in full, with the text around it and your words highlighted. Opening one tells the campaign's memory it mattered, and the next session
   remembers it; you never have to do anything with it.
 - It is **yours only**: players have no Recall, and the server refuses them. Whispers and private talk are never searched.
 - Mid-session it finds everything up to the last session, plus tonight's chat and your notes; what is said tonight is

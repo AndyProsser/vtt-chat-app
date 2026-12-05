@@ -37,8 +37,10 @@ export interface RecallPassage {
   atMs: number | null;
   /** Handout id, lore import id, DM Notes heading, first chat message id. */
   ref: string | null;
-  /** Matched words wrapped in `<mark>…</mark>`, as History search's snippets are. */
+  /** Matched words wrapped in `<mark>…</mark>`, as History search's snippets are (none for a `meaning` match). */
   snippet: string;
+  /** `words`: the passage holds the query's words, listed first. `meaning`: found by meaning alone, listed after. */
+  match: 'words' | 'meaning';
 }
 
 /** `GET …/recall/passages/:passageId`: a result in its surroundings. */

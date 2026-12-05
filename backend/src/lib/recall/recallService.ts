@@ -78,7 +78,12 @@ export class RecallService {
     const numbers = new Map(recordings.map((r, i) => [r.id, i + 1]));
     const filter = this.sessionFilter(sessions, recordings, numbers);
     const lists = await this.deps.passages.hybrid(campaignId, text, vector, model, filter);
-    const found = await this.deps.passages.get(mergeHybrid(lists, RECALL_MAX_PASSAGES), text);
+    const merged = mergeHybrid(lists, RECALL_MAX_PASSAGES);
+    // Marks only where the words are: a passage found by meaning shows its opening, unmarked.
+    const found = [
+      ...(await this.deps.passages.get(merged.words, text)).map((p) => view(p, 'words')),
+      ...(await this.deps.passages.get(merged.related)).map((p) => view(p, 'meaning')),
+    ];
 
     const rows = await this.deps.recall.searchEntries(campaignId, text, vector, RECALL_MAX_ENTRIES);
     const entries = [];
@@ -90,14 +95,16 @@ export class RecallService {
         gist: e.gist,
         sessions: await this.sessionsOf(campaignId, e.name, model, numbers),
       });
-    return { state, entries, passages: found.map(view) };
+    return { state, entries, passages: found };
   }
 
   async context(user: User, campaignId: string, passageId: string): Promise<RecallContext> {
     await this.allowed(user, campaignId);
     const c = await this.deps.passages.context(passageId).catch(() => undefined);
     if (!c || c.passage.campaignId !== campaignId) throw new DomainError('not_found');
-    return { passage: view(c.passage), before: c.before, after: c.after };
+    // Opened, the passage reads in full (a search snippet is only its first lines or the words around a match).
+    const passage = { ...view(c.passage, 'words'), snippet: c.passage.text };
+    return { passage, before: c.before, after: c.after };
   }
 
   /** The DM opened a result: the next processing job folds it into memory (0.8.1). */
@@ -189,7 +196,7 @@ export class RecallService {
   }
 }
 
-const view = (p: Passage): RecallPassage => ({
+const view = (p: Passage, match: RecallPassage['match']): RecallPassage => ({
   id: p.id,
   source: p.source,
   label: p.label,
@@ -197,4 +204,5 @@ const view = (p: Passage): RecallPassage => ({
   atMs: p.atMs,
   ref: p.ref,
   snippet: p.snippet ?? p.text.slice(0, SNIPPET_FALLBACK_CHARS),
+  match,
 });
