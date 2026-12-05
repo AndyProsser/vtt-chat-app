@@ -1,6 +1,6 @@
 {
-  "protocolVersion": 5,
-  "hash": "0f834f6f4800c39ab6573de260710be8a3b0a26b1c5c5a78cd5f68ea9f6a8343",
+  "protocolVersion": 6,
+  "hash": "f23e269fe58ac9a14e0116c0f3a12ccae6e49680161f9a0d65202caf0db92d96",
   "summary": {
     "clientFrames": [
       "audio.state",
