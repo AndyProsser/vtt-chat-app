@@ -128,10 +128,20 @@ install_packages() {
   run apt-get update -qq
   run env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
     postgresql valkey-server caddy curl ca-certificates openssl xz-utils rsync gnupg
+  install_pgvector
   if ((WITH_RECORDS)); then
     run env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
       ffmpeg build-essential cmake git zstd
   fi
+}
+
+# Recall (0.8.0) needs the pgvector extension for the installed Postgres major. Ubuntu packages it per major.
+install_pgvector() {
+  local major
+  major="$(find /usr/lib/postgresql -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | sort -V | tail -1)"
+  [[ -n $major ]] || die "Postgres is not installed, so pgvector cannot be"
+  run env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "postgresql-$major-pgvector" ||
+    die "could not install postgresql-$major-pgvector, which Recall needs (see docs/guides/OPERATOR-GUIDE.md)"
 }
 
 create_user() {

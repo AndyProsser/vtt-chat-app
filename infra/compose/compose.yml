@@ -36,7 +36,9 @@ services:
     # 18 keeps its data under /var/lib/postgresql (a version folder inside), so the volume is mounted there and is a NEW
     # volume, `postgres18-data`. An instance that ran 17 is moved over by ./upgrade-postgres-18.sh, which the installer
     # runs before starting anything; the old `postgres-data` volume is left untouched (0.7.0).
-    image: postgres:18-alpine
+    # Our own build of postgres:18-alpine with pgvector (Recall, 0.8.0; postgres.Dockerfile): same data layout, so an
+    # existing volume needs nothing but the image swap.
+    image: ${VTT_REGISTRY:-ghcr.io/andyprosser}/vtt-chat-postgres:${VTT_VERSION:-latest}
     restart: unless-stopped
     environment:
       POSTGRES_USER: vtt

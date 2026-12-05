@@ -778,6 +778,17 @@ ready") and update when they click; the app never restarts by itself mid-game. K
 (`~/.tauri/vtt-chat-updater.key`) safe and backed up: if it is lost, installed apps can never update again
 ([CLIENT-UPDATES.md](../architecture/CLIENT-UPDATES.md)).
 
+### Updating to 0.8: the database gains pgvector
+
+0.8.0 adds **Recall** (the DM's search over the campaign's memory), which needs the **pgvector** extension.
+
+- **Docker Compose:** the database now runs our own image, `vtt-chat-postgres`, which is `postgres:18-alpine` with
+  pgvector built in. It uses the same volume and the same file layout, so updating is only the image swap that
+  `vtt-admin update` (or `docker compose pull`, `up`) does anyway. Nothing is dumped or moved.
+- **Native:** the installer adds Ubuntu's `postgresql-<major>-pgvector` package for your Postgres major. If you update
+  by hand, install it before starting 0.8; the server stops before migrating, with a plain message, if the extension is
+  missing.
+
 ### Updating to 0.7: Postgres 18 and Valkey 9.1
 
 0.7.0 moves the database from Postgres 17 to **18**. The new image keeps its files in a different place, so the data

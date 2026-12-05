@@ -46,6 +46,11 @@ jobs:
             target: ''
             file: infra/compose/whisper-compat.Dockerfile
             context: infra/compose
+          # Postgres 18 Alpine with pgvector (Recall, 0.8.0).
+          - image: vtt-chat-postgres
+            target: ''
+            file: infra/compose/postgres.Dockerfile
+            context: infra/compose
           # Caddy with the Cloudflare DNS module (certificates without inbound 80/443).
           - image: vtt-chat-caddy
             target: ''

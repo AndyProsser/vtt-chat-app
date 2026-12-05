@@ -17,6 +17,12 @@ A review of the third-party services the Docker Compose stack runs (Postgres, Va
 
 The repo changes take effect on a machine when it pulls the new images (`vtt-admin update`, or `docker compose pull`); the running dev stack and the VM are not touched by the commit.
 
+**pgvector (0.8.0, Recall):** `infra/compose/postgres.Dockerfile` builds pgvector **v0.8.7** (the latest tag,
+2026-12-04) into `postgres:18-alpine` (pattern from MiGoller/postgres-pgvector). Alpine on purpose: the official
+`pgvector/pgvector` image is Debian, and moving an existing Alpine volume to a glibc image changes text collation
+underneath the database. Bump `PGVECTOR_VERSION` with the Postgres tag, after `CREATE EXTENSION vector` and the Recall
+tests pass on it. Native installs use Ubuntu's `postgresql-<major>-pgvector`.
+
 ## The short version
 
 | Service            | We pin                                                                                             | Running (VM)                  | Current                                                                        | Supported until                                             | Verdict                                                                                                                                               |

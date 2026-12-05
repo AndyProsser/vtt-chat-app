@@ -10,7 +10,8 @@
 name: vtt-dev
 services:
   postgres:
-    image: postgres:18-alpine
+    # The same pgvector build production runs (Recall needs the extension; tests run against this).
+    build: { context: ../compose, dockerfile: postgres.Dockerfile }
     environment:
       POSTGRES_PASSWORD: scratch
       POSTGRES_DB: vtt

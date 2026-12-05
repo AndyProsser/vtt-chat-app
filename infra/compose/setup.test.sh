@@ -44,7 +44,13 @@ grep -q 'cap_drop: \[ALL\]' "$src/compose.yml" || fail "compose.yml no longer dr
 [[ $(grep -c -- '--cap-add DAC_READ_SEARCH' "$src/backup.sh") == 2 ]] || fail "backup.sh must add DAC_READ_SEARCH to both volume readers"
 [[ $(grep -c -- '--cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER' "$src/restore.sh") == 2 ]] || fail "restore.sh must add CHOWN, DAC_OVERRIDE and FOWNER to both volume writers"
 # 0.7.0: Postgres 18 and Valkey 9.1.4, and the way an instance on 17 is moved over
-grep -q 'image: postgres:18-alpine' "$src/compose.yml" || fail "compose.yml must pin postgres:18-alpine"
+# 0.8.0: our own Postgres 18 Alpine image with pgvector (Recall). Alpine, so existing volumes keep their collation.
+grep -q 'vtt-chat-postgres:' "$src/compose.yml" || fail "compose.yml must run the vtt-chat-postgres image (pgvector)"
+grep -q '^FROM postgres:18-alpine' "$src/postgres.Dockerfile" || fail "postgres.Dockerfile must build FROM postgres:18-alpine"
+grep -q '^ARG PGVECTOR_VERSION=v0\.8\.7' "$src/postgres.Dockerfile" || fail "postgres.Dockerfile must pin PGVECTOR_VERSION v0.8.7"
+grep -q 'image: vtt-chat-postgres' "$src/../../.github/workflows/images.yml" || fail "images.yml must build vtt-chat-postgres"
+grep -q 'pgvector' "$src/../install.sh" || fail "the native install must install pgvector"
+grep -q 'postgres.Dockerfile' "$src/../dev/compose.yml" || fail "the dev database must have pgvector too (tests need it)"
 grep -q 'postgres18-data:/var/lib/postgresql\]' "$src/compose.yml" || fail "Postgres 18 needs its own volume mounted at /var/lib/postgresql (not .../data)"
 grep -q 'valkey/valkey:9.1.4-alpine' "$src/compose.yml" || fail "compose.yml must pin valkey/valkey:9.1.4-alpine"
 [[ -x $src/upgrade-postgres-18.sh ]] || fail "upgrade-postgres-18.sh must exist and be executable"
