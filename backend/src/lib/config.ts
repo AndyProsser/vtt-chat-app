@@ -76,6 +76,8 @@ export interface BackendConfig {
   recordCues: ReadonlySet<CueKind>;
   /** Directory for uploaded files (handouts, soundboard clips). Unset: only text snippets work. */
   mediaDir: string | undefined;
+  /** The server's own Ollama, for Recall's search and live indexing (0.8.0). Unreachable: Recall falls back to words. */
+  ollamaUrl: string;
   /**
    * The largest single file the DM may attach to their notes, in bytes (`GM_NOTES_MAX_MB`, default 100).
    * A technical ceiling so one upload cannot fill the disk, in the operator's hands (Stage 11 item 5): the product
@@ -150,6 +152,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BackendConfig 
     starterSounds: env.STARTER_SOUNDS !== '0',
     recordCues: parseRecordCues(env.RECORD_CUES),
     mediaDir: env.MEDIA_DIR || undefined,
+    ollamaUrl: env.OLLAMA_URL || 'http://127.0.0.1:11434',
     gmNotesMaxBytes: megabytes(env.GM_NOTES_MAX_MB, 100),
     webDir: env.WEB_DIR || undefined,
     statusDir: env.STATUS_DIR || undefined,

@@ -14,6 +14,7 @@ import type { User } from '../../types/index.js';
 import { DomainError } from '../errors.js';
 import { detectMedia, type MediaStorage } from '../media/mediaStorage.js';
 import type { Store } from '../store/store.js';
+import type { RecallLive } from '../recall/liveIndex.js';
 import type { GlossaryTerm, GmNoteFile, MediaFile, TableStore } from './tableStore.js';
 
 export interface GmNotesDeps {
@@ -22,6 +23,8 @@ export interface GmNotesDeps {
   media: MediaStorage | undefined;
   /** The largest single attachment, in bytes (the operator's `GM_NOTES_MAX_MB`). */
   maxFileBytes: number;
+  /** Recall's live writes (0.8.0); absent when Recall cannot run (no Postgres) or in tests that do not need it. */
+  liveIndex?: RecallLive;
   now?: () => number;
   newId?: () => string;
 }
@@ -94,6 +97,7 @@ export class GmNotesService {
       throw new DomainError('too_large', 'these notes are too long to save');
     const updatedAt = this.now();
     await this.deps.table.putGmNotes({ campaignId, body: text, updatedAt, updatedBy: user.id });
+    void this.indexNotes(campaignId, text);
     return { updatedAt };
   }
 
@@ -146,6 +150,8 @@ export class GmNotesService {
       await this.discard(media.id);
       throw error;
     }
+    // A PDF's text joins the notes' passages (the worker reads it): reindex the notes, which queues that.
+    if (detected.kind === 'pdf') void this.reindexNotes(campaignId);
     return {
       id: file.id,
       name,
@@ -184,6 +190,7 @@ export class GmNotesService {
     const file = await this.ownFile(campaignId, fileId);
     await this.deps.table.deleteGmNoteFile(file.id);
     await this.discard(file.mediaId);
+    void this.reindexNotes(campaignId);
   }
 
   private async discard(mediaId: string): Promise<void> {
@@ -215,6 +222,7 @@ export class GmNotesService {
     };
     if (!(await this.deps.table.putGlossaryTerm(term)))
       throw new DomainError('conflict', 'the glossary already has that term');
+    this.indexTerm(term);
     return term;
   }
 
@@ -236,6 +244,7 @@ export class GmNotesService {
     };
     if (!(await this.deps.table.putGlossaryTerm(next)))
       throw new DomainError('conflict', 'the glossary already has that term');
+    this.indexTerm(next);
     return next;
   }
 
@@ -246,7 +255,37 @@ export class GmNotesService {
     if (current.status === 'approved') return current;
     const next: GlossaryTerm = { ...current, status: 'approved' };
     await this.deps.table.putGlossaryTerm(next);
+    this.indexTerm(next);
     return next;
+  }
+
+  /** Recall (fire-and-forget: never holds up or fails the DM's save). PDFs' text needs the worker. */
+  private async indexNotes(campaignId: string, body: string): Promise<void> {
+    if (!this.deps.liveIndex) return;
+    const files = await this.deps.table.listGmNoteFiles(campaignId).catch(() => []);
+    const kinds = await Promise.all(
+      files.map((f) => this.deps.table.getMedia(f.mediaId).catch(() => undefined)),
+    );
+    await this.deps.liveIndex.dmNotes(
+      campaignId,
+      body,
+      kinds.some((m) => m?.kind === 'pdf'),
+    );
+  }
+
+  private async reindexNotes(campaignId: string): Promise<void> {
+    const notes = await this.deps.table.getGmNotes(campaignId).catch(() => undefined);
+    await this.indexNotes(campaignId, notes?.body ?? '');
+  }
+
+  private indexTerm(t: GlossaryTerm): void {
+    void this.deps.liveIndex?.term({
+      id: t.id,
+      campaignId: t.campaignId,
+      term: t.term,
+      aliases: t.aliases,
+      gist: t.gist ?? '',
+    });
   }
 
   /** Removes a term, or turns a suggestion down. */

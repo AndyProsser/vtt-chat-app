@@ -1,6 +1,7 @@
 import type pg from 'pg';
 
 import type { ChatLine, TranscriptLine } from './chunk.js';
+import { termText } from './drafts.js';
 
 /**
  * What the indexer reads (0.8.0, Recall). Privacy lives in the queries: transcript lines only from non-private tracks,
@@ -116,7 +117,7 @@ export class PostgresRecallSources implements RecallSources {
     );
     const chat = await q<{ id: string; at: string; name: string; text: string }>(
       `SELECT id, at, coalesce(speaker, sender_name) AS name, text FROM chat_messages
-        WHERE campaign_id = $1 AND recipient_id IS NULL ORDER BY at`,
+        WHERE campaign_id = $1 AND recipient_id IS NULL AND kind <> 'notice' ORDER BY at`,
     );
     const recordings = await q<{ id: string }>(
       `SELECT id FROM recordings WHERE campaign_id = $1 AND status = 'processed' ORDER BY started_at`,
@@ -139,9 +140,11 @@ export class PostgresRecallSources implements RecallSources {
       recordingIds: recordings.map((r) => r.id),
       terms: terms.map((t) => ({
         id: t.id,
-        text: [t.term, ...(Array.isArray(t.aliases) ? t.aliases : []), t.gist]
-          .filter(Boolean)
-          .join('; '),
+        text: termText({
+          term: t.term,
+          aliases: Array.isArray(t.aliases) ? t.aliases : [],
+          gist: t.gist,
+        }),
       })),
     };
   }

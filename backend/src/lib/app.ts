@@ -37,6 +37,7 @@ import { SoundLibraryService } from './soundboard/soundLibraryService.js';
 import type { SoundStore } from './soundboard/soundStore.js';
 import { GmNotesService } from './table/gmNotesService.js';
 import { HandoutService } from './table/handoutService.js';
+import type { RecallLive } from './recall/liveIndex.js';
 import { LootService } from './table/lootService.js';
 import type { TableStore } from './table/tableStore.js';
 import { RecordingState } from './recording/recordingState.js';
@@ -121,6 +122,8 @@ export interface AppDeps {
   jobs?: JobQueue;
   /** Handouts, maps, images and snippets. Omit to leave those routes off. */
   table?: TableStore;
+  /** Recall's live writes (0.8.0); needs Postgres. */
+  liveIndex?: RecallLive;
   /** Where uploaded file bytes live. Without it only text snippets work. */
   media?: MediaStorage;
   /** The DM's sound library. Needs `table` and (for clips) `media`. */
@@ -149,6 +152,7 @@ export function createApp({
   records,
   jobs,
   table,
+  liveIndex,
   media,
   sounds,
   schedule,
@@ -355,13 +359,19 @@ export function createApp({
   app.use('/api/ddb', ddbRoutes({ accounts, ...(ddb ? { ddb } : {}) }));
 
   if (table) {
-    const handouts = new HandoutService({ store, table, media });
+    const handouts = new HandoutService({
+      store,
+      table,
+      media,
+      ...(liveIndex ? { liveIndex } : {}),
+    });
     const maxFileBytes = config.gmNotesMaxBytes ?? 100 * 1024 * 1024;
     const gm = new GmNotesService({
       store,
       table,
       media,
       maxFileBytes,
+      ...(liveIndex ? { liveIndex } : {}),
     });
     app.use('/api/campaigns/:campaignId/gm', gmNotesRoutes({ accounts, gm, maxFileBytes }));
     app.use(

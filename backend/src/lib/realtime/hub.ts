@@ -16,6 +16,7 @@ import { DomainError } from '../errors.js';
 import { RateLimiter } from '../http/rateLimit.js';
 import { serverVersion } from '../version.js';
 import type { Store } from '../store/store.js';
+import type { RecallLive } from '../recall/liveIndex.js';
 import { PresenceTracker } from './presence.js';
 import {
   parseClientFrame,
@@ -60,6 +61,8 @@ export interface HubOptions {
   store: Store;
   accounts: AccountService;
   replay: ReplayBuffer;
+  /** Recall's live writes (0.8.0): table chat becomes findable at once. */
+  liveIndex?: RecallLive;
   presence?: PresenceTracker;
   /** Whether each campaign is recording. Shared with the REST layer, which changes it. */
   recording?: RecordingState;
@@ -825,6 +828,17 @@ export class Hub {
       at,
       kind,
       ...(lang !== undefined ? { lang } : {}),
+      ...(speaker !== undefined ? { speaker } : {}),
+    });
+    // Recall (0.8.0): a table line is findable at once. Fire-and-forget: never slows or fails the line.
+    void this.options.liveIndex?.chat({
+      id,
+      campaignId: data.campaignId,
+      senderName: name,
+      recipientId: null,
+      text: data.text,
+      at,
+      kind,
       ...(speaker !== undefined ? { speaker } : {}),
     });
     // `id` lets a client that sees the same line twice (replay + history) keep one copy.

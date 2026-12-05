@@ -1,0 +1,151 @@
+import { MemoryPassageStore, type Embedder } from '@vtt-chat-app/ai';
+import { DEFAULT_AI_SETTINGS, setAiSetting, type AiSettings } from '@vtt-chat-app/shared';
+import { describe, expect, it } from 'vitest';
+
+import { LiveIndex } from '../../../src/lib/recall/liveIndex.js';
+
+const unit = (seed: number): number[] => {
+  const v = Array.from({ length: 256 }, (_, i) => Math.sin(seed + i));
+  const len = Math.hypot(...v);
+  return v.map((x) => x / len);
+};
+
+function setup(opts: { settings?: AiSettings; failEmbed?: boolean } = {}) {
+  const passages = new MemoryPassageStore();
+  const termVectors = new Map<string, number[]>();
+  const queued: string[] = [];
+  const embedder: Embedder = {
+    model: 'nomic-embed-text',
+    where: 'local',
+    embedDocuments: async (texts) => {
+      if (opts.failEmbed) throw new Error('ollama is restarting');
+      return texts.map((t) => unit(t.length));
+    },
+    embedQuery: async (t) => unit(t.length),
+  };
+  const live = new LiveIndex({
+    passages,
+    terms: {
+      setTermEmbeddings: async (rows) => rows.forEach((r) => termVectors.set(r.id, r.embedding)),
+    },
+    embedder,
+    settings: async () => opts.settings ?? DEFAULT_AI_SETTINGS,
+    enqueueCampaign: async (id) => void queued.push(id),
+  });
+  const everything = async () => {
+    const ids = await passages.hybrid('c1', 'x', unit(1), 'nomic-embed-text', {}, 1000);
+    const missing = await passages.missingEmbeddings('c1', 1000);
+    return passages.get([...ids.vector, ...missing.map((m) => m.id)]);
+  };
+  return { live, passages, termVectors, queued, everything };
+}
+
+const line = (over: Partial<Parameters<LiveIndex['chat']>[0]> = {}) => ({
+  id: 'm1',
+  campaignId: 'c1',
+  senderName: 'Pat',
+  recipientId: null,
+  text: 'Osric sold us a map',
+  at: 60_000,
+  kind: 'chat' as const,
+  ...over,
+});
+
+const handout = (over = {}) => ({
+  id: 'h1',
+  campaignId: 'c1',
+  title: 'The Skelling map',
+  body: 'Drawn on sailcloth.',
+  tags: ['map'],
+  visibility: 'all' as const,
+  mediaIds: [] as string[],
+  hasPdf: false,
+  ...over,
+});
+
+describe('LiveIndex', () => {
+  it('makes a table chat line a passage straight away', async () => {
+    const { live, everything } = setup();
+    await live.chat(line());
+    const [p] = await everything();
+    expect(p).toMatchObject({
+      source: 'chat',
+      ref: 'm1',
+      visibility: 'table',
+      text: 'Pat: Osric sold us a map',
+    });
+  });
+
+  it('never indexes a whisper or a server notice', async () => {
+    const { live, everything } = setup();
+    await live.chat(line({ recipientId: 'dm' }));
+    await live.chat(line({ id: 'n1', kind: 'notice', senderName: '' }));
+    expect(await everything()).toEqual([]);
+  });
+
+  it('shows an NPC line under the NPC’s name', async () => {
+    const { live, everything } = setup();
+    await live.chat(line({ speaker: 'Mother Tidewarden', text: 'The bell rings.' }));
+    expect((await everything())[0]!.text).toBe('Mother Tidewarden: The bell rings.');
+  });
+
+  it('replaces the DM Notes passages on each save, as DM-only', async () => {
+    const { live, everything } = setup();
+    await live.dmNotes('c1', '## NPCs\n\nOsric sells maps.', false);
+    await live.dmNotes('c1', '## Places\n\nGreywick Light.', false);
+    const got = await everything();
+    expect(got.map((p) => [p.source, p.visibility, p.text])).toEqual([
+      ['dm-notes', 'dm', 'Greywick Light.'],
+    ]);
+  });
+
+  it('queues the campaign when notes have PDFs, so their text comes back', async () => {
+    const { live, queued } = setup();
+    await live.dmNotes('c1', 'body', true);
+    expect(queued).toEqual(['c1']);
+  });
+
+  it('indexes a handout by who it was shared with, and flips it when un-shared', async () => {
+    const { live, everything } = setup();
+    await live.handout(handout());
+    expect((await everything()).every((p) => p.visibility === 'table')).toBe(true);
+    await live.handout(handout({ visibility: 'some' }));
+    const got = await everything();
+    expect(got.length).toBeGreaterThan(0);
+    expect(got.every((p) => p.visibility === 'dm')).toBe(true);
+  });
+
+  it('removes a deleted handout', async () => {
+    const { live, everything } = setup();
+    await live.handout(handout());
+    await live.handoutDeleted('c1', 'h1');
+    expect(await everything()).toEqual([]);
+  });
+
+  it('keeps a passage without an embedding when the model is down, and does not throw', async () => {
+    const { live, passages } = setup({ failEmbed: true });
+    await expect(live.chat(line())).resolves.toBeUndefined();
+    expect(await passages.missingEmbeddings('c1', 10)).toHaveLength(1);
+  });
+
+  it('re-embeds a glossary entry when it changes', async () => {
+    const { live, termVectors } = setup();
+    await live.term({
+      id: 't1',
+      campaignId: 'c1',
+      term: 'Osric',
+      aliases: ['the ringer'],
+      gist: 'ghost',
+    });
+    expect(termVectors.get('t1')).toHaveLength(256);
+  });
+
+  it('does nothing when Recall is off', async () => {
+    const settings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.enabled', 'false');
+    const { live, everything, termVectors } = setup({ settings });
+    await live.chat(line());
+    await live.term({ id: 't1', campaignId: 'c1', term: 'Osric', aliases: [], gist: '' });
+    expect(await everything()).toEqual([]);
+    expect(termVectors.size).toBe(0);
+  });
+});

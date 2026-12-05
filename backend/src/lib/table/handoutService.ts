@@ -18,6 +18,7 @@ import type {
   TableStore,
   Viewer,
 } from './tableStore.js';
+import type { RecallLive } from '../recall/liveIndex.js';
 
 const MAX_TAGS = 8;
 const MAX_TAG_LENGTH = 24;
@@ -37,6 +38,8 @@ export interface HandoutDeps {
   store: Store;
   table: TableStore;
   media: MediaStorage | undefined;
+  /** Recall's live writes (0.8.0). */
+  liveIndex?: RecallLive;
   now?: () => number;
   newId?: () => string;
 }
@@ -98,7 +101,7 @@ export class HandoutService {
       createdAt: this.now(),
       tags: [],
     };
-    await this.deps.table.putHandout(handout);
+    await this.save(handout);
     return handout;
   }
 
@@ -137,7 +140,7 @@ export class HandoutService {
         createdAt: this.now(),
         tags: [],
       };
-      await this.deps.table.putHandout(handout);
+      await this.save(handout);
       return handout;
     } catch (error) {
       await this.discard(media.id);
@@ -164,7 +167,7 @@ export class HandoutService {
     const media = await this.storeFile(user, campaignId, input, 'image');
     try {
       const next: Handout = { ...current, mediaIds: [...current.mediaIds, media.id] };
-      await this.deps.table.putHandout(next);
+      await this.save(next);
       return next;
     } catch (error) {
       await this.discard(media.id);
@@ -190,7 +193,7 @@ export class HandoutService {
         'a handout needs at least one picture; delete it instead',
       );
     const next: Handout = { ...current, mediaIds: current.mediaIds.filter((_, i) => i !== index) };
-    await this.deps.table.putHandout(next);
+    await this.save(next);
     await this.deps.table.deleteMedia(mediaId);
     await this.deps.media?.delete(mediaId);
     return next;
@@ -213,7 +216,7 @@ export class HandoutService {
       order.every((i) => Number.isInteger(i) && i >= 0 && i < n);
     if (!shuffle) throw new DomainError('invalid_input', 'the order must list each picture once');
     const next: Handout = { ...current, mediaIds: order.map((i) => current.mediaIds[i]!) };
-    await this.deps.table.putHandout(next);
+    await this.save(next);
     return next;
   }
 
@@ -269,6 +272,24 @@ export class HandoutService {
   }
 
   /** Don't leave an orphaned file behind if a database write failed. */
+  /** Every handout write goes through here, so Recall sees each change (fire-and-forget). */
+  private async save(handout: Handout): Promise<void> {
+    await this.deps.table.putHandout(handout);
+    this.index(handout);
+  }
+
+  private index(h: Handout): void {
+    void this.deps.liveIndex?.handout({
+      id: h.id,
+      campaignId: h.campaignId,
+      title: h.title,
+      body: h.body,
+      tags: h.tags,
+      visibility: h.visibility,
+      hasPdf: h.kind === 'pdf',
+    });
+  }
+
   private async discard(mediaId: string): Promise<void> {
     await this.deps.media?.delete(mediaId).catch(() => undefined);
     await this.deps.table.deleteMedia(mediaId).catch(() => undefined);
@@ -299,7 +320,7 @@ export class HandoutService {
       }
       next = { ...handout, visibility: 'some', recipients: ids };
     }
-    await this.deps.table.putHandout(next);
+    await this.save(next);
     return { handout: next, audience: { everyone: to === 'all', userIds: next.recipients } };
   }
 
@@ -311,7 +332,7 @@ export class HandoutService {
       visibility: 'dm',
       recipients: [],
     };
-    await this.deps.table.putHandout(next);
+    await this.save(next);
     return next;
   }
 
@@ -343,7 +364,7 @@ export class HandoutService {
       next.body = optional && changes.text.trim() === '' ? null : changes.text;
     }
     if (changes.tags !== undefined) next.tags = cleanTags(changes.tags);
-    await this.deps.table.putHandout(next);
+    await this.save(next);
     return next;
   }
 
@@ -383,6 +404,7 @@ export class HandoutService {
     // One conditional update, not read-then-write: if the DM hides or changes it meanwhile, this does nothing.
     const widened = await this.deps.table.widenHandoutToParty(campaignId, handoutId, user.id);
     if (!widened) throw new DomainError('not_found');
+    this.index(widened);
     return { handout: widened, audience: { everyone: true, userIds: [] } };
   }
 
@@ -421,6 +443,7 @@ export class HandoutService {
     await this.requireDm(user, campaignId);
     const handout = await this.own(campaignId, handoutId);
     await this.deps.table.deleteHandout(handout.id);
+    void this.deps.liveIndex?.handoutDeleted(campaignId, handout.id);
     for (const mediaId of handout.mediaIds) {
       await this.deps.table.deleteMedia(mediaId);
       await this.deps.media?.delete(mediaId);

@@ -3,9 +3,10 @@ import type { AiSettings } from '@vtt-chat-app/shared';
 import type { JobQueue } from '../jobs/queue.js';
 import type { JobHandler } from '../jobs/worker.js';
 import type { Job } from '../../types/index.js';
-import { chunkChat, chunkMarkdown, chunkTranscript } from './chunk.js';
+import { chunkMarkdown, chunkTranscript } from './chunk.js';
+import { chatDrafts, dmNotesDrafts, handoutDrafts, type Draft } from './drafts.js';
 import { EMBED_BATCH, RECALL_DIMENSIONS, type Embedder } from './embeddings.js';
-import type { PassageInput, PassageScope, PassageStore } from './passageStore.js';
+import type { PassageScope, PassageStore } from './passageStore.js';
 import type { RecallSources } from './sources.js';
 
 /**
@@ -36,9 +37,6 @@ const hms = (ms: number): string => {
   const ss = String(s % 60).padStart(2, '0');
   return `${Math.floor(s / 3600)}:${mm}:${ss}`;
 };
-const minute = (at: number): string => new Date(at).toISOString().slice(0, 16).replace('T', ' ');
-
-type Draft = Omit<PassageInput, 'campaignId' | 'embedding' | 'model'>;
 
 export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler {
   const now = deps.now ?? Date.now;
@@ -128,51 +126,17 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
     async function indexCampaign(campaignId: string): Promise<void> {
       const parts = await deps.sources.campaignParts(campaignId);
       if (!parts) return;
-      const none = { recordingId: null, atMs: null, sourceIds: [] as string[] };
       const notesPdfs = (await Promise.all(parts.dmNoteFileIds.map(pdf)))
         .filter(Boolean)
         .join('\n\n');
-      await write(
-        campaignId,
-        { source: 'dm-notes' },
-        chunkMarkdown([parts.dmNotes, notesPdfs].filter(Boolean).join('\n\n')).map((c) => ({
-          ...none,
-          source: 'dm-notes',
-          ref: c.heading || null,
-          label: `DM Notes${c.heading ? ` · ${c.heading}` : ''}`,
-          visibility: 'dm',
-          text: c.text,
-        })),
-      );
+      await write(campaignId, { source: 'dm-notes' }, dmNotesDrafts(parts.dmNotes, notesPdfs));
       const handouts: Draft[] = [];
       for (const h of parts.handouts) {
         const pdfs = (await Promise.all(h.pdfMediaIds.map(pdf))).filter(Boolean).join('\n\n');
-        const tags = h.tags.length ? h.tags.map((t) => `#${t}`).join(' ') : '';
-        const text = [h.title, h.body ?? '', pdfs, tags].filter(Boolean).join('\n\n');
-        for (const c of chunkMarkdown(text))
-          handouts.push({
-            ...none,
-            source: 'handout',
-            ref: h.id,
-            label: h.title,
-            visibility: h.toParty ? 'table' : 'dm',
-            text: c.text,
-          });
+        handouts.push(...handoutDrafts(h, pdfs));
       }
       await write(campaignId, { source: 'handout' }, handouts);
-      await write(
-        campaignId,
-        { source: 'chat' },
-        chunkChat(parts.chat).map((c) => ({
-          ...none,
-          source: 'chat',
-          ref: c.ids[0]!,
-          label: `Chat · ${minute(c.at)}`,
-          visibility: 'table',
-          sourceIds: c.ids,
-          text: c.text,
-        })),
-      );
+      await write(campaignId, { source: 'chat' }, chatDrafts(parts.chat));
       for (const id of parts.recordingIds) await indexRecording(id);
       const vectors = await embed(parts.terms.map((t) => t.text));
       await deps.sources.setTermEmbeddings(

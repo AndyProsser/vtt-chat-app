@@ -57,6 +57,9 @@ import {
   type RecordsStore,
 } from '@vtt-chat-app/ai';
 import type pg from 'pg';
+import { INDEX_PASSAGES_JOB, PostgresPassageStore, PostgresRecallSources } from '@vtt-chat-app/ai';
+import { LiveIndex } from './lib/recall/liveIndex.js';
+import { createSettingsEmbedder } from './lib/recall/settingsEmbedder.js';
 import { syncFromConfig } from './lib/updates/runSync.js';
 import { DigestService } from './lib/digest/digestService.js';
 
@@ -90,6 +93,22 @@ if (isEntryPoint) {
   }
   const records: RecordsStore = pool ? new PostgresRecordsStore(pool) : new MemoryRecordsStore();
   const table = pool ? new PostgresTableStore(pool) : new MemoryTableStore();
+  // Recall (0.8.0): live writes need Postgres (pgvector). Without a database there is no Recall at all.
+  const liveIndex = pool
+    ? (() => {
+        const aiSettings = async () => (await store.getSettings()).ai;
+        const jobs = new PostgresJobQueue(pool);
+        return new LiveIndex({
+          passages: new PostgresPassageStore(pool),
+          terms: new PostgresRecallSources(pool),
+          embedder: createSettingsEmbedder(config.ollamaUrl, aiSettings),
+          settings: aiSettings,
+          enqueueCampaign: async (campaignId) =>
+            void (await jobs.enqueue({ kind: INDEX_PASSAGES_JOB, campaignId }, Date.now())),
+          log: (line) => console.warn(`[recall] ${line}`),
+        });
+      })()
+    : undefined;
   const sounds = pool ? new PostgresSoundStore(pool) : new MemorySoundStore();
   const schedule = pool ? new PostgresScheduleStore(pool) : new MemoryScheduleStore();
   const media = config.mediaDir ? new DiskMediaStorage(config.mediaDir) : undefined;
@@ -136,6 +155,7 @@ if (isEntryPoint) {
   parties.startTicking();
   const hub = new Hub({
     store,
+    ...(liveIndex ? { liveIndex } : {}),
     accounts: new AccountService({ store }),
     replay,
     acks,
@@ -334,6 +354,7 @@ if (isEntryPoint) {
       capture?.onVoiceEffect(campaignId, accountId, voice),
     ...(pool ? { jobs: new PostgresJobQueue(pool) } : {}),
     table,
+    ...(liveIndex ? { liveIndex } : {}),
     sounds,
     schedule,
     onNotified: () => void relay.flush().catch(() => undefined),
