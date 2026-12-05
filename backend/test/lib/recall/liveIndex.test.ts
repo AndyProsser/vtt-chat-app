@@ -64,6 +64,35 @@ const handout = (over = {}) => ({
 });
 
 describe('LiveIndex', () => {
+  it('applies writes to one scope in the order they were made, however long each embed takes (security review)', async () => {
+    const passages = new MemoryPassageStore();
+    let call = 0;
+    const slowFirst: Embedder = {
+      model: 'nomic-embed-text',
+      where: 'local',
+      // The first write (shared with the party) embeds slowly; the second (hidden from them) quickly.
+      embedDocuments: async (texts) => {
+        const mine = ++call;
+        await new Promise((r) => setTimeout(r, mine === 1 ? 30 : 0));
+        return texts.map((t) => unit(t.length));
+      },
+      embedQuery: async (t) => unit(t.length),
+    };
+    const live = new LiveIndex({
+      passages,
+      terms: { setTermEmbeddings: async () => undefined },
+      embedder: slowFirst,
+      settings: async () => DEFAULT_AI_SETTINGS,
+      enqueueCampaign: async () => undefined,
+    });
+    const shared = live.handout(handout({ visibility: 'all' }));
+    const hidden = live.handout(handout({ visibility: 'some' }));
+    const deleted = live.handoutDeleted('c1', 'h1');
+    await Promise.all([shared, hidden, deleted]);
+    const ids = await passages.hybrid('c1', 'x', unit(1), 'nomic-embed-text', {}, 1000);
+    expect(ids.vector).toEqual([]); // the delete, made last, wins
+  });
+
   it('makes a table chat line a passage straight away', async () => {
     const { live, everything } = setup();
     await live.chat(line());

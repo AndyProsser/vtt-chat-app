@@ -51,6 +51,12 @@ export interface LiveHandout {
 
 export class LiveIndex {
   private readonly log: (message: string) => void;
+  /**
+   * The last write queued for each scope (campaign, source, ref). Writes to one scope run one after another, in the
+   * order they were made: otherwise a slow embed of "shared with the party" could land after a quick "hidden", or a
+   * delete, and leave a stale visibility or a deleted handout behind (security review, 2026-12-05).
+   */
+  private readonly tails = new Map<string, Promise<void>>();
 
   constructor(private readonly deps: LiveIndexDeps) {
     this.log = deps.log ?? (() => undefined);
@@ -93,7 +99,20 @@ export class LiveIndex {
     }
   }
 
-  private async write(
+  private write(campaignId: string, scope: PassageScope, drafts: () => Draft[]): Promise<void> {
+    const key = `${campaignId}\u0000${scope.source}\u0000${scope.recordingId ?? ''}\u0000${scope.ref ?? ''}`;
+    const next = (this.tails.get(key) ?? Promise.resolve()).then(() =>
+      this.writeNow(campaignId, scope, drafts),
+    );
+    this.tails.set(key, next);
+    // Forget a scope once its queue drains, so the map never grows.
+    void next.then(() => {
+      if (this.tails.get(key) === next) this.tails.delete(key);
+    });
+    return next;
+  }
+
+  private async writeNow(
     campaignId: string,
     scope: PassageScope,
     drafts: () => Draft[],
