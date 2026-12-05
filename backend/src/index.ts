@@ -173,6 +173,14 @@ if (isEntryPoint) {
   const hub = new Hub({
     store,
     ...(liveIndex ? { liveIndex } : {}),
+    ...(recall
+      ? {
+          recall: {
+            state: (id: string) => recall.state(id),
+            warmUp: (id: string) => recall.warmUp(id),
+          },
+        }
+      : {}),
     accounts: new AccountService({ store }),
     replay,
     acks,

@@ -32,6 +32,9 @@ export interface Store {
    * signal, never presence's own source of truth.
    */
   recordOnlineCount(count: number, now: number): Promise<void>;
+  /** The voice-room headcount, mirrored for the worker (0.8.0: local indexing waits while anyone is in voice). */
+  recordVoiceCount(count: number): Promise<void>;
+  voiceUserCount(): Promise<number>;
   onlineUserCount(): Promise<number>;
 
   countUsers(): Promise<number>;

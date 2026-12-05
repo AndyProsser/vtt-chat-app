@@ -264,6 +264,17 @@ export class PostgresStore implements Store {
     );
   }
 
+  async recordVoiceCount(count: number): Promise<void> {
+    await this.db.query('UPDATE instance_runtime SET voice_users = $1 WHERE id = 1', [count]);
+  }
+
+  async voiceUserCount(): Promise<number> {
+    const { rows } = await this.db.query<Row>(
+      'SELECT voice_users FROM instance_runtime WHERE id = 1',
+    );
+    return (rows[0]?.voice_users as number | undefined) ?? 0;
+  }
+
   async onlineUserCount(): Promise<number> {
     const { rows } = await this.db.query<Row>(
       'SELECT online_users FROM instance_runtime WHERE id = 1',

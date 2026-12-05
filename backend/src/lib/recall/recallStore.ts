@@ -38,6 +38,8 @@ export interface RecallStore {
   recordings(campaignId: string): Promise<RecallRecording[]>;
   /** The model the campaign was last fully indexed with, if it ever was. */
   indexedModel(campaignId: string): Promise<string | undefined>;
+  /** An `index-passages` job for the campaign (or one of its sessions) is queued or running. */
+  indexJobActive(campaignId: string): Promise<boolean>;
   /** Entries whose name or alias matches the query, then the nearest by meaning (similarity ≥ 0.5). */
   searchEntries(
     campaignId: string,
@@ -68,6 +70,8 @@ export class MemoryRecallStore implements RecallStore {
   /** Each campaign's sessions (test-facing). */
   readonly byCampaign = new Map<string, RecallRecording[]>();
   readonly indexed = new Map<string, string>();
+  /** Campaigns with an index job pending (test-facing). */
+  readonly indexJobs = new Set<string>();
   readonly entries: RecallEntryRow[] = [];
   readonly marks: RecallMark[] = [];
   activeUntil = 0;
@@ -76,6 +80,7 @@ export class MemoryRecallStore implements RecallStore {
     [...(this.byCampaign.get(campaignId) ?? [])].sort((a, b) => a.startedAt - b.startedAt);
 
   indexedModel = async (campaignId: string) => this.indexed.get(campaignId);
+  indexJobActive = async (campaignId: string) => this.indexJobs.has(campaignId);
 
   searchEntries = async (campaignId: string, q: string, vector: number[] | null, limit: number) => {
     const mine = this.entries.filter((e) => e.campaignId === campaignId);
@@ -128,6 +133,15 @@ export class PostgresRecallStore implements RecallStore {
       [campaignId],
     );
     return rows[0]?.model;
+  }
+
+  async indexJobActive(campaignId: string): Promise<boolean> {
+    const { rowCount } = await this.pool.query(
+      `SELECT 1 FROM jobs WHERE kind = 'index-passages' AND state IN ('queued', 'running')
+          AND (campaign_id = $1 OR recording_id IN (SELECT id FROM recordings WHERE campaign_id = $1)) LIMIT 1`,
+      [campaignId],
+    );
+    return (rowCount ?? 0) > 0;
   }
 
   async searchEntries(campaignId: string, q: string, vector: number[] | null, limit: number) {

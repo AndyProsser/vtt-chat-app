@@ -108,6 +108,15 @@ export class PresenceTracker {
     return users.size;
   }
 
+  /** How many different people are in a voice room, across every campaign (0.8.0: heavy local work waits for 0). */
+  voiceUsers(): number {
+    const users = new Set<string>();
+    for (const members of this.campaigns.values())
+      for (const [id, entry] of members)
+        if (entry.inVoice && entry.connections.size > 0) users.add(id);
+    return users.size;
+  }
+
   isOnline(campaignId: string, userId: string): boolean {
     return (this.campaigns.get(campaignId)?.get(userId)?.connections.size ?? 0) > 0;
   }

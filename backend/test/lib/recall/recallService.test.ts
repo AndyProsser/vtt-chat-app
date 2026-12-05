@@ -260,3 +260,19 @@ describe('RecallService.context and marks', () => {
     });
   });
 });
+
+describe('RecallService.state (row 3)', () => {
+  it('is off when the operator has Recall off', async () => {
+    settings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.enabled', 'false');
+    expect(await service.state(campaignId)).toBe('off');
+  });
+
+  it('is learning until indexed with the current model, and while an index job is pending', async () => {
+    expect(await service.state(campaignId)).toBe('ready');
+    recall.indexJobs.add(campaignId);
+    expect(await service.state(campaignId)).toBe('learning');
+    recall.indexJobs.clear();
+    recall.indexed.set(campaignId, 'an-older-model');
+    expect(await service.state(campaignId)).toBe('learning');
+  });
+});

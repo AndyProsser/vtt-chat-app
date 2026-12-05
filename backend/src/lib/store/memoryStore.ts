@@ -71,6 +71,11 @@ export class MemoryStore implements Store {
   recordOnlineCount = async (count: number): Promise<void> => {
     this.data.onlineUsers = count;
   };
+  private voiceUsers = 0;
+  recordVoiceCount = async (count: number): Promise<void> => {
+    this.voiceUsers = count;
+  };
+  voiceUserCount = async (): Promise<number> => this.voiceUsers;
   onlineUserCount = async (): Promise<number> => this.data.onlineUsers;
 
   countUsers = async (): Promise<number> => this.data.users.size;

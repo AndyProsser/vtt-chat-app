@@ -127,6 +127,15 @@ export class RecallService {
     });
   }
 
+  /** Row 3: what the DM's app shows (no tray item when off; a quiet "still learning" note meanwhile). */
+  async state(campaignId: string): Promise<'off' | 'learning' | 'ready'> {
+    const settings = await this.deps.settings();
+    if (!settings.recall.enabled) return 'off';
+    if ((await this.deps.recall.indexedModel(campaignId)) !== settings.recall.model)
+      return 'learning';
+    return (await this.deps.recall.indexJobActive(campaignId)) ? 'learning' : 'ready';
+  }
+
   /** A DM joined a table: load the embedding model now, so their first search is not the slow, cold one. */
   async warmUp(campaignId: string): Promise<void> {
     try {

@@ -1,6 +1,6 @@
 {
   "protocolVersion": 6,
-  "hash": "fbb90305a02673b6ab2cd85c45bb04adc55b6144d072c8f7cf780f300152972f",
+  "hash": "9449c4c7e8e8040f655b053713d79cf09852678ceaa9a90355f53f8fbca0a343",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -41,6 +41,7 @@
       "party.state",
       "player.muteRequested",
       "presence.update",
+      "recall.state",
       "recording.ack.update",
       "recording.state",
       "recording.status",

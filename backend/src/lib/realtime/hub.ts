@@ -63,6 +63,13 @@ export interface HubOptions {
   replay: ReplayBuffer;
   /** Recall's live writes (0.8.0): table chat becomes findable at once. */
   liveIndex?: RecallLive;
+  /** Recall's state for the DM's snapshot and its live event, and the model warm-up on a DM's arrival (row 3). */
+  recall?: {
+    state(campaignId: string): Promise<'off' | 'learning' | 'ready'>;
+    warmUp(campaignId: string): Promise<void>;
+  };
+  /** How often to look again while a connected DM's Recall is still learning (default 30 s; tests shorten it). */
+  recallPollMs?: number;
   presence?: PresenceTracker;
   /** Whether each campaign is recording. Shared with the REST layer, which changes it. */
   recording?: RecordingState;
@@ -497,6 +504,8 @@ export class Hub {
   }
 
   close(): void {
+    for (const watch of this.recallWatches.values()) clearInterval(watch.timer);
+    this.recallWatches.clear();
     for (const timer of this.emptyTimers.values()) clearTimeout(timer);
     this.emptyTimers.clear();
     this.soundboard?.close();
@@ -704,6 +713,7 @@ export class Hub {
       data.muted,
       data.status,
     );
+    this.mirrorVoiceCount();
     this.broadcast(data.campaignId, 'audio.update', {
       campaignId: data.campaignId,
       userId: auth.user.id,
@@ -1210,6 +1220,59 @@ export class Hub {
     void this.options.store
       .recordOnlineCount(this.presence.onlineUsers(), this.now())
       .catch(() => undefined);
+    this.mirrorVoiceCount();
+  }
+
+  /** Like the online count: how many are in voice, for the worker's indexing to wait on (key rule 2). */
+  private mirrorVoiceCount(): void {
+    void this.options.store.recordVoiceCount(this.presence.voiceUsers()).catch(() => undefined);
+  }
+
+  // ---- Recall's state (row 3) ----
+
+  /** Campaigns whose Recall is still learning while their DM is connected: looked at again until it is not. */
+  private readonly recallWatches = new Map<
+    string,
+    { timer: ReturnType<typeof setInterval>; last: 'off' | 'learning' | 'ready' }
+  >();
+
+  /** A DM joined: warm the model, and watch a learning Recall until it is ready. Never holds up the join. */
+  private async recallOnDmJoin(
+    campaignId: string,
+    current: 'off' | 'learning' | 'ready',
+  ): Promise<void> {
+    const recall = this.options.recall;
+    if (!recall) return;
+    void recall.warmUp(campaignId).catch(() => undefined);
+    if (current !== 'learning' || this.recallWatches.has(campaignId)) return;
+    const timer = setInterval(
+      () => void this.recallTick(campaignId),
+      this.options.recallPollMs ?? 30_000,
+    );
+    timer.unref?.();
+    this.recallWatches.set(campaignId, { timer, last: current });
+  }
+
+  private async recallTick(campaignId: string): Promise<void> {
+    const watch = this.recallWatches.get(campaignId);
+    if (!watch || !this.options.recall) return;
+    const dms = await this.dmUserIds(campaignId);
+    const dmHere = (state: ConnState) =>
+      state.auth != null && state.campaigns.has(campaignId) && dms.has(state.auth.user.id);
+    if (![...this.connections.values()].some(dmHere)) {
+      clearInterval(watch.timer);
+      this.recallWatches.delete(campaignId);
+      return;
+    }
+    const now = await this.options.recall.state(campaignId).catch(() => watch.last);
+    if (now !== watch.last) {
+      watch.last = now;
+      this.broadcast(campaignId, 'recall.state', { campaignId, state: now }, { only: dmHere });
+    }
+    if (now !== 'learning') {
+      clearInterval(watch.timer);
+      this.recallWatches.delete(campaignId);
+    }
   }
 
   private drop(state: ConnState, reason: string): void {
@@ -1261,6 +1324,12 @@ export class Hub {
     return members;
   }
 
+  private async recallStateFor(campaignId: string): Promise<'off' | 'learning' | 'ready'> {
+    const state = await this.options.recall!.state(campaignId).catch(() => 'off' as const);
+    void this.recallOnDmJoin(campaignId, state);
+    return state;
+  }
+
   private async snapshot(campaignId: string, viewerIsDm: boolean, viewerId: string) {
     const { replay } = this.options;
     const members = await this.rosterMembers(campaignId, viewerIsDm);
@@ -1291,6 +1360,10 @@ export class Hub {
       }),
       ...(this.options.unreadSessions
         ? { unreadSessions: await this.options.unreadSessions(campaignId, viewerId) }
+        : {}),
+      // Row 3 (0.8.0): the DM's alone.
+      ...(viewerIsDm && this.options.recall
+        ? { recall: await this.recallStateFor(campaignId) }
         : {}),
       // Unread notifications, the viewer's own (missed while the app was closed).
       notifications: this.options.schedule
