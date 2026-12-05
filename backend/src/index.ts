@@ -59,6 +59,7 @@ import {
 import type pg from 'pg';
 import { INDEX_PASSAGES_JOB, PostgresPassageStore, PostgresRecallSources } from '@vtt-chat-app/ai';
 import { LiveIndex } from './lib/recall/liveIndex.js';
+import { MemoryLoreStore, PostgresLoreStore } from './lib/lore/loreStore.js';
 import { RecallService } from './lib/recall/recallService.js';
 import { PostgresRecallStore } from './lib/recall/recallStore.js';
 import { createSettingsEmbedder } from './lib/recall/settingsEmbedder.js';
@@ -125,6 +126,7 @@ if (isEntryPoint) {
       })()
     : undefined;
   const liveIndex = recallParts?.liveIndex;
+  const lore = pool ? new PostgresLoreStore(pool) : new MemoryLoreStore();
   const recall = recallParts?.recall;
   const sounds = pool ? new PostgresSoundStore(pool) : new MemorySoundStore();
   const schedule = pool ? new PostgresScheduleStore(pool) : new MemoryScheduleStore();
@@ -381,6 +383,7 @@ if (isEntryPoint) {
     table,
     ...(liveIndex ? { liveIndex } : {}),
     ...(recall ? { recall } : {}),
+    lore,
     sounds,
     schedule,
     onNotified: () => void relay.flush().catch(() => undefined),

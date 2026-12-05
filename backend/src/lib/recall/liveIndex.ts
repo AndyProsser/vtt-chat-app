@@ -2,6 +2,7 @@ import {
   chatDrafts,
   dmNotesDrafts,
   handoutDrafts,
+  loreDrafts,
   termText,
   type Draft,
   type Embedder,
@@ -84,6 +85,13 @@ export class LiveIndex {
     if (h.hasPdf) await this.queue(h.campaignId);
   }
 
+  /** An applied lore import's text: searchable, the DM's alone. */
+  async lore(campaignId: string, importId: string, text: string, title = 'Lore'): Promise<void> {
+    await this.write(campaignId, { source: 'lore', ref: importId }, () =>
+      loreDrafts(importId, title, text),
+    );
+  }
+
   async handoutDeleted(campaignId: string, handoutId: string): Promise<void> {
     await this.write(campaignId, { source: 'handout', ref: handoutId }, () => []);
   }
@@ -153,5 +161,5 @@ export class LiveIndex {
 /** What the services call: the live hooks only (a test double needs nothing else). */
 export type RecallLive = Pick<
   LiveIndex,
-  'chat' | 'dmNotes' | 'handout' | 'handoutDeleted' | 'term'
+  'chat' | 'dmNotes' | 'handout' | 'handoutDeleted' | 'term' | 'lore'
 >;

@@ -4,3 +4,4 @@ export * from './chat.js';
 export * from './records.js';
 export * from './recall.js';
 export * from './glossary.js';
+export * from './lore.js';

@@ -26,7 +26,9 @@ async function migratedTo(upTo: string) {
   await admin.query(`CREATE SCHEMA ${schema}`);
   const pool = createPool(TEST_DATABASE_URL!, { options: `-c search_path=${schema},public` });
   const early = await mkdtemp(join(tmpdir(), 'mig-'));
-  for (const f of (await readdir(MIGRATIONS_DIR)).filter((f) => /^\d{4}_.+\.sql$/.test(f) && f <= upTo))
+  for (const f of (await readdir(MIGRATIONS_DIR)).filter(
+    (f) => /^\d{4}_.+\.sql$/.test(f) && f <= upTo,
+  ))
     await copyFile(new URL(f, MIGRATIONS_DIR), join(early, f));
   await migrate(pool, pathToFileURL(`${early}/`));
   cleanups.push(async () => {
@@ -44,7 +46,9 @@ run('migration 0058: memory joins the glossary', () => {
     const q = (sql: string, args: unknown[] = []) => pool.query(sql, args);
     const campaign = randomUUID();
     const recording = randomUUID();
-    await q(`INSERT INTO campaigns (id, name, created_at) VALUES ($1, 'Saltmarrow', 1)`, [campaign]);
+    await q(`INSERT INTO campaigns (id, name, created_at) VALUES ($1, 'Saltmarrow', 1)`, [
+      campaign,
+    ]);
     await q(
       `INSERT INTO recordings (id, campaign_id, started_at, stopped_at, status) VALUES ($1, $2, 10, 20, 'processed')`,
       [recording, campaign],
@@ -94,14 +98,18 @@ run('migration 0058: memory joins the glossary', () => {
   it('keeps a DM gist the DM already wrote', async () => {
     const { pool, rest } = await migratedTo('0057_recall.sql');
     const campaign = randomUUID();
-    await pool.query(`INSERT INTO campaigns (id, name, created_at) VALUES ($1, 'C', 1)`, [campaign]);
+    await pool.query(`INSERT INTO campaigns (id, name, created_at) VALUES ($1, 'C', 1)`, [
+      campaign,
+    ]);
     await rest(); // 0058 adds gist; a DM gist set after the fact is the DM's
     await pool.query(
       `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, gist)
        VALUES ($1, $2, 'Pell', 'person', '[]', 'approved', 1, 'apologises for everything')`,
       [randomUUID(), campaign],
     );
-    const { rows } = await pool.query(`SELECT source, dm_owned FROM glossary_terms WHERE term = 'Pell'`);
+    const { rows } = await pool.query(
+      `SELECT source, dm_owned FROM glossary_terms WHERE term = 'Pell'`,
+    );
     expect(rows[0]).toEqual({ source: 'dm', dm_owned: true });
   });
 });

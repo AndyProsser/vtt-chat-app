@@ -1235,6 +1235,18 @@ export class Hub {
     );
   }
 
+  /** A lore import moved on (row 5): to the table's DM connections only. */
+  announceLoreState(campaignId: string, importId: string, status: string): void {
+    void this.dmUserIds(campaignId).then((dms) =>
+      this.broadcast(
+        campaignId,
+        'lore.state',
+        { campaignId, importId, status },
+        { only: (state) => state.auth != null && dms.has(state.auth.user.id) },
+      ),
+    );
+  }
+
   // ---- Recall's state (row 3) ----
 
   /** Campaigns whose Recall is still learning while their DM is connected: looked at again until it is not. */

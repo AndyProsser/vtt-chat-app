@@ -32,6 +32,8 @@ const spy: RecallLive = {
   handoutDeleted: async (campaignId, handoutId) =>
     void calls.push({ method: 'handoutDeleted', arg: { campaignId, handoutId } }),
   term: async (arg) => void calls.push({ method: 'term', arg }),
+  lore: async (campaignId, importId, text) =>
+    void calls.push({ method: 'lore', arg: { campaignId, importId, text } }),
 };
 const settle = () => new Promise((r) => setTimeout(r, 0)); // the hooks are fire-and-forget
 

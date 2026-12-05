@@ -141,6 +141,13 @@ export const TABLES: readonly TableSpec[] = [
   { name: 'summaries', where: IN_CAMPAIGN_RECORDINGS, ids: ['id'], refs: ['recording_id'] },
   // Campaign memory lives in glossary_terms since 0.8.0 (it is exported above). The marker table travels so a
   // re-imported session is not counted twice; relations come after both ends of them.
+  // Lore imports (0.8.0): the DM's background text and what it proposed; a narration's audio is not kept.
+  {
+    name: 'lore_imports',
+    where: 'campaign_id = $1',
+    ids: ['id'],
+    refs: ['campaign_id', 'media_id'],
+  },
   {
     name: 'glossary_relations',
     where: 'campaign_id = $1',

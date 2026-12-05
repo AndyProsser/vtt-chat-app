@@ -62,3 +62,15 @@ export function chatDrafts(lines: ChatLine[]): Draft[] {
 /** What an entry's embedding is made from, for Recall's cards. */
 export const termText = (t: { term: string; aliases: string[]; gist: string }): string =>
   [t.term, ...t.aliases, t.gist].filter(Boolean).join('; ');
+
+/** An applied lore import's text (0.8.0, row 5): the DM's own background, DM-only. */
+export function loreDrafts(importId: string, title: string, text: string): Draft[] {
+  return chunkMarkdown(text).map((c) => ({
+    ...NONE,
+    source: 'lore',
+    ref: importId,
+    label: `Lore · ${title}${c.heading ? ` · ${c.heading}` : ''}`,
+    visibility: 'dm',
+    text: c.text,
+  }));
+}

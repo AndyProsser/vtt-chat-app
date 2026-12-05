@@ -134,3 +134,14 @@ describe('Recall on the snapshot (row 3)', () => {
     expect(warmed).toEqual([campaignId]);
   });
 });
+
+describe('lore.state (row 5)', () => {
+  it('reaches the DM and nobody else', async () => {
+    const dm = await join('d', 'dm');
+    const pat = await join('p', 'pat');
+    hub.announceLoreState(campaignId, 'imp-1', 'ready');
+    await settle(10);
+    expect(dm.of('lore.state')).toEqual([{ campaignId, importId: 'imp-1', status: 'ready' }]);
+    expect(pat.of('lore.state')).toEqual([]);
+  });
+});
