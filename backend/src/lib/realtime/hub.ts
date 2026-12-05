@@ -1223,9 +1223,16 @@ export class Hub {
     this.mirrorVoiceCount();
   }
 
-  /** Like the online count: how many are in voice, for the worker's indexing to wait on (key rule 2). */
+  /**
+   * Like the online count: how many are in voice, for the worker's indexing to wait on (key rule 2). Chained, so two
+   * quick changes land in order: a stale "1" left behind after everyone left would hold indexing back for good.
+   */
+  private voiceMirror: Promise<void> = Promise.resolve();
   private mirrorVoiceCount(): void {
-    void this.options.store.recordVoiceCount(this.presence.voiceUsers()).catch(() => undefined);
+    this.voiceMirror = this.voiceMirror.then(() =>
+      // Read when the write runs, not when it was queued: the latest count always lands last.
+      this.options.store.recordVoiceCount(this.presence.voiceUsers()).catch(() => undefined),
+    );
   }
 
   // ---- Recall's state (row 3) ----

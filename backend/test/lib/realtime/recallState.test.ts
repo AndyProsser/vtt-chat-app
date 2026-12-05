@@ -47,7 +47,9 @@ beforeEach(async () => {
       password: 'correct horse battery',
       acceptedConsentVersion: '1',
     });
-    tokens[name] = (await accounts.signInWithPassword(`${name}@example.com`, 'correct horse battery')).sessionToken;
+    tokens[name] = (
+      await accounts.signInWithPassword(`${name}@example.com`, 'correct horse battery')
+    ).sessionToken;
   }
   campaignId = (await campaigns.createCampaign(users.dm, 'Table')).id;
   const { code } = await campaigns.createInvite(users.dm, campaignId);
@@ -84,12 +86,10 @@ describe('the voice headcount the worker reads', () => {
     await join('s', 'sam');
     await hub.receive('p', frame('audio.state', { campaignId, inVoice: true, muted: false }));
     await hub.receive('s', frame('audio.state', { campaignId, inVoice: true, muted: false }));
-    await settle();
-    expect(await store.voiceUserCount()).toBe(2);
+    await expect.poll(() => store.voiceUserCount()).toBe(2);
     await hub.receive('p', frame('audio.state', { campaignId, inVoice: false, muted: false }));
     await hub.closed('s');
-    await settle();
-    expect(await store.voiceUserCount()).toBe(0);
+    await expect.poll(() => store.voiceUserCount()).toBe(0);
   });
 });
 
