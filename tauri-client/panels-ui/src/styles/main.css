@@ -4168,6 +4168,12 @@ html.vtt-popout #root {
   flex-direction: column;
   gap: 8px;
 }
+/* Every result is as wide as the panel (a button would otherwise shrink to its text). */
+.vtt-recall-passage > .vtt-hit,
+.vtt-recall-card {
+  box-sizing: border-box;
+  width: 100%;
+}
 .vtt-recall-card {
   display: flex;
   flex-direction: column;

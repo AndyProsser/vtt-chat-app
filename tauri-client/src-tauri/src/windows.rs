@@ -50,11 +50,12 @@ pub const PANELS: &[Panel] = &[
         title: "Soundboard — VTT Chat",
         size: (520.0, 560.0),
     },
-    // Recall (0.8.0): the DM's search over the campaign's memory. Small: it is opened mid-session, used, closed.
+    // Recall (0.8.0): the DM's search over the campaign's memory, opened mid-session. Roomy on purpose: results are
+    // quoted passages with Markdown, and Andy found 440 x 560 cramped on first use (2026-12-06).
     Panel {
         name: "recall",
         title: "Recall — VTT Chat",
-        size: (440.0, 560.0),
+        size: (640.0, 820.0),
     },
 ];
 
