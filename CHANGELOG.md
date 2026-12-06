@@ -10,6 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-06
+
+A **MINOR** release on **protocol 6**: the whole stack moves together, because a 0.7 app cannot join a 0.8 server.
+**Operators:** update the server first (`vtt-admin update`, or run the installer again; Compose installs switch to the
+new database image and keep their data, and native installs add Ubuntu's `postgresql-<major>-pgvector`), then run
+`vtt-admin updates sync` so the apps are offered. On first start every campaign is indexed once for Recall (embeddings
+only, no AI reprocessing); on a CPU-only server that takes a while for a long history, so point `ai.recall.indexing` at
+a faster machine if you have one. **Players:** update the app when it offers itself. **DMs:** Recall is yours only.
+
 ### Added
 
 - **Recall** (DM only, desktop app): describe what you remember (_the trader with the cart_) and see the matching people,
@@ -47,7 +56,16 @@ the GitHub release notes and refuses to build a release without one. How to writ
   another device (press twice: the second press, in red, signs it out) and a sign-out icon on this one.
 - **Phone menu: Notifications sits under Account**, with the other things about you, rather than at the top of the second group.
 
-## [0.7.2] - 2026-12-04
+### Known limits
+
+- **Recall's global shortcut (Ctrl+Shift+R) does nothing on Wayland**, as with the other global shortcuts there; use the
+  tray item **Recall…**. Support through the desktop's Global Shortcuts portal is planned for a later 0.8.x.
+- **Recall finds what has been processed.** Mid-session it covers everything up to the last session plus tonight's chat
+  and DM Notes; what is said tonight is findable once the session has been processed.
+- **Recall's "Might be related" results are a guess by meaning**, at most five, below the ones that hold your words. How
+  well that works needs more campaigns' data to judge.
+- On some Linux Wayland desktops a small white square can flash at a window's top-left corner. It looks like a
+  compositor glitch, not something the app draws, and it does not affect use.
 
 A **PATCH** release on protocol 5, the DM's hand: a 0.7.x app and a 0.7.2 server mix freely, in either direction (what a
 0.7.2 server adds is simply absent with an older app). **Players:** update the app (it offers itself once the server is
