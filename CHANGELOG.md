@@ -10,6 +10,14 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **Recall opens the real thing.** Under each result, a link opens its source: **Open handout** (the handout's own
+  window, with its PDF), **Open in DM Notes** (the Campaign window's Notes, scrolled to the heading), or **Open session**
+  (a scribe's note or the DM brief on the session's Notes tab). A handout's result no longer shows the text around it:
+  a PDF's extracted text runs across its columns and reads badly, so read it in the PDF. Chat and imported lore have
+  nothing of their own to open.
+
 ## [0.8.0] - 2026-12-06
 
 A **MINOR** release on **protocol 6**: the whole stack moves together, because a 0.7 app cannot join a 0.8 server.

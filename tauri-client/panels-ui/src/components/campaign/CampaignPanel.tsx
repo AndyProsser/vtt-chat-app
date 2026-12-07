@@ -1,5 +1,6 @@
 import { Tabs } from '@radix-ui/themes';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import { useAccount } from '../../hooks/useAccount.js';
 import { useCampaignQuery } from '../../hooks/useCampaignQuery.js';
@@ -8,6 +9,7 @@ import { useScrollEdges } from '../../hooks/useScrollEdges.js';
 import { useTableFeed } from '../../hooks/useTableFeed.js';
 import { campaignTabsFor } from '../../lib/campaignTabs.js';
 import { pendingCount } from '../../lib/joinRequests.js';
+import { notesRequestWaiting, watchNotesRequests } from '../../lib/notesRequest.js';
 import { useJoinStore } from '../../lib/joinStore.js';
 import { isDm } from '../../lib/tableModel.js';
 import { useTableStore } from '../../lib/tableStore.js';
@@ -54,8 +56,11 @@ export function CampaignPanel({ embedded = false }: { embedded?: boolean }) {
   const dm = isDm(members, status?.userId ?? null);
   const waiting = useJoinStore((s) => pendingCount(s.inbox));
   const tabs = useScrollEdges<HTMLDivElement>();
+  // Recall asks for DM Notes at a heading: open on that tab, whether this window was open already or is just opening.
+  const [tab, setTab] = useState(() => (notesRequestWaiting() ? 'notes' : 'general'));
+  useEffect(() => watchNotesRequests(() => setTab('notes')), []);
   return (
-    <Tabs.Root defaultValue="general" className="vtt-notes-window">
+    <Tabs.Root value={tab} onValueChange={setTab} className="vtt-notes-window">
       <div className="vtt-tabs-wrap">
         <Tabs.List ref={tabs.ref}>
           {campaignTabsFor(dm).map((t) => (

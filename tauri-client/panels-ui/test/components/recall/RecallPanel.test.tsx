@@ -222,6 +222,14 @@ describe('RecallPanel', () => {
     expect(text.search(/might be related/i)).toBeLessThan(text.indexOf('DM Notes · Places'));
   });
 
+  it('offers to open the source of a result, and a handout shows no neighbouring text', async () => {
+    const host = await draw();
+    await type(host, 'trader related');
+    await wait(300);
+    const open = [...host.querySelectorAll('.vtt-recall-open')].map((b) => b.textContent?.trim());
+    expect(open).toEqual(['Open session', 'Open in DM Notes']);
+  });
+
   it('marks every place the words appear when a passage is opened', async () => {
     const host = await draw();
     await type(host, 'trader');

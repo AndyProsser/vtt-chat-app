@@ -12,6 +12,8 @@ export const STORAGE_KEYS = {
   alwaysPopout: 'vtt.alwaysPopout',
   /** Which Party inventory tab another panel asked to open. */
   inventoryTab: 'vtt.inventory.tab',
+  /** Which DM Notes heading Recall asked the Campaign window to open at. */
+  notesHeading: 'vtt.notes.heading',
   /** The Players panel: connection graphs or numbers. */
   linkView: 'vtt.linkView',
   /** What other tables show in the switcher: none, own (whispers to you) or default (all chat). */

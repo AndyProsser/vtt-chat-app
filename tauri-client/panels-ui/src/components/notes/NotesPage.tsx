@@ -4,6 +4,7 @@ import { BookOpen, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { editorStart } from '../../lib/gmNotes.js';
+import { findHeading, takeNotesHeading, watchNotesRequests } from '../../lib/notesRequest.js';
 import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
 import type { GmNoteFile, GmNotesData } from '../../types/index.js';
 import { MarkdownEditor } from '../MarkdownEditor.js';
@@ -47,6 +48,16 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
       })),
     );
   }, [editing, data.body]);
+
+  // Recall opens the notes at a heading: scroll to it once the page is drawn (and again for a later request).
+  const [nudge, setNudge] = useState(0);
+  useEffect(() => watchNotesRequests(() => setNudge((n) => n + 1)), []);
+  useEffect(() => {
+    if (editing || headings.length === 0) return;
+    const wanted = takeNotesHeading();
+    if (wanted === undefined) return;
+    findHeading(headings, wanted)?.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [headings, nudge, editing]);
 
   // A page that has never had text starts with the starter headings, saved straight away so there is always an outline.
   useEffect(() => {
