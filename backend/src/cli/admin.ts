@@ -5,6 +5,8 @@ import {
   setAiSetting,
   SettingError,
   validateAiSettings,
+  TABLE_RULE_KEYS,
+  TABLE_RULE_MAX,
 } from '@vtt-chat-app/shared';
 
 import {
@@ -143,6 +145,22 @@ const SIMPLE_SETTINGS = {
     "on | off  (when a recording starts, delete the raw audio of that campaign's earlier processed recordings; the text stays; default off)",
   'recording.max-tables':
     'how many tables may be recording at the same time (default 2; 0 = no limit). Only the start of a recording is refused past it; processing stays one job at a time',
+  'table.hangup-banner-seconds':
+    'seconds after a recording stops before players are offered "Hang up" (default 30; 0 = never)',
+  'table.quiet-after-stop':
+    'minutes of silence after a recording stops before players are warned and hung up (default 10; 0 = off)',
+  'table.alone': 'minutes alone in the voice room before hanging up (default 5; 0 = off)',
+  'table.quiet': 'minutes with nobody speaking before hanging up (default 60; 0 = off)',
+  'table.away': 'minutes automatically Away before hanging up (default 30; 0 = off)',
+  'table.still-there-after-stop':
+    'minutes after a recording stops before "Still there?", even with sound in the room (default 120; 0 = off)',
+  'table.still-there':
+    'minutes in voice before "Still there?" with no recording stopped (default 360; 0 = off)',
+  'recording.pause-when-quiet':
+    'minutes of silence before a recording pauses itself (default 30; 0 = off)',
+  'recording.stop-when-paused':
+    'minutes paused before a recording stops itself (default 60; 0 = off)',
+  'recording.max-length': 'minutes a recording may stay open at all (default 720; 0 = no limit)',
   'offline-limit-days': 'whole days a device may stay unseen before it must sign in again',
   'invite-expiry-days': 'whole days a new invite code stays valid',
   'consent-version':
@@ -165,6 +183,12 @@ export function applySetting(
   value: string,
 ): InstanceSettings {
   if (isAiSettingKey(key)) return { ...settings, ai: setAiSetting(settings.ai, key, value) };
+  if (key in TABLE_RULE_KEYS) {
+    if (!/^\d+$/.test(value) || Number(value) > TABLE_RULE_MAX)
+      throw new SettingError(`must be a whole number from 0 (off) to ${TABLE_RULE_MAX}`);
+    const field = TABLE_RULE_KEYS[key as keyof typeof TABLE_RULE_KEYS];
+    return { ...settings, table: { ...settings.table, [field]: Number(value) } };
+  }
   switch (key) {
     case 'campaign-creation':
       if (value !== 'closed' && value !== 'open')
@@ -197,7 +221,8 @@ export function applySetting(
 
 /** Which section of `settings show` / `settings keys` a key belongs to, by its prefix. */
 const SETTING_SECTIONS: [title: string, matches: (key: string) => boolean][] = [
-  ['General', (k) => !k.startsWith('ai.')],
+  ['General', (k) => !k.startsWith('ai.') && !(k in TABLE_RULE_KEYS)],
+  ['End of a session', (k) => k in TABLE_RULE_KEYS],
   ['Transcription (Whisper)', (k) => k.startsWith('ai.transcription.')],
   ['Summary model (LLM)', (k) => k.startsWith('ai.llm.')],
   ['Fallback to local AI', (k) => k.startsWith('ai.fallback.')],
@@ -220,6 +245,10 @@ function settingValues(s: InstanceSettings): [string, string | null][] {
     ['campaign-directory', s.campaignDirectory],
     ['audio-purge-next-session', s.audioPurgeOnNextSession],
     ['recording.max-tables', String(s.maxRecordingTables)],
+    ...Object.entries(TABLE_RULE_KEYS).map(([key, field]): [string, string] => [
+      key,
+      String(s.table[field]),
+    ]),
     ['offline-limit-days', String(s.offlineLimitDays)],
     ['invite-expiry-days', String(s.inviteExpiryDays)],
     ['consent-version', s.consentVersion],

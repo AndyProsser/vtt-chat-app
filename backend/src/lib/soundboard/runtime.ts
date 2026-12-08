@@ -296,6 +296,11 @@ export class SoundboardRuntime {
     this.stop(campaignId);
   }
 
+  /** Stops every scene and sound of a campaign that has used the soundboard (its recording stopped). */
+  stopAll(campaignId: string): void {
+    if (this.campaigns.has(campaignId)) this.stop(campaignId);
+  }
+
   /** Forgets a campaign (nobody is connected any more): timers stop, state goes. */
   reset(campaignId: string): void {
     const s = this.campaigns.get(campaignId);

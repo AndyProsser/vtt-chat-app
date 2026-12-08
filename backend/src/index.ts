@@ -273,6 +273,14 @@ if (isEntryPoint) {
     onNotified: () => void relay.flush().catch(() => undefined),
   });
   setInterval(() => void reminders.sendDueReminders().catch(() => undefined), 60_000).unref();
+  // Forgotten recordings pause and stop themselves (0.8.1).
+  setInterval(
+    () =>
+      void hub
+        .enforceRecordingRules()
+        .catch((error: unknown) => console.error('[recording] rules check failed', error)),
+    15_000,
+  ).unref();
   // Pictures nobody uses any more (replaced portraits, uploads never saved) are removed daily.
   if (media) {
     const sweeper = new AvatarSweeper(store, media);

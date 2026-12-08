@@ -20,3 +20,4 @@ export * from './itemStyle.js';
 export * from './lootDraft.js';
 export * from './tableActivity.js';
 export * from './sheetLink.js';
+export * from './tableRules.js';

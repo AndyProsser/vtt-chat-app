@@ -102,6 +102,8 @@ export const clientData = {
   'party.aside': z.object({ campaignId, userId: z.string().min(1).max(64).nullable() }),
   // The DM asks a player's app to mute their microphone (a request, not an enforced state: the player can unmute at once).
   'player.mute': z.object({ campaignId, userId: z.string().min(1).max(64) }),
+  // The DM ends the night: everyone in voice is counted down to Offline (`cancel` calls it off). DM-only.
+  'table.hangup': z.object({ campaignId, cancel: z.boolean().optional() }),
   // "I have heard the recording-start cue for this recording" — sent after the cue finished playing.
   'recording.ack': z.object({ campaignId, recordingId: z.string().min(1).max(64) }),
 } as const;

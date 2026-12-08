@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { DomainError } from '../errors.js';
+import type { RecordingTiming } from './recordingDue.js';
 
 /** The status events every client hears (RECORDING-AND-SUMMARIES.md). */
 export type RecordingEvent = 'STARTED' | 'PAUSED' | 'RESUMED' | 'STOPPED';
@@ -20,6 +21,8 @@ interface Active {
   id: string;
   paused: boolean;
   startedAt: number;
+  pausedAt: number;
+  capturingSince: number;
 }
 
 /**
@@ -44,7 +47,13 @@ export class RecordingState {
     }
     const recordingId = this.newId();
     const startedAt = this.now();
-    this.active.set(campaignId, { id: recordingId, paused: false, startedAt });
+    this.active.set(campaignId, {
+      id: recordingId,
+      paused: false,
+      startedAt,
+      pausedAt: 0,
+      capturingSince: startedAt,
+    });
     return { campaignId, recordingId, event: 'STARTED', startedAt };
   }
 
@@ -52,6 +61,7 @@ export class RecordingState {
     const recording = this.require(campaignId);
     if (recording.paused) throw new DomainError('conflict', 'the recording is already paused');
     recording.paused = true;
+    recording.pausedAt = this.now();
     return {
       campaignId,
       recordingId: recording.id,
@@ -64,6 +74,7 @@ export class RecordingState {
     const recording = this.require(campaignId);
     if (!recording.paused) throw new DomainError('conflict', 'the recording is not paused');
     recording.paused = false;
+    recording.capturingSince = this.now();
     return {
       campaignId,
       recordingId: recording.id,
@@ -94,6 +105,11 @@ export class RecordingState {
       status: recording.paused ? 'PAUSED' : 'IN-PROGRESS',
       startedAt: recording.startedAt,
     };
+  }
+
+  /** Every campaign with an open recording, and what its own pause and stop rules need. */
+  open(): [campaignId: string, timing: RecordingTiming][] {
+    return [...this.active].map(([campaignId, r]) => [campaignId, { ...r }]);
   }
 
   /** How many campaigns are being recorded right now (paused counts: the recording is open). */

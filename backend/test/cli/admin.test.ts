@@ -131,6 +131,18 @@ describe('settings', () => {
     expect((await store.getSettings()).offlineLimitDays).toBe(14);
   });
 
+  it('sets the end-of-session timings, 0 turning one off', async () => {
+    expect((await store.getSettings()).table.stopWhenPausedMinutes).toBe(60);
+    expect(await run('settings set recording.stop-when-paused 45')).toBe(0);
+    expect(await run('settings set table.alone 0')).toBe(0);
+    expect((await store.getSettings()).table).toMatchObject({
+      stopWhenPausedMinutes: 45,
+      aloneMinutes: 0,
+      quietMinutes: 60,
+    });
+    expect(await run('settings set table.quiet soon')).not.toBe(0);
+  });
+
   it('limits how many tables may record at once: two by default, 0 for no limit', async () => {
     expect((await store.getSettings()).maxRecordingTables).toBe(2);
     expect(await run('settings set recording.max-tables 3')).toBe(0);

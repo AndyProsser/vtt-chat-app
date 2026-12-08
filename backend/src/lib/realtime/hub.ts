@@ -7,6 +7,7 @@ import {
   processingLocation,
   type ChatKind,
   type ProcessingLocation,
+  HANGUP_WARNING_SECONDS,
 } from '@vtt-chat-app/shared';
 
 import { CHAT_RETENTION_MESSAGES, SNAPSHOT_CHAT_LINES } from '../../consts/index.js';
@@ -34,6 +35,7 @@ import type { ScheduleStore } from '../schedule/scheduleStore.js';
 import { notificationView } from '../schedule/relay.js';
 import { handoutExcerpt } from '../table/handoutExcerpt.js';
 import type { SoundStore } from '../soundboard/soundStore.js';
+import { recordingDue } from '../recording/recordingDue.js';
 import { RecordingState, type RecordingChange } from '../recording/recordingState.js';
 import type { BufferedEvent, ReplayBuffer } from './replayBuffer.js';
 
@@ -159,6 +161,8 @@ export class Hub {
   /** When each person last had no connection to a campaign (`campaign:user`), for "how long has the DM been away". */
   private readonly lastOnline = new Map<string, number>();
   private readonly emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  /** When anyone at a table last started or stopped speaking, for the quiet rules. */
+  private readonly lastSpoke = new Map<string, number>();
 
   constructor(private readonly options: HubOptions) {
     this.presence = options.presence ?? new PresenceTracker();
@@ -284,12 +288,80 @@ export class Hub {
     if (change.event === 'STARTED') {
       void this.tellElsewhere(change.campaignId, 'recording').catch(() => undefined);
     }
+    if (change.event === 'STOPPED') this.clearEffects(change.campaignId);
     this.broadcast(change.campaignId, 'recording.status', {
       campaignId: change.campaignId,
       recordingId: change.recordingId,
       status: change.event,
       startedAt: change.startedAt,
       processing: this.processing,
+    });
+  }
+
+  /**
+   * The session is over once its recording stops: the DM's scenes and sounds end, and a split table or private talk
+   * comes back together for the after-game chat (0.8.1). A DM's mute is left alone: nothing here opens a microphone.
+   */
+  private clearEffects(campaignId: string): void {
+    this.soundboard?.stopAll(campaignId);
+    const parties = this.options.parties;
+    const now = parties?.snapshot(campaignId);
+    if (parties && now && (now.split || now.aside))
+      void parties
+        .reset(campaignId)
+        .catch((error: unknown) => console.error('[realtime] could not reunite the table', error));
+  }
+
+  /** Pauses or stops recordings nobody is tending (silent, left paused, or open far too long). Run on a timer. */
+  async enforceRecordingRules(): Promise<void> {
+    if (this.recording.open().length === 0) return;
+    const rules = (await this.options.store.getSettings()).table;
+    await this.refreshProcessing();
+    // Read again after the awaits: a DM may have paused or stopped meanwhile.
+    for (const [campaignId, timing] of this.recording.open()) {
+      const speaking = this.presence.snapshot(campaignId).some((p) => p.online && p.speaking);
+      const due = recordingDue(
+        timing,
+        { speaking, lastSpokeAt: this.lastSpoke.get(campaignId) ?? 0 },
+        rules,
+        this.now(),
+      );
+      if (!due) continue;
+      const change = this.recording[due.action](campaignId);
+      console.warn(`[recording] ${campaignId}: ${change.event} by itself (${due.reason})`);
+      this.announceRecording(change);
+      const dms = await this.dmUserIds(campaignId);
+      this.broadcast(
+        campaignId,
+        'recording.auto',
+        { campaignId, event: change.event, reason: due.reason },
+        { only: (s) => s.auth !== null && dms.has(s.auth.user.id) },
+      );
+    }
+  }
+
+  /** The DM ends the night: any open recording stops, and every app counts its player down to Offline. */
+  private async hangUpTable(state: ConnState, data: ClientData<'table.hangup'>): Promise<void> {
+    const auth = state.auth;
+    const { campaignId } = data;
+    if (!auth || !this.subscribed(state, campaignId)) return;
+    const membership = await this.options.store.getMembership(campaignId, auth.user.id);
+    if (membership?.role !== 'dm') {
+      this.send(state, 'error', {
+        code: 'forbidden',
+        message: 'only the DM can hang up the table',
+      });
+      return;
+    }
+    if (!data.cancel && this.recording.current(campaignId)) {
+      await this.refreshProcessing();
+      if (this.recording.current(campaignId))
+        this.announceRecording(this.recording.stop(campaignId));
+    }
+    // Not buffered for replay: a late joiner must not be hung up by an old request.
+    this.broadcast(campaignId, 'table.hangup', {
+      campaignId,
+      seconds: data.cancel ? null : HANGUP_WARNING_SECONDS,
     });
   }
 
@@ -574,6 +646,9 @@ export class Hub {
       case 'chat.message':
         await this.chat(state, frame.data as ClientData<'chat.message'>);
         return;
+      case 'table.hangup':
+        await this.hangUpTable(state, frame.data as ClientData<'table.hangup'>);
+        return;
       case 'recording.ack':
         await this.recordingAck(state, frame.data as ClientData<'recording.ack'>);
         return;
@@ -689,6 +764,10 @@ export class Hub {
       campaignId,
       recording: await this.recordingSnapshot(campaignId, auth.user.id),
     });
+    this.send(state, 'table.rules', {
+      campaignId,
+      rules: (await this.options.store.getSettings()).table,
+    });
 
     if (newlyOnline) {
       this.broadcast(
@@ -737,6 +816,7 @@ export class Hub {
     const auth = state.auth;
     if (!auth || !this.subscribed(state, data.campaignId)) return;
     if (!this.presence.setSpeaking(data.campaignId, auth.user.id, data.speaking)) return;
+    this.lastSpoke.set(data.campaignId, this.now());
     // Ephemeral: broadcast but never buffered for replay (a replayed "speaking" would be a lie).
     this.broadcast(data.campaignId, 'speaking.update', {
       campaignId: data.campaignId,

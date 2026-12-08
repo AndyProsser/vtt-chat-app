@@ -1,4 +1,4 @@
-import type { AiSettings, BardId, ChatKind } from '@vtt-chat-app/shared';
+import type { AiSettings, BardId, ChatKind, TableRules } from '@vtt-chat-app/shared';
 
 /**
  * Domain types for accounts, campaigns and sessions. The shapes match
@@ -238,6 +238,8 @@ export interface InstanceSettings {
    * recording is refused past it: chat, voice and processing are unaffected. Processing stays one job at a time.
    */
   maxRecordingTables: number;
+  /** When walked-away players are let go and forgotten recordings pause or stop (0.8.1). */
+  table: TableRules;
   /** The current "you may be recorded" text version; a change re-prompts at next sign-in. */
   consentVersion: string;
   /** Where Whisper and the LLM run, and what happens when a remote is unreachable. */

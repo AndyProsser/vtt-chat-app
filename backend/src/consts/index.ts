@@ -1,3 +1,4 @@
+import { DEFAULT_TABLE_RULES } from '@vtt-chat-app/shared';
 import { DEFAULT_AI_SETTINGS } from '@vtt-chat-app/shared';
 
 // Limits the apps show too: defined once in `shared/src/consts/limits.ts`, re-exported so server code keeps one import.
@@ -32,6 +33,7 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettings = {
   offlineLimitDays: 30,
   inviteExpiryDays: 7,
   maxRecordingTables: 2,
+  table: DEFAULT_TABLE_RULES,
   consentVersion: '1',
   ai: DEFAULT_AI_SETTINGS,
 };

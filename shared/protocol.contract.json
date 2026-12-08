@@ -1,6 +1,6 @@
 {
   "protocolVersion": 6,
-  "hash": "c0beaac0a5900a4566ba39b6d47b8ede13f2c31d30adff14ac3aeac80a125714",
+  "hash": "35885e5d6eeaa3e1cfc47b7a8de1bc24616690b67ed6d655af4b49473bf7287a",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -21,7 +21,8 @@
       "sound.stop",
       "sound.volume",
       "speaking.set",
-      "stats.report"
+      "stats.report",
+      "table.hangup"
     ],
     "serverEvents": [
       "audio.update",
@@ -44,6 +45,7 @@
       "presence.update",
       "recall.state",
       "recording.ack.update",
+      "recording.auto",
       "recording.state",
       "recording.status",
       "resumed",
@@ -58,7 +60,9 @@
       "sound.volume",
       "speaking.update",
       "stats.update",
-      "table.activity"
+      "table.activity",
+      "table.hangup",
+      "table.rules"
     ],
     "restRoutes": [
       "app.ts GET /api/auth/providers",
