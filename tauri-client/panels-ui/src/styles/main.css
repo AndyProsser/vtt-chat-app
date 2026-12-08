@@ -1906,6 +1906,10 @@ body,
   max-height: 320px;
   overflow-y: auto;
 }
+.vtt-transcript .vtt-transcript-at {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--vtt-accent) 22%, transparent);
+}
 .vtt-transcript p {
   margin: 0;
   font-size: 13px;

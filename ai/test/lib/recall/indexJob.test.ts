@@ -158,6 +158,30 @@ describe('the index-passages job', () => {
     expect(sources.states.get('c1')).toEqual({ model: 'nomic-embed-text', dimensions: 256 });
   });
 
+  it('indexes each PDF page as its own passage that knows its file and page', async () => {
+    const { handler, passages } = setup({
+      pdf: async () => 'First page about Skelling.\fSecond page about a trader.\f',
+    });
+    await handler.run(job({ campaignId: 'c1' }));
+    const got = await all(passages);
+    const pages = (src: string) =>
+      got
+        .filter((p) => p.source === src && p.page !== null)
+        .map((p) => [p.mediaId, p.page, p.text.trim()]);
+    expect(pages('handout')).toEqual([
+      ['pdf-h', 1, 'First page about Skelling.'],
+      ['pdf-h', 2, 'Second page about a trader.'],
+    ]);
+    expect(pages('dm-notes')).toEqual([
+      ['pdf-notes', 1, 'First page about Skelling.'],
+      ['pdf-notes', 2, 'Second page about a trader.'],
+    ]);
+    // Everything else has no page.
+    expect(
+      got.filter((p) => p.source === 'chat').every((p) => p.page === null && p.mediaId === null),
+    ).toBe(true);
+  });
+
   it('stores the configured model name, even when a remote with another tag did the work', async () => {
     const { handler, passages } = setup({ where: 'remote' });
     await handler.run(job({ recordingId: 'r1' }));

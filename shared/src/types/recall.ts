@@ -37,6 +37,12 @@ export interface RecallPassage {
   atMs: number | null;
   /** Handout id, lore import id, DM Notes heading, first chat message id. */
   ref: string | null;
+  /**
+   * A PDF's page (0.8.1, an additive field: absent from an older server, ignored by an older app): the PDF's media
+   * file id (a DM Notes attachment or a handout's file) and its 1-based page, so the result can open the PDF there.
+   */
+  mediaId?: string | null;
+  page?: number | null;
   /** Matched words wrapped in `<mark>…</mark>`, as History search's snippets are (none for a `meaning` match). */
   snippet: string;
   /** `words`: the passage holds the query's words, listed first. `meaning`: found by meaning alone, listed after. */

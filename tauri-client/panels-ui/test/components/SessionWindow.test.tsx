@@ -12,6 +12,11 @@ vi.mock('../../src/lib/tauriBridge.js', () => ({
   sessionViewOpen: vi.fn(),
 }));
 
+// The transcript tab asks who the DM is and whether dev builds are on; these tests are about the tabs.
+vi.mock('../../src/hooks/useTableFeed.js', () => ({ useTableFeed: () => undefined }));
+vi.mock('../../src/hooks/useAccount.js', () => ({ useAccount: () => ({ status: null }) }));
+vi.mock('../../src/hooks/useDevBuilds.js', () => ({ useDevBuilds: () => false }));
+
 import { SessionWindow } from '../../src/components/SessionWindow.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

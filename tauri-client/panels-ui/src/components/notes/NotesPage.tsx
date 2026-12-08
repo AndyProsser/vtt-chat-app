@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { editorStart } from '../../lib/gmNotes.js';
 import { findHeading, takeNotesHeading, watchNotesRequests } from '../../lib/notesRequest.js';
+import { takeView, watchView } from '../../lib/viewRequest.js';
 import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
 import type { GmNoteFile, GmNotesData } from '../../types/index.js';
 import { MarkdownEditor } from '../MarkdownEditor.js';
@@ -58,6 +59,15 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
     if (wanted === undefined) return;
     findHeading(headings, wanted)?.el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [headings, nudge, editing]);
+
+  // Recall opens an attachment (a PDF at a page: its preview reads the page itself).
+  const [filePing, setFilePing] = useState(0);
+  useEffect(() => watchView('notes-file', '', () => setFilePing((n) => n + 1)), []);
+  useEffect(() => {
+    const id = takeView('notes-file', '');
+    const file = data.files.find((f) => f.id === id);
+    if (file) setPreview(file);
+  }, [data.files, filePing]);
 
   // A page that has never had text starts with the starter headings, saved straight away so there is always an outline.
   useEffect(() => {

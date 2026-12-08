@@ -1,7 +1,7 @@
 import { Tabs } from '@radix-ui/themes';
 import { historyTabs, type HistoryTabId } from '@vtt-chat-app/shared';
 import { Maximize2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import type { SummaryView } from '../lib/history.js';
 import { SummaryCard } from './SummaryCard.js';
@@ -14,12 +14,15 @@ import { ToolButton } from './ToolButton.js';
 export function SessionTabs({
   summaries,
   initialTab,
+  transcriptSignal = 0,
   onTabChange,
   onPopout,
   transcript,
 }: {
   summaries: SummaryView[];
-  initialTab?: HistoryTabId;
+  initialTab?: HistoryTabId | 'transcript';
+  /** Goes up each time something asks for the transcript (Recall, from another window): show it. */
+  transcriptSignal?: number;
   onTabChange?: (tab: HistoryTabId) => void;
   onPopout?: () => void;
   /** The DM's raw transcript, as one more tab at the end; its content mounts only when the tab is opened. */
@@ -28,6 +31,9 @@ export function SessionTabs({
   const tabs = historyTabs(summaries);
   const TRANSCRIPT = 'transcript';
   const [chosen, setChosen] = useState<string | undefined>(initialTab);
+  useEffect(() => {
+    if (transcriptSignal > 0) setChosen(TRANSCRIPT);
+  }, [transcriptSignal]);
   if (tabs.length === 0 && !transcript) return null;
   // A tab that is not there (a player asked to open on The Notes) falls back to the first one.
   const value =

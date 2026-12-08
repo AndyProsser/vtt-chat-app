@@ -17,14 +17,9 @@ import {
   sessionHeading,
   shownHits,
   snippetParts,
-  speakerName,
   summaryLabel,
   type RecordingItem,
   type SearchHit,
-  transcriptRows,
-  type TranscriptRow,
-  type SceneMarker,
-  type Utterance,
 } from '../lib/history.js';
 import { markFirst } from '../lib/highlight.js';
 import { unreadCount } from '../lib/sessionReads.js';
@@ -40,6 +35,7 @@ import {
 import { HeaderActions } from './HeaderActions.js';
 import { MarkdownSnippet } from './MarkdownSnippet.js';
 import { SessionTabs } from './SessionTabs.js';
+import { TranscriptTab } from './TranscriptTab.js';
 import { SessionDelete } from './SessionDelete.js';
 import { EmptyState } from './EmptyState.js';
 import { ToolButton } from './ToolButton.js';
@@ -357,51 +353,6 @@ function Detail({
           onPopout={() => void sessionViewOpen(id, tab).catch(console.error)}
           transcript={canReadTranscript ? <TranscriptTab id={id} /> : undefined}
         />
-      )}
-    </div>
-  );
-}
-
-/** The raw transcript, loaded when its tab is opened (the DM's, and only with "Include dev builds" on). */
-function TranscriptTab({ id }: { id: string }) {
-  const [rows, setRows] = useState<TranscriptRow[]>();
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    let cancelled = false;
-    campaignApi<{ utterances: Utterance[]; markers?: SceneMarker[] }>(
-      'GET',
-      `recordings/${id}/transcript`,
-    ).then(
-      (d) => !cancelled && setRows(transcriptRows(d.utterances, d.markers)),
-      (e: unknown) => !cancelled && setError(accountErrorMessage(e)),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-  if (error) {
-    return (
-      <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
-        {error}
-      </div>
-    );
-  }
-  if (!rows) return <span className="vtt-muted">Loading the transcript…</span>;
-  return (
-    <div className="vtt-transcript">
-      {rows.length === 0 && <span className="vtt-muted">No transcript yet.</span>}
-      {rows.map((row, i) =>
-        row.kind === 'scene' ? (
-          <p key={i} className="vtt-muted" style={{ borderBlockStart: '1px solid currentColor' }}>
-            {clock(row.atMs)} · <b>Scene: {row.name}</b>
-          </p>
-        ) : (
-          <p key={i}>
-            <span className="vtt-muted">{clock(row.line.startMs)}</span>{' '}
-            <b>{speakerName(row.line.speaker)}</b>
-            {row.line.typed ? <span className="vtt-muted"> (typed)</span> : null} {row.line.text}
-          </p>
-        ),
       )}
     </div>
   );

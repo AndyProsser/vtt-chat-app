@@ -13,7 +13,7 @@ export function handoutIdFromHash(hash: string): string | undefined {
 }
 
 const SESSION_HASH = /^#session\/([A-Za-z0-9_-]{1,64})(?:\/([a-z]{1,10}))?$/;
-const SESSION_TABS = ['tale', 'heroes', 'story', 'notes'] as const;
+const SESSION_TABS = ['tale', 'heroes', 'story', 'notes', 'transcript'] as const;
 
 /** The recorded session a history window was opened for (`#session/<id>`, optionally `/<tab>`), if the id is a plain one. */
 export function sessionIdFromHash(hash: string): string | undefined {

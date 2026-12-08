@@ -16,6 +16,9 @@ export interface PassageInput {
   recordingId: string | null;
   atMs: number | null;
   ref: string | null;
+  /** A PDF passage: the PDF's media file and its 1-based page. Absent or null for every other passage. */
+  mediaId?: string | null;
+  page?: number | null;
   label: string;
   visibility: 'table' | 'dm';
   /** Track ids of a transcript window, message ids of a chat passage: checked by the privacy trigger. */
@@ -32,6 +35,8 @@ export interface Passage {
   recordingId: string | null;
   atMs: number | null;
   ref: string | null;
+  mediaId: string | null;
+  page: number | null;
   label: string;
   visibility: 'table' | 'dm';
   text: string;
@@ -115,6 +120,8 @@ const toPassage = (p: PassageInput & { id: string }): Passage => ({
   recordingId: p.recordingId,
   atMs: p.atMs,
   ref: p.ref,
+  mediaId: p.mediaId ?? null,
+  page: p.page ?? null,
   label: p.label,
   visibility: p.visibility,
   text: p.text,
@@ -275,6 +282,8 @@ interface Row {
   recording_id: string | null;
   at_ms: string | number | null;
   ref: string | null;
+  media_id: string | null;
+  page: number | null;
   label: string;
   visibility: 'table' | 'dm';
   text: string;
@@ -287,12 +296,15 @@ const fromRow = (r: Row): Passage => ({
   recordingId: r.recording_id,
   atMs: r.at_ms === null ? null : Number(r.at_ms),
   ref: r.ref,
+  mediaId: r.media_id,
+  page: r.page,
   label: r.label,
   visibility: r.visibility,
   text: r.text,
   ...(r.snippet ? { snippet: r.snippet } : {}),
 });
-const COLUMNS = 'id, campaign_id, source, recording_id, at_ms, ref, label, visibility, text';
+const COLUMNS =
+  'id, campaign_id, source, recording_id, at_ms, ref, media_id, page, label, visibility, text';
 
 export class PostgresPassageStore implements PassageStore {
   constructor(private readonly pool: pg.Pool) {}
@@ -311,8 +323,8 @@ export class PostgresPassageStore implements PassageStore {
       for (const p of passages)
         await client.query(
           `INSERT INTO recall_passages (id, campaign_id, source, recording_id, at_ms, ref, label, visibility,
-             source_ids, text, embedding, model, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::public.vector, $12, $13)`,
+             source_ids, text, embedding, model, created_at, media_id, page)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::public.vector, $12, $13, $14, $15)`,
           [
             randomUUID(),
             p.campaignId,
@@ -327,6 +339,8 @@ export class PostgresPassageStore implements PassageStore {
             p.embedding ? vec(p.embedding) : null,
             p.model,
             now,
+            p.mediaId ?? null,
+            p.page ?? null,
           ],
         );
       await client.query('COMMIT');

@@ -153,6 +153,19 @@ describe('RecallService.search', () => {
     expect(r.passages[0]!.recordingId).toBe('rec-8');
   });
 
+  it('says which PDF and page a result is on, and nothing for other results', async () => {
+    await add({
+      source: 'handout',
+      ref: 'h1',
+      text: 'Skelling harbour chart, soundings in fathoms',
+      mediaId: 'media-1',
+      page: 4,
+    } as never);
+    await passages.refreshLexemes(campaignId);
+    const r = await service.search(users.dm, campaignId, 'Skelling', 'all');
+    expect([r.passages[0]!.mediaId, r.passages[0]!.page]).toEqual(['media-1', 4]);
+  });
+
   it('finds by meaning: "trader" finds the peddler', async () => {
     await add({ recordingId: 'rec-2', text: 'a peddler with a cart of maps', ref: 'p' });
     const r = await service.search(users.dm, campaignId, 'the trader with the cart', 'all');

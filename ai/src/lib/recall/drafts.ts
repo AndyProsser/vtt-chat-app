@@ -10,16 +10,54 @@ export type Draft = Omit<PassageInput, 'campaignId' | 'embedding' | 'model'>;
 const NONE = { recordingId: null, atMs: null, sourceIds: [] as string[] };
 const minute = (at: number): string => new Date(at).toISOString().slice(0, 16).replace('T', ' ');
 
-/** DM Notes (and the text of their PDFs): always the DM's alone. */
-export function dmNotesDrafts(body: string, pdfText = ''): Draft[] {
-  return chunkMarkdown([body, pdfText].filter(Boolean).join('\n\n')).map((c) => ({
-    ...NONE,
-    source: 'dm-notes',
-    ref: c.heading || null,
-    label: `DM Notes${c.heading ? ` · ${c.heading}` : ''}`,
-    visibility: 'dm',
-    text: c.text,
-  }));
+/** A PDF's text, a page at a time (pdftotext puts a form feed between pages), so a result can open it at its page. */
+export interface PdfPages {
+  mediaId: string;
+  pages: string[];
+}
+
+/** The pages of `pdftotext`'s output: a form feed ends each one. Blank pages are kept, so numbers stay true. */
+export const splitPdfPages = (text: string): string[] => {
+  const pages = text.split('\f');
+  if (pages.length > 1 && pages[pages.length - 1]!.trim() === '') pages.pop();
+  return pages;
+};
+
+/** Passages for each page of some PDFs: one or more per page, each knowing its file and page. */
+const pdfDrafts = (
+  pdfs: PdfPages[],
+  fields: (page: number) => Pick<Draft, 'source' | 'ref' | 'label' | 'visibility'>,
+): Draft[] =>
+  pdfs.flatMap(({ mediaId, pages }) =>
+    pages.flatMap((text, i) =>
+      chunkMarkdown(text).map((c) => ({
+        ...NONE,
+        ...fields(i + 1),
+        mediaId,
+        page: i + 1,
+        text: c.text,
+      })),
+    ),
+  );
+
+/** DM Notes (the page itself, then the pages of its PDFs): always the DM's alone. */
+export function dmNotesDrafts(body: string, pdfs: PdfPages[] = []): Draft[] {
+  return [
+    ...chunkMarkdown(body).map((c) => ({
+      ...NONE,
+      source: 'dm-notes' as const,
+      ref: c.heading || null,
+      label: `DM Notes${c.heading ? ` · ${c.heading}` : ''}`,
+      visibility: 'dm' as const,
+      text: c.text,
+    })),
+    ...pdfDrafts(pdfs, (page) => ({
+      source: 'dm-notes',
+      ref: null,
+      label: `DM Notes · PDF page ${page}`,
+      visibility: 'dm',
+    })),
+  ];
 }
 
 export interface HandoutLike {
@@ -31,18 +69,27 @@ export interface HandoutLike {
   toParty: boolean;
 }
 
-/** A handout's title, text, PDF text and tags. */
-export function handoutDrafts(h: HandoutLike, pdfText = ''): Draft[] {
+/** A handout's title, text and tags, then the pages of its PDF. */
+export function handoutDrafts(h: HandoutLike, pdfs: PdfPages[] = []): Draft[] {
   const tags = h.tags.length ? h.tags.map((t) => `#${t}`).join(' ') : '';
-  const text = [h.title, h.body ?? '', pdfText, tags].filter(Boolean).join('\n\n');
-  return chunkMarkdown(text).map((c) => ({
-    ...NONE,
-    source: 'handout',
-    ref: h.id,
-    label: h.title,
-    visibility: h.toParty ? 'table' : 'dm',
-    text: c.text,
-  }));
+  const text = [h.title, h.body ?? '', tags].filter(Boolean).join('\n\n');
+  const visibility = h.toParty ? ('table' as const) : ('dm' as const);
+  return [
+    ...chunkMarkdown(text).map((c) => ({
+      ...NONE,
+      source: 'handout' as const,
+      ref: h.id,
+      label: h.title,
+      visibility,
+      text: c.text,
+    })),
+    ...pdfDrafts(pdfs, (page) => ({
+      source: 'handout',
+      ref: h.id,
+      label: `${h.title} · page ${page}`,
+      visibility,
+    })),
+  ];
 }
 
 /** Table chat, a minute to a passage; `ref` is the minute's first message id (one line alone: its own id). Callers

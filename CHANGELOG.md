@@ -12,11 +12,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
-- **Recall opens the real thing.** Under each result, a link opens its source: **Open handout** (the handout's own
-  window, with its PDF), **Open in DM Notes** (the Campaign window's Notes, scrolled to the heading), or **Open session**
-  (a scribe's note or the DM brief on the session's Notes tab). A handout's result no longer shows the text around it:
-  a PDF's extracted text runs across its columns and reads badly, so read it in the PDF. Chat and imported lore have
+- **Recall opens the real thing.** Under each result, a link opens its source: **Open handout, page 4** (the handout's
+  own window, its PDF at that page), **Open PDF in DM Notes, page 2**, **Open in DM Notes** (scrolled to the heading),
+  **Open session at 1:14:02** (the session's transcript at that moment; the transcript tab still needs "Include dev
+  builds") or **Open session** (a scribe's note or the DM brief). A PDF's result no longer shows the text around it:
+  extracted text runs across a page's columns and reads badly, so read it in the PDF. Chat and imported lore have
   nothing of their own to open.
+- **Operators:** the update indexes campaigns that hold a PDF once more, in the background, so their results know their
+  page. Recall says it is still learning those campaigns until that is done, and keeps searching what it has. PDF page
+  links need the server updated as well as the app.
 
 ## [0.8.0] - 2026-12-06
 

@@ -12,6 +12,8 @@ export const STORAGE_KEYS = {
   alwaysPopout: 'vtt.alwaysPopout',
   /** Which Party inventory tab another panel asked to open. */
   inventoryTab: 'vtt.inventory.tab',
+  /** A place Recall asked another window to open at: a PDF page, a transcript time, a notes attachment. */
+  viewRequest: 'vtt.view.request',
   /** Which DM Notes heading Recall asked the Campaign window to open at. */
   notesHeading: 'vtt.notes.heading',
   /** The Players panel: connection graphs or numbers. */

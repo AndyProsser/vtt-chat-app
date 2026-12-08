@@ -17,6 +17,13 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.1 (in progress), 2026-12-08: Recall opens its source, with page and time (built and tested; not run in the app)
+
+- Tests green: `ai` 538 and backend 1190 on Postgres (480 and 1156 in memory), panels 702, `shared` 213; type-check
+  clean. Migration `0060` checked on a fresh database: only campaigns with a PDF are marked for re-indexing.
+- **Not yet tried in the running desktop app:** a second window picking up the page or time request, and the PDF
+  viewer and transcript jumping to it, have only run in jsdom. The re-index has not run on the VM.
+
 ## 0.8.0 (in progress), 2026-12-05: protocol 6 and Recall — built and tested; not yet run as a whole stack or in the app
 
 **On the dev VM (2026-12-05):** `v0.8.0-dev.1` failed safely: CI had built pgvector with `-march=native`, and Postgres died with

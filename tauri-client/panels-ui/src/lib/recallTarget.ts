@@ -1,6 +1,8 @@
 import type { RecallPassage } from '@vtt-chat-app/shared';
 
+import { clock } from './history.js';
 import { requestNotesHeading } from './notesRequest.js';
+import { requestView } from './viewRequest.js';
 import { handoutViewOpen, panelOpen, sessionViewOpen } from './tauriBridge.js';
 
 /**
@@ -15,12 +17,25 @@ export interface RecallTarget {
 export function recallTarget(p: RecallPassage): RecallTarget | null {
   switch (p.source) {
     case 'handout':
-      return p.ref ? { label: 'Open handout', open: () => handoutViewOpen(p.ref!) } : null;
+      return p.ref
+        ? {
+            label: p.page ? `Open handout, page ${p.page}` : 'Open handout',
+            open: () => {
+              if (p.page) requestView('pdf', p.ref!, p.page);
+              return handoutViewOpen(p.ref!);
+            },
+          }
+        : null;
     case 'dm-notes':
       return {
-        label: 'Open in DM Notes',
+        label: p.mediaId && p.page ? `Open PDF in DM Notes, page ${p.page}` : 'Open in DM Notes',
         open: () => {
           requestNotesHeading(p.ref ?? '');
+          // A PDF attachment's page: the Notes open the file's preview, which reads the page request.
+          if (p.mediaId && p.page) {
+            requestView('pdf', p.mediaId, p.page);
+            requestView('notes-file', '', p.mediaId);
+          }
           return panelOpen('campaign');
         },
       };
@@ -30,8 +45,15 @@ export function recallTarget(p: RecallPassage): RecallTarget | null {
         ? { label: 'Open session', open: () => sessionViewOpen(p.recordingId!, 'notes') }
         : null;
     case 'transcript':
+      // The transcript tab is the DM's and needs "Include dev builds"; without it the session opens on its tale.
       return p.recordingId
-        ? { label: 'Open session', open: () => sessionViewOpen(p.recordingId!) }
+        ? {
+            label: p.atMs !== null ? `Open session at ${clock(p.atMs)}` : 'Open session',
+            open: () => {
+              if (p.atMs !== null) requestView('transcript', p.recordingId!, p.atMs);
+              return sessionViewOpen(p.recordingId!, 'transcript');
+            },
+          }
         : null;
     default:
       return null;

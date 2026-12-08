@@ -335,7 +335,11 @@ export function HandoutViewer({
             </FlipPanel>
           )}
           {handout.kind === 'pdf' &&
-            (pdf ? <PdfView dataUrl={pdf} /> : <span className="vtt-muted">Loading the PDF…</span>)}
+            (pdf ? (
+              <PdfView dataUrl={pdf} viewKey={handout.id} />
+            ) : (
+              <span className="vtt-muted">Loading the PDF…</span>
+            ))}
         </>
       )}
     </div>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDragPan } from '../hooks/useDragPan.js';
 import { useFillHeight } from '../hooks/useFillHeight.js';
 import { bytesFromDataUrl } from '../lib/dataUrl.js';
+import { takeView, watchView } from '../lib/viewRequest.js';
 import { clampZoom, stepZoom, zoomLabel } from '../lib/zoom.js';
 import { ToolButton } from './ToolButton.js';
 
@@ -14,7 +15,11 @@ import { ToolButton } from './ToolButton.js';
 /** pdf.js draws at 1.4 times the page's own size at zoom 1 (a letter page is then about 860 pixels wide). */
 const BASE_SCALE = 1.4;
 
-export function PdfView({ dataUrl }: { dataUrl: string }) {
+/**
+ * `viewKey` names this PDF to Recall: a request for a page of it (from another window) is read when it opens and
+ * while it is open.
+ */
+export function PdfView({ dataUrl, viewKey }: { dataUrl: string; viewKey?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const pan = useDragPan(frame, true);
@@ -55,7 +60,8 @@ export function PdfView({ dataUrl }: { dataUrl: string }) {
       const doc = await task.promise;
       if (!cancelled) {
         setPdf(doc as unknown as typeof pdf);
-        setPage(1);
+        const asked = viewKey ? Number(takeView('pdf', viewKey)) : NaN;
+        setPage(Number.isInteger(asked) ? Math.min(Math.max(asked, 1), doc.numPages) : 1);
         setFitted(false);
         setDims(undefined);
       }
@@ -64,7 +70,16 @@ export function PdfView({ dataUrl }: { dataUrl: string }) {
       cancelled = true;
       destroy?.();
     };
-  }, [dataUrl]);
+  }, [dataUrl, viewKey]);
+
+  // Asked for a page while open (Recall, from another window).
+  useEffect(() => {
+    if (!viewKey || !pdf) return;
+    return watchView('pdf', viewKey, () => {
+      const asked = Number(takeView('pdf', viewKey));
+      if (Number.isInteger(asked)) setPage(Math.min(Math.max(asked, 1), pdf.numPages));
+    });
+  }, [viewKey, pdf]);
 
   useEffect(() => {
     const el = canvas.current;

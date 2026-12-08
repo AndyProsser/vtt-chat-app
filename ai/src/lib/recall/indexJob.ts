@@ -4,7 +4,14 @@ import type { JobQueue } from '../jobs/queue.js';
 import type { JobHandler } from '../jobs/worker.js';
 import type { Job } from '../../types/index.js';
 import { chunkMarkdown, chunkTranscript } from './chunk.js';
-import { chatDrafts, dmNotesDrafts, handoutDrafts, type Draft } from './drafts.js';
+import {
+  chatDrafts,
+  dmNotesDrafts,
+  handoutDrafts,
+  splitPdfPages,
+  type Draft,
+  type PdfPages,
+} from './drafts.js';
 import { EMBED_BATCH, RECALL_DIMENSIONS, type Embedder } from './embeddings.js';
 import type { PassageScope, PassageStore } from './passageStore.js';
 import type { RecallSources } from './sources.js';
@@ -89,14 +96,14 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
         drafts.map((d, i) => ({ ...d, campaignId, embedding: vectors[i]!, model })),
       );
     };
-    const pdf = async (mediaId: string): Promise<string> => {
+    const pdf = async (mediaId: string): Promise<PdfPages> => {
       try {
-        return (await deps.pdfText(mediaId)).trim();
+        return { mediaId, pages: splitPdfPages(await deps.pdfText(mediaId)) };
       } catch (error) {
         log(
           `Recall: a PDF (${mediaId}) could not be read, so only its title is searchable: ${String(error)}`,
         );
-        return '';
+        return { mediaId, pages: [] };
       }
     };
 
@@ -146,14 +153,11 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
       await quietCpu();
       const parts = await deps.sources.campaignParts(campaignId);
       if (!parts) return false;
-      const notesPdfs = (await Promise.all(parts.dmNoteFileIds.map(pdf)))
-        .filter(Boolean)
-        .join('\n\n');
+      const notesPdfs = await Promise.all(parts.dmNoteFileIds.map(pdf));
       await write(campaignId, { source: 'dm-notes' }, dmNotesDrafts(parts.dmNotes, notesPdfs));
       const handouts: Draft[] = [];
       for (const h of parts.handouts) {
-        const pdfs = (await Promise.all(h.pdfMediaIds.map(pdf))).filter(Boolean).join('\n\n');
-        handouts.push(...handoutDrafts(h, pdfs));
+        handouts.push(...handoutDrafts(h, await Promise.all(h.pdfMediaIds.map(pdf))));
       }
       await write(campaignId, { source: 'handout' }, handouts);
       return true;

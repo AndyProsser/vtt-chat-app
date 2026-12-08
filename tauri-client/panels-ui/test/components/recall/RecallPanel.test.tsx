@@ -227,7 +227,7 @@ describe('RecallPanel', () => {
     await type(host, 'trader related');
     await wait(300);
     const open = [...host.querySelectorAll('.vtt-recall-open')].map((b) => b.textContent?.trim());
-    expect(open).toEqual(['Open session', 'Open in DM Notes']);
+    expect(open).toEqual(['Open session at 1:14:02', 'Open in DM Notes']);
   });
 
   it('marks every place the words appear when a passage is opened', async () => {

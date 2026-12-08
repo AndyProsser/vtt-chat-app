@@ -203,6 +203,8 @@ const view = (p: Passage, match: RecallPassage['match']): RecallPassage => ({
   recordingId: p.recordingId,
   atMs: p.atMs,
   ref: p.ref,
+  mediaId: p.mediaId,
+  page: p.page,
   snippet: p.snippet ?? p.text.slice(0, SNIPPET_FALLBACK_CHARS),
   match,
 });

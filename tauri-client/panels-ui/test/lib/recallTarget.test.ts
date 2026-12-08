@@ -10,6 +10,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 import { takeNotesHeading } from '../../src/lib/notesRequest.js';
+import { takeView } from '../../src/lib/viewRequest.js';
 import { recallTarget } from '../../src/lib/recallTarget.js';
 
 const passage = (over: Partial<RecallPassage>): RecallPassage => ({
@@ -45,12 +46,28 @@ describe('where a Recall result opens', () => {
   it('opens the session, on its notes for a scribe note or the DM brief', async () => {
     await recallTarget(passage({ source: 'notes', recordingId: 'r1' }))!.open();
     await recallTarget(passage({ source: 'dm-summary', recordingId: 'r2' }))!.open();
-    await recallTarget(passage({ source: 'transcript', recordingId: 'r3' }))!.open();
     expect(calls).toEqual([
       ['session_view_open', { id: 'r1', tab: 'notes' }],
       ['session_view_open', { id: 'r2', tab: 'notes' }],
-      ['session_view_open', { id: 'r3', tab: null }],
     ]);
+  });
+  it('opens a transcript moment on the transcript at its time', async () => {
+    const t = recallTarget(passage({ source: 'transcript', recordingId: 'r3', atMs: 4442000 }))!;
+    expect(t.label).toBe('Open session at 1:14:02');
+    await t.open();
+    expect(calls).toEqual([['session_view_open', { id: 'r3', tab: 'transcript' }]]);
+    expect(takeView('transcript', 'r3')).toBe(4442000);
+  });
+  it('opens a handout PDF at the page, and a DM Notes PDF at its page in its preview', async () => {
+    const h = recallTarget(passage({ source: 'handout', ref: 'h1', mediaId: 'm1', page: 3 }))!;
+    expect(h.label).toBe('Open handout, page 3');
+    await h.open();
+    expect(takeView('pdf', 'h1')).toBe(3);
+    const n = recallTarget(passage({ source: 'dm-notes', ref: null, mediaId: 'm2', page: 5 }))!;
+    expect(n.label).toBe('Open PDF in DM Notes, page 5');
+    await n.open();
+    expect(takeView('pdf', 'm2')).toBe(5);
+    expect(takeView('notes-file', '')).toBe('m2');
   });
   it('has nowhere to open chat, lore, or a handout with no id', () => {
     expect(recallTarget(passage({ source: 'chat' }))).toBeNull();

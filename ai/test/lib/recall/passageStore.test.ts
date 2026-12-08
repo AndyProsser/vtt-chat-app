@@ -109,6 +109,27 @@ describe.each(harnesses)('the %s passage store', (_name, open) => {
     expect(first!.text).toContain('Osric');
   });
 
+  it("keeps a PDF passage's file and page, and none for anything else", async () => {
+    const media = randomUUID();
+    await h.store.replace(campaign, { source: 'handout' }, [
+      input(campaign, {
+        source: 'handout',
+        ref: 'h1',
+        text: 'Skelling harbour chart, soundings in fathoms',
+        mediaId: media,
+        page: 3,
+      }),
+      input(campaign, { source: 'handout', ref: 'h1', text: 'A plain note' }),
+    ]);
+    await h.store.refreshLexemes(campaign);
+    const r = await h.store.hybrid(campaign, 'Skelling', null, MODEL, {});
+    const [pdf] = await h.store.get(r.text);
+    expect([pdf!.mediaId, pdf!.page]).toEqual([media, 3]);
+    const r2 = await h.store.hybrid(campaign, 'plain', null, MODEL, {});
+    const [plain] = await h.store.get(r2.text);
+    expect([plain!.mediaId, plain!.page]).toEqual([null, null]);
+  });
+
   it('falls back to every word when none of them is rare', async () => {
     await seed([]);
     const r = await h.store.hybrid(campaign, 'the road', null, MODEL, {});
