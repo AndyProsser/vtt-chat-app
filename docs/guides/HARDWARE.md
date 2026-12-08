@@ -5,12 +5,12 @@ graphics card or a cloud account.
 
 ## The short answer
 
-| You want                              | Get                                                                |
-| ------------------------------------- | ------------------------------------------------------------------ |
-| To spend nothing                      | A spare x86-64 PC with a CPU that has **AVX**, 8 GB, an SSD        |
-| The cheapest box to buy               | An Intel N100 or Ryzen 5 3500U mini PC, 16 GB, 256 GB SSD          |
-| The best value (recommended)          | A Ryzen 5 5560U or 5600U mini PC, 16 GB, 500 GB NVMe               |
-| Summaries in minutes instead of hours | Any of the above, plus a gaming PC with an NVIDIA card on your LAN |
+| You want                              | Get                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------- |
+| To spend nothing                      | A spare x86-64 PC with a CPU that has **AVX**, 8 GB, an SSD         |
+| The cheapest box to buy               | An Intel N100 or Ryzen 5 3500U mini PC, 16 GB, 256 GB SSD           |
+| The best value (recommended)          | A Ryzen 5 5560U or 5600U mini PC, 16 GB, 500 GB NVMe                |
+| Summaries in minutes instead of hours | Any of the above, plus a gaming PC with a graphics card on your LAN |
 
 The heavy work (speech to text and summaries) runs **after** the game, so a slow machine only means you read the
 tale tomorrow morning rather than in ten minutes. Nothing is lost.
@@ -22,8 +22,9 @@ tale tomorrow morning rather than in ten minutes. Nothing is lost.
   not. The N100 does. On a machine you already have, `grep -wc avx /proc/cpuinfo` should print more than 0.
 - **x86-64 (Intel or AMD) only.** ARM boards, a Raspberry Pi included, are not supported, and the installers stop on
   one.
-- **A graphics chip built into the CPU does not speed anything up.** GPU support is for NVIDIA cards only, so do not
-  pay more for a better integrated Radeon.
+- **A graphics chip built into the CPU will not speed up this server.** The server's own GPU setup covers NVIDIA
+  cards only, so do not pay more for a better integrated Radeon. (A second PC with an AMD or Intel card can still
+  help: [below](#spend-nothing-extra-borrow-your-gaming-pc).)
 - **Your internet connection must accept incoming traffic.** Voice needs ports forwarded to the server. If your
   provider puts you behind CGNAT (common on mobile and some fixed-wireless plans), ask for a public address first. See
   [Before you start](OPERATOR-GUIDE.md#before-you-start).
@@ -85,6 +86,12 @@ stays small and cheap, and sends the heavy work to that PC when it is on. If the
 runs on the server's own CPU. The summaries are also better, because the PC can run a larger model, and indexing for
 the DM's Recall search is many times faster. Setup:
 [Turn on recording and AI summaries](OPERATOR-GUIDE.md#turn-on-recording-and-ai-summaries).
+
+**AMD or Intel Arc card?** Ollama can use many of them (AMD through ROCm, Intel and some other AMD cards through
+Vulkan: [Ollama's GPU list](https://docs.ollama.com/gpu)), so summaries and Recall indexing can run on that PC with
+Ollama installed on it directly. Two limits: our ready-made bundle for the gaming PC is NVIDIA only, and speech to
+text on an AMD or Intel card needs a whisper.cpp built for that card behind an OpenAI-compatible server. We have not
+tried either card; without that second part, transcription stays on the server's CPU.
 
 A cloud model for the summaries is also possible. It is off by default, costs money per session and sends the
 transcript text off your server, and the players are told.
