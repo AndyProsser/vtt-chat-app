@@ -12,7 +12,7 @@ import type { LoreRecord, LoreStore } from './loreStore.js';
 
 /**
  * Lore import (0.8.0 routes and storage, protocol 6 row 5). The DM gives the campaign's background as text or a narration
- * recording; the 0.8.2 pipeline proposes entries (applying the confident ones itself, key rule 1) and the DM ticks among
+ * recording; the 0.8.3 pipeline proposes entries (applying the confident ones itself, key rule 1) and the DM ticks among
  * the unsure ones here. Imports are DM-only, and so is what they teach unless the DM says the table may know it.
  */
 export interface LoreServiceDeps {

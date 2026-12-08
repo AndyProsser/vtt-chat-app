@@ -15,7 +15,7 @@ import type { RecallLive } from '../../../src/lib/recall/liveIndex.js';
 import { openTestBackend } from '../../../src/lib/store/testing.js';
 import { MemoryTableStore } from '../../../src/lib/table/memoryTableStore.js';
 
-// Row 5 (0.8.0): the lore import routes and storage. The extraction pipeline is 0.8.2: imports stay queued here.
+// Row 5 (0.8.0): the lore import routes and storage. The extraction pipeline is 0.8.3: imports stay queued here.
 const backend = await openTestBackend();
 afterAll(() => backend.close());
 
@@ -185,7 +185,7 @@ describe('lore import (row 5)', () => {
   it('counts a narration until its audio is gone: applying one frees its slot and deletes the audio', async () => {
     const first = await call('POST', '?title=One', 'dm', undefined, OGG);
     await call('POST', '?title=Two', 'dm', undefined, OGG);
-    await lore.setProposals(first.body.importId, []); // transcribed and read by the 0.8.2 pipeline
+    await lore.setProposals(first.body.importId, []); // transcribed and read by the 0.8.3 pipeline
     expect(
       (await call('POST', `/${first.body.importId}/apply`, 'dm', { keep: [], tableKnows: [] }))
         .status,

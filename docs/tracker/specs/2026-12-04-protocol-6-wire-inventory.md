@@ -9,7 +9,7 @@ is any new or changed field, route or message between server and apps
 version to 0.8.0, a 0.7 app cannot join a 0.8 server, and the guard (`backend/src/lib/wire/contract.ts` against
 `shared/protocol.contract.json`) is updated from these rows at the start of 0.8.0, not before.
 
-**Built in 0.8.0 (2026-12-05):** the server side of all six rows and Recall's desktop panel; rows 4 and 5 serve fields their 0.8.1 and 0.8.2 behaviour will fill. **Status: frozen 2026-12-04 (Andy).** All six rows went through with Andy, his answers are in each row, and the release split below is agreed. Calls marked **my call** are Claude's, for Andy to
+**Built in 0.8.0 (2026-12-05):** the server side of all six rows and Recall's desktop panel; rows 4 and 5 serve fields their 0.8.2 and 0.8.3 behaviour will fill. **Status: frozen 2026-12-04 (Andy).** All six rows went through with Andy, his answers are in each row, and the release split below is agreed. Calls marked **my call** are Claude's, for Andy to
 veto; **Open** is for Andy to answer.
 
 ```mermaid
@@ -17,8 +17,8 @@ flowchart LR
   I[This inventory] --> F{Andy freezes a row}
   F --> C[contract.ts + shared types]
   C --> S["0.8.0: server stores and serves every row<br/>+ Recall end to end"]
-  S --> M["0.8.1: memory grows<br/>(cards, relations, threads, glossary)"]
-  S --> L["0.8.2: lore import"]
+  S --> M["0.8.2: memory grows<br/>(cards, relations, threads, glossary)"]
+  S --> L["0.8.3: lore import"]
 ```
 
 ## The rows
@@ -152,7 +152,7 @@ row; the phone web app can upload a file with the same route whenever it gets a 
 
 **Open:**
 
-- **C. Decided (Andy, 2026-12-04):** lore import is 0.8.2, after Recall and the memory graph.
+- **C. Decided (Andy, 2026-12-04):** lore import is 0.8.2, after Recall and the memory graph (0.8.3 since 2026-12-08, below).
 - **Decided 2026-12-05 (Andy, key rule 1; no wire change):** confident proposals are applied as soon as extraction
   finishes; `proposals` lists **only the unsure ones**, and `apply` ticks among those. An import whose proposals are
   never looked at keeps its confident entries and loses nothing. This replaces Step H's "nothing is saved before the DM
@@ -178,7 +178,7 @@ it): `table.hangup` both ways, and the server's `table.rules` and `recording.aut
 - **The operator's settings** (`recall.enabled`, the embedding backend for indexing, the model and dimensions) live in
   `AiSettings`, set by `vtt-admin`; apps only see row 3's state.
 - **Progress-watching for a local LLM call** (stream the tokens so a slow call is extended and only a silent one is
-  stuck): worker-internal, from the Stage 15 patch list; built with the memory calls in 0.8.1.
+  stuck): worker-internal, from the Stage 15 patch list; built with the memory calls in 0.8.2.
 - **The Postgres image with pgvector, the migrations, the backfill**, the Recall hotkey and panel, and the desktop
   recorder.
 - **The campaign archive** ([CAMPAIGN-EXPORT.md](../../architecture/CAMPAIGN-EXPORT.md)): not wire, but its format
@@ -190,11 +190,14 @@ it): `table.hangup` both ways, and the server's `table.rules` and `recording.aut
 | Release   | Name                     | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **0.8.0** | The contract, and Recall | Protocol 6 frozen and guarded; the server stores and serves **every row**. The `vtt-chat-postgres` image (pgvector), the migrations (passages, recall marks, the glossary/memory merge, lore tables), the backfill of existing campaigns. Indexing (bulk on local or remote, live writes in the backend). **Recall end to end in the desktop app** (rows 1–3): panel, hotkey, results, context, marks; today's memory entries already show as cards. Operator settings and `vtt-admin`. |
-| **0.8.1** | Memory grows             | No wire. The memory call writes relations and threads; recall marks are promoted; entries' visibility follows their evidence; the ranked package replaces `relevantMemory`; glossary suggestions from memory; the glossary screen shows gist, kind, relations, pending gists (row 4's UI); `/npc` picks from people met; progress-watching for local LLM calls.                                                                                                                         |
-| **0.8.2** | Lore import              | No wire. Text and structured-notes import, audio upload, the desktop narration recorder, the preview-and-tick screen (row 5's UI).                                                                                                                                                                                                                                                                                                                                                      |
+| **0.8.2** | Memory grows             | No wire. The memory call writes relations and threads; recall marks are promoted; entries' visibility follows their evidence; the ranked package replaces `relevantMemory`; glossary suggestions from memory; the glossary screen shows gist, kind, relations, pending gists (row 4's UI); `/npc` picks from people met; progress-watching for local LLM calls.                                                                                                                         |
+| **0.8.3** | Lore import              | No wire. Text and structured-notes import, audio upload, the desktop narration recorder, the preview-and-tick screen (row 5's UI).                                                                                                                                                                                                                                                                                                                                                      |
 | **0.8.x** | Patches                  | Tuning (the rare-word threshold at scale, chunk sizes), Recall in the phone web app if wanted (row 1 already serves it), anything found in use that needs no field.                                                                                                                                                                                                                                                                                                                     |
 
 **Why this order (my call):** Recall is the headline and needs only rows 1–3 working, so it ships first and starts
 collecting recall marks; the memory graph improves Recall's cards and the AI's cost without changing what the DM does;
 lore import is the most self-contained and the least needed mid-session. Each later release only fills in behaviour
-behind fields 0.8.0 already serves, which is what lets 0.8.1 and 0.8.2 be patches.
+behind fields 0.8.0 already serves, which is what lets the later releases be patches.
+
+**Renumbered 2026-12-08 (Andy):** 0.8.1 shipped what was built (end of session, Recall opens its source), so memory grows
+is 0.8.2 and lore import 0.8.3.

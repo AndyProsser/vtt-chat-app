@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-08
+
+Nobody is left connected after the game, and Recall opens what it finds. No protocol change: a 0.8.0 app works with
+a 0.8.1 server and the other way round, but both need updating for the whole set.
+
 ### Added
 
 - **Nobody left connected after the game.** If you walk away, the app takes you **Offline** after a warning with a
@@ -18,8 +23,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
   hours past a stop or 6 hours in all. None of these happen while a recording is open. 30 seconds after a recording
   stops a **Session over** banner offers **Hang Up**, which is also in the tray whenever you are in voice.
 - **DM:** once a recording has stopped, **End Session** (the banner and the tray) hangs you up and gives everyone
-  else a minute to press **Stay**; the tray has a **Recording** menu (start, pause, resume, stop) while you are in voice or a recording is open; a paused recording
-  you are talking over offers **Resume recording**.
+  else a minute to press **Stay**; the tray has a **Recording** menu (start, pause, resume, stop) while you are in
+  voice or a recording is open; a paused recording you are talking over offers **Resume recording**.
 - **Forgotten recordings** pause after 30 minutes of silence, stop after 60 minutes paused, and never run past 12
   hours; the DM is told why.
 - **Operators:** all of these times are `vtt-admin settings` (`table.*` and `recording.*`; 0 turns a rule off). Update
@@ -46,6 +51,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **Operators:** the update indexes campaigns that hold a PDF once more, in the background, so their results know their
   page. Recall says it is still learning those campaigns until that is done, and keeps searching what it has. PDF page
   links need the server updated as well as the app.
+
+### Known limits
+
+- The end-of-session timers and banners are new and have not been through a real game night. If one gets in your way,
+  your operator can turn it off (`vtt-admin settings`, 0). The 30-minute microphone rule and the 10-minute sleep rule
+  are fixed.
+- **End Session** has no undo.
+- A 0.8.0 app gets no warnings or banners.
+- Global shortcuts still do not work on Linux with Wayland; use the tray menu.
 
 ## [0.8.0] - 2026-12-06
 

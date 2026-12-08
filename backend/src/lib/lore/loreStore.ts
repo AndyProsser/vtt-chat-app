@@ -18,7 +18,7 @@ export interface LoreStore {
   markApplied(id: string, at: number): Promise<boolean>;
   /** Deletes it, only if it was never applied. Returns the media id it held, or `undefined` if nothing went. */
   deleteUnapplied(id: string): Promise<{ mediaId: string | null } | undefined>;
-  /** For the pipeline (0.8.2) and tests: the unsure proposals, and `ready`. */
+  /** For the pipeline (0.8.3) and tests: the unsure proposals, and `ready`. */
   setProposals(id: string, proposals: LoreProposal[]): Promise<void>;
 }
 

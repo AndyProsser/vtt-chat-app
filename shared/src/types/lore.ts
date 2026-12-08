@@ -1,7 +1,7 @@
 import type { GlossaryKind } from '../consts/gm.js';
 
 /**
- * Lore import (0.8.0 routes, protocol 6 row 5; the pipeline is 0.8.2). DM only. Confident proposals are applied at once;
+ * Lore import (0.8.0 routes, protocol 6 row 5; the pipeline is 0.8.3). DM only. Confident proposals are applied at once;
  * `proposals` lists only the unsure ones for the DM to tick (key rule 1, Andy 2026-12-05). Nothing is lost if the DM
  * never looks.
  */
