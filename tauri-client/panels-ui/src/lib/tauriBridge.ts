@@ -12,6 +12,7 @@ import type { NoiseFilterLevel } from './noiseFilter.js';
 import type { VoiceCatalog } from './voiceCatalog.js';
 import type { VoiceTestStatus } from './voiceTest.js';
 import type { Status } from './statusStore.js';
+import type { TableNotices } from '../types/tableNotices.js';
 import type { UpdateInfo } from './updateInfo.js';
 import type {
   AccountError,
@@ -56,6 +57,16 @@ export const notifyPrefsSet = (prefs: NotifyPrefs) => invoke<void>('notify_prefs
 export function onStatus(handler: (status: Status) => void): Promise<UnlistenFn> {
   return listen<Status>('status:changed', (event) => handler(event.payload));
 }
+/** The countdown and the two offers of "nobody left connected" (0.8.1). The rules run in Rust. */
+export const tableNoticesGet = () => invoke<TableNotices>('table_notices_get');
+export function onTableNotices(handler: (notices: TableNotices) => void): Promise<UnlistenFn> {
+  return listen<TableNotices>('table:notices', (event) => handler(event.payload));
+}
+export const tableStay = () => invoke<void>('table_stay');
+export const tableDismiss = (which: 'hang-up' | 'resume') =>
+  invoke<void>('table_dismiss', { which });
+export const tableHangUpAll = (cancel: boolean) => invoke<void>('table_hang_up_all', { cancel });
+
 /** An unmute was pressed (hotkey) while not in voice: offer to join. */
 export function onOfferConnect(handler: () => void): Promise<UnlistenFn> {
   return listen('status:offer-connect', () => handler());

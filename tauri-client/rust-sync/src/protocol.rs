@@ -193,6 +193,10 @@ pub fn is_table_frame(t: &str) -> bool {
             // Recall's state and lore imports (0.8.0, protocol 6 rows 3 and 5): sent to the DM only.
             | "recall.state"
             | "lore.state"
+            // Nobody left connected after the game (0.8.1).
+            | "table.rules"
+            | "table.hangup"
+            | "recording.auto"
     ) || t.starts_with("loot.")
 }
 
@@ -374,6 +378,14 @@ pub fn audio_state_frame(campaign_id: &str, in_voice: bool, muted: bool, status:
     frame(
         "audio.state",
         json!({ "campaignId": campaign_id, "inVoice": in_voice, "muted": muted, "status": status }),
+    )
+}
+
+/// The DM's "Hang up everyone", or (`cancel`) calling it off.
+pub fn hang_up_frame(campaign_id: &str, cancel: bool) -> String {
+    frame(
+        "table.hangup",
+        json!({ "campaignId": campaign_id, "cancel": cancel }),
     )
 }
 

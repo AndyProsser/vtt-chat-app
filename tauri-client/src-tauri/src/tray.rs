@@ -169,6 +169,12 @@ const MENU_RECALL: &str = "recall";
 const MENU_ONLINE: &str = "status_online";
 const MENU_AWAY: &str = "status_away";
 const MENU_OFFLINE: &str = "status_offline";
+const MENU_STAY: &str = "stay";
+const MENU_REC_START: &str = "recording_start";
+const MENU_REC_PAUSE: &str = "recording_pause";
+const MENU_REC_RESUME: &str = "recording_resume";
+const MENU_REC_STOP: &str = "recording_stop";
+const MENU_HANG_UP: &str = "hang_up_all";
 
 /// The labels and enabled state of the tray menu for a given status and mute. Pure, so it is testable:
 /// the mute item reads "Mute" or "Unmute" and is disabled while Offline (there is no voice to mute).
@@ -195,6 +201,38 @@ pub fn menu_spec_with_recall(
         mute_enabled: status != crate::status::Status::Offline,
         recall,
     }
+}
+
+/// One entry of the DM's Recording submenu.
+#[derive(Debug, PartialEq, Eq)]
+pub struct MenuEntry {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub enabled: bool,
+}
+
+/// The DM's Recording submenu, enabled as the main window's buttons are: starting needs the DM in voice. "Hang up
+/// everyone" says so when it would also stop a recording, because the tray cannot ask first.
+pub fn recording_entries(indicator: Indicator, in_voice: bool) -> Vec<MenuEntry> {
+    let entry = |id, label, enabled| MenuEntry { id, label, enabled };
+    let mut entries = match indicator {
+        Indicator::None => vec![entry(MENU_REC_START, "Start recording", in_voice)],
+        Indicator::Recording => vec![
+            entry(MENU_REC_PAUSE, "Pause recording", true),
+            entry(MENU_REC_STOP, "Stop recording", true),
+        ],
+        Indicator::Paused => vec![
+            entry(MENU_REC_RESUME, "Resume recording", true),
+            entry(MENU_REC_STOP, "Stop recording", true),
+        ],
+    };
+    let hang_up = if indicator == Indicator::None {
+        "Hang up everyone"
+    } else {
+        "Stop recording and hang up everyone"
+    };
+    entries.push(entry(MENU_HANG_UP, hang_up, true));
+    entries
 }
 
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
@@ -230,14 +268,40 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     )?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
+
+    let menu = Menu::new(app)?;
+    if crate::table_watch::warned(app) {
+        let stay = MenuItem::with_id(app, MENU_STAY, "Stay connected", true, None::<&str>)?;
+        menu.append(&stay)?;
+    }
+    menu.append(&show)?;
     if spec.recall {
         let recall = MenuItem::with_id(app, MENU_RECALL, "Recall…", true, None::<&str>)?;
-        return Menu::with_items(
-            app,
-            &[&show, &recall, &status_menu, &mute, &separator, &quit],
-        );
+        menu.append(&recall)?;
     }
-    Menu::with_items(app, &[&show, &status_menu, &mute, &separator, &quit])
+    menu.append(&status_menu)?;
+    menu.append(&mute)?;
+    let (connected, indicator) = {
+        let model = app.state::<std::sync::Mutex<crate::session::TrayModel>>();
+        let model = model.lock().unwrap();
+        (model.connected(), model.indicator())
+    };
+    if connected && crate::soundboard::is_dm(app) {
+        let in_voice = app
+            .state::<rust_livekit::SharedClient>()
+            .lock()
+            .unwrap()
+            .is_some();
+        let recording = Submenu::new(app, "Recording", true)?;
+        for entry in recording_entries(indicator, in_voice) {
+            let item = MenuItem::with_id(app, entry.id, entry.label, entry.enabled, None::<&str>)?;
+            recording.append(&item)?;
+        }
+        menu.append(&recording)?;
+    }
+    menu.append(&separator)?;
+    menu.append(&quit)?;
+    Ok(menu)
 }
 
 /// Rebuilds the menu from the current status and mute. Cheap, and only called when one of them changes.
@@ -276,6 +340,16 @@ pub fn install(app: &tauri::AppHandle) -> tauri::Result<()> {
             MENU_AWAY => crate::status_commands::apply_from_menu(app, crate::status::Status::Away),
             MENU_OFFLINE => {
                 crate::status_commands::apply_from_menu(app, crate::status::Status::Offline)
+            }
+            MENU_STAY => crate::table_watch::stay(app),
+            MENU_REC_START => crate::table_watch::record(app, "start"),
+            MENU_REC_PAUSE => crate::table_watch::record(app, "pause"),
+            MENU_REC_RESUME => crate::table_watch::record(app, "resume"),
+            MENU_REC_STOP => crate::table_watch::record(app, "stop"),
+            MENU_HANG_UP => {
+                if let Err(err) = crate::table_watch::hang_up_all(app, false) {
+                    eprintln!("[src-tauri] could not hang up the table: {err}");
+                }
             }
             MENU_QUIT => app.exit(0),
             _ => {}

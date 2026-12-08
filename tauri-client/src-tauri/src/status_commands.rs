@@ -24,6 +24,15 @@ fn context(app: &AppHandle) -> Context {
     }
 }
 
+/// Whether the player is Away because the app noticed they were gone.
+pub fn automatically_away(app: &AppHandle) -> bool {
+    app.state::<StatusState>()
+        .0
+        .lock()
+        .unwrap()
+        .automatic_away()
+}
+
 pub fn current(app: &AppHandle) -> Status {
     app.state::<StatusState>().0.lock().unwrap().status()
 }

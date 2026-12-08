@@ -12,6 +12,7 @@ mod consts;
 mod deeplink;
 mod help;
 mod hotkeys;
+mod idle_rules;
 mod main_layout;
 mod mic_gate;
 mod notify_prefs;
@@ -25,6 +26,7 @@ mod spellcheck;
 mod status;
 mod status_commands;
 pub mod supervisor;
+mod table_watch;
 mod tray;
 mod updater;
 mod version_check;
@@ -122,6 +124,7 @@ pub fn run() {
         .manage(deeplink::PendingConnect::default())
         .manage(updater::PendingUpdate::default())
         .manage(soundboard::Soundboard::default())
+        .manage(table_watch::TableWatch::default())
         .manage(std::sync::Mutex::new(session::TrayModel::default()))
         .invoke_handler(tauri::generate_handler![
             commands::livekit_connect,
@@ -177,6 +180,10 @@ pub fn run() {
             status_commands::status_set,
             away_watch::away_minutes_get,
             away_watch::away_minutes_set,
+            table_watch::table_notices_get,
+            table_watch::table_stay,
+            table_watch::table_dismiss,
+            table_watch::table_hang_up_all,
             notify_prefs::notify_prefs_get,
             notify_prefs::notify_prefs_set,
             commands::player_volume_set,
@@ -224,6 +231,7 @@ pub fn run() {
                 eprintln!("[src-tauri] could not create the tray icon: {err}");
             }
             away_watch::start(app.handle());
+            table_watch::start(app.handle());
             account_commands::resume(app.handle());
             register_links(app);
             // Autostart launches with `--hidden`: just the tray, no window in the user's face.

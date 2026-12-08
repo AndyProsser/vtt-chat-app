@@ -58,6 +58,17 @@ pub fn gap_indicates_resume(
     }
 }
 
+/// A sleep this long ends the call instead of rejoining it: a laptop opened hours later must not come back with a
+/// live microphone (0.8.1).
+const SLEPT_TOO_LONG: Duration = Duration::from_secs(10 * 60);
+
+/// Was the machine asleep so long, between `last_awake` and `now`, that voice must not be rejoined? A network outage
+/// does not count: the process stays awake through it, so `last_awake` keeps moving.
+pub fn slept_too_long(last_awake: SystemTime, now: SystemTime) -> bool {
+    now.duration_since(last_awake)
+        .is_ok_and(|gone| gone >= SLEPT_TOO_LONG)
+}
+
 #[cfg(test)]
 #[path = "../test/reconnect.rs"]
 mod tests;

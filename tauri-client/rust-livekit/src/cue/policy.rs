@@ -27,6 +27,8 @@ pub enum Cue {
     Pause,
     Resume,
     Stop,
+    /// "Still there?": the app is about to take this player Offline (0.8.1). Not a recording cue.
+    StillThere,
 }
 
 /// Where the status came from.

@@ -1,6 +1,12 @@
 use super::*;
 
-const ALL: [Cue; 4] = [Cue::Start, Cue::Pause, Cue::Resume, Cue::Stop];
+const ALL: [Cue; 5] = [
+    Cue::Start,
+    Cue::Pause,
+    Cue::Resume,
+    Cue::Stop,
+    Cue::StillThere,
+];
 
 #[test]
 fn every_cue_renders_audible_non_clipping_audio() {

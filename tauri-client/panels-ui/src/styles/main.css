@@ -2569,6 +2569,13 @@ body,
 .vtt-aside-text span {
   opacity: 0.85;
 }
+/* A notice with two or three buttons: they drop to their own line in a narrow window. */
+.vtt-table-notice {
+  flex-wrap: wrap;
+}
+.vtt-table-notice .vtt-aside-text {
+  flex-basis: 12rem;
+}
 .vtt-av-aside {
   border-color: var(--vtt-accent, #7c5cff);
   box-shadow: 0 0 8px 1px color-mix(in srgb, var(--vtt-accent, #7c5cff) 70%, transparent);

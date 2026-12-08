@@ -676,6 +676,24 @@ are fully processed (transcript and summaries done) and still hold audio. Anythi
 failed is left alone, and so is every other campaign. The text stays. With the DM no longer able to delete audio (since 0.5.4), this is the simplest "tidy up after the last session" rule: the audio of one session is kept until the next one begins. The worker does the deleting and logs each one (`docker compose logs worker`); `recording list`
 then shows "audio purged". Turn it back off with `... audio-purge-next-session off`.
 
+**Nobody left connected after the game.** These `./vtt-admin settings set <key> <number>` values are in minutes
+unless named otherwise; **0 turns a rule off**. The app applies the `table.*` ones to each player (when they join, so
+a change takes effect on their next connection); the server applies the `recording.*` ones within 15 seconds.
+
+| Key                                                  | Default   | What it does                                                |
+| ---------------------------------------------------- | --------- | ----------------------------------------------------------- |
+| `table.hangup-banner-seconds`                        | 30        | Seconds after a recording stops before the "Hang up" banner |
+| `table.quiet-after-stop`                             | 10        | Silence after a stop                                        |
+| `table.alone`                                        | 5         | Alone in voice                                              |
+| `table.quiet`                                        | 60        | Silence at all                                              |
+| `table.away`                                         | 30        | Automatically Away                                          |
+| `table.still-there-after-stop` / `table.still-there` | 120 / 360 | "Still there?", even with sound in the room                 |
+| `recording.pause-when-quiet`                         | 30        | A silent recording pauses                                   |
+| `recording.stop-when-paused`                         | 60        | A paused recording stops                                    |
+| `recording.max-length`                               | 720       | The longest a recording stays open                          |
+
+A **server** restart forgets these counts along with the recording itself.
+
 **Worker restarts:** the worker has a stable name, `WORKER_ID` (the Compose bundle sets `worker-1`; natively it
 defaults to the hostname). If the worker is killed mid-job, the restarted one takes its own job back at once
 instead of waiting out the 5-minute lease. A lease held by a worker with a different name is still honoured.

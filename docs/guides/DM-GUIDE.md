@@ -55,7 +55,16 @@ the tray menu (**Recall…**) or press **Ctrl+Shift+R**, and describe what you r
 ## Start and end a session
 
 - **Record**: the record button in the bar starts, pauses, resumes and stops. A recording protects the
-  session: you cannot switch campaigns or hand over the role until it stops.
+  session: you cannot switch campaigns or hand over the role until it stops. The tray icon's **Recording** menu does
+  the same without opening the window (starting needs you in voice).
+- **When you stop**, your sounds, scenes and character voice end, and a split table or private talk comes back
+  together. Anyone you asked to mute stays muted until they unmute. Everyone is offered a **Hang up** banner.
+- **Hang up everyone** (the phone button beside the recording controls, or in the tray's Recording menu) gives
+  everyone in voice a minute to press **Stay connected**, then takes them Offline, you included. With a recording open
+  it stops it too (the window asks first; the tray item says so). **Cancel for everyone** on your countdown calls it off.
+- **If you forget the recording**, it pauses after 30 minutes with nobody speaking, stops after 60 minutes paused,
+  and never runs past 12 hours; you are told why. If it is paused and you start talking again, a **Resume recording**
+  banner appears after 30 seconds. (Your server's operator can change these times.)
 - **Audio is the server operator's to clean up, not yours.** The raw recordings are large, so whoever runs your server
   decides how long they are kept and clears them by a schedule (and warns you on the session before the disk runs short).
   The transcript and summaries always stay. The one thing you can delete yourself is a **short test session**: a session shorter than **30 minutes** has a bin button on its card that removes

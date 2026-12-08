@@ -5,7 +5,13 @@
 //! This file is the pure decision logic, so every rule is testable without a window or a sound card;
 //! `status_commands.rs` carries the effects out.
 
+use std::time::{Duration, SystemTime};
+
 use serde::{Deserialize, Serialize};
+
+/// After an automatic Away this long, coming back no longer reopens the microphone: whoever returns may not know it
+/// was open, so they unmute by hand (0.8.1).
+const MIC_STAYS_CLOSED_AFTER: Duration = Duration::from_secs(30 * 60);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -39,6 +45,8 @@ pub struct StatusModel {
     automatic_away: bool,
     /// The microphone was open when Away began; it is reopened when the player returns.
     reopen_on_return: bool,
+    /// When the automatic Away began, by the wall clock, so time asleep counts.
+    away_began: Option<SystemTime>,
 }
 
 impl Status {
@@ -65,6 +73,8 @@ impl StatusModel {
         }
         self.status = target;
         self.automatic_away = automatic && target == Status::Away;
+        let away_began = self.away_began;
+        self.away_began = self.automatic_away.then(SystemTime::now);
         let mut effects = Vec::new();
         match target {
             Status::Offline => {
@@ -77,7 +87,11 @@ impl StatusModel {
                 if !ctx.in_voice {
                     effects.push(Effect::ConnectVoice);
                 }
-                if from == Status::Away && self.reopen_on_return {
+                let too_long = away_began.is_some_and(|at| {
+                    at.elapsed()
+                        .is_ok_and(|gone| gone >= MIC_STAYS_CLOSED_AFTER)
+                });
+                if from == Status::Away && self.reopen_on_return && !too_long {
                     effects.push(Effect::SetMuted(false));
                 }
                 self.reopen_on_return = false;
@@ -95,6 +109,16 @@ impl StatusModel {
             }
         }
         effects
+    }
+
+    pub fn automatic_away(&self) -> bool {
+        self.automatic_away
+    }
+
+    /// Moves the start of an automatic Away back, for tests.
+    #[cfg(test)]
+    fn away_for(&mut self, gone: Duration) {
+        self.away_began = SystemTime::now().checked_sub(gone);
     }
 
     /// The player is active again (input after idle, screen unlocked): ends an automatic Away only.

@@ -42,6 +42,29 @@ The watcher sleeps while Offline and checks every 15 seconds otherwise, so it co
 **Not done:** KDE and other Linux desktops without GNOME's D-Bus names (no automatic Away; the manual
 status works).
 
+## Nobody left connected after the game (0.8.1)
+
+Why: a forgotten app must not sit in a voice room for days with an open microphone. Design and the choices behind it:
+[the spec](../tracker/specs/2026-12-08-0.8.1-end-of-session-design.md).
+
+```mermaid
+flowchart LR
+  subgraph app [Desktop app, all in Rust]
+    events[voice room, speakers, recording state] --> rules[idle_rules.rs]
+    rules --> watch[table_watch.rs]
+    watch --> out[warning, Offline, tray, panel banners]
+  end
+  server[Server] -- table.rules, table.hangup, recording.auto --> events
+  server -- pauses and stops a forgotten recording --> server
+```
+
+- `idle_rules.rs` is the pure rule set, told the time, so every timer is tested with a fake clock. It never opens a
+  microphone. An app that has had no `table.rules` (an older server) has no timers.
+- The microphone rule (30 minutes automatically Away: do not reopen) is in `status.rs`; the sleep rule (10 minutes:
+  leave voice, do not rejoin) is in the voice client, `rust-livekit`. A network outage still rejoins.
+- The recording rules run on the server every 15 seconds (`recordingDue.ts`).
+- Where there are no automatic Away signals (KDE and others), the silence, alone and "Still there?" rules still work.
+
 ## How it is built
 
 - `status.rs` is the pure rule set (a state machine returning effects: connect, disconnect, set mute),

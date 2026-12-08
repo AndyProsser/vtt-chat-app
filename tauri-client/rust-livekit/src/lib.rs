@@ -10,7 +10,7 @@ pub mod voice_fx;
 mod voice_path;
 
 pub use error::LiveKitError;
-pub use reconnect::{gap_indicates_resume, Backoff};
+pub use reconnect::{gap_indicates_resume, slept_too_long, Backoff};
 pub use voice_fx::Voice;
 
 use std::future::Future;
@@ -35,6 +35,8 @@ pub struct ConnectionState {
     pub connected: bool,
     pub room_name: Option<String>,
     pub participant_identities: Vec<String>,
+    /// The call ended because the computer slept too long; it will not be rejoined.
+    pub ended_by_sleep: bool,
 }
 
 pub type StateChangeCallback = Arc<dyn Fn(ConnectionState) + Send + Sync>;
@@ -326,12 +328,9 @@ impl LiveKitClient {
                     .keys()
                     .map(|identity| identity.to_string())
                     .collect(),
+                ended_by_sleep: false,
             },
-            None => ConnectionState {
-                connected: false,
-                room_name: None,
-                participant_identities: Vec::new(),
-            },
+            None => ConnectionState::default(),
         }
     }
 
@@ -492,6 +491,8 @@ enum SessionEnd {
     Resumed,
     /// `disconnect()` was called.
     Stopped,
+    /// The machine slept too long: leave, and do not rejoin.
+    SleptTooLong,
 }
 
 impl Session {
@@ -500,6 +501,7 @@ impl Session {
         let mut backoff = Backoff::default();
         let mut joined: Option<(Option<ActiveRoom>, Arc<Room>, UnboundedReceiver<RoomEvent>)> =
             Some((None, first_room, first_events));
+        let mut last_awake = SystemTime::now();
 
         loop {
             if let Some((stored, room, events)) = joined.take() {
@@ -517,8 +519,10 @@ impl Session {
                 (self.on_state_change)(ConnectionState::default());
                 let _ = room.close().await;
 
+                last_awake = SystemTime::now();
                 match end {
                     SessionEnd::Stopped => return,
+                    SessionEnd::SleptTooLong => return self.ended_by_sleep(),
                     SessionEnd::Resumed => {}
                     SessionEnd::Lost => {
                         if !self.sleep_or_stop(backoff.next_delay(jitter())).await {
@@ -533,6 +537,12 @@ impl Session {
             if self.stopping.load(Ordering::Relaxed) {
                 return;
             }
+            // The machine may have slept during the wait, or during the last attempt to rejoin.
+            let now = SystemTime::now();
+            if slept_too_long(last_awake, now) {
+                return self.ended_by_sleep();
+            }
+            last_awake = now;
             match join_once(
                 &self.provider,
                 &self.audio,
@@ -549,6 +559,13 @@ impl Session {
                 Err(err) => eprintln!("[rust-livekit] rejoin attempt failed: {err}"),
             }
         }
+    }
+
+    fn ended_by_sleep(&self) {
+        (self.on_state_change)(ConnectionState {
+            ended_by_sleep: true,
+            ..ConnectionState::default()
+        });
     }
 
     /// Returns `false` if `disconnect()` was called while waiting.
@@ -572,6 +589,9 @@ impl Session {
                 _ = self.stop.notified() => return SessionEnd::Stopped,
                 _ = heartbeat.tick() => {
                     let now = SystemTime::now();
+                    if slept_too_long(last_tick, now) {
+                        return SessionEnd::SleptTooLong;
+                    }
                     let resumed = gap_indicates_resume(last_tick, now, HEARTBEAT_TICK, RESUME_THRESHOLD);
                     last_tick = now;
                     if resumed {
@@ -579,7 +599,7 @@ impl Session {
                     }
                 }
                 event = events.recv() => {
-                    let Some(event) = event else { return SessionEnd::Lost };
+                    let Some(event) = event else { return lost(last_tick) };
                     if let Audio::Mixer(mixer) = &self.audio {
                         mixer.on_room_event(&event);
                     }
@@ -588,7 +608,7 @@ impl Session {
                         | RoomEvent::ParticipantDisconnected(_) => {
                             emit_state(room, &self.on_state_change);
                         }
-                        RoomEvent::Disconnected { .. } => return SessionEnd::Lost,
+                        RoomEvent::Disconnected { .. } => return lost(last_tick),
                         RoomEvent::ActiveSpeakersChanged { speakers } => {
                             let speaking_identities = speakers
                                 .into_iter()
@@ -601,6 +621,16 @@ impl Session {
                 }
             }
         }
+    }
+}
+
+/// How a dropped connection ends: waking from a long sleep often shows up as the room dropping, before the next
+/// heartbeat.
+fn lost(last_tick: SystemTime) -> SessionEnd {
+    if slept_too_long(last_tick, SystemTime::now()) {
+        SessionEnd::SleptTooLong
+    } else {
+        SessionEnd::Lost
     }
 }
 
@@ -710,6 +740,7 @@ fn emit_state(room: &Room, on_state_change: &StateChangeCallback) {
         connected: true,
         room_name: Some(room.name()),
         participant_identities,
+        ended_by_sleep: false,
     });
 }
 

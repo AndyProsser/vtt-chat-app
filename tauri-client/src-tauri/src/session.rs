@@ -30,6 +30,14 @@ pub struct TrayModel {
 }
 
 impl TrayModel {
+    pub fn connected(&self) -> bool {
+        self.connected
+    }
+
+    pub fn indicator(&self) -> Indicator {
+        self.indicator.unwrap_or(Indicator::None)
+    }
+
     /// Whether a recording is open (capturing or paused) in the campaign this app is in.
     pub fn recording_open(&self) -> bool {
         matches!(
@@ -191,6 +199,7 @@ pub async fn start_session(
     stop_active(state).await;
 
     app.state::<crate::bridge::PanelFeed>().clear();
+    crate::table_watch::reset(&app);
     let slot: ClientSlot = Arc::new(Mutex::new(None));
     let platform = Arc::new(TauriPlatform {
         app: app.clone(),
@@ -252,6 +261,8 @@ pub async fn start_session(
                         }
                         _ => {}
                     }
+                    // Last, so it sees the roster this event may have brought.
+                    crate::table_watch::on_server_event(&app, server_event);
                 }
                 shell.lock().await.handle(event, SystemTime::now()).await;
             }
@@ -273,6 +284,7 @@ pub async fn end_session(app: AppHandle, state: &SessionState) -> Result<(), Str
     crate::soundboard::stop_all(&app);
     app.state::<crate::bridge::PanelFeed>().clear();
     app.state::<MicGate>().set_gate(false);
+    crate::table_watch::reset(&app);
     {
         let model = app.state::<Mutex<TrayModel>>();
         let mut m = model.lock().unwrap();

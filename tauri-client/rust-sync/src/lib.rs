@@ -18,7 +18,7 @@ pub mod session;
 pub use backoff::Backoff;
 pub use client::{ConnectInfo, ConnectInfoFuture, ConnectInfoProvider, SyncClient, SyncConfig};
 pub use protocol::{
-    audio_state_frame, auth_frame, chat_frame, command_frame, is_table_command,
+    audio_state_frame, auth_frame, chat_frame, command_frame, hang_up_frame, is_table_command,
     recording_ack_frame, resume_frame, speaking_frame, stats_frame, whisper_frame, ParseError,
     RecordingChange, RecordingInfo, ServerEvent, PROTOCOL_VERSION,
 };

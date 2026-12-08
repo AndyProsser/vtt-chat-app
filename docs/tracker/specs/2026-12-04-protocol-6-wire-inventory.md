@@ -168,6 +168,11 @@ these were checked, not forgotten.
 **My call (one exception to check):** "yield while the DM has Recall open" needs the server to know the panel is open.
 **Proposal:** no new frame — a Recall query (row 1) counts as "open" for two minutes after the last one. Server-only.
 
+**Added in 0.8.1 without a new protocol number** (Andy, 2026-12-08: 0.8 had only just started and nobody was using
+it): `table.hangup` both ways, and the server's `table.rules` and `recording.auto`
+([the design](2026-12-08-0.8.1-end-of-session-design.md)). An 0.8.0 app ignores them; an 0.8.0 server answers
+`table.hangup` with an error.
+
 ## What is not wire
 
 - **The operator's settings** (`recall.enabled`, the embedding backend for indexing, the model and dimensions) live in

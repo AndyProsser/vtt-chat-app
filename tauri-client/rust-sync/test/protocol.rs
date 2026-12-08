@@ -417,3 +417,13 @@ fn a_character_line_carries_the_speaker_and_a_blank_one_does_not() {
     let plain = data_of(&chat_frame("c", "hi", None, None, Some("")));
     assert!(plain.get("speaker").is_none());
 }
+
+#[test]
+fn the_end_of_session_frames_pass_both_ways() {
+    for t in ["table.rules", "table.hangup", "recording.auto"] {
+        assert!(is_table_frame(t), "{t}");
+    }
+    let sent: Value = serde_json::from_str(&hang_up_frame("c1", true)).unwrap();
+    assert_eq!(sent["t"], "table.hangup");
+    assert_eq!(sent["d"], json!({ "campaignId": "c1", "cancel": true }));
+}

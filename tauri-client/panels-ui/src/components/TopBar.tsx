@@ -7,6 +7,7 @@ import { useUnconfirmed } from '../hooks/useUnconfirmed.js';
 import { useUnreadSessions } from '../hooks/useUnreadSessions.js';
 import { CampaignPanel } from './campaign/CampaignPanel.js';
 import { HandoutsPanel } from './HandoutsPanel.js';
+import { HangUpAllButton } from './HangUpAllButton.js';
 import { HistoryPanel } from './HistoryPanel.js';
 import { LootPanel } from './LootPanel.js';
 import { PanelPopover } from './PanelPopover.js';
@@ -33,6 +34,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
     <header className="vtt-top">
       <CampaignSwitcher />
       <RecordingIndicator dm={dm} />
+      {dm && <HangUpAllButton />}
       <span className="vtt-spacer" />
       {dm && (
         <ToolButton

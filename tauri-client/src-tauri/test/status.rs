@@ -112,3 +112,16 @@ fn the_status_serialises_in_lowercase() {
         Status::Offline
     );
 }
+
+#[test]
+fn back_from_a_short_automatic_away_the_mic_reopens_but_not_from_a_long_one() {
+    for (gone, reopened) in [(29, true), (31, false)] {
+        let mut m = StatusModel::default();
+        m.set(Status::Online, NOT_IN_VOICE, false);
+        m.set(Status::Away, LIVE, true);
+        m.away_for(Duration::from_secs(gone * 60));
+        let effects = m.activity(MUTED);
+        assert_eq!(effects.contains(&Effect::SetMuted(false)), reopened);
+        assert_eq!(m.status(), Status::Online);
+    }
+}

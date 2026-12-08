@@ -73,3 +73,11 @@ fn clock_stepping_backwards_is_not_a_resume() {
         Duration::from_secs(10)
     ));
 }
+
+#[test]
+fn only_a_long_sleep_ends_the_call() {
+    let start = SystemTime::UNIX_EPOCH + Duration::from_secs(10_000);
+    assert!(!slept_too_long(start, start + Duration::from_secs(599)));
+    assert!(slept_too_long(start, start + Duration::from_secs(600)));
+    assert!(!slept_too_long(start, start - Duration::from_secs(3_600)));
+}

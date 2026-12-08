@@ -190,6 +190,11 @@ pub fn self_is_dm(roster: &Value, me: &str) -> bool {
         })
 }
 
+/// Whether this player is the DM of the table they are signed in to.
+pub fn is_dm(app: &AppHandle) -> bool {
+    app.state::<Soundboard>().is_dm.load(Ordering::Relaxed)
+}
+
 /// Learns whether this player is the DM from the roster (a snapshot or a roster update). When the
 /// role changes (a DM swap) anything still playing stops.
 pub async fn note_roster(app: &AppHandle, roster: &Value) {

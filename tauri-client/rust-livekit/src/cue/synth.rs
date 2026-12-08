@@ -24,6 +24,14 @@ fn notes(cue: Cue) -> &'static [(f32, u32)] {
         Cue::Pause => &[(440.0, NOTE_MS), (329.63, NOTE_MS * 2)],
         // Two mid, rising notes: "recording again".
         Cue::Resume => &[(329.63, NOTE_MS), (440.0, NOTE_MS * 2)],
+        // Three high knocks on one note: "still there?". Unlike every recording cue, none of which repeats a note.
+        Cue::StillThere => &[
+            (987.77, 90),
+            (0.0, 80),
+            (987.77, 90),
+            (0.0, 80),
+            (987.77, NOTE_MS),
+        ],
     }
 }
 

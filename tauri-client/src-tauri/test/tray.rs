@@ -183,3 +183,27 @@ fn the_recall_item_shows_only_when_recall_is_available() {
     assert!(menu_spec_with_recall(Online, false, true).recall);
     assert!(!menu_spec_with_recall(Online, false, false).recall);
 }
+
+#[test]
+fn the_dms_recording_menu_follows_the_recording() {
+    let ids = |indicator, in_voice| -> Vec<(&str, bool)> {
+        recording_entries(indicator, in_voice)
+            .iter()
+            .map(|e| (e.label, e.enabled))
+            .collect()
+    };
+    assert_eq!(
+        ids(Indicator::None, false),
+        vec![("Start recording", false), ("Hang up everyone", true)]
+    );
+    assert_eq!(ids(Indicator::None, true)[0], ("Start recording", true));
+    assert_eq!(
+        ids(Indicator::Recording, true),
+        vec![
+            ("Pause recording", true),
+            ("Stop recording", true),
+            ("Stop recording and hang up everyone", true)
+        ]
+    );
+    assert_eq!(ids(Indicator::Paused, false)[0], ("Resume recording", true));
+}

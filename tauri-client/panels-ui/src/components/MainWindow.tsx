@@ -22,6 +22,7 @@ import { BottomBar } from './BottomBar.js';
 import { SoundDrawer } from './deck/SoundDrawer.js';
 import { HandoutDialog } from './HandoutDialog.js';
 import { SignInGate } from './SignInGate.js';
+import { TableNoticeBanners } from './TableNoticeBanners.js';
 import { TopBar } from './TopBar.js';
 import { JoinNotice } from './JoinNotice.js';
 import { UpdateBanner } from './UpdateBanner.js';
@@ -69,6 +70,7 @@ function Table({ selfId }: { selfId: string | null }) {
       <div className="vtt-body">
         <AvatarRail dm={dm} selfId={selfId} />
         <div className="vtt-chat-col">
+          <TableNoticeBanners dm={dm} />
           <AsideBanner selfId={selfId} />
           <MuteRequestNotice />
           {dm && <MuteAskNotice />}

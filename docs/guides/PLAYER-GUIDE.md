@@ -82,11 +82,32 @@ change it), the **Online / Away / Offline** items in the tray menu, and **Settin
 - **Away happens by itself** when your screen locks or the screensaver starts, and after 10 minutes with no
   keyboard or mouse (change it in Settings → Profile; "Never" turns it off). When you unlock or use the
   computer, you are back. If you pick Away yourself, it stays until you change it.
+- **Gone half an hour or more?** You are still back when you return, but your microphone **stays closed** until you
+  unmute. And if your computer slept for 10 minutes or more, the app comes back **Offline**.
 - **Unmuting while Away** means you are back: you go Online.
 - If you press **unmute while Offline**, the app asks "Connect to Voice Channel?". Say yes to join with your
   microphone on.
 - Everyone at the table sees your status on your portrait: green (Online), amber (Away), grey (Offline), or a
   faint ring (**Disconnected**: your app is closed or you are signed out).
+
+## After the game: nobody left connected
+
+When a recording stops, a **Hang up** banner appears at the top of chat after 30 seconds. It takes you Offline;
+**Not yet** puts it away while you chat.
+
+If it looks as though you have walked off, the app warns you with a sound, a notification, the main window and a
+**Stay connected** tray item. Press it (or the button in the window) within a minute, or you go Offline.
+
+| The app asks when…                                   | After (unless your server changed it) |
+| ---------------------------------------------------- | ------------------------------------- |
+| you are the only one in voice                        | 5 minutes                             |
+| nobody has spoken since a recording stopped          | 10 minutes                            |
+| you have been automatically Away                     | 30 minutes                            |
+| nobody has spoken at all                             | 60 minutes                            |
+| you have been connected a long time, talk or no talk | 2 hours after a stop, 6 hours in all  |
+
+None of these happen **while a recording is open**, so a quiet listener is never dropped. The DM can also **hang up
+everyone** at the end of the night; the same minute and **Stay connected** button apply.
 
 ## Voice
 

@@ -52,13 +52,17 @@ pub async fn livekit_connect(app: AppHandle, url: String, token: String) -> Resu
 pub async fn connect_voice(app: &AppHandle, url: &str, token: &str) -> Result<(), String> {
     let emit_app = app.clone();
     let callback: rust_livekit::StateChangeCallback = Arc::new(move |connection_state| {
+        if connection_state.ended_by_sleep {
+            crate::table_watch::slept(&emit_app);
+        }
         let payload: LiveKitStatePayload = connection_state.into();
         let _ = emit_app.emit("livekit:state", payload);
     });
 
     let speakers_emit_app = app.clone();
     let speakers_callback: rust_livekit::SpeakersChangeCallback =
-        Arc::new(move |speaking_identities| {
+        Arc::new(move |speaking_identities: Vec<String>| {
+            crate::table_watch::room_speakers(&speakers_emit_app, &speaking_identities);
             let _ = speakers_emit_app.emit(
                 crate::consts::SPEAKERS_STATE_EVENT,
                 SpeakersPayload {
@@ -187,11 +191,7 @@ pub fn livekit_snapshot(
         .unwrap()
         .as_ref()
         .map(|client| client.connection_state())
-        .unwrap_or_else(|| rust_livekit::ConnectionState {
-            connected: false,
-            room_name: None,
-            participant_identities: Vec::new(),
-        });
+        .unwrap_or_default();
     let gate = app.state::<MicGate>();
     (
         connection.into(),

@@ -17,6 +17,15 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.1 (in progress), 2026-12-08: nobody left connected after the game (built and tested; not run in the app)
+
+- The server's recording rules, the app's timers, mic and sleep rules, the tray's Recording menu and the banners are
+  built; every rule has a test with a fake clock or fake events.
+- **Not yet tried in the running app:** the warning with the window closed, its sound, sleep and wake, the tray menu,
+  and "Hang up everyone" with two clients. To try them quickly, turn the `table.*` settings down to 1.
+- Assumed, unconfirmed: the voice room's speaker list includes the player themself, with their account id as identity
+  (the "Resume recording" banner also hears it from the server).
+
 ## 0.8.1 (in progress), 2026-12-08: Recall opens its source, with page and time (built and tested; not run in the app)
 
 - Tests green: `ai` 538 and backend 1190 on Postgres (480 and 1156 in memory), panels 702, `shared` 213; type-check
