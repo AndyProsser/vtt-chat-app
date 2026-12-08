@@ -63,9 +63,8 @@ export function onTableNotices(handler: (notices: TableNotices) => void): Promis
   return listen<TableNotices>('table:notices', (event) => handler(event.payload));
 }
 export const tableStay = () => invoke<void>('table_stay');
-export const tableDismiss = (which: 'hang-up' | 'resume') =>
-  invoke<void>('table_dismiss', { which });
-export const tableHangUpAll = (cancel: boolean) => invoke<void>('table_hang_up_all', { cancel });
+export const tableDismissResume = () => invoke<void>('table_dismiss_resume');
+export const tableEndSession = () => invoke<void>('table_end_session');
 
 /** An unmute was pressed (hotkey) while not in voice: offer to join. */
 export function onOfferConnect(handler: () => void): Promise<UnlistenFn> {

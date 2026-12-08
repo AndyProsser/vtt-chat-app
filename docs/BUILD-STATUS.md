@@ -20,9 +20,9 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 ## 0.8.1 (in progress), 2026-12-08: nobody left connected after the game (built and tested; not run in the app)
 
 - The server's recording rules, the app's timers, mic and sleep rules, the tray's Recording menu and the banners are
-  built; every rule has a test with a fake clock or fake events.
+  built, with "End Session" replacing "Hang up everyone" after Andy's first look; every rule has a test with a fake clock or fake events.
 - **Not yet tried in the running app:** the warning with the window closed, its sound, sleep and wake, the tray menu,
-  and "Hang up everyone" with two clients. To try them quickly, turn the `table.*` settings down to 1.
+  and "End Session" with two clients. To try them quickly, turn the `table.*` settings down to 1.
 - Assumed, unconfirmed: the voice room's speaker list includes the player themself, with their account id as identity
   (the "Resume recording" banner also hears it from the server).
 

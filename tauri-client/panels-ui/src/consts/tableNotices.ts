@@ -9,5 +9,5 @@ export const WARNING_TEXT: Record<Reason, string> = {
   alone: 'Still there? You are the only one here.',
   quiet: 'Still there? Nobody has spoken for a while.',
   away: 'Still there? You have been away for a while.',
-  'dm-hang-up': 'The DM is ending the night.',
+  'dm-hang-up': 'The DM ended the session.',
 };

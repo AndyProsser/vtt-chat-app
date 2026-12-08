@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react';
 import { onTableNotices, tableNoticesGet } from '../lib/tauriBridge.js';
 import type { TableNotices } from '../types/tableNotices.js';
 
-const NONE: TableNotices = { warning: null, offerHangUp: false, offerResume: false };
+const NONE: TableNotices = {
+  warning: null,
+  offerHangUp: false,
+  afterRecording: false,
+  offerResume: false,
+};
 
 /** The current notices; asked for once as well, because the window may open after the warning began. */
 export function useTableNotices(): TableNotices {

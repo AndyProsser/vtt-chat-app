@@ -46,6 +46,7 @@ pub struct WarningPayload {
 pub struct NoticesPayload {
     warning: Option<WarningPayload>,
     offer_hang_up: bool,
+    after_recording: bool,
     offer_resume: bool,
 }
 
@@ -57,6 +58,7 @@ impl From<Notices> for NoticesPayload {
                 deadline_ms: w.deadline * 1000,
             }),
             offer_hang_up: n.offer_hang_up,
+            after_recording: n.after_recording,
             offer_resume: n.offer_resume,
         }
     }
@@ -131,7 +133,7 @@ fn carry_out(app: &AppHandle, action: Action) {
         Action::Warn(warning) => {
             rust_livekit::cue::play_cue(rust_livekit::cue::Cue::StillThere);
             let body = match warning.reason {
-                Reason::DmHangUp => "The DM is ending the night.",
+                Reason::DmHangUp => "The DM ended the session.",
                 Reason::Alone => "You are the only one here.",
                 Reason::Away => "You have been away for a while.",
                 Reason::Quiet | Reason::QuietAfterStop => "Nobody has spoken for a while.",
@@ -151,7 +153,7 @@ fn carry_out(app: &AppHandle, action: Action) {
             if !window_visible(app) {
                 notify(
                     app,
-                    "Recording stopped",
+                    "Session over",
                     "Remember to hang up when you are done.",
                 );
             }
@@ -280,8 +282,9 @@ pub fn on_server_event(app: &AppHandle, event: &ServerEvent) {
                 feed(app, |i, _| i.rules.set_rules(rules));
             }
             "table.hangup" => {
-                let seconds = data.get("seconds").and_then(Value::as_u64);
-                feed(app, |i, now| i.rules.dm_hang_up(seconds, now));
+                if let Some(seconds) = data.get("seconds").and_then(Value::as_u64) {
+                    feed(app, |i, now| i.rules.dm_hang_up(seconds, now));
+                }
             }
             "recording.auto" => {
                 let (title, why) = auto_recording_words(data);
@@ -335,11 +338,12 @@ pub fn stay(app: &AppHandle) {
     feed(app, |i, now| i.rules.stay(now));
 }
 
-pub fn hang_up_all(app: &AppHandle, cancel: bool) -> Result<(), String> {
+/// The DM's "End Session": asks the table to hang up, then hangs the DM up. Nothing happens if it cannot be sent.
+pub fn end_session(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<crate::session::SessionState>();
-    crate::session::send_for_campaign(&state, |campaign| {
-        Some(rust_sync::hang_up_frame(campaign, cancel))
-    })
+    crate::session::send_for_campaign(&state, |campaign| Some(rust_sync::hang_up_frame(campaign)))?;
+    crate::status_commands::apply_from_menu(app, Status::Offline);
+    Ok(())
 }
 
 /// Start, pause, resume or stop from the tray. A refusal is said aloud: the tray has nowhere to show it.
@@ -385,17 +389,13 @@ pub fn table_stay(app: AppHandle) {
     stay(&app);
 }
 
-/// Dismisses the "Hang up" banner (`hang-up`) or says "Not yet" to resuming (`resume`).
+/// "Not yet" to resuming a paused recording.
 #[tauri::command]
-pub fn table_dismiss(app: AppHandle, which: String) {
-    feed(&app, |i, now| match which.as_str() {
-        "hang-up" => i.rules.dismiss_hang_up(),
-        "resume" => i.rules.dismiss_resume(now),
-        _ => {}
-    });
+pub fn table_dismiss_resume(app: AppHandle) {
+    feed(&app, |i, now| i.rules.dismiss_resume(now));
 }
 
 #[tauri::command]
-pub fn table_hang_up_all(app: AppHandle, cancel: bool) -> Result<(), String> {
-    hang_up_all(&app, cancel)
+pub fn table_end_session(app: AppHandle) -> Result<(), String> {
+    end_session(&app)
 }

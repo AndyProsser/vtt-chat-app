@@ -163,6 +163,8 @@ export class Hub {
   private readonly emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** When anyone at a table last started or stopped speaking, for the quiet rules. */
   private readonly lastSpoke = new Map<string, number>();
+  /** When each campaign's End Session countdown runs out, so a reconnecting app can be told the time left. */
+  private readonly ending = new Map<string, number>();
 
   constructor(private readonly options: HubOptions) {
     this.presence = options.presence ?? new PresenceTracker();
@@ -286,6 +288,7 @@ export class Hub {
   announceRecording(change: RecordingChange): void {
     this.options.onRecordingChange?.(change);
     if (change.event === 'STARTED') {
+      this.ending.delete(change.campaignId);
       void this.tellElsewhere(change.campaignId, 'recording').catch(() => undefined);
     }
     if (change.event === 'STOPPED') this.clearEffects(change.campaignId);
@@ -340,7 +343,7 @@ export class Hub {
     }
   }
 
-  /** The DM ends the night: any open recording stops, and every app counts its player down to Offline. */
+  /** The DM ends the session: every other app counts its player down to Offline. Refused while a recording is open. */
   private async hangUpTable(state: ConnState, data: ClientData<'table.hangup'>): Promise<void> {
     const auth = state.auth;
     const { campaignId } = data;
@@ -349,20 +352,17 @@ export class Hub {
     if (membership?.role !== 'dm') {
       this.send(state, 'error', {
         code: 'forbidden',
-        message: 'only the DM can hang up the table',
+        message: 'only the DM can end the session',
       });
       return;
     }
-    if (!data.cancel && this.recording.current(campaignId)) {
-      await this.refreshProcessing();
-      if (this.recording.current(campaignId))
-        this.announceRecording(this.recording.stop(campaignId));
+    if (this.recording.current(campaignId)) {
+      this.send(state, 'error', { code: 'conflict', message: 'stop the recording first' });
+      return;
     }
+    this.ending.set(campaignId, this.now() + HANGUP_WARNING_SECONDS * 1000);
     // Not buffered for replay: a late joiner must not be hung up by an old request.
-    this.broadcast(campaignId, 'table.hangup', {
-      campaignId,
-      seconds: data.cancel ? null : HANGUP_WARNING_SECONDS,
-    });
+    this.broadcast(campaignId, 'table.hangup', { campaignId, seconds: HANGUP_WARNING_SECONDS });
   }
 
   /**
@@ -768,6 +768,11 @@ export class Hub {
       campaignId,
       rules: (await this.options.store.getSettings()).table,
     });
+    // Only to an app that was here before (it sends what it last saw): a fresh join is not hung up.
+    const left = Math.ceil(((this.ending.get(campaignId) ?? 0) - this.now()) / 1000);
+    if (lastSeq !== undefined && left > 0) {
+      this.send(state, 'table.hangup', { campaignId, seconds: left });
+    }
 
     if (newlyOnline) {
       this.broadcast(

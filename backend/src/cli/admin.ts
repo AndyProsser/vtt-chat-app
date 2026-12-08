@@ -146,7 +146,7 @@ const SIMPLE_SETTINGS = {
   'recording.max-tables':
     'how many tables may be recording at the same time (default 2; 0 = no limit). Only the start of a recording is refused past it; processing stays one job at a time',
   'table.hangup-banner-seconds':
-    'seconds after a recording stops before players are offered "Hang up" (default 30; 0 = never)',
+    'seconds after a recording stops before the "Session over" banner (default 30; 0 = never)',
   'table.quiet-after-stop':
     'minutes of silence after a recording stops before players are warned and hung up (default 10; 0 = off)',
   'table.alone': 'minutes alone in the voice room before hanging up (default 5; 0 = off)',

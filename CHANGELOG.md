@@ -15,11 +15,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **Nobody left connected after the game.** If you walk away, the app takes you **Offline** after a warning with a
   minute to press **Stay connected** (a sound, a notification and the main window): 10 minutes of silence after a
   recording stops, 5 minutes alone, an hour of silence, 30 minutes automatically Away, and a "Still there?" after 2
-  hours past a stop or 6 hours in all. Nobody is hung up while a recording is open. 30 seconds after a recording stops
-  a **Hang up** banner appears.
-- **DM:** **Hang up everyone** (the main window and the tray) gives the table a minute to stay, then takes them
-  Offline; the tray has a **Recording** menu (start, pause, resume, stop); a paused recording you are talking over
-  offers **Resume recording**.
+  hours past a stop or 6 hours in all. None of these happen while a recording is open. 30 seconds after a recording
+  stops a **Session over** banner offers **Hang Up**, which is also in the tray whenever you are in voice.
+- **DM:** once a recording has stopped, **End Session** (the banner and the tray) hangs you up and gives everyone
+  else a minute to press **Stay**; the tray has a **Recording** menu (start, pause, resume, stop); a paused recording
+  you are talking over offers **Resume recording**.
 - **Forgotten recordings** pause after 30 minutes of silence, stop after 60 minutes paused, and never run past 12
   hours; the DM is told why.
 - **Operators:** all of these times are `vtt-admin settings` (`table.*` and `recording.*`; 0 turns a rule off). Update

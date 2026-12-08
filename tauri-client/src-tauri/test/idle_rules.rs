@@ -99,19 +99,14 @@ fn silence_after_a_recording_stops_warns_after_ten_minutes() {
 }
 
 #[test]
-fn the_hang_up_offer_can_be_dismissed_and_goes_when_a_recording_starts() {
+fn the_session_over_offer_stays_until_a_recording_starts() {
     let mut model = table();
     model.set_recording(Recording::Capturing, 0);
     model.set_recording(Recording::None, 100);
     run(&mut model, 100, 140);
     assert!(model.notices().offer_hang_up);
-    model.dismiss_hang_up();
-    assert!(!model.notices().offer_hang_up);
-    assert_eq!(run(&mut model, 140, 200), vec![]);
-
-    model.set_recording(Recording::Capturing, 200);
-    model.set_recording(Recording::None, 300);
-    run(&mut model, 300, 340);
+    assert!(model.notices().after_recording);
+    assert_eq!(run(&mut model, 145, 300), vec![]);
     assert!(model.notices().offer_hang_up);
     model.set_recording(Recording::Capturing, 350);
     assert!(!model.notices().offer_hang_up);
@@ -187,7 +182,7 @@ fn a_recording_starting_cancels_any_countdown() {
     assert_eq!(model.notices().warning, None);
 
     let mut model = table();
-    model.dm_hang_up(Some(60), 10);
+    model.dm_hang_up(60, 10);
     model.tick(10);
     model.set_recording(Recording::Capturing, 20);
     assert_eq!(model.notices().warning, None);
@@ -197,7 +192,7 @@ fn a_recording_starting_cancels_any_countdown() {
 #[test]
 fn the_dm_hanging_up_the_table_counts_everyone_down() {
     let mut model = table();
-    model.dm_hang_up(Some(60), 100);
+    model.dm_hang_up(60, 100);
     model.set_speaking(true, 100);
     assert_eq!(
         run(&mut model, 100, 170),
@@ -206,25 +201,54 @@ fn the_dm_hanging_up_the_table_counts_everyone_down() {
 }
 
 #[test]
-fn staying_or_the_dm_cancelling_ends_the_dms_countdown() {
+fn a_player_who_stays_keeps_the_hang_up_offer_and_is_not_asked_again() {
     let mut model = table();
-    model.dm_hang_up(Some(60), 100);
+    model.set_recording(Recording::Capturing, 0);
+    model.set_recording(Recording::None, 100);
+    model.dm_hang_up(60, 105);
+    model.tick(105);
+    model.stay(110);
+    assert_eq!(model.notices().warning, None);
+    assert!(model.notices().offer_hang_up);
+    run(&mut model, 110, 195);
+    model.dm_hang_up(60, 200);
+    assert_eq!(run(&mut model, 200, 300), vec![]);
+    // The walk-away timers still apply: ten quiet minutes from "Stay".
+    assert_eq!(
+        run(&mut model, 305, 110 + 10 * MIN),
+        vec![warned(Reason::QuietAfterStop, 110 + 10 * MIN)]
+    );
+
+    // Another recording, and the next End Session asks again.
+    model.set_recording(Recording::Capturing, 720);
+    model.set_recording(Recording::None, 730);
+    model.dm_hang_up(60, 730);
+    assert_eq!(model.tick(730), vec![warned(Reason::DmHangUp, 730).1]);
+}
+
+#[test]
+fn staying_on_a_night_with_no_recording_leaves_the_hang_up_offer() {
+    let mut model = table();
+    model.dm_hang_up(60, 100);
     model.tick(100);
     model.stay(110);
-    assert_eq!(run(&mut model, 110, 300), vec![]);
+    assert!(model.notices().offer_hang_up);
+    assert!(!model.notices().after_recording);
+}
 
-    model.dm_hang_up(Some(60), 300);
-    model.tick(300);
-    model.dm_hang_up(None, 310);
-    assert_eq!(model.notices().warning, None);
-    assert_eq!(run(&mut model, 310, 500), vec![]);
+#[test]
+fn the_dm_is_not_counted_down_by_their_own_end_session() {
+    let mut model = table();
+    model.set_dm(true);
+    model.dm_hang_up(60, 100);
+    assert_eq!(run(&mut model, 100, 200), vec![]);
 }
 
 #[test]
 fn someone_not_in_voice_is_never_warned() {
     let mut model = table();
     model.set_in_voice(false, 10);
-    model.dm_hang_up(Some(60), 20);
+    model.dm_hang_up(60, 20);
     assert_eq!(run(&mut model, 20, 24 * 60 * MIN), vec![]);
 }
 

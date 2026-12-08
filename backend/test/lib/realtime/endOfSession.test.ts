@@ -218,16 +218,53 @@ describe('when a recording stops', () => {
   });
 });
 
-describe('hang up everyone', () => {
-  it('stops an open recording, then counts everyone down', async () => {
+describe('end session', () => {
+  /** A dropped app coming back, which sends the last sequence number it saw. */
+  const reconnect = async (who: string) => {
+    const conn = new Conn(`${who}-again`);
+    hub.accept(conn);
+    await hub.receive(conn.id, frame('auth', { token: tokens[who] }));
+    await hub.receive(conn.id, frame('resume', { campaignId, lastSeq: 0 }));
+    return conn;
+  };
+
+  it('counts everyone down', async () => {
+    await connect('dm');
+    const alice = await connect('alice');
+    await hub.receive('dm', frame('table.hangup', { campaignId }));
+    expect(alice.of('table.hangup')).toEqual([{ campaignId, seconds: 60 }]);
+  });
+
+  it('is refused while a recording is open', async () => {
     const dm = await connect('dm');
     const alice = await connect('alice');
     start();
     await hub.receive('dm', frame('table.hangup', { campaignId }));
-    expect(status()).toBeUndefined();
-    expect(alice.of('table.hangup')).toEqual([{ campaignId, seconds: 60 }]);
-    await hub.receive('dm', frame('table.hangup', { campaignId, cancel: true }));
-    expect(dm.of('table.hangup').at(-1)).toEqual({ campaignId, seconds: null });
+    expect(dm.of('error').at(-1)).toMatchObject({ code: 'conflict' });
+    expect(alice.of('table.hangup')).toEqual([]);
+    expect(status()).toBe('IN-PROGRESS');
+  });
+
+  it('tells a reconnecting app the time left, and nobody once it has run out', async () => {
+    await connect('dm');
+    await hub.receive('dm', frame('table.hangup', { campaignId }));
+    clock += 20_000;
+    expect((await reconnect('alice')).of('table.hangup')).toEqual([{ campaignId, seconds: 40 }]);
+    clock += 40_000;
+    expect((await reconnect('alice')).of('table.hangup')).toEqual([]);
+  });
+
+  it('tells a fresh join nothing', async () => {
+    await connect('dm');
+    await hub.receive('dm', frame('table.hangup', { campaignId }));
+    expect((await connect('alice')).of('table.hangup')).toEqual([]);
+  });
+
+  it('is forgotten when a recording starts again', async () => {
+    await connect('dm');
+    await hub.receive('dm', frame('table.hangup', { campaignId }));
+    start();
+    expect((await reconnect('alice')).of('table.hangup')).toEqual([]);
   });
 
   it('is the DM’s alone', async () => {

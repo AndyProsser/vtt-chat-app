@@ -1,3 +1,4 @@
+import { Theme } from '@radix-ui/themes';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,14 +9,19 @@ const bridge = vi.hoisted(() => ({
   say: (_: TableNotices) => {},
   recordingControl: vi.fn(async () => {}),
   statusSet: vi.fn(async () => {}),
-  tableDismiss: vi.fn(async () => {}),
-  tableHangUpAll: vi.fn(async () => {}),
+  tableDismissResume: vi.fn(async () => {}),
+  tableEndSession: vi.fn(async () => {}),
   tableStay: vi.fn(async () => {}),
 }));
 
 vi.mock('../../src/lib/tauriBridge.js', () => ({
   ...bridge,
-  tableNoticesGet: async () => ({ warning: null, offerHangUp: false, offerResume: false }),
+  tableNoticesGet: async () => ({
+    warning: null,
+    offerHangUp: false,
+    afterRecording: false,
+    offerResume: false,
+  }),
   onTableNotices: async (handler: (n: TableNotices) => void) => {
     bridge.say = handler;
     return () => {};
@@ -39,9 +45,21 @@ afterEach(() => {
 });
 
 const draw = async (notices: Partial<TableNotices>, dm = false) => {
-  await act(async () => root.render(<TableNoticeBanners dm={dm} />));
   await act(async () =>
-    bridge.say({ warning: null, offerHangUp: false, offerResume: false, ...notices }),
+    root.render(
+      <Theme>
+        <TableNoticeBanners dm={dm} />
+      </Theme>,
+    ),
+  );
+  await act(async () =>
+    bridge.say({
+      warning: null,
+      offerHangUp: false,
+      afterRecording: false,
+      offerResume: false,
+      ...notices,
+    }),
   );
 };
 const press = (label: string) =>
@@ -66,24 +84,35 @@ describe('TableNoticeBanners', () => {
     expect(bridge.statusSet).toHaveBeenCalledWith('offline');
   });
 
-  it("lets only the DM cancel the DM's countdown for everyone", async () => {
-    const warning = { reason: 'dm-hang-up' as const, deadlineMs: Date.now() + 60_000 };
-    await draw({ warning });
-    expect(labels()).not.toContain('Cancel for everyone');
-    await draw({ warning }, true);
-    await press('Cancel for everyone');
-    expect(bridge.tableHangUpAll).toHaveBeenCalledWith(true);
+  it("shows the DM's End Session as a Stay countdown beside Hang Up", async () => {
+    await draw({ warning: { reason: 'dm-hang-up', deadlineMs: Date.now() + 60_000 } });
+    expect(host.textContent).toContain('The DM ended the session.');
+    expect(labels()).toEqual(['Stay (60s)', 'Hang Up']);
+    await press('Stay (60s)');
+    expect(bridge.tableStay).toHaveBeenCalled();
   });
 
-  it('offers to hang up after a recording, and to resume a paused one', async () => {
-    await draw({ offerHangUp: true });
-    await press('Not yet');
-    expect(bridge.tableDismiss).toHaveBeenCalledWith('hang-up');
+  it('gives players Hang Up once the session is over', async () => {
+    await draw({ offerHangUp: true, afterRecording: true });
+    expect(host.textContent).toContain('Session over. Recording will process soon.');
+    expect(labels()).toEqual(['Hang Up']);
+    await press('Hang Up');
+    expect(bridge.statusSet).toHaveBeenCalledWith('offline');
+  });
 
+  it('gives the DM End Session in front of Hang Up', async () => {
+    await draw({ offerHangUp: true }, true);
+    expect(host.textContent).not.toContain('Recording will process');
+    expect(labels()).toEqual(['End Session', 'Hang Up']);
+    await press('End Session');
+    expect(bridge.tableEndSession).toHaveBeenCalled();
+  });
+
+  it('offers to resume a paused recording', async () => {
     await draw({ offerResume: true }, true);
     await press('Resume recording');
     expect(bridge.recordingControl).toHaveBeenCalledWith('resume');
     await press('Not yet');
-    expect(bridge.tableDismiss).toHaveBeenLastCalledWith('resume');
+    expect(bridge.tableDismissResume).toHaveBeenCalled();
   });
 });

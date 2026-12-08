@@ -423,7 +423,7 @@ fn the_end_of_session_frames_pass_both_ways() {
     for t in ["table.rules", "table.hangup", "recording.auto"] {
         assert!(is_table_frame(t), "{t}");
     }
-    let sent: Value = serde_json::from_str(&hang_up_frame("c1", true)).unwrap();
+    let sent: Value = serde_json::from_str(&hang_up_frame("c1")).unwrap();
     assert_eq!(sent["t"], "table.hangup");
-    assert_eq!(sent["d"], json!({ "campaignId": "c1", "cancel": true }));
+    assert_eq!(sent["d"], json!({ "campaignId": "c1" }));
 }

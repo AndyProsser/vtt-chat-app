@@ -381,12 +381,9 @@ pub fn audio_state_frame(campaign_id: &str, in_voice: bool, muted: bool, status:
     )
 }
 
-/// The DM's "Hang up everyone", or (`cancel`) calling it off.
-pub fn hang_up_frame(campaign_id: &str, cancel: bool) -> String {
-    frame(
-        "table.hangup",
-        json!({ "campaignId": campaign_id, "cancel": cancel }),
-    )
+/// The DM's "End Session".
+pub fn hang_up_frame(campaign_id: &str) -> String {
+    frame("table.hangup", json!({ "campaignId": campaign_id }))
 }
 
 pub fn speaking_frame(campaign_id: &str, speaking: bool) -> String {

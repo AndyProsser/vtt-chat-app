@@ -6,5 +6,7 @@ export interface TableNotices {
     deadlineMs: number;
   } | null;
   offerHangUp: boolean;
+  /** The offer follows a recording, which will now be processed. */
+  afterRecording: boolean;
   offerResume: boolean;
 }

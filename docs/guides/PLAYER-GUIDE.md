@@ -92,8 +92,8 @@ change it), the **Online / Away / Offline** items in the tray menu, and **Settin
 
 ## After the game: nobody left connected
 
-When a recording stops, a **Hang up** banner appears at the top of chat after 30 seconds. It takes you Offline;
-**Not yet** puts it away while you chat.
+When a recording stops, a **Session over** banner appears at the top of chat after 30 seconds. **Hang Up** takes you
+Offline: you leave voice and keep chat. The tray menu has **Hang Up** whenever you are in voice, recording or not.
 
 If it looks as though you have walked off, the app warns you with a sound, a notification, the main window and a
 **Stay connected** tray item. Press it (or the button in the window) within a minute, or you go Offline.
@@ -106,8 +106,10 @@ If it looks as though you have walked off, the app warns you with a sound, a not
 | nobody has spoken at all                             | 60 minutes                            |
 | you have been connected a long time, talk or no talk | 2 hours after a stop, 6 hours in all  |
 
-None of these happen **while a recording is open**, so a quiet listener is never dropped. The DM can also **hang up
-everyone** at the end of the night; the same minute and **Stay connected** button apply.
+None of these happen **while a recording is open**, so a quiet listener is never dropped.
+
+The DM can also **End Session**. The banner then shows **Stay** with a one-minute countdown: press it to talk on
+(**Hang Up** stays there for later), or you go Offline. The checks above still apply after you press Stay.
 
 ## Voice
 

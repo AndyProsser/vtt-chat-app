@@ -680,17 +680,17 @@ then shows "audio purged". Turn it back off with `... audio-purge-next-session o
 unless named otherwise; **0 turns a rule off**. The app applies the `table.*` ones to each player (when they join, so
 a change takes effect on their next connection); the server applies the `recording.*` ones within 15 seconds.
 
-| Key                                                  | Default   | What it does                                                |
-| ---------------------------------------------------- | --------- | ----------------------------------------------------------- |
-| `table.hangup-banner-seconds`                        | 30        | Seconds after a recording stops before the "Hang up" banner |
-| `table.quiet-after-stop`                             | 10        | Silence after a stop                                        |
-| `table.alone`                                        | 5         | Alone in voice                                              |
-| `table.quiet`                                        | 60        | Silence at all                                              |
-| `table.away`                                         | 30        | Automatically Away                                          |
-| `table.still-there-after-stop` / `table.still-there` | 120 / 360 | "Still there?", even with sound in the room                 |
-| `recording.pause-when-quiet`                         | 30        | A silent recording pauses                                   |
-| `recording.stop-when-paused`                         | 60        | A paused recording stops                                    |
-| `recording.max-length`                               | 720       | The longest a recording stays open                          |
+| Key                                                  | Default   | What it does                                          |
+| ---------------------------------------------------- | --------- | ----------------------------------------------------- |
+| `table.hangup-banner-seconds`                        | 30        | Seconds after a recording stops before "Session over" |
+| `table.quiet-after-stop`                             | 10        | Silence after a stop                                  |
+| `table.alone`                                        | 5         | Alone in voice                                        |
+| `table.quiet`                                        | 60        | Silence at all                                        |
+| `table.away`                                         | 30        | Automatically Away                                    |
+| `table.still-there-after-stop` / `table.still-there` | 120 / 360 | "Still there?", even with sound in the room           |
+| `recording.pause-when-quiet`                         | 30        | A silent recording pauses                             |
+| `recording.stop-when-paused`                         | 60        | A paused recording stops                              |
+| `recording.max-length`                               | 720       | The longest a recording stays open                    |
 
 A **server** restart forgets these counts along with the recording itself.
 

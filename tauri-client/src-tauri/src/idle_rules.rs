@@ -1,5 +1,5 @@
 //! When a table lets go of someone who has walked away (0.8.1): the personal timers, the "Hang up" and "Resume
-//! recording" offers, and the DM's "Hang up everyone". Design:
+//! recording" offers, and the DM's "End Session". Design:
 //! `docs/tracker/specs/2026-12-08-0.8.1-end-of-session-design.md`.
 //!
 //! This file is the pure decision logic: it is told what happens with a wall-clock time in seconds, and `tick` says
@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// How long a warning, and the DM's "Hang up everyone", count down.
+/// How long a warning counts down.
 const WARNING_SECS: u64 = 60;
 /// How long after the DM first speaks over a paused recording the "Resume" offer appears.
 const RESUME_AFTER_SECS: u64 = 30;
@@ -83,6 +83,8 @@ pub struct Warning {
 pub struct Notices {
     pub warning: Option<Warning>,
     pub offer_hang_up: bool,
+    /// The offer follows a recording, which will now be processed.
+    pub after_recording: bool,
     pub offer_resume: bool,
 }
 
@@ -108,7 +110,8 @@ struct Stay {
     warning: Option<Warning>,
     dm_deadline: Option<u64>,
     offer_hang_up: bool,
-    hang_up_dismissed: bool,
+    /// Pressed "Stay" on the DM's End Session: not asked again until another recording.
+    declined_end: bool,
     resume_spoke: Option<u64>,
     resume_hidden_until: u64,
     offer_resume: bool,
@@ -205,7 +208,7 @@ impl IdleRules {
             stay.warning = None;
             stay.dm_deadline = None;
             stay.offer_hang_up = false;
-            stay.hang_up_dismissed = false;
+            stay.declined_end = false;
         }
     }
 
@@ -220,30 +223,27 @@ impl IdleRules {
         }
     }
 
-    /// "Stay connected": ends the countdown and restarts every count.
+    /// "Stay connected": ends the countdown and restarts every count. After the DM's End Session the "Hang up"
+    /// offer remains.
     pub fn stay(&mut self, now: u64) {
         if let Some(stay) = self.stay.as_mut() {
             stay.stayed = Some(now);
+            if stay.dm_deadline.is_some() {
+                stay.declined_end = true;
+                stay.offer_hang_up = true;
+            }
             stay.warning = None;
             stay.dm_deadline = None;
         }
     }
 
-    /// The DM's "Hang up everyone" (`seconds`), or their cancelling it (`None`).
-    pub fn dm_hang_up(&mut self, seconds: Option<u64>, now: u64) {
-        let Some(stay) = self.stay.as_mut() else {
+    /// The DM pressed "End Session". Their own app hangs them up at once, so it is not counted down here.
+    pub fn dm_hang_up(&mut self, seconds: u64, now: u64) {
+        if self.dm {
             return;
-        };
-        stay.dm_deadline = seconds.map(|s| now + s);
-        if seconds.is_none() && stay.warning.is_some_and(|w| w.reason == Reason::DmHangUp) {
-            stay.warning = None;
         }
-    }
-
-    pub fn dismiss_hang_up(&mut self) {
-        if let Some(stay) = self.stay.as_mut() {
-            stay.offer_hang_up = false;
-            stay.hang_up_dismissed = true;
+        if let Some(stay) = self.stay.as_mut().filter(|s| !s.declined_end) {
+            stay.dm_deadline = Some(now + seconds);
         }
     }
 
@@ -260,6 +260,7 @@ impl IdleRules {
             .map_or_else(Notices::default, |s| Notices {
                 warning: s.warning,
                 offer_hang_up: s.offer_hang_up,
+                after_recording: s.offer_hang_up && s.stopped.is_some(),
                 offer_resume: s.offer_resume,
             })
     }
@@ -321,7 +322,6 @@ impl IdleRules {
 
         let banner = rules.hangup_banner_seconds;
         if !stay.offer_hang_up
-            && !stay.hang_up_dismissed
             && recording == Recording::None
             && banner > 0
             && stay.stopped.is_some_and(|at| now >= at + banner)

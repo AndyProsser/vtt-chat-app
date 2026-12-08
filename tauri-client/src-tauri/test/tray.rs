@@ -194,16 +194,33 @@ fn the_dms_recording_menu_follows_the_recording() {
     };
     assert_eq!(
         ids(Indicator::None, false),
-        vec![("Start recording", false), ("Hang up everyone", true)]
+        vec![("Start recording", false)]
     );
-    assert_eq!(ids(Indicator::None, true)[0], ("Start recording", true));
+    assert_eq!(ids(Indicator::None, true), vec![("Start recording", true)]);
     assert_eq!(
         ids(Indicator::Recording, true),
-        vec![
-            ("Pause recording", true),
-            ("Stop recording", true),
-            ("Stop recording and hang up everyone", true)
-        ]
+        vec![("Pause recording", true), ("Stop recording", true)]
     );
     assert_eq!(ids(Indicator::Paused, false)[0], ("Resume recording", true));
+}
+
+#[test]
+fn hanging_up_is_offered_in_voice_and_to_the_dm_only_between_recordings() {
+    let labels = |indicator, in_voice, dm| -> Vec<&str> {
+        voice_entries(indicator, in_voice, dm)
+            .iter()
+            .map(|e| e.label)
+            .collect()
+    };
+    for indicator in [Indicator::None, Indicator::Recording, Indicator::Paused] {
+        assert_eq!(labels(indicator, true, false), vec!["Hang Up"]);
+        assert!(labels(indicator, false, false).is_empty());
+        assert!(labels(indicator, false, true).is_empty());
+    }
+    assert_eq!(
+        labels(Indicator::None, true, true),
+        vec!["Hang Up", "End Session"]
+    );
+    assert!(labels(Indicator::Recording, true, true).is_empty());
+    assert!(labels(Indicator::Paused, true, true).is_empty());
 }

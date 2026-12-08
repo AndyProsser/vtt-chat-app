@@ -39,7 +39,7 @@ export const DEFAULT_TABLE_RULES: TableRules = {
   maxRecordingMinutes: 720,
 };
 
-/** How long the warning, and the DM's "Hang up everyone", count down. */
+/** How long the warning, and the DM's "End Session", count down. */
 export const HANGUP_WARNING_SECONDS = 60;
 
 /** The largest value a rule takes: a week in minutes. */

@@ -58,10 +58,11 @@ the tray menu (**Recall…**) or press **Ctrl+Shift+R**, and describe what you r
   session: you cannot switch campaigns or hand over the role until it stops. The tray icon's **Recording** menu does
   the same without opening the window (starting needs you in voice).
 - **When you stop**, your sounds, scenes and character voice end, and a split table or private talk comes back
-  together. Anyone you asked to mute stays muted until they unmute. Everyone is offered a **Hang up** banner.
-- **Hang up everyone** (the phone button beside the recording controls, or in the tray's Recording menu) gives
-  everyone in voice a minute to press **Stay connected**, then takes them Offline, you included. With a recording open
-  it stops it too (the window asks first; the tray item says so). **Cancel for everyone** on your countdown calls it off.
+  together. Anyone you asked to mute stays muted until they unmute. After 30 seconds a **Session over** banner
+  appears above chat.
+- **End Session** (on that banner, or in the tray) hangs you up at once and gives everyone else in voice a minute to
+  press **Stay** before they go Offline too. There is no undo. **Hang Up** beside it takes only you out. Both appear
+  only when no recording is running or paused.
 - **If you forget the recording**, it pauses after 30 minutes with nobody speaking, stops after 60 minutes paused,
   and never runs past 12 hours; you are told why. If it is paused and you start talking again, a **Resume recording**
   banner appears after 30 seconds. (Your server's operator can change these times.)
