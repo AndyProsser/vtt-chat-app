@@ -185,7 +185,7 @@ fn the_recall_item_shows_only_when_recall_is_available() {
 }
 
 #[test]
-fn the_dms_recording_menu_follows_the_recording_and_needs_voice() {
+fn the_dms_recording_menu_shows_in_voice_or_while_a_recording_is_open() {
     let labels = |indicator, in_voice| -> Vec<&str> {
         recording_entries(indicator, in_voice)
             .iter()
@@ -201,8 +201,10 @@ fn the_dms_recording_menu_follows_the_recording_and_needs_voice() {
         labels(Indicator::Paused, true),
         vec!["Resume recording", "Stop recording"]
     );
-    for indicator in [Indicator::None, Indicator::Recording, Indicator::Paused] {
-        assert!(labels(indicator, false).is_empty());
+    // Out of voice: nothing to start, but an open recording can still be stopped.
+    assert!(labels(Indicator::None, false).is_empty());
+    for indicator in [Indicator::Recording, Indicator::Paused] {
+        assert_eq!(labels(indicator, false), labels(indicator, true));
     }
 }
 

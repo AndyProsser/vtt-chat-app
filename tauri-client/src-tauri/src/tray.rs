@@ -211,13 +211,11 @@ pub struct MenuEntry {
     pub label: &'static str,
 }
 
-/// The DM's Recording submenu, there only while the DM is in voice.
+/// The DM's Recording submenu: there while the DM is in voice, and for as long as a recording is open.
 pub fn recording_entries(indicator: Indicator, in_voice: bool) -> Vec<MenuEntry> {
     let entry = |id, label| MenuEntry { id, label };
-    if !in_voice {
-        return Vec::new();
-    }
     match indicator {
+        Indicator::None if !in_voice => Vec::new(),
         Indicator::None => vec![entry(MENU_REC_START, "Start recording")],
         Indicator::Recording => vec![
             entry(MENU_REC_PAUSE, "Pause recording"),
@@ -294,9 +292,14 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         .lock()
         .unwrap()
         .is_some();
-    if dm && in_voice {
+    let entries = if dm {
+        recording_entries(indicator, in_voice)
+    } else {
+        Vec::new()
+    };
+    if !entries.is_empty() {
         let recording = Submenu::new(app, "Recording", true)?;
-        for entry in recording_entries(indicator, in_voice) {
+        for entry in entries {
             let item = MenuItem::with_id(app, entry.id, entry.label, true, None::<&str>)?;
             recording.append(&item)?;
         }

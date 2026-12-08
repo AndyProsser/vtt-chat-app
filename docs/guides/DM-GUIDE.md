@@ -56,7 +56,8 @@ the tray menu (**Recall…**), press the Recall button at the top of the **Campa
 
 - **Record**: the record button in the bar starts, pauses, resumes and stops. A recording protects the
   session: you cannot switch campaigns or hand over the role until it stops. The tray icon's **Recording** menu does
-  the same without opening the window; it is there while you are in voice.
+  the same without opening the window; it is there while you are in voice, and whenever a
+  recording is running or paused.
 - **When you stop**, your sounds, scenes and character voice end, and a split table or private talk comes back
   together. Anyone you asked to mute stays muted until they unmute. After 30 seconds a **Session over** banner
   appears above chat.
