@@ -124,8 +124,23 @@ Parked on 2026-11-21 (Andy). **None is scheduled or designed enough to build**; 
 | A spoken consent cue (the cues are synthesised tones)                                                           | none          | [BUILD-STATUS.md](docs/BUILD-STATUS.md)                                      |
 | The Anthropic Batch API                                                                                         | none          | [RECORDING-AND-SUMMARIES.md](docs/architecture/RECORDING-AND-SUMMARIES.md)   |
 | **A Raspberry Pi 5 server** (Andy, 2026-12-08): ARM images, local transcription only, summaries remote or cloud | none          | [below](#a-raspberry-pi-5-server)                                            |
+| **AMD and Intel GPUs** (Andy, 2026-12-08), including a mini PC's integrated graphics                            | none          | [below](#amd-and-intel-gpus)                                                 |
 | Recording a lore narration in the web app                                                                       | _wire_        | Stage 16                                                                     |
 | D&D Beyond game log sync and character backstories (they need a DDB login, which the current rule forbids)      | _wire_        | [DDB-SYNC.md](docs/architecture/DDB-SYNC.md)                                 |
+
+### AMD and Intel GPUs
+
+**Wanted (Andy, 2026-12-08); not designed, untested.** Today the server's GPU option and the gaming PC bundle are
+NVIDIA only. The mini PCs in the [hardware guide](docs/guides/HARDWARE.md) have integrated graphics, AMD's quite capable
+ones especially, which could shorten transcription and summaries on the server itself with nothing more to buy.
+
+- **Ollama:** AMD through ROCm (the `ollama/ollama:rocm` image) on [listed cards](https://docs.ollama.com/gpu), and
+  Vulkan for Intel and other AMD chips from the standard image. Most mini PC chips are not on the ROCm list, so
+  **Vulkan is the likely route** for them. Either needs the GPU devices passed into the container.
+- **Whisper:** we would build our own whisper.cpp image with Vulkan, as we do for NVIDIA.
+- **Both places:** a compose override for the server and one for the gaming PC bundle, chosen by the installer.
+- **To find out first:** a spike on a real Ryzen mini PC, timing Whisper and a summary on CPU against Vulkan. Integrated
+  graphics share the machine's memory, so check what is left for the rest of the stack, and that voice is unaffected.
 
 ### A Raspberry Pi 5 server
 
