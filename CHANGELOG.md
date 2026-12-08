@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- A [hardware guide](docs/guides/HARDWARE.md) for hosting on a budget: what to buy or reuse, what to check first (the
+  CPU needs AVX), and how long a session takes to write up.
+
 ### Changed
 
 - **Recall opens the real thing.** Under each result, a link opens its source: **Open handout, page 4** (the handout's

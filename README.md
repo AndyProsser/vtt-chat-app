@@ -41,7 +41,7 @@ Where the project stands is in the [roadmap](ROADMAP.md) (the latest release is 
 ## Quick Start (for a DM)
 
 You need a small Ubuntu Server (a VM is fine: 4 vCPU and 8 GB of memory is plenty, even with recording), a domain name, and the
-ability to open a few ports. About half an hour.
+ability to open a few ports. About half an hour. Buying or reusing a machine? See the [hardware guide](docs/guides/HARDWARE.md).
 
 1. **Point a domain at the server.** Add a DNS "A" record (for example `vtt.example.com`) pointing at the server's public IP. The
    website may sit behind Cloudflare's proxy; voice goes straight to the server.

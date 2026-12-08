@@ -31,9 +31,9 @@ Nothing here needs an outside account. Players' apps talk only to **your** serve
 
 ## Before you start
 
-- **A machine you control**: a VM or a spare PC with Ubuntu 24.04 (Docker Compose also works on other
+- **A machine you control** (what to buy or reuse: the [hardware guide](HARDWARE.md)): a VM or a spare PC with Ubuntu 24.04 (Docker Compose also works on other
   Linux). 4 GB of memory is enough for voice and chat. **Recording and AI summaries need more**: the
-  speech-to-text and the language model are the heavy parts: plan on **8 GB of memory and ~15 GB of disk**
+  speech-to-text and the language model are the heavy parts: plan on **8 GB of memory and ~25 GB of disk**
   for them on a CPU-only server (images, models, and audio at ~12–30 MB per player-hour until you delete
   it). Without a GPU, a session is transcribed and summarised in hours, not minutes, and that is by design
   (the work runs after the game). An NVIDIA GPU makes it minutes ([Turn on recording and AI summaries](#turn-on-recording-and-ai-summaries)).
