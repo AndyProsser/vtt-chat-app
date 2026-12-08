@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **Tray menu:** every item has an icon. **End Session** moved into the DM's **Recording** menu and shows only after a
+  recording stops. The DM keeps **Hang Up** while recording, greyed until the recording is stopped.
+
 ## [0.8.1] - 2026-12-08
 
 Nobody is left connected after the game, and Recall opens what it finds. No protocol change: a 0.8.0 app works with

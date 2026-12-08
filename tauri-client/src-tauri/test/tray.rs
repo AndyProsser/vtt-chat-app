@@ -184,47 +184,87 @@ fn the_recall_item_shows_only_when_recall_is_available() {
     assert!(!menu_spec_with_recall(Online, false, false).recall);
 }
 
+fn shown(entries: Vec<MenuEntry>) -> Vec<(&'static str, bool)> {
+    entries.iter().map(|e| (e.label, e.enabled)).collect()
+}
+
 #[test]
 fn the_dms_recording_menu_shows_in_voice_or_while_a_recording_is_open() {
-    let labels = |indicator, in_voice| -> Vec<&str> {
-        recording_entries(indicator, in_voice)
-            .iter()
-            .map(|e| e.label)
-            .collect()
-    };
-    assert_eq!(labels(Indicator::None, true), vec!["Start recording"]);
+    let entries = |indicator, in_voice| shown(recording_entries(indicator, in_voice, false));
     assert_eq!(
-        labels(Indicator::Recording, true),
-        vec!["Pause recording", "Stop recording"]
+        entries(Indicator::None, true),
+        vec![("Start recording", true)]
     );
     assert_eq!(
-        labels(Indicator::Paused, true),
-        vec!["Resume recording", "Stop recording"]
+        entries(Indicator::Recording, true),
+        vec![("Pause recording", true), ("Stop recording", true)]
+    );
+    assert_eq!(
+        entries(Indicator::Paused, true),
+        vec![("Resume recording", true), ("Stop recording", true)]
     );
     // Out of voice: nothing to start, but an open recording can still be stopped.
-    assert!(labels(Indicator::None, false).is_empty());
+    assert!(entries(Indicator::None, false).is_empty());
     for indicator in [Indicator::Recording, Indicator::Paused] {
-        assert_eq!(labels(indicator, false), labels(indicator, true));
+        assert_eq!(entries(indicator, false), entries(indicator, true));
     }
 }
 
 #[test]
-fn hanging_up_is_offered_in_voice_and_to_the_dm_only_between_recordings() {
-    let labels = |indicator, in_voice, dm| -> Vec<&str> {
-        voice_entries(indicator, in_voice, dm)
+fn end_session_is_in_the_recording_menu_only_after_a_recording_stops() {
+    assert_eq!(
+        shown(recording_entries(Indicator::None, true, true)),
+        vec![("Start recording", true), ("End Session", true)]
+    );
+    for indicator in [Indicator::Recording, Indicator::Paused] {
+        assert!(!shown(recording_entries(indicator, true, true))
             .iter()
-            .map(|e| e.label)
-            .collect()
-    };
+            .any(|(label, _)| *label == "End Session"));
+    }
+    assert!(recording_entries(Indicator::None, false, true).is_empty());
+}
+
+#[test]
+fn hang_up_is_there_in_voice_and_greyed_for_the_dm_while_recording() {
+    let entries = |indicator, in_voice, dm| shown(voice_entries(indicator, in_voice, dm));
     for indicator in [Indicator::None, Indicator::Recording, Indicator::Paused] {
-        assert_eq!(labels(indicator, true, false), vec!["Hang Up"]);
-        assert!(labels(indicator, false, false).is_empty());
-        assert!(labels(indicator, false, true).is_empty());
+        assert_eq!(entries(indicator, true, false), vec![("Hang Up", true)]);
+        assert!(entries(indicator, false, false).is_empty());
+        assert!(entries(indicator, false, true).is_empty());
     }
     assert_eq!(
-        labels(Indicator::None, true, true),
-        vec!["Hang Up", "End Session"]
+        entries(Indicator::None, true, true),
+        vec![("Hang Up", true)]
     );
-    assert!(labels(Indicator::Recording, true, true).is_empty());
-    assert!(labels(Indicator::Paused, true, true).is_empty());
+    assert_eq!(
+        entries(Indicator::Recording, true, true),
+        vec![("Hang Up", false)]
+    );
+    assert_eq!(
+        entries(Indicator::Paused, true, true),
+        vec![("Hang Up", false)]
+    );
+}
+
+#[test]
+fn every_tray_item_has_an_icon() {
+    for id in [
+        MENU_SHOW,
+        MENU_RECALL,
+        MENU_ONLINE,
+        MENU_AWAY,
+        MENU_OFFLINE,
+        MENU_STAY,
+        MENU_REC_START,
+        MENU_REC_PAUSE,
+        MENU_REC_RESUME,
+        MENU_REC_STOP,
+        MENU_END_SESSION,
+        MENU_HANG_UP,
+        MENU_TOGGLE_MUTE,
+        MENU_QUIT,
+    ] {
+        assert!(!icon(id).is_empty(), "{id}");
+    }
+    assert_eq!(with_icon(MENU_HANG_UP, "Hang Up"), "📴 Hang Up");
 }

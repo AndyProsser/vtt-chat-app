@@ -61,9 +61,9 @@ the tray menu (**Recall…**), press the Recall button at the top of the **Campa
 - **When you stop**, your sounds, scenes and character voice end, and a split table or private talk comes back
   together. Anyone you asked to mute stays muted until they unmute. After 30 seconds a **Session over** banner
   appears above chat.
-- **End Session** (on that banner, or in the tray) hangs you up at once and gives everyone else in voice a minute to
-  press **Stay** before they go Offline too. There is no undo. **Hang Up** beside it takes only you out. Both appear
-  only when no recording is running or paused.
+- **End Session** (on that banner, or in the tray's **Recording** menu once a recording has stopped) hangs you up at
+  once and gives everyone else in voice a minute to press **Stay** before they go Offline too. There is no undo.
+  **Hang Up** takes only you out; in the tray it is greyed until you stop the recording.
 - **If you forget the recording**, it pauses after 30 minutes with nobody speaking, stops after 60 minutes paused,
   and never runs past 12 hours; you are told why. If it is paused and you start talking again, a **Resume recording**
   banner appears after 30 seconds. (Your server's operator can change these times.)

@@ -27,8 +27,8 @@ struct Inner {
     /// Who the voice room says is speaking.
     room_speaking: HashSet<String>,
     published: Notices,
-    /// What the tray menu was last built for: DM, in voice.
-    menu: (bool, bool),
+    /// What the tray menu was last built for: DM, in voice, a recording just stopped.
+    menu: (bool, bool, bool),
 }
 
 #[derive(Default)]
@@ -112,9 +112,10 @@ fn feed(app: &AppHandle, event: impl FnOnce(&mut Inner, u64)) {
         let notices = inner.rules.notices();
         let changed = (notices != inner.published).then_some(notices);
         inner.published = notices;
-        // A DM swap or leaving voice changes the Recording submenu, and nothing else rebuilds it then.
-        let menu_stale = inner.menu != (dm, in_voice);
-        inner.menu = (dm, in_voice);
+        // A DM swap, leaving voice or a stop changes the menu, and nothing else rebuilds it then.
+        let menu = (dm, in_voice, inner.rules.recording_stopped());
+        let menu_stale = inner.menu != menu;
+        inner.menu = menu;
         (actions, changed, menu_stale)
     };
     for action in actions {
@@ -321,6 +322,16 @@ pub fn reset(app: &AppHandle) {
         inner.rules.set_recording(Recording::None, now_secs());
     }
     feed(app, |_, _| {});
+}
+
+/// Whether a recording has stopped since this person joined voice, which is when the DM can end the session.
+pub fn session_stopped(app: &AppHandle) -> bool {
+    app.state::<TableWatch>()
+        .0
+        .lock()
+        .unwrap()
+        .rules
+        .recording_stopped()
 }
 
 /// Whether a countdown is running.

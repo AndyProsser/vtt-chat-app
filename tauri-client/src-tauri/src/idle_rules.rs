@@ -254,6 +254,11 @@ impl IdleRules {
         }
     }
 
+    /// A recording has stopped during this stay in voice, and none has started since.
+    pub fn recording_stopped(&self) -> bool {
+        self.stay.as_ref().is_some_and(|s| s.stopped.is_some())
+    }
+
     pub fn notices(&self) -> Notices {
         self.stay
             .as_ref()

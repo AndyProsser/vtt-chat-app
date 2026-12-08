@@ -209,14 +209,51 @@ pub fn menu_spec_with_recall(
 pub struct MenuEntry {
     pub id: &'static str,
     pub label: &'static str,
+    pub enabled: bool,
 }
 
-/// The DM's Recording submenu: there while the DM is in voice, and for as long as a recording is open.
-pub fn recording_entries(indicator: Indicator, in_voice: bool) -> Vec<MenuEntry> {
-    let entry = |id, label| MenuEntry { id, label };
+/// An emoji before each tray label. Image icons are not used: Linux tray menus often drop them.
+pub fn icon(id: &str) -> &'static str {
+    match id {
+        MENU_SHOW => "🪟",
+        MENU_RECALL => "🧠",
+        MENU_ONLINE => "🟢",
+        MENU_AWAY => "🌙",
+        MENU_OFFLINE => "⚫",
+        MENU_STAY => "✋",
+        MENU_REC_START => "⏺️",
+        MENU_REC_PAUSE => "⏸️",
+        MENU_REC_RESUME => "▶️",
+        MENU_REC_STOP => "⏹️",
+        MENU_END_SESSION => "🏁",
+        MENU_HANG_UP => "📴",
+        MENU_TOGGLE_MUTE => "🎙️",
+        MENU_QUIT => "🚪",
+        _ => "",
+    }
+}
+
+pub fn with_icon(id: &str, label: &str) -> String {
+    format!("{} {label}", icon(id))
+}
+
+/// The DM's Recording submenu: there while the DM is in voice, and for as long as a recording is open. "End
+/// Session" joins it once a recording has stopped.
+pub fn recording_entries(indicator: Indicator, in_voice: bool, stopped: bool) -> Vec<MenuEntry> {
+    let entry = |id, label| MenuEntry {
+        id,
+        label,
+        enabled: true,
+    };
     match indicator {
         Indicator::None if !in_voice => Vec::new(),
-        Indicator::None => vec![entry(MENU_REC_START, "Start recording")],
+        Indicator::None => {
+            let mut entries = vec![entry(MENU_REC_START, "Start recording")];
+            if stopped {
+                entries.push(entry(MENU_END_SESSION, "End Session"));
+            }
+            entries
+        }
         Indicator::Recording => vec![
             entry(MENU_REC_PAUSE, "Pause recording"),
             entry(MENU_REC_STOP, "Stop recording"),
@@ -228,18 +265,16 @@ pub fn recording_entries(indicator: Indicator, in_voice: bool) -> Vec<MenuEntry>
     }
 }
 
-/// The hang-up entries, shown while in voice. A player can always hang up; the DM only between recordings, with
-/// "End Session" beside it.
+/// "Hang Up", shown while in voice. The DM's is greyed while a recording is open: they stop it first.
 pub fn voice_entries(indicator: Indicator, in_voice: bool, dm: bool) -> Vec<MenuEntry> {
-    let entry = |id, label| MenuEntry { id, label };
-    if !in_voice || (dm && indicator != Indicator::None) {
+    if !in_voice {
         return Vec::new();
     }
-    let mut entries = vec![entry(MENU_HANG_UP, "Hang Up")];
-    if dm {
-        entries.push(entry(MENU_END_SESSION, "End Session"));
-    }
-    entries
+    vec![MenuEntry {
+        id: MENU_HANG_UP,
+        label: "Hang Up",
+        enabled: !dm || indicator == Indicator::None,
+    }]
 }
 
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
@@ -253,31 +288,41 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         app.state::<crate::mic_gate::MicGate>().user_muted(),
         app.state::<crate::recall::RecallAvailable>().get(),
     );
-    let show = MenuItem::with_id(app, MENU_SHOW, "Show VTT Chat", true, None::<&str>)?;
+    let plain = |id: &str, label: &str, enabled: bool| {
+        MenuItem::with_id(app, id, with_icon(id, label), enabled, None::<&str>)
+    };
+    let show = plain(MENU_SHOW, "Show VTT Chat", true)?;
     let item = |id: &str, label: &str, mine: Status| {
-        CheckMenuItem::with_id(app, id, label, true, status == mine, None::<&str>)
+        CheckMenuItem::with_id(
+            app,
+            id,
+            with_icon(id, label),
+            true,
+            status == mine,
+            None::<&str>,
+        )
     };
     let online = item(MENU_ONLINE, "Online", Status::Online)?;
     let away = item(MENU_AWAY, "Away", Status::Away)?;
     let offline = item(MENU_OFFLINE, "Offline", Status::Offline)?;
     let label = match status {
-        Status::Online => "Status: Online",
-        Status::Away => "Status: Away",
-        Status::Offline => "Status: Offline",
+        Status::Online => with_icon(MENU_ONLINE, "Status: Online"),
+        Status::Away => with_icon(MENU_AWAY, "Status: Away"),
+        Status::Offline => with_icon(MENU_OFFLINE, "Status: Offline"),
     };
     let status_menu = Submenu::with_items(app, label, true, &[&online, &away, &offline])?;
-    let mute = MenuItem::with_id(app, MENU_TOGGLE_MUTE, spec.mute_label, true, None::<&str>)?;
+    let mute = plain(MENU_TOGGLE_MUTE, spec.mute_label, true)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, MENU_QUIT, "Quit", true, None::<&str>)?;
+    let quit = plain(MENU_QUIT, "Quit", true)?;
 
     let menu = Menu::new(app)?;
     if crate::table_watch::warned(app) {
-        let stay = MenuItem::with_id(app, MENU_STAY, "Stay connected", true, None::<&str>)?;
+        let stay = plain(MENU_STAY, "Stay connected", true)?;
         menu.append(&stay)?;
     }
     menu.append(&show)?;
     if spec.recall {
-        let recall = MenuItem::with_id(app, MENU_RECALL, "Recall…", true, None::<&str>)?;
+        let recall = plain(MENU_RECALL, "Recall…", true)?;
         menu.append(&recall)?;
     }
     menu.append(&status_menu)?;
@@ -293,21 +338,23 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         .unwrap()
         .is_some();
     let entries = if dm {
-        recording_entries(indicator, in_voice)
+        recording_entries(
+            indicator,
+            in_voice,
+            crate::table_watch::session_stopped(app),
+        )
     } else {
         Vec::new()
     };
     if !entries.is_empty() {
-        let recording = Submenu::new(app, "Recording", true)?;
+        let recording = Submenu::new(app, "🔴 Recording", true)?;
         for entry in entries {
-            let item = MenuItem::with_id(app, entry.id, entry.label, true, None::<&str>)?;
-            recording.append(&item)?;
+            recording.append(&plain(entry.id, entry.label, entry.enabled)?)?;
         }
         menu.append(&recording)?;
     }
     for entry in voice_entries(indicator, in_voice, dm) {
-        let item = MenuItem::with_id(app, entry.id, entry.label, true, None::<&str>)?;
-        menu.append(&item)?;
+        menu.append(&plain(entry.id, entry.label, entry.enabled)?)?;
     }
     if spec.mute_shown {
         menu.append(&mute)?;

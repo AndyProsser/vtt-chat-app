@@ -336,3 +336,19 @@ fn the_rules_read_the_servers_names() {
     assert_eq!(parsed.quiet_after_stop_minutes, 2);
     assert_eq!(parsed.still_there_minutes, 7);
 }
+
+#[test]
+fn a_stopped_recording_is_remembered_until_the_next_one_or_leaving() {
+    let mut model = table();
+    assert!(!model.recording_stopped());
+    model.set_recording(Recording::Capturing, 10);
+    assert!(!model.recording_stopped());
+    model.set_recording(Recording::None, 20);
+    assert!(model.recording_stopped());
+    model.set_recording(Recording::Capturing, 30);
+    assert!(!model.recording_stopped());
+    model.set_recording(Recording::None, 40);
+    model.set_in_voice(false, 50);
+    model.set_in_voice(true, 60);
+    assert!(!model.recording_stopped());
+}
