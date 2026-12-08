@@ -56,7 +56,8 @@ fewer than three characters returns empty lists.
 
 **Added after the freeze (2026-12-08, for 0.8.1):** `RecallPassage` gains two optional response fields, `mediaId` and
 `page`, naming the PDF and page a passage was read from, so a result can open it there. Additive and ignored by an app
-or server that does not know them, so `PROTOCOL_VERSION` stays 6 and 0.8.x still mixes.
+or server that does not know them, so `PROTOCOL_VERSION` stays 6 and 0.8.x still mixes. The DM Notes file list gains
+the same additive `mediaId`, so the app can find the attachment a passage names.
 
 **My calls:** one route for cards and passages (one round trip while typing); `sessions` is the only filter in 0.8.0;
 the snippet uses History search's `<mark>` convention (`ts_headline` there), so both apps reuse one

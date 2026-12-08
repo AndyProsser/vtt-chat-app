@@ -170,6 +170,9 @@ describe('DM notes: the DM’s alone (protocol 4)', () => {
     const pdf = (await attach(dm.token, 'rules.pdf', PDF)).body.file;
     expect(png).toMatchObject({ name: 'Map of the keep.png', kind: 'image', mime: 'image/png' });
     expect(pdf).toMatchObject({ kind: 'pdf', mime: 'application/pdf' });
+    // The media file's id, which a Recall passage names: it is how the app finds the attachment to open.
+    expect(pdf.mediaId).toEqual(expect.any(String));
+    expect(pdf.mediaId).not.toBe(pdf.id);
     expect(
       (await call('GET', `${gm()}/notes`, dm.token)).body.files.map((f: any) => f.name),
     ).toEqual(['Map of the keep.png', 'rules.pdf']);

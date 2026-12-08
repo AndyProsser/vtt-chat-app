@@ -64,8 +64,8 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
   const [filePing, setFilePing] = useState(0);
   useEffect(() => watchView('notes-file', '', () => setFilePing((n) => n + 1)), []);
   useEffect(() => {
-    const id = takeView('notes-file', '');
-    const file = data.files.find((f) => f.id === id);
+    const mediaId = takeView('notes-file', '');
+    const file = mediaId === undefined ? undefined : data.files.find((f) => f.mediaId === mediaId);
     if (file) setPreview(file);
   }, [data.files, filePing]);
 

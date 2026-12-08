@@ -331,6 +331,8 @@ export interface JoinInbox {
 /** An attachment to the DM's notes (a picture or a PDF). */
 export interface GmNoteFile {
   id: string;
+  /** The media file a Recall passage names; a 0.8.0 server does not send it. */
+  mediaId?: string;
   name: string;
   kind: 'image' | 'pdf';
   mime: string;

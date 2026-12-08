@@ -32,7 +32,7 @@ export function FilePreview({ file, onClose }: { file: GmNoteFile | null; onClos
         {error && <span className="vtt-composer-error">{error}</span>}
         {!error && !src && <span className="vtt-muted">Loading…</span>}
         {src && file?.kind === 'image' && <ImageZoom src={src} alt={file.name} />}
-        {src && file?.kind === 'pdf' && <PdfView dataUrl={src} viewKey={file.id} />}
+        {src && file?.kind === 'pdf' && <PdfView dataUrl={src} viewKey={file.mediaId} />}
       </Dialog.Content>
     </Dialog.Root>
   );

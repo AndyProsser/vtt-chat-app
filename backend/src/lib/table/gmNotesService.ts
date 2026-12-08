@@ -35,6 +35,8 @@ export interface GmNotesDeps {
 /** What the apps see of an attachment. */
 export interface GmNoteFileView {
   id: string;
+  /** The media file, which is how a Recall passage names a PDF. */
+  mediaId: string;
   name: string;
   kind: 'image' | 'pdf';
   mime: string;
@@ -77,6 +79,7 @@ export class GmNotesService {
       if (media && (media.kind === 'image' || media.kind === 'pdf'))
         views.push({
           id: f.id,
+          mediaId: f.mediaId,
           name: f.name,
           kind: media.kind,
           mime: media.mime,
@@ -157,6 +160,7 @@ export class GmNotesService {
     if (detected.kind === 'pdf') void this.reindexNotes(campaignId);
     return {
       id: file.id,
+      mediaId: media.id,
       name,
       kind: detected.kind,
       mime: media.mime,
