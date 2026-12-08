@@ -20,8 +20,8 @@ tale tomorrow morning rather than in ten minutes. Nothing is lost.
 - **The CPU must have AVX.** The local speech-to-text and language model need it. Almost every CPU from about 2012
   has it, **except many cheap Celeron and Pentium chips**: the N5095 and N5105, common in older budget mini PCs, do
   not. The N100 does. On a machine you already have, `grep -wc avx /proc/cpuinfo` should print more than 0.
-- **x86-64 (Intel or AMD).** The container images are built for it only, so a Raspberry Pi or other ARM board will
-  not run the Docker Compose install.
+- **x86-64 (Intel or AMD) only.** ARM boards, a Raspberry Pi included, are not supported, and the installers stop on
+  one.
 - **A graphics chip built into the CPU does not speed anything up.** GPU support is for NVIDIA cards only, so do not
   pay more for a better integrated Radeon.
 - **Your internet connection must accept incoming traffic.** Voice needs ports forwarded to the server. If your

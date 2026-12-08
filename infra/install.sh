@@ -99,11 +99,8 @@ preflight() {
   . /etc/os-release
   [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == "24.04" ]] \
     || die "this installer targets Ubuntu 24.04 LTS (found ${PRETTY_NAME:-unknown}); other systems: use Docker Compose (infra/compose)"
-  case "$(uname -m)" in
-    x86_64) ARCH=amd64; NODE_ARCH=x64 ;;
-    aarch64) ARCH=arm64; NODE_ARCH=arm64 ;;
-    *) die "unsupported CPU architecture: $(uname -m)" ;;
-  esac
+  [[ "$(uname -m)" == x86_64 ]] || die "this CPU is $(uname -m); VTT Chat runs on 64-bit Intel or AMD (x86-64) only"
+  ARCH=amd64; NODE_ARCH=x64
   if ((NO_START == 0)) && [[ ! -d /run/systemd/system ]]; then
     die "systemd is not running here; pass --no-start to install without starting services"
   fi

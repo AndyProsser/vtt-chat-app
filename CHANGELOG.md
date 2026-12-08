@@ -17,6 +17,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Operators:** both installers now stop with a plain message on a CPU that is not x86-64. They used to accept ARM,
+  which the server images never supported.
 - **Recall opens the real thing.** Under each result, a link opens its source: **Open handout, page 4** (the handout's
   own window, its PDF at that page), **Open PDF in DM Notes, page 2**, **Open in DM Notes** (scrolled to the heading),
   **Open session at 1:14:02** (the session's transcript at that moment; the transcript tab still needs "Include dev

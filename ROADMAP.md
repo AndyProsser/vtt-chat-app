@@ -122,8 +122,23 @@ Parked on 2026-11-21 (Andy). **None is scheduled or designed enough to build**; 
 | Portrait art for the five storytellers; a shouts clip                                                           | none          | [0.6.0 record](docs/tracker/0.6.0-PROTOCOL-4.md)                             |
 | A spoken consent cue (the cues are synthesised tones)                                                           | none          | [BUILD-STATUS.md](docs/BUILD-STATUS.md)                                      |
 | The Anthropic Batch API                                                                                         | none          | [RECORDING-AND-SUMMARIES.md](docs/architecture/RECORDING-AND-SUMMARIES.md)   |
+| **A Raspberry Pi 5 server** (Andy, 2026-12-08): ARM images, local transcription only, summaries remote or cloud | none          | [below](#a-raspberry-pi-5-server)                                            |
 | Recording a lore narration in the web app                                                                       | _wire_        | Stage 16                                                                     |
 | D&D Beyond game log sync and character backstories (they need a DDB login, which the current rule forbids)      | _wire_        | [DDB-SYNC.md](docs/architecture/DDB-SYNC.md)                                 |
+
+### A Raspberry Pi 5 server
+
+**Looks feasible, untried** (checked 2026-12-08). A Pi 5 with 8 GB and an SSD (not an SD card) could host a table. The
+shape Andy wants: **Whisper is the only heavy AI on the Pi**, and summaries must go to a remote or cloud model.
+
+- **Ready:** LiveKit, Egress, Ollama, cloudflared, Postgres, Valkey, Caddy and Node all publish ARM64 images.
+- **To do:** build our four images for ARM64 too; publish our own Whisper image for ARM (upstream's is x86-64 only; our
+  source-built one should compile on ARM, untried); let the installers accept ARM64 and choose this shape (no local summary model,
+  no local fallback for summaries).
+- **To decide:** Recall embeds each search on the server with a small model (`nomic-embed-text`, about 0.5 GB of
+  memory). Keeping it is recommended; without it Recall would find words only.
+- **To measure before promising anything:** Whisper `small.en` speed (a guess is about twice as fast as real time),
+  and Egress's CPU load while recording a full table.
 
 **Advanced audio, parked (Andy, 2026-11-30).** Triggers, the timeline editor, macros, FX macros, content packs and AI-generated sounds go beyond CLAUDE.md §13 and §19, so none is scheduled until Andy decides they are in scope: [AUDIO-PLATFORM-ARCHITECTURE.md](docs/architecture/AUDIO-PLATFORM-ARCHITECTURE.md), [SOUNDBOARD-REDESIGN.md](docs/architecture/SOUNDBOARD-REDESIGN.md), [VOICE-PRESET-REFACTOR.md](docs/architecture/VOICE-PRESET-REFACTOR.md).
 

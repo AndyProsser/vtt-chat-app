@@ -191,7 +191,7 @@ case $OS_ID in
   ubuntu | debian) say "  $OS_ID $OS_VERSION: supported" ;;
   *) warn "this is ${OS_ID:-an unknown system}; the installer is written for Ubuntu Server (22.04 or newer) and may not work" ;;
 esac
-[[ $(uname -m) == x86_64 || $(uname -m) == aarch64 ]] || warn "unusual CPU ($(uname -m)); the images are built for x86-64 and arm64"
+[[ $(uname -m) == x86_64 ]] || die "this CPU is $(uname -m); VTT Chat runs on 64-bit Intel or AMD (x86-64) only"
 mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
 disk_gb=$(df -Pk "$(dirname "$DIR")" 2>/dev/null | awk 'NR==2 {print int($4/1048576)}' || echo 0)
 say "  memory ${mem_mb} MB, free disk ${disk_gb} GB"
