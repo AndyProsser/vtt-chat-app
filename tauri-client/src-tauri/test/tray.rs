@@ -34,13 +34,13 @@ fn the_mute_item_follows_the_mute_and_is_off_while_offline() {
         menu_spec(Online, false),
         MenuSpec {
             mute_label: "Mute",
-            mute_enabled: true,
+            mute_shown: true,
             recall: false
         }
     );
     assert_eq!(menu_spec(Away, true).mute_label, "Unmute");
-    assert!(menu_spec(Away, true).mute_enabled);
-    assert!(!menu_spec(Offline, true).mute_enabled);
+    assert!(menu_spec(Away, true).mute_shown);
+    assert!(!menu_spec(Offline, true).mute_shown);
 }
 
 #[test]
@@ -185,23 +185,25 @@ fn the_recall_item_shows_only_when_recall_is_available() {
 }
 
 #[test]
-fn the_dms_recording_menu_follows_the_recording() {
-    let ids = |indicator, in_voice| -> Vec<(&str, bool)> {
+fn the_dms_recording_menu_follows_the_recording_and_needs_voice() {
+    let labels = |indicator, in_voice| -> Vec<&str> {
         recording_entries(indicator, in_voice)
             .iter()
-            .map(|e| (e.label, e.enabled))
+            .map(|e| e.label)
             .collect()
     };
+    assert_eq!(labels(Indicator::None, true), vec!["Start recording"]);
     assert_eq!(
-        ids(Indicator::None, false),
-        vec![("Start recording", false)]
+        labels(Indicator::Recording, true),
+        vec!["Pause recording", "Stop recording"]
     );
-    assert_eq!(ids(Indicator::None, true), vec![("Start recording", true)]);
     assert_eq!(
-        ids(Indicator::Recording, true),
-        vec![("Pause recording", true), ("Stop recording", true)]
+        labels(Indicator::Paused, true),
+        vec!["Resume recording", "Stop recording"]
     );
-    assert_eq!(ids(Indicator::Paused, false)[0], ("Resume recording", true));
+    for indicator in [Indicator::None, Indicator::Recording, Indicator::Paused] {
+        assert!(labels(indicator, false).is_empty());
+    }
 }
 
 #[test]

@@ -18,7 +18,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
   hours past a stop or 6 hours in all. None of these happen while a recording is open. 30 seconds after a recording
   stops a **Session over** banner offers **Hang Up**, which is also in the tray whenever you are in voice.
 - **DM:** once a recording has stopped, **End Session** (the banner and the tray) hangs you up and gives everyone
-  else a minute to press **Stay**; the tray has a **Recording** menu (start, pause, resume, stop); a paused recording
+  else a minute to press **Stay**; the tray has a **Recording** menu (start, pause, resume, stop) while you are in voice; a paused recording
   you are talking over offers **Resume recording**.
 - **Forgotten recordings** pause after 30 minutes of silence, stop after 60 minutes paused, and never run past 12
   hours; the DM is told why.
@@ -29,6 +29,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- The tray menu leaves out **Mute** while you are Offline, instead of showing it greyed.
+- **DM:** a **Recall** button at the top of the Campaign screen, beside pop-out.
 - **A forgotten microphone stays shut.** After 30 minutes or more of automatic Away, coming back no longer unmutes
   you. After the computer has slept 10 minutes or more, the app comes back Offline instead of rejoining voice.
 - When a recording stops, the DM's sounds, scenes and character voice end, and a split table or private talk is

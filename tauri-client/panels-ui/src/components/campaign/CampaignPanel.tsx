@@ -14,6 +14,7 @@ import { useJoinStore } from '../../lib/joinStore.js';
 import { isDm } from '../../lib/tableModel.js';
 import { useTableStore } from '../../lib/tableStore.js';
 import type { GlossaryTerm, GmNotesData } from '../../types/index.js';
+import { HeaderActions } from '../HeaderActions.js';
 import { GlossaryTab } from '../notes/GlossaryTab.js';
 import { NotesPage } from '../notes/NotesPage.js';
 import { CharacterSection } from '../settings/CharacterSection.js';
@@ -21,6 +22,7 @@ import { SessionsSection } from '../settings/SessionsSection.js';
 import { GeneralSection } from './GeneralSection.js';
 import { LeaveSection } from './LeaveSection.js';
 import { ManageTab } from './ManageTab.js';
+import { RecallButton } from './RecallButton.js';
 
 function NotesTab() {
   const notes = useCampaignQuery<GmNotesData>('gm/notes', []);
@@ -61,6 +63,14 @@ export function CampaignPanel({ embedded = false }: { embedded?: boolean }) {
   useEffect(() => watchNotesRequests(() => setTab('notes')), []);
   return (
     <Tabs.Root value={tab} onValueChange={setTab} className="vtt-notes-window">
+      {dm && (
+        // In a drop-down the button moves up beside pop-out; in its own window it sits at the top right.
+        <div className="vtt-window-actions">
+          <HeaderActions>
+            <RecallButton />
+          </HeaderActions>
+        </div>
+      )}
       <div className="vtt-tabs-wrap">
         <Tabs.List ref={tabs.ref}>
           {campaignTabsFor(dm).map((t) => (

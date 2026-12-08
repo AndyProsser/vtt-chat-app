@@ -32,7 +32,7 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 ## Recall: find any memory mid-session
 
 The players want to visit the random trader from three sessions ago, and nobody remembers his name. Open **Recall** from
-the tray menu (**Recall…**) or press **Ctrl+Shift+R**, and describe what you remember: _the trader with the cart_.
+the tray menu (**Recall…**), press the Recall button at the top of the **Campaign** screen or press **Ctrl+Shift+R**, and describe what you remember: _the trader with the cart_.
 
 - Results come as you type. First up to three **cards** (people, places and things the campaign has met, with the
   sessions they were seen in), then up to ten **moments**, quoted with where they came from: a session and the time in
@@ -56,7 +56,7 @@ the tray menu (**Recall…**) or press **Ctrl+Shift+R**, and describe what you r
 
 - **Record**: the record button in the bar starts, pauses, resumes and stops. A recording protects the
   session: you cannot switch campaigns or hand over the role until it stops. The tray icon's **Recording** menu does
-  the same without opening the window (starting needs you in voice).
+  the same without opening the window; it is there while you are in voice.
 - **When you stop**, your sounds, scenes and character voice end, and a split table or private talk comes back
   together. Anyone you asked to mute stays muted until they unmute. After 30 seconds a **Session over** banner
   appears above chat.

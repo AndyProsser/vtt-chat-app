@@ -3336,6 +3336,10 @@ body,
 }
 
 /* The DM notes window fills its window: the editor takes all the room that is left. */
+.vtt-window-actions {
+  display: flex;
+  justify-content: flex-end;
+}
 .vtt-notes-window {
   display: flex;
   flex-direction: column;
