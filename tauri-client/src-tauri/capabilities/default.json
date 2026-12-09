@@ -3,5 +3,10 @@
   "identifier": "default",
   "description": "Permissions for this app's own local panel windows. There are deliberately no remote origins.",
   "windows": ["main", "panel-*"],
-  "permissions": ["core:default", "core:event:default", "allow-app-commands"]
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "allow-app-commands",
+    "notification:allow-is-permission-granted"
+  ]
 }
