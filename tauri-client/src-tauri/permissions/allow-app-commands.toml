@@ -77,6 +77,8 @@ commands.allow = [
   "voice_test_status",
   "status_get",
   "status_set",
+  "status_voice_problem",
+  "status_voice_problem_dismiss",
   "away_minutes_get",
   "away_minutes_set",
   "table_notices_get",

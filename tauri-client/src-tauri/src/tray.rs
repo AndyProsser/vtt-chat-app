@@ -353,6 +353,9 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         _ if joining => "Status: Connecting…",
         Status::Online => "Status: Online",
         Status::Away => "Status: Away",
+        Status::Offline if crate::status_commands::voice_problem().is_some() => {
+            "Status: Offline (voice did not connect)"
+        }
         Status::Offline => "Status: Offline",
     };
     let status_menu = Submenu::new_with_icon(

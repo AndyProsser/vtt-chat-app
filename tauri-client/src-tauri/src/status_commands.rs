@@ -11,6 +11,9 @@ use crate::status::{Context, Effect, Status, StatusModel};
 
 /// Panels listen to this for the current status (`"online" | "away" | "offline"`).
 pub const STATUS_EVENT: &str = "status:changed";
+/// Carries the reason voice did not connect (or null once it is gone). Only this machine hears it: the server is told
+/// nothing, so the table never sees a failed attempt.
+pub const VOICE_PROBLEM_EVENT: &str = "status:voice-problem";
 /// The player pressed unmute (hotkey) while not in voice: the main window should offer to join.
 pub const OFFER_CONNECT_EVENT: &str = "status:offer-connect";
 
@@ -43,6 +46,29 @@ const VOICE_JOIN_LIMIT: std::time::Duration = std::time::Duration::from_secs(25)
 
 static CONNECTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+static VOICE_PROBLEM: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Why the last voice join failed, until the next attempt or the player dismisses it.
+pub fn voice_problem() -> Option<String> {
+    VOICE_PROBLEM.lock().unwrap().clone()
+}
+
+fn set_voice_problem(app: &AppHandle, problem: Option<String>) {
+    *VOICE_PROBLEM.lock().unwrap() = problem.clone();
+    let _ = app.emit(VOICE_PROBLEM_EVENT, problem);
+    crate::tray::refresh_menu(app);
+}
+
+#[tauri::command]
+pub fn status_voice_problem() -> Option<String> {
+    voice_problem()
+}
+
+#[tauri::command]
+pub fn status_voice_problem_dismiss(app: AppHandle) {
+    set_voice_problem(&app, None);
+}
+
 pub fn connecting() -> bool {
     CONNECTING.load(std::sync::atomic::Ordering::Relaxed)
 }
@@ -67,6 +93,9 @@ pub async fn apply_status(app: &AppHandle, target: Status, automatic: bool) -> R
     };
     let joining = effects.contains(&Effect::ConnectVoice);
     if joining {
+        if voice_problem().is_some() {
+            set_voice_problem(app, None);
+        }
         CONNECTING.store(true, std::sync::atomic::Ordering::Relaxed);
         crate::tray::refresh_menu(app);
     } else {
@@ -105,7 +134,8 @@ async fn run(app: &AppHandle, effects: Vec<Effect>) -> Result<(), String> {
         };
         if let Err(err) = result {
             if effect == Effect::ConnectVoice {
-                // Could not join: do not claim to be online.
+                // Could not join: do not claim to be online, and tell this player (only) why.
+                set_voice_problem(app, Some(err.clone()));
                 *app.state::<StatusState>().0.lock().unwrap() = StatusModel::default();
                 announce(app);
             }

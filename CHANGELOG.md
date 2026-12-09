@@ -60,9 +60,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
-- **A failed voice join no longer shows you as Online.** Choosing Online or Away now shows **Status: Connecting…** in the
+- **A failed voice join no longer shows you as Online.** Choosing Online or Away shows **Status: Connecting…** in the
   tray and tells the table only once voice has joined. Behind a firewall that blocks voice (UDP and port 7881) the join
-  gives up after 25 seconds, you stay Offline and a message says why; chat keeps working.
+  gives up after 25 seconds and you stay **Offline**. Only you are told, with a notice in the app and in the tray; the
+  server and the table never hear of a failed attempt. Chat keeps working.
 
 ## [0.8.1] - 2026-12-08
 

@@ -10,7 +10,9 @@ import {
   onMicrophoneState,
   onSpeakersChanged,
   onStatus,
+  onVoiceProblem,
   statusGet,
+  statusVoiceProblem,
 } from '../lib/tauriBridge.js';
 
 /**
@@ -23,6 +25,7 @@ export function usePanelBridge(): void {
   const applyMic = useMicrophoneStore((state) => state.applyMic);
   const applySpeakers = useSpeakingStore((state) => state.applySpeakers);
   const applyStatus = useStatusStore((state) => state.applyStatus);
+  const applyVoiceProblem = useStatusStore((state) => state.applyVoiceProblem);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +39,9 @@ export function usePanelBridge(): void {
       }),
       onStatus((status) => {
         if (!cancelled) applyStatus(status);
+      }),
+      onVoiceProblem((problem) => {
+        if (!cancelled) applyVoiceProblem(problem);
       }),
       onSpeakersChanged(({ speakingIdentities }) => {
         if (!cancelled) applySpeakers(speakingIdentities);
@@ -57,9 +63,14 @@ export function usePanelBridge(): void {
       (e: unknown) => console.error('[panels-ui] status read failed', e),
     );
 
+    void statusVoiceProblem().then(
+      (problem) => !cancelled && applyVoiceProblem(problem),
+      () => undefined,
+    );
+
     return () => {
       cancelled = true;
       for (const unlisten of unlisteners) void unlisten.then((fn) => fn());
     };
-  }, [applyState, applyMic, applySpeakers, applyStatus]);
+  }, [applyState, applyMic, applySpeakers, applyStatus, applyVoiceProblem]);
 }

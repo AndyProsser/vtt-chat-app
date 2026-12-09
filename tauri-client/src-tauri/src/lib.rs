@@ -178,6 +178,8 @@ pub fn run() {
             voice_test_commands::voice_test_status,
             status_commands::status_get,
             status_commands::status_set,
+            status_commands::status_voice_problem,
+            status_commands::status_voice_problem_dismiss,
             away_watch::away_minutes_get,
             away_watch::away_minutes_set,
             table_watch::table_notices_get,

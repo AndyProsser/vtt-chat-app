@@ -6,10 +6,12 @@ import { useTableNotices } from '../hooks/useTableNotices.js';
 import {
   recordingControl,
   statusSet,
+  statusVoiceProblemDismiss,
   tableDismissResume,
   tableEndSession,
   tableStay,
 } from '../lib/tauriBridge.js';
+import { useStatusStore } from '../lib/statusStore.js';
 import { NoticeButton } from './NoticeButton.js';
 
 const run = (action: Promise<unknown>) => void action.catch(console.error);
@@ -19,10 +21,20 @@ const HANG_UP_TIP = 'Leave voice. Chat stays connected';
 /** The "Still there?" and End Session countdowns, "Session over", and the offer to resume a paused recording. */
 export function TableNoticeBanners({ dm }: { dm: boolean }) {
   const { warning, offerHangUp, afterRecording, offerResume } = useTableNotices();
+  const voiceProblem = useStatusStore((state) => state.voiceProblem);
   const now = useNow(warning !== null, 500);
   const left = warning ? Math.max(0, Math.ceil((warning.deadlineMs - now) / 1000)) : 0;
   return (
     <>
+      {voiceProblem && (
+        <div className="vtt-aside vtt-table-notice" role="alert">
+          <PhoneOff size={14} aria-hidden />
+          <span className="vtt-aside-text">{voiceProblem}</span>
+          <NoticeButton tip="Hide this message" onClick={() => run(statusVoiceProblemDismiss())}>
+            Dismiss
+          </NoticeButton>
+        </div>
+      )}
       {warning && (
         <div className="vtt-aside vtt-table-notice" role="alert">
           <PhoneOff size={14} aria-hidden />

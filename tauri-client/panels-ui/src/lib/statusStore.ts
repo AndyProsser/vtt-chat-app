@@ -4,7 +4,10 @@ export type Status = 'online' | 'away' | 'offline';
 
 interface StatusStore {
   status: Status;
+  /** Why voice did not connect, for this player only (the server is not told); null when there is no problem. */
+  voiceProblem: string | null;
   applyStatus: (status: Status) => void;
+  applyVoiceProblem: (problem: string | null) => void;
 }
 
 /**
@@ -13,5 +16,8 @@ interface StatusStore {
  */
 export const useStatusStore = create<StatusStore>((set) => ({
   status: 'offline',
+  voiceProblem: null,
   applyStatus: (status) => set((state) => (state.status === status ? state : { status })),
+  applyVoiceProblem: (voiceProblem) =>
+    set((state) => (state.voiceProblem === voiceProblem ? state : { voiceProblem })),
 }));

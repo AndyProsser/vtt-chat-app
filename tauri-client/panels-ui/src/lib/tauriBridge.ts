@@ -49,6 +49,10 @@ export function onLiveKitState(
 
 /** Status (online, away, offline) and the choice of when to go Away by itself. Every launch starts Offline. */
 export const statusGet = () => invoke<Status>('status_get');
+export const statusVoiceProblem = () => invoke<string | null>('status_voice_problem');
+export const statusVoiceProblemDismiss = () => invoke<void>('status_voice_problem_dismiss');
+export const onVoiceProblem = (handler: (problem: string | null) => void): Promise<UnlistenFn> =>
+  listen<string | null>('status:voice-problem', (event) => handler(event.payload));
 export const statusSet = (status: Status) => invoke<void>('status_set', { status });
 export const awayMinutesGet = () => invoke<number>('away_minutes_get');
 export const awayMinutesSet = (minutes: number) => invoke<void>('away_minutes_set', { minutes });
