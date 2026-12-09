@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* global Buffer, console */
-// Draws the tray menu's little icons (Lucide line icons, in the app's orange so they read on a light or a dark menu)
+// Draws the tray menu's little icons (Lucide line icons, in a neutral mid-grey, not an app theme colour (every theme has its own), so they read on a light or a dark menu)
 // into src-tauri/icons/tray/*.png. Run from the repo root after `npm install`: node tauri-client/scripts/gen-tray-icons.mjs
 // The PNGs are committed; this only needs running to change an icon. 16 px is the size a menu draws at 100% scale.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ const require = createRequire(join(root, 'package.json'));
 const sharp = require('sharp');
 const lucide = join(root, 'node_modules/lucide-react/dist/esm/icons');
 
-const STROKE = '#c2561a';
+const STROKE = '#808080';
 const SIZE = 16;
 // menu id (tray.rs) -> Lucide icon file
 const ICONS = {
