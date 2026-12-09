@@ -212,15 +212,39 @@ pub struct MenuEntry {
     pub enabled: bool,
 }
 
-/// The status dots, shown only on the Status submenu's tick items (the Recording submenu keeps its own red dot). The rest of the menu has no icons: on Windows a
-/// menu already reserves a column on the left for ticks and icons, so an emoji on every row only widened it (Andy,
-/// 2026-12-09). Image icons are not used: Linux tray menus often drop them.
+/// The status dots, in the label of the Status submenu's tick items (a tick item cannot carry an image). Every other
+/// item has a small image instead (`menu_icon`): an emoji in the label sits after the column Windows keeps for icons and
+/// ticks, leaving that column empty and the row wide (Andy, 2026-12-09). The Recording submenu, which cannot carry an
+/// image either, keeps a red dot in its label.
 pub fn icon(id: &str) -> &'static str {
     match id {
         MENU_ONLINE => "🟢",
         MENU_AWAY => "🌙",
         MENU_OFFLINE => "⚫",
         _ => "",
+    }
+}
+
+/// The image for a plain menu item: a 16 px PNG made by `scripts/gen-tray-icons.mjs`.
+pub fn menu_icon(id: &str) -> Option<&'static [u8]> {
+    macro_rules! png {
+        ($name:literal) => {
+            Some(include_bytes!(concat!("../icons/tray/", $name, ".png")) as &[u8])
+        };
+    }
+    match id {
+        MENU_SHOW => png!("show"),
+        MENU_RECALL => png!("recall"),
+        MENU_STAY => png!("stay"),
+        MENU_REC_START => png!("recording_start"),
+        MENU_REC_PAUSE => png!("recording_pause"),
+        MENU_REC_RESUME => png!("recording_resume"),
+        MENU_REC_STOP => png!("recording_stop"),
+        MENU_END_SESSION => png!("end_session"),
+        MENU_HANG_UP => png!("hang_up"),
+        MENU_TOGGLE_MUTE => png!("toggle_mute"),
+        MENU_QUIT => png!("quit"),
+        _ => None,
     }
 }
 
@@ -270,7 +294,7 @@ pub fn voice_entries(indicator: Indicator, in_voice: bool, dm: bool) -> Vec<Menu
 
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use crate::status::Status;
-    use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+    use tauri::menu::{CheckMenuItem, IconMenuItem, Menu, PredefinedMenuItem, Submenu};
     use tauri::Manager;
 
     let status = crate::status_commands::current(app);
@@ -280,7 +304,14 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         app.state::<crate::recall::RecallAvailable>().get(),
     );
     let plain = |id: &str, label: &str, enabled: bool| {
-        MenuItem::with_id(app, id, label, enabled, None::<&str>)
+        IconMenuItem::with_id(
+            app,
+            id,
+            label,
+            enabled,
+            menu_icon(id).and_then(|png| tauri::image::Image::from_bytes(png).ok()),
+            None::<&str>,
+        )
     };
     let show = plain(MENU_SHOW, "Show VTT Chat", true)?;
     let item = |id: &str, label: &str, mine: Status| {

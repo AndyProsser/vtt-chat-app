@@ -247,18 +247,27 @@ fn hang_up_is_there_in_voice_and_greyed_for_the_dm_while_recording() {
 }
 
 #[test]
-fn only_the_status_ticks_carry_an_icon() {
-    for id in [MENU_ONLINE, MENU_AWAY, MENU_OFFLINE] {
-        assert!(!icon(id).is_empty(), "{id}");
-    }
+fn plain_items_have_an_image_and_the_status_ticks_a_dot() {
     for id in [
         MENU_SHOW,
         MENU_RECALL,
-        MENU_QUIT,
+        MENU_STAY,
+        MENU_REC_START,
+        MENU_REC_PAUSE,
+        MENU_REC_RESUME,
+        MENU_REC_STOP,
+        MENU_END_SESSION,
         MENU_HANG_UP,
         MENU_TOGGLE_MUTE,
+        MENU_QUIT,
     ] {
+        let png = menu_icon(id).unwrap_or_else(|| panic!("{id} has no image"));
+        assert_eq!(&png[1..4], b"PNG", "{id}");
         assert!(icon(id).is_empty(), "{id}");
+    }
+    for id in [MENU_ONLINE, MENU_AWAY, MENU_OFFLINE] {
+        assert!(!icon(id).is_empty(), "{id}");
+        assert!(menu_icon(id).is_none(), "{id}");
     }
     assert_eq!(with_icon(MENU_ONLINE, "Online"), "🟢  Online");
 }
