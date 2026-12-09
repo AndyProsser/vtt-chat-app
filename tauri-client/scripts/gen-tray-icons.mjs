@@ -24,7 +24,6 @@ const ICONS = {
   show: ['app-window'],
   recall: ['brain'],
   stay: ['hand'],
-  recording: ['circle-dot', RED],
   recording_start: ['circle-dot'],
   recording_pause: ['pause'],
   recording_resume: ['play'],
@@ -35,13 +34,17 @@ const ICONS = {
   mute: ['mic-off'],
   unmute: ['mic'],
   quit: ['log-out'],
-  // The status you are in is in colour, the other two grey.
+  // Status is the same dot in three colours, as in other chat apps: filled for the one you are in, a ring for the others.
   status_online: ['circle', GREEN, GREEN],
-  status_online_grey: ['circle', GREY, GREY],
-  status_away: ['moon', AMBER, AMBER],
-  status_away_grey: ['moon'],
-  status_offline: ['circle-off', RED],
-  status_offline_grey: ['circle-off'],
+  status_online_ring: ['circle', GREEN],
+  status_away: ['circle', AMBER, AMBER],
+  status_away_ring: ['circle', AMBER],
+  status_offline: ['circle', GREY, GREY],
+  status_offline_ring: ['circle', GREY],
+  // The recording row: a red dot while recording, a grey ring when not, an amber pause while paused.
+  recording_on: ['circle', RED, RED],
+  recording_off: ['circle'],
+  recording_paused: ['pause', AMBER],
 };
 
 const out = join(root, 'tauri-client/src-tauri/icons/tray');

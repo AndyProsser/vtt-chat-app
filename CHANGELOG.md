@@ -55,7 +55,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **`/npc-say` and `/npc-do`.** The DM's character commands are now two plainly named ones instead of `/npc` with a hidden `do`; the name list opens right after either. `/npc` and `/npc do` still work. For the DM, `/say` and `/do` stay the default as for a player, with the character forms listed right after them as choices.
 - **`/npc-say` and `/npc-do` offer the people memory has met.** After the names you have spoken as, the DM's suggestions list the
   campaign's people (from the glossary), so someone the sessions taught can be picked before you have played them.
-- **Tray menu:** every item has a small icon in the menu's own icon column (on Windows, with no empty gap before the text). They are grey, except the status you are in and recording, which are coloured; Mute and Unmute show different icons. **End Session** moved into the DM's **Recording** menu and shows only after a
+- **Tray menu:** every item has a small icon in the menu's own icon column (on Windows, with no empty gap before the text). They are grey, except status (the same dot in green, amber or grey) and recording (red dot, amber pause, or a grey ring when not recording, shown to players too); Mute and Unmute show different icons. **End Session** moved into the DM's **Recording** menu and shows only after a
   recording stops. The DM keeps **Hang Up** while recording, greyed until the recording is stopped.
 
 ## [0.8.1] - 2026-12-08

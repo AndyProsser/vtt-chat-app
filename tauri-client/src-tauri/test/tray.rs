@@ -264,11 +264,23 @@ fn every_tray_item_has_an_image() {
         let png = menu_icon(id).unwrap_or_else(|| panic!("{id} has no image"));
         assert_eq!(&png[1..4], b"PNG", "{id}");
     }
-    for png in [mute_icon(true), mute_icon(false), RECORDING_ICON] {
+    for png in [mute_icon(true), mute_icon(false)] {
         assert_eq!(&png[1..4], b"PNG");
     }
     assert_ne!(mute_icon(true), mute_icon(false));
-    // The status you are in is in colour and the others grey: the two images differ.
+    for i in [Indicator::None, Indicator::Recording, Indicator::Paused] {
+        assert_eq!(&recording_icon(i)[1..4], b"PNG");
+    }
+    assert_ne!(
+        recording_icon(Indicator::None),
+        recording_icon(Indicator::Recording)
+    );
+    assert_ne!(
+        recording_icon(Indicator::Paused),
+        recording_icon(Indicator::Recording)
+    );
+    assert_eq!(recording_label(Indicator::Paused), "Recording paused");
+    // The status you are in is a filled dot and the others a ring: the two images differ.
     for status in [Status::Online, Status::Away, Status::Offline] {
         assert_ne!(status_icon(status, true), status_icon(status, false));
         assert_eq!(&status_icon(status, true)[1..4], b"PNG");

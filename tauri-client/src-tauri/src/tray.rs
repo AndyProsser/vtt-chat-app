@@ -247,21 +247,37 @@ pub fn mute_icon(user_muted: bool) -> &'static [u8] {
     }
 }
 
-/// A status choice's image: in colour when it is the status you are in (there is no tick), grey otherwise.
+/// A status choice's image: the same dot in each status's colour (green, amber, grey), filled for the status you are in
+/// and a ring for the others, as in other chat apps. There is no tick on an image item.
 pub fn status_icon(status: crate::status::Status, selected: bool) -> &'static [u8] {
     use crate::status::Status;
     match (status, selected) {
         (Status::Online, true) => tray_png!("status_online"),
-        (Status::Online, false) => tray_png!("status_online_grey"),
+        (Status::Online, false) => tray_png!("status_online_ring"),
         (Status::Away, true) => tray_png!("status_away"),
-        (Status::Away, false) => tray_png!("status_away_grey"),
+        (Status::Away, false) => tray_png!("status_away_ring"),
         (Status::Offline, true) => tray_png!("status_offline"),
-        (Status::Offline, false) => tray_png!("status_offline_grey"),
+        (Status::Offline, false) => tray_png!("status_offline_ring"),
     }
 }
 
-/// The Recording submenu's image: red, so a recording stands out.
-pub const RECORDING_ICON: &[u8] = tray_png!("recording");
+/// The Recording row, for everyone at the table: a red dot while recording, an amber pause while paused, a grey ring
+/// when nothing is recording. The DM's row is a submenu of controls; a player's is a plain, greyed-out line.
+pub fn recording_icon(indicator: Indicator) -> &'static [u8] {
+    match indicator {
+        Indicator::Recording => tray_png!("recording_on"),
+        Indicator::Paused => tray_png!("recording_paused"),
+        Indicator::None => tray_png!("recording_off"),
+    }
+}
+
+pub fn recording_label(indicator: Indicator) -> &'static str {
+    match indicator {
+        Indicator::Recording => "Recording",
+        Indicator::Paused => "Recording paused",
+        Indicator::None => "Not recording",
+    }
+}
 
 /// The DM's Recording submenu: there while the DM is in voice, and for as long as a recording is open. "End
 /// Session" joins it once a recording has stopped.
@@ -387,12 +403,26 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         Vec::new()
     };
     if !entries.is_empty() {
-        let recording =
-            Submenu::new_with_icon(app, "Recording", true, image(Some(RECORDING_ICON)))?;
+        let recording = Submenu::new_with_icon(
+            app,
+            recording_label(indicator),
+            true,
+            image(Some(recording_icon(indicator))),
+        )?;
         for entry in entries {
             recording.append(&plain(entry.id, entry.label, entry.enabled)?)?;
         }
         menu.append(&recording)?;
+    } else if connected {
+        // A player, or a DM with nothing to control yet: the state, so no one has to ask whether it is on.
+        menu.append(&IconMenuItem::with_id(
+            app,
+            "recording_state",
+            recording_label(indicator),
+            false,
+            image(Some(recording_icon(indicator))),
+            None::<&str>,
+        )?)?;
     }
     for entry in voice_entries(indicator, in_voice, dm) {
         menu.append(&plain(entry.id, entry.label, entry.enabled)?)?;
