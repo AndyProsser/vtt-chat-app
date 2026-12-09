@@ -1,0 +1,13 @@
+[
+  {
+    "id": "x1",
+    "session": 1,
+    "class": "alias-split",
+    "lines": ["Old Gravel"],
+    "good": "one entry",
+    "check": {
+      "kind": "memory-has",
+      "pattern": "Garn"
+    }
+  }
+]

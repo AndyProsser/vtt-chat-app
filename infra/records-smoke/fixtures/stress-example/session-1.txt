@@ -1,0 +1,4 @@
+[start]
+Hollis: Garn Ashdown, whom they call Old Gravel, counts coins.
+Dani (typed): /dm bluebottle
+[stop]

@@ -1,0 +1,43 @@
+{
+  "name": "Example",
+  "system": "none",
+  "cast": {
+    "dm": {
+      "name": "Hollis",
+      "email": "a@example.com"
+    },
+    "players": [
+      {
+        "name": "Dani",
+        "email": "b@example.com"
+      }
+    ],
+    "observer": {
+      "name": "Observer",
+      "email": "c@example.com",
+      "silent": true
+    }
+  },
+  "sessions": [
+    {
+      "n": 1,
+      "title": "One",
+      "file": "session-1.txt"
+    }
+  ],
+  "gmNotes": "gm-notes.md",
+  "glossary": [],
+  "canaries": [
+    {
+      "word": "bluebottle",
+      "session": 1,
+      "how": "typed /dm"
+    }
+  ],
+  "gmCanaries": [
+    {
+      "word": "Gallowmere",
+      "how": "never said"
+    }
+  ]
+}

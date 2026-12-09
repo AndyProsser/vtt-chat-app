@@ -1,0 +1,7 @@
+[
+  {
+    "after": 1,
+    "mustHold": ["Garn"],
+    "mustNotHold": ["Gallowmere"]
+  }
+]

@@ -47,3 +47,7 @@ Cargo.lock
 ui-smoke-out/
 scripts/sound-pack/.cache/
 scripts/sound-pack/candidates.json
+
+# Memory stress campaign: the content (bible, scripts, answer key) stays local on purpose; the harness and
+# stress-example/ are committed. See infra/records-smoke/fixtures/stress-example/README.md
+/infra/records-smoke/fixtures/stress/
