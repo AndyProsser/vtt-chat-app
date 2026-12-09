@@ -179,6 +179,7 @@ export type SignupRequestsSetting = 'on' | 'off';
 export type AudioPurgeOnNextSessionSetting = 'on' | 'off';
 
 export type CampaignDirectorySetting = 'on' | 'off';
+export type UsageCountersSetting = 'on' | 'off';
 
 export type JoinRequestStatus = 'pending' | 'approved' | 'declined' | 'withdrawn';
 
@@ -225,6 +226,11 @@ export interface InstanceSettings {
   signupRequests: SignupRequestsSetting;
   /** `on`: campaigns whose DM allows it are listed to every signed-in account. `off`: invites only. */
   campaignDirectory: CampaignDirectorySetting;
+  /**
+   * `on`: the server counts, per day and campaign, how often features are used and by how many people (never who or
+   * what). For the operator alone, read with `vtt-admin usage`. Off by default.
+   */
+  usageCounters: UsageCountersSetting;
   /**
    * `on`: when a recording starts, the raw audio of that campaign's earlier, fully processed recordings
    * is purged (the text stays). Off by default.

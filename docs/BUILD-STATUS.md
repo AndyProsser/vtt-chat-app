@@ -17,6 +17,17 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.2 phase 2 (in progress), 2026-12-09: usage counters (built and tested; not run on a server)
+
+- Built: the `usage.counters` setting (off by default), daily per-campaign counts with salted per-day hashes for "how
+  many people", a counter that writes once a minute, counting in an HTTP middleware (listed routes, success only) and
+  in the hub (accepted frames), empty-search outcomes, and `vtt-admin usage show / export / clear`. Backend 1258 on
+  Postgres 18 (1218 in memory); a test checks every counted route still exists in the wire inventory.
+- Not confirmed: a real table's counts over a session, and the flush on shutdown under `docker stop`.
+- **Gaps:** no in-app notice that counting is on (needs an additive field and a place in the app; Andy to decide);
+  sign-ins are not counted (they have no account at the time); a live frame is counted on receipt, so one the hub then
+  refuses (a player's DM-only action) still counts.
+
 ## 0.8.2 phase 1 (in progress), 2026-12-09: one search (built and tested; not run on a server)
 
 - Built: tales indexed, an audience on every passage (with a database check), words indexed with Recall off, chat tied to

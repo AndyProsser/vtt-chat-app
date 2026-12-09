@@ -227,6 +227,7 @@ export class PostgresStore implements Store {
       campaignCreation: r.campaign_creation as InstanceSettings['campaignCreation'],
       signupRequests: r.signup_requests as InstanceSettings['signupRequests'],
       campaignDirectory: r.campaign_directory as InstanceSettings['campaignDirectory'],
+      usageCounters: (r.usage_counters as InstanceSettings['usageCounters'] | undefined) ?? 'off',
       audioPurgeOnNextSession:
         r.audio_purge_on_next_session as InstanceSettings['audioPurgeOnNextSession'],
       offlineLimitDays: r.offline_limit_days as number,
@@ -240,12 +241,12 @@ export class PostgresStore implements Store {
 
   async putSettings(s: InstanceSettings): Promise<void> {
     await this.db.query(
-      `INSERT INTO instance_settings (id, campaign_creation, offline_limit_days, invite_expiry_days, consent_version, ai, signup_requests, campaign_directory, audio_purge_on_next_session, max_recording_tables, table_rules)
-       VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO instance_settings (id, campaign_creation, offline_limit_days, invite_expiry_days, consent_version, ai, signup_requests, campaign_directory, audio_purge_on_next_session, max_recording_tables, table_rules, usage_counters)
+       VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (id) DO UPDATE SET campaign_creation = $1, offline_limit_days = $2,
          invite_expiry_days = $3, consent_version = $4, ai = $5, signup_requests = $6,
          campaign_directory = $7, audio_purge_on_next_session = $8, max_recording_tables = $9,
-         table_rules = $10`,
+         table_rules = $10, usage_counters = $11`,
       [
         s.campaignCreation,
         s.offlineLimitDays,
@@ -257,6 +258,7 @@ export class PostgresStore implements Store {
         s.audioPurgeOnNextSession,
         s.maxRecordingTables,
         JSON.stringify(s.table),
+        s.usageCounters,
       ],
     );
   }

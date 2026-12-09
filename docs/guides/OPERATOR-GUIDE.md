@@ -694,6 +694,27 @@ a change takes effect on their next connection); the server applies the `recordi
 
 A **server** restart forgets these counts along with the recording itself.
 
+**Which features get used (usage counters, 0.8.2).** Off by default. `./vtt-admin settings set usage.counters on`
+makes the server count, per day and campaign, how often each feature was used and by how many people, so you can see
+what your tables use and what they never touch. It is inferred on the server from requests and live messages it
+already handles; the app sends nothing extra, and nothing leaves your server. A count holds **no text, no name and
+no account**: not what was searched for, said or written, and not who. "How many people" is worked out with a hash
+that uses a random salt for the day; the hashes and the salt are deleted when the day ends, so a past day holds two
+numbers and cannot be traced to anyone. Counts are written once a minute and kept for 90 days.
+
+```bash
+./vtt-admin usage show                 # the last 30 days: uses, most people on a day, days used, and what nobody used
+./vtt-admin usage show --days 7 --campaign <id>
+./vtt-admin usage export > usage.csv   # every count as CSV
+./vtt-admin usage clear --yes          # delete them all
+```
+
+What it cannot see is anything that happens only inside the app (which panel is open, how long something was read);
+that would need a tracker in the app, which this does not have. A use is counted when the server answered it with
+success, and a live message (a chat line, a soundboard play) when the server accepted it. Switching the setting off
+stops counting at once and drops what was waiting to be written; counts already written stay until you clear them.
+Players are not told in the app that it is on (an in-app notice is a planned addition): tell your table.
+
 **Worker restarts:** the worker has a stable name, `WORKER_ID` (the Compose bundle sets `worker-1`; natively it
 defaults to the hostname). If the worker is killed mid-job, the restarted one takes its own job back at once
 instead of waiting out the 5-minute lease. A lease held by a worker with a different name is still honoured.

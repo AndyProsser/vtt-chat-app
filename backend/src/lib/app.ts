@@ -27,6 +27,8 @@ import { RateLimiter } from './http/rateLimit.js';
 import { gmNotesRoutes } from './http/gmNotesRoutes.js';
 import { handoutRoutes } from './http/handoutRoutes.js';
 import { lootRoutes } from './http/lootRoutes.js';
+import type { UsageCounter } from './usage/usageCounter.js';
+import { usageMiddleware } from './usage/usageMiddleware.js';
 import { notificationRoutes, sessionRoutes } from './http/scheduleRoutes.js';
 import { soundLibraryRoutes, soundPlaybackRoutes } from './http/soundRoutes.js';
 import { recordsRoutes } from './http/recordsRoutes.js';
@@ -136,6 +138,8 @@ export interface AppDeps {
   recall?: RecallService;
   /** The shared search behind Recall and History search (0.8.2); needs Postgres. */
   search?: CampaignSearch;
+  /** Usage counters (0.8.2, phase 2): counts uses of listed features when the operator turned them on. */
+  usage?: UsageCounter;
   /** Lore imports (0.8.0, row 5). */
   lore?: LoreStore;
   /** Where uploaded file bytes live. Without it only text snippets work. */
@@ -169,6 +173,7 @@ export function createApp({
   liveIndex,
   recall,
   search,
+  usage,
   lore,
   media,
   sounds,
@@ -200,6 +205,7 @@ export function createApp({
   // limits and shown when approving a device. Compose needs `TRUST_PROXY=loopback, uniquelocal`.
   app.set('trust proxy', config.trustProxy ?? DEFAULT_TRUST_PROXY);
   app.disable('x-powered-by');
+  if (usage) app.use(usageMiddleware(usage));
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');

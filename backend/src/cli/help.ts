@@ -130,6 +130,26 @@ export const SERVER_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    group: 'usage',
+    title: 'Usage counters',
+    commands: [
+      {
+        usage: 'usage show [--days N] [--campaign <id>]',
+        summary:
+          'how often each feature was used (default the last 30 days), by how many people, and which ' +
+          'were never used. Needs `settings set usage.counters on`',
+      },
+      {
+        usage: 'usage export',
+        summary: 'every count as CSV (day, campaign, feature, uses, people); redirect it to a file',
+      },
+      {
+        usage: 'usage clear --yes',
+        summary: 'delete every count for good',
+      },
+    ],
+  },
+  {
     group: 'digest',
     title: 'Weekly email digest',
     commands: [

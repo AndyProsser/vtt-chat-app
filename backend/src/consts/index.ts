@@ -29,6 +29,7 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettings = {
   campaignCreation: 'closed',
   signupRequests: 'off',
   campaignDirectory: 'on',
+  usageCounters: 'off',
   audioPurgeOnNextSession: 'off',
   offlineLimitDays: 30,
   inviteExpiryDays: 7,

@@ -21,6 +21,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
   search by meaning and the Recall panel. Switching it on later re-embeds the campaign.
 - **Upgrading** adds the tales to the index of each campaign in the background (embeddings for the tales and chat only;
   nothing else is redone), and chat lines sent during a session now know their session.
+- **Usage counters (operator, off by default).** `vtt-admin settings set usage.counters on` has the server count, per
+  day and campaign, how often features are used and by how many people; `vtt-admin usage show` lists them and which
+  were never used, `usage export` writes CSV, `usage clear --yes` deletes them. Counts hold no text, name or account
+  (a day's "how many people" uses a salted hash deleted when the day ends), come from requests the server already
+  handles, and stay on your server. Nothing in the app or the wire changes.
 - **Tray menu:** every item has an icon. **End Session** moved into the DM's **Recording** menu and shows only after a
   recording stops. The DM keeps **Hang Up** while recording, greyed until the recording is stopped.
 

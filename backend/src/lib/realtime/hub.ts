@@ -18,6 +18,7 @@ import { RateLimiter } from '../http/rateLimit.js';
 import { serverVersion } from '../version.js';
 import type { Store } from '../store/store.js';
 import type { RecallLive } from '../recall/liveIndex.js';
+import { frameFeature } from '../usage/features.js';
 import { PresenceTracker } from './presence.js';
 import {
   parseClientFrame,
@@ -65,6 +66,8 @@ export interface HubOptions {
   replay: ReplayBuffer;
   /** Recall's live writes (0.8.0): table chat becomes findable at once. */
   liveIndex?: RecallLive;
+  /** Usage counters (0.8.2): told of each accepted frame that is a use of a feature. Never waited on. */
+  usage?: { hit(feature: string, who: { campaignId: string; userId: string }): Promise<void> };
   /** Recall's state for the DM's snapshot and its live event, and the model warm-up on a DM's arrival (row 3). */
   recall?: {
     state(campaignId: string): Promise<'off' | 'learning' | 'ready'>;
@@ -625,6 +628,13 @@ export class Hub {
       }
       await this.authenticate(state, auth.token, frame.id);
       return;
+    }
+
+    const used = frameFeature(frame.type, frame.data);
+    if (used !== null && this.options.usage) {
+      const campaignId = (frame.data as { campaignId?: unknown } | null)?.campaignId;
+      if (typeof campaignId === 'string')
+        void this.options.usage.hit(used, { campaignId, userId: state.auth.user.id });
     }
 
     switch (frame.type) {

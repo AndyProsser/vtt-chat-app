@@ -3,6 +3,8 @@ export * from './consts/index.js';
 export * from './lib/index.js';
 
 import { processingLocation } from '@vtt-chat-app/shared';
+import { UsageCounter } from './lib/usage/usageCounter.js';
+import { PostgresUsageStore } from './lib/usage/usageStore.js';
 import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -97,6 +99,15 @@ if (isEntryPoint) {
   }
   const records: RecordsStore = pool ? new PostgresRecordsStore(pool) : new MemoryRecordsStore();
   const table = pool ? new PostgresTableStore(pool) : new MemoryTableStore();
+  // Usage counters (0.8.2): kept for the operator, who switches them on (`usage.counters`); needs the database.
+  const usage = pool
+    ? new UsageCounter({
+        store: new PostgresUsageStore(pool),
+        enabled: async () => (await store.getSettings()).usageCounters === 'on',
+        log: (line) => console.warn(`[usage] ${line}`),
+      })
+    : undefined;
+  usage?.start();
   // Recall (0.8.0): search and live writes need Postgres (pgvector). Without a database there is no Recall at all.
   const recallParts = pool
     ? (() => {
@@ -192,6 +203,7 @@ if (isEntryPoint) {
   parties.startTicking();
   const hub = new Hub({
     store,
+    ...(usage ? { usage } : {}),
     ...(liveIndex ? { liveIndex } : {}),
     ...(recall
       ? {
@@ -410,6 +422,7 @@ if (isEntryPoint) {
     ...(liveIndex ? { liveIndex } : {}),
     ...(recall ? { recall } : {}),
     ...(search ? { search } : {}),
+    ...(usage ? { usage } : {}),
     lore,
     sounds,
     schedule,
@@ -434,7 +447,10 @@ if (isEntryPoint) {
     console.log(`${signal}: shutting down`);
     setTimeout(() => process.exit(0), 5000).unref();
     server.close(() => {
-      void Promise.resolve(pool?.end()).finally(() => process.exit(0));
+      void Promise.resolve(usage?.close())
+        .catch(() => undefined)
+        .then(() => pool?.end())
+        .finally(() => process.exit(0));
     });
     server.closeAllConnections();
   };

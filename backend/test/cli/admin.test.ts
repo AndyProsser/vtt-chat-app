@@ -20,6 +20,7 @@ import type { TestRow } from '@vtt-chat-app/shared';
 
 import { runAdmin, type Probe } from '../../src/cli/admin.js';
 import { createUi } from '../../src/cli/ui.js';
+import { MemoryUsageStore } from '../../src/lib/usage/usageStore.js';
 import type { MachineInfo } from '../../src/lib/status/machine.js';
 
 let store: MemoryStore;
@@ -1015,6 +1016,21 @@ describe('campaign directory setting', () => {
   });
 });
 
+describe('usage.counters', () => {
+  it('defaults to off, validates, and shows in settings show and keys', async () => {
+    expect((await store.getSettings()).usageCounters).toBe('off');
+    expect(await run('settings set usage.counters maybe')).toBe(1);
+    expect(await run('settings set usage.counters on')).toBe(0);
+    expect((await store.getSettings()).usageCounters).toBe('on');
+    out.length = 0;
+    await run('settings show');
+    expect(out.join('\n')).toMatch(/usage\.counters\s+on/);
+    out.length = 0;
+    await run('settings keys');
+    expect(out.join('\n')).toContain('usage.counters');
+  });
+});
+
 describe('audio-purge-next-session', () => {
   it('defaults to off, validates, and shows in settings show and keys', async () => {
     expect((await store.getSettings()).audioPurgeOnNextSession).toBe('off');
@@ -1523,5 +1539,71 @@ describe('digest test', () => {
     expect(await run('digest test')).toBe(2);
     expect(await run('digest')).toBe(2);
     expect(out.join('\n')).toContain('digest test <email> [--sample]');
+  });
+});
+
+describe('usage', () => {
+  const C1 = '11111111-1111-4111-8111-111111111111';
+  const C2 = '22222222-2222-4222-8222-222222222222';
+  let usage: MemoryUsageStore;
+  const runUsage = (args: string) => run(args, [], { usage });
+  beforeEach(async () => {
+    usage = new MemoryUsageStore();
+    const today = new Date(1_000).toISOString().slice(0, 10);
+    await usage.add(today, C1, 'recall.search', 12, 3);
+    await usage.add(today, C2, 'recall.search', 4, 2);
+    await usage.add('1969-12-30', C1, 'recall.search', 1, 1);
+    await usage.add(today, C1, 'chat.send', 90, 4);
+  });
+
+  it('shows each feature’s uses, its busiest day’s people and the days it was used, and what nobody used', async () => {
+    await store.putSettings({ ...(await store.getSettings()), usageCounters: 'on' });
+    expect(await runUsage('usage show')).toBe(0);
+    const text = out.join('\n');
+    expect(text).toMatch(/recall\.search\s+17\s+3\s+2/);
+    expect(text).toMatch(/chat\.send\s+90\s+4\s+1/);
+    expect(text).toContain('Not used in this time');
+    expect(text).toContain('loot.roll');
+    const unused = text
+      .split('\n')
+      .find((l) => l.startsWith('Not used'))!
+      .split(': ')[1]!
+      .split(', ');
+    expect(unused).not.toContain('recall.search');
+    expect(unused).not.toContain('chat.send');
+  });
+
+  it('can be limited to a campaign and to the last few days', async () => {
+    expect(await runUsage(`usage show --campaign ${C2}`)).toBe(0);
+    expect(out.join('\n')).toMatch(/recall\.search\s+4\s+2\s+1/);
+    expect(out.join('\n')).not.toContain('chat.send  ');
+    out.length = 0;
+    expect(await runUsage('usage show --days 1')).toBe(0);
+    expect(out.join('\n')).toMatch(/recall\.search\s+16\s+/);
+  });
+
+  it('says when counting is switched off', async () => {
+    expect(await runUsage('usage show')).toBe(0);
+    expect(out.join('\n')).toContain('usage.counters is off');
+  });
+
+  it('exports every row as CSV, with nothing in it that could name anyone', async () => {
+    expect(await runUsage('usage export')).toBe(0);
+    expect(out[0]).toBe('day,campaign,feature,uses,people');
+    expect(out).toContain(`1970-01-01,${C1},chat.send,90,4`);
+    expect(out).toHaveLength(5);
+  });
+
+  it('clears everything only when told to', async () => {
+    expect(await runUsage('usage clear')).toBe(1);
+    expect(await usage.report({ since: '1900-01-01' })).not.toEqual([]);
+    expect(await runUsage('usage clear --yes')).toBe(0);
+    expect(await usage.report({ since: '1900-01-01' })).toEqual([]);
+  });
+
+  it('refuses without a database, and rejects a command it does not have', async () => {
+    expect(await run('usage show')).toBe(1);
+    expect(err.join('\n')).toContain('database');
+    expect(await runUsage('usage nonsense')).toBe(2);
   });
 });

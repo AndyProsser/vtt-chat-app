@@ -1,3 +1,5 @@
+import { ALL_FEATURES } from '../lib/usage/features.js';
+import type { UsageStore } from '../lib/usage/usageStore.js';
 import {
   AI_SETTING_KEYS,
   BARD_IDS,
@@ -70,6 +72,8 @@ export interface AdminDeps {
   /** This server's public address (`PUBLIC_URL`), so help can print where the Operator guide is. */
   publicUrl?: string | undefined;
   store: Store;
+  /** The usage counters (`usage` commands); absent without a database. */
+  usage?: UsageStore;
   accounts: AccountService;
   signups: SignupService;
   /** The records pipeline's queue and store (the `ai/` worker consumes the queue). */
@@ -141,6 +145,8 @@ const SIMPLE_SETTINGS = {
     'on | off  (let visitors request an account; you approve in `signup`; default off)',
   'campaign-directory':
     'on | off  (list campaigns that allow it to every signed-in account so people can ask to join; off = invites only; default on)',
+  'usage.counters':
+    'on | off  (count, per day and campaign, how often features are used and by how many people; never who or what; read with `usage show`; default off)',
   'audio-purge-next-session':
     "on | off  (when a recording starts, delete the raw audio of that campaign's earlier processed recordings; the text stays; default off)",
   'recording.max-tables':
@@ -200,6 +206,9 @@ export function applySetting(
     case 'campaign-directory':
       if (value !== 'on' && value !== 'off') throw new SettingError('must be "on" or "off"');
       return { ...settings, campaignDirectory: value };
+    case 'usage.counters':
+      if (value !== 'on' && value !== 'off') throw new SettingError('must be "on" or "off"');
+      return { ...settings, usageCounters: value };
     case 'audio-purge-next-session':
       if (value !== 'on' && value !== 'off') throw new SettingError('must be "on" or "off"');
       return { ...settings, audioPurgeOnNextSession: value };
@@ -243,6 +252,7 @@ function settingValues(s: InstanceSettings): [string, string | null][] {
     ['campaign-creation', s.campaignCreation],
     ['signup.requests', s.signupRequests],
     ['campaign-directory', s.campaignDirectory],
+    ['usage.counters', s.usageCounters],
     ['audio-purge-next-session', s.audioPurgeOnNextSession],
     ['recording.max-tables', String(s.maxRecordingTables)],
     ...Object.entries(TABLE_RULE_KEYS).map(([key, field]): [string, string] => [
@@ -398,6 +408,8 @@ export async function runAdmin(args: string[], options: AdminDeps): Promise<numb
         return await campaigns(deps, command, rest);
       case 'memory':
         return await memory(deps, command, rest);
+      case 'usage':
+        return await usageCommands(deps, command, rest);
       case 'digest':
         return await digest(deps, command, rest);
       case 'updates':
@@ -1516,6 +1528,95 @@ async function digest(deps: Ctx, command: string | undefined, rest: string[]): P
       `  ${ui.bold(t.name)}: ${plural(t.chat, 'chat message')}, ${plural(t.sessions, 'session')} recorded, ` +
         `${plural(t.summaries, 'summary', 'summaries')} ready`,
     );
+  return 0;
+}
+
+/** The `usage` commands: what the server counted, when the operator switched `usage.counters` on. */
+async function usageCommands(
+  deps: Ctx,
+  command: string | undefined,
+  rest: string[],
+): Promise<number> {
+  const { ui } = deps;
+  if (command !== 'show' && command !== 'export' && command !== 'clear') {
+    misuse(deps, 'usage', command);
+    return 2;
+  }
+  const usage = deps.usage;
+  if (!usage)
+    throw new SettingError(
+      'usage counters are kept in the database, which this server has not got',
+    );
+  const flag = (name: string): string | undefined => {
+    const at = rest.indexOf(name);
+    return at >= 0 ? rest[at + 1] : undefined;
+  };
+  const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const now = deps.now?.() ?? Date.now();
+
+  if (command === 'clear') {
+    if (!rest.includes('--yes')) {
+      deps.err(ui.error('this deletes every usage count for good; add --yes to do it'));
+      return 1;
+    }
+    await usage.clear();
+    deps.out(ui.good('cleared every usage count'));
+    return 0;
+  }
+
+  if (command === 'export') {
+    deps.out('day,campaign,feature,uses,people');
+    for (const r of await usage.report({ since: '1900-01-01' }))
+      deps.out(`${r.day},${r.campaignId ?? ''},${r.feature},${r.uses},${r.people}`);
+    return 0;
+  }
+
+  const daysText = flag('--days') ?? '30';
+  if (!/^\d+$/.test(daysText) || Number(daysText) < 1 || Number(daysText) > 365)
+    throw new SettingError('--days must be a whole number from 1 to 365');
+  const days = Number(daysText);
+  const campaignId = flag('--campaign');
+  const rows = await usage.report({
+    since: dayOf(now - (days - 1) * 86_400_000),
+    ...(campaignId ? { campaignId } : {}),
+  });
+  const on = (await deps.store.getSettings()).usageCounters === 'on';
+  deps.out(
+    ui.title('usage', `the last ${plural(days, 'day')}${campaignId ? ', one campaign' : ''}`),
+  );
+  if (!on)
+    deps.out(
+      ui.warn(
+        'usage.counters is off, so nothing new is being counted (settings set usage.counters on)',
+      ),
+    );
+  deps.out('');
+  const byFeature = new Map<string, { uses: number; people: number; days: Set<string> }>();
+  for (const r of rows) {
+    const f = byFeature.get(r.feature) ?? { uses: 0, people: 0, days: new Set<string>() };
+    f.uses += r.uses;
+    f.people = Math.max(f.people, r.people);
+    f.days.add(r.day);
+    byFeature.set(r.feature, f);
+  }
+  if (byFeature.size > 0)
+    ui.table(
+      [...byFeature.entries()]
+        .sort((a, b) => b[1].uses - a[1].uses || a[0].localeCompare(b[0]))
+        .map(([feature, f]) => [
+          ui.bold(feature),
+          String(f.uses),
+          String(f.people),
+          String(f.days.size),
+        ]),
+      { header: ['feature', 'uses', 'most people (one table, one day)', 'days used'] },
+    ).forEach(deps.out);
+  else deps.out(ui.dim('  nothing counted in this time'));
+  const unused = ALL_FEATURES.filter((f) => !byFeature.has(f));
+  if (unused.length > 0) {
+    deps.out('');
+    deps.out(`Not used in this time (${unused.length}): ${unused.join(', ')}`);
+  }
   return 0;
 }
 
