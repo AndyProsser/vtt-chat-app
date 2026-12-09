@@ -10,7 +10,7 @@ A hosted service that turns a session recording into notes. Its API (bearer key,
 
 ## Decisions (Andy, 2026-12-10)
 
-1. **Memorable moments are wanted** in our own system (Part 2). Everything else in Part 2 is already covered by what we have.
+1. **Nothing from their analysis is taken into our pipeline.** Everything in Part 2 is already covered by what we have. (Andy's own idea of weaving a table's memorable beats into the tales is a separate one: [moments in the tale](2026-12-10-moments-in-the-tale-idea.md).)
 2. **GM Assistant is strictly opt-in**, as a processing backend for **very low-end hardware** (a Raspberry Pi, see [the Pi 5 server idea](../../../ROADMAP.md#a-raspberry-pi-5-server)): the server bundles a session's shared audio, sends it to GM Assistant, and **ingests the results** into our records and memory. This is both directions of Part 1, as one flow, not two features.
 3. Because content leaves the server, it needs an explicit operator setting and is shown in the UI (section 8.4); whispers and private audio are never sent.
 
@@ -30,7 +30,6 @@ The key lives on the server, never in the apps. **Superseded by decision 2:** fo
 | Their idea                                                                                   | Ours today                           | Possible use                                                                                                                                  |
 | -------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Scenes** with title, description and key events                                            | Chapters and markers, tales as prose | Key events on each chapter, to anchor summaries and Recall                                                                                    |
-| **Memorable moments**: type, speaker, context, a verbatim flag                               | Per-speaker tracks, passages         | Quotable moments in Recall, with who said it (we know from the track)                                                                         |
 | **Recap styles** as an open set                                                              | Five storytellers                    | Let the DM pick a recap style per session, not only one storyteller                                                                           |
 | **Brief and comprehensive** modes                                                            | One pass                             | A cheap brief for the local CPU fallback and a quick recap                                                                                    |
 | **Smart Edit**: a plain-language correction, applied across all fields, reviewed, then saved | Suggested updates for memory         | A DM types "Ola is Orla" and sees the proposed changes to memory before they apply. Their limits: 1,000 characters, 6 changes per instruction |
@@ -38,5 +37,4 @@ The key lives on the server, never in the apps. **Superseded by decision 2:** fo
 
 ## Open
 
-- Memorable moments: where they live (a passage kind in the index, or a new record), and whether the local pipeline can produce them without a GPU.
 - Whether the full spec reveals loot, quest or timeline outputs (read the rest before deciding).
