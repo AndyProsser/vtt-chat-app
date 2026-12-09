@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* global Buffer, console */
-// Draws the tray menu's little icons (Lucide line icons, in a neutral mid-grey, not an app theme colour (every theme has its own), so they read on a light or a dark menu)
+// Draws the tray menu's little icons (Lucide line icons) into src-tauri/icons/tray/*.png: neutral grey, so they read on a light or a dark menu and do not depend on an app theme (every theme has its own colour), with colour only for the status you are in and for recording.
 // into src-tauri/icons/tray/*.png. Run from the repo root after `npm install`: node tauri-client/scripts/gen-tray-icons.mjs
 // The PNGs are committed; this only needs running to change an icon. 16 px is the size a menu draws at 100% scale.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,26 +13,40 @@ const require = createRequire(join(root, 'package.json'));
 const sharp = require('sharp');
 const lucide = join(root, 'node_modules/lucide-react/dist/esm/icons');
 
-const STROKE = '#808080';
 const SIZE = 16;
-// menu id (tray.rs) -> Lucide icon file
+const GREY = '#808080';
+// Colour is kept for what carries meaning: the status you are in, and recording. Everything else is grey.
+const GREEN = '#2ea043';
+const AMBER = '#d29922';
+const RED = '#e5534b';
+// file name -> [Lucide icon, stroke colour, fill colour]
 const ICONS = {
-  show: 'app-window',
-  recall: 'brain',
-  stay: 'hand',
-  recording_start: 'circle-dot',
-  recording_pause: 'pause',
-  recording_resume: 'play',
-  recording_stop: 'square',
-  end_session: 'flag',
-  hang_up: 'phone-off',
-  toggle_mute: 'mic',
-  quit: 'log-out',
+  show: ['app-window'],
+  recall: ['brain'],
+  stay: ['hand'],
+  recording: ['circle-dot', RED],
+  recording_start: ['circle-dot'],
+  recording_pause: ['pause'],
+  recording_resume: ['play'],
+  recording_stop: ['square'],
+  end_session: ['flag'],
+  hang_up: ['phone-off'],
+  // The icon shows what the item will do, as Hang Up does: Mute shows a crossed mic, Unmute a plain one.
+  mute: ['mic-off'],
+  unmute: ['mic'],
+  quit: ['log-out'],
+  // The status you are in is in colour, the other two grey.
+  status_online: ['circle', GREEN, GREEN],
+  status_online_grey: ['circle', GREY, GREY],
+  status_away: ['moon', AMBER, AMBER],
+  status_away_grey: ['moon'],
+  status_offline: ['circle-off', RED],
+  status_offline_grey: ['circle-off'],
 };
 
 const out = join(root, 'tauri-client/src-tauri/icons/tray');
 mkdirSync(out, { recursive: true });
-for (const [id, name] of Object.entries(ICONS)) {
+for (const [id, [name, stroke = GREY, fill = 'none']] of Object.entries(ICONS)) {
   const { __iconData } = await import(pathToFileURL(join(lucide, `${name}.mjs`)).href);
   const shapes = __iconData.node;
   const body = shapes
@@ -44,7 +58,7 @@ for (const [id, name] of Object.entries(ICONS)) {
       return `<${tag} ${a}/>`;
     })
     .join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 24 24" fill="none" stroke="${STROKE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
   writeFileSync(
     join(out, `${id}.png`),
     await sharp(Buffer.from(svg), { density: 384 }).resize(SIZE, SIZE).png().toBuffer(),

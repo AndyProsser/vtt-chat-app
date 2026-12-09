@@ -212,45 +212,56 @@ pub struct MenuEntry {
     pub enabled: bool,
 }
 
-/// The status dots, in the label of the Status submenu's tick items (a tick item cannot carry an image). Every other
-/// item has a small image instead (`menu_icon`): an emoji in the label sits after the column Windows keeps for icons and
-/// ticks, leaving that column empty and the row wide (Andy, 2026-12-09). The Recording submenu, which cannot carry an
-/// image either, keeps a red dot in its label.
-pub fn icon(id: &str) -> &'static str {
-    match id {
-        MENU_ONLINE => "🟢",
-        MENU_AWAY => "🌙",
-        MENU_OFFLINE => "⚫",
-        _ => "",
-    }
+macro_rules! tray_png {
+    ($name:literal) => {
+        include_bytes!(concat!("../icons/tray/", $name, ".png")) as &'static [u8]
+    };
 }
 
-/// The image for a plain menu item: a 16 px PNG made by `scripts/gen-tray-icons.mjs`.
+/// The image for a plain menu item: a 16 px PNG made by `scripts/gen-tray-icons.mjs`. Grey, so it needs no theme of its
+/// own; colour is kept for the status you are in and for recording. Real images rather than emoji in the label: an
+/// emoji sits after the column Windows keeps for icons and ticks, leaving that column empty and the row wide (Andy,
+/// 2026-12-09).
 pub fn menu_icon(id: &str) -> Option<&'static [u8]> {
-    macro_rules! png {
-        ($name:literal) => {
-            Some(include_bytes!(concat!("../icons/tray/", $name, ".png")) as &[u8])
-        };
-    }
     match id {
-        MENU_SHOW => png!("show"),
-        MENU_RECALL => png!("recall"),
-        MENU_STAY => png!("stay"),
-        MENU_REC_START => png!("recording_start"),
-        MENU_REC_PAUSE => png!("recording_pause"),
-        MENU_REC_RESUME => png!("recording_resume"),
-        MENU_REC_STOP => png!("recording_stop"),
-        MENU_END_SESSION => png!("end_session"),
-        MENU_HANG_UP => png!("hang_up"),
-        MENU_TOGGLE_MUTE => png!("toggle_mute"),
-        MENU_QUIT => png!("quit"),
+        MENU_SHOW => Some(tray_png!("show")),
+        MENU_RECALL => Some(tray_png!("recall")),
+        MENU_STAY => Some(tray_png!("stay")),
+        MENU_REC_START => Some(tray_png!("recording_start")),
+        MENU_REC_PAUSE => Some(tray_png!("recording_pause")),
+        MENU_REC_RESUME => Some(tray_png!("recording_resume")),
+        MENU_REC_STOP => Some(tray_png!("recording_stop")),
+        MENU_END_SESSION => Some(tray_png!("end_session")),
+        MENU_HANG_UP => Some(tray_png!("hang_up")),
+        MENU_QUIT => Some(tray_png!("quit")),
         _ => None,
     }
 }
 
-pub fn with_icon(id: &str, label: &str) -> String {
-    format!("{}  {label}", icon(id))
+/// Mute shows what the item will do, as Hang Up does: a crossed mic to mute, a plain one to unmute.
+pub fn mute_icon(user_muted: bool) -> &'static [u8] {
+    if user_muted {
+        tray_png!("unmute")
+    } else {
+        tray_png!("mute")
+    }
 }
+
+/// A status choice's image: in colour when it is the status you are in (there is no tick), grey otherwise.
+pub fn status_icon(status: crate::status::Status, selected: bool) -> &'static [u8] {
+    use crate::status::Status;
+    match (status, selected) {
+        (Status::Online, true) => tray_png!("status_online"),
+        (Status::Online, false) => tray_png!("status_online_grey"),
+        (Status::Away, true) => tray_png!("status_away"),
+        (Status::Away, false) => tray_png!("status_away_grey"),
+        (Status::Offline, true) => tray_png!("status_offline"),
+        (Status::Offline, false) => tray_png!("status_offline_grey"),
+    }
+}
+
+/// The Recording submenu's image: red, so a recording stands out.
+pub const RECORDING_ICON: &[u8] = tray_png!("recording");
 
 /// The DM's Recording submenu: there while the DM is in voice, and for as long as a recording is open. "End
 /// Session" joins it once a recording has stopped.
@@ -294,7 +305,7 @@ pub fn voice_entries(indicator: Indicator, in_voice: bool, dm: bool) -> Vec<Menu
 
 fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use crate::status::Status;
-    use tauri::menu::{CheckMenuItem, IconMenuItem, Menu, PredefinedMenuItem, Submenu};
+    use tauri::menu::{IconMenuItem, Menu, PredefinedMenuItem, Submenu};
     use tauri::Manager;
 
     let status = crate::status_commands::current(app);
@@ -303,37 +314,44 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         app.state::<crate::mic_gate::MicGate>().user_muted(),
         app.state::<crate::recall::RecallAvailable>().get(),
     );
+    let image = |png: Option<&[u8]>| png.and_then(|b| tauri::image::Image::from_bytes(b).ok());
     let plain = |id: &str, label: &str, enabled: bool| {
+        IconMenuItem::with_id(app, id, label, enabled, image(menu_icon(id)), None::<&str>)
+    };
+    let show = plain(MENU_SHOW, "Show VTT Chat", true)?;
+    let choice = |id: &str, label: &str, mine: Status| {
         IconMenuItem::with_id(
             app,
             id,
             label,
-            enabled,
-            menu_icon(id).and_then(|png| tauri::image::Image::from_bytes(png).ok()),
-            None::<&str>,
-        )
-    };
-    let show = plain(MENU_SHOW, "Show VTT Chat", true)?;
-    let item = |id: &str, label: &str, mine: Status| {
-        CheckMenuItem::with_id(
-            app,
-            id,
-            with_icon(id, label),
             true,
-            status == mine,
+            image(Some(status_icon(mine, status == mine))),
             None::<&str>,
         )
     };
-    let online = item(MENU_ONLINE, "Online", Status::Online)?;
-    let away = item(MENU_AWAY, "Away", Status::Away)?;
-    let offline = item(MENU_OFFLINE, "Offline", Status::Offline)?;
+    let online = choice(MENU_ONLINE, "Online", Status::Online)?;
+    let away = choice(MENU_AWAY, "Away", Status::Away)?;
+    let offline = choice(MENU_OFFLINE, "Offline", Status::Offline)?;
     let label = match status {
         Status::Online => "Status: Online",
         Status::Away => "Status: Away",
         Status::Offline => "Status: Offline",
     };
-    let status_menu = Submenu::with_items(app, label, true, &[&online, &away, &offline])?;
-    let mute = plain(MENU_TOGGLE_MUTE, spec.mute_label, true)?;
+    let status_menu =
+        Submenu::new_with_icon(app, label, true, image(Some(status_icon(status, true))))?;
+    status_menu.append(&online)?;
+    status_menu.append(&away)?;
+    status_menu.append(&offline)?;
+    let mute = IconMenuItem::with_id(
+        app,
+        MENU_TOGGLE_MUTE,
+        spec.mute_label,
+        true,
+        image(Some(mute_icon(
+            app.state::<crate::mic_gate::MicGate>().user_muted(),
+        ))),
+        None::<&str>,
+    )?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = plain(MENU_QUIT, "Quit", true)?;
 
@@ -369,7 +387,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         Vec::new()
     };
     if !entries.is_empty() {
-        let recording = Submenu::new(app, "🔴 Recording", true)?;
+        let recording =
+            Submenu::new_with_icon(app, "Recording", true, image(Some(RECORDING_ICON)))?;
         for entry in entries {
             recording.append(&plain(entry.id, entry.label, entry.enabled)?)?;
         }

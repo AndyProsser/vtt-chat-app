@@ -1,4 +1,5 @@
 use super::*;
+use crate::status::Status;
 
 #[test]
 fn an_unread_dot_shows_at_the_top_right_only_when_there_is_something_unread() {
@@ -247,7 +248,7 @@ fn hang_up_is_there_in_voice_and_greyed_for_the_dm_while_recording() {
 }
 
 #[test]
-fn plain_items_have_an_image_and_the_status_ticks_a_dot() {
+fn every_tray_item_has_an_image() {
     for id in [
         MENU_SHOW,
         MENU_RECALL,
@@ -258,16 +259,18 @@ fn plain_items_have_an_image_and_the_status_ticks_a_dot() {
         MENU_REC_STOP,
         MENU_END_SESSION,
         MENU_HANG_UP,
-        MENU_TOGGLE_MUTE,
         MENU_QUIT,
     ] {
         let png = menu_icon(id).unwrap_or_else(|| panic!("{id} has no image"));
         assert_eq!(&png[1..4], b"PNG", "{id}");
-        assert!(icon(id).is_empty(), "{id}");
     }
-    for id in [MENU_ONLINE, MENU_AWAY, MENU_OFFLINE] {
-        assert!(!icon(id).is_empty(), "{id}");
-        assert!(menu_icon(id).is_none(), "{id}");
+    for png in [mute_icon(true), mute_icon(false), RECORDING_ICON] {
+        assert_eq!(&png[1..4], b"PNG");
     }
-    assert_eq!(with_icon(MENU_ONLINE, "Online"), "🟢  Online");
+    assert_ne!(mute_icon(true), mute_icon(false));
+    // The status you are in is in colour and the others grey: the two images differ.
+    for status in [Status::Online, Status::Away, Status::Offline] {
+        assert_ne!(status_icon(status, true), status_icon(status, false));
+        assert_eq!(&status_icon(status, true)[1..4], b"PNG");
+    }
 }
