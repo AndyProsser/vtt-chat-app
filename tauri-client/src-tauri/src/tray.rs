@@ -212,7 +212,7 @@ pub struct MenuEntry {
     pub enabled: bool,
 }
 
-/// The status dots, shown only on the Status submenu's tick items. The rest of the menu has no icons: on Windows a
+/// The status dots, shown only on the Status submenu's tick items (the Recording submenu keeps its own red dot). The rest of the menu has no icons: on Windows a
 /// menu already reserves a column on the left for ticks and icons, so an emoji on every row only widened it (Andy,
 /// 2026-12-09). Image icons are not used: Linux tray menus often drop them.
 pub fn icon(id: &str) -> &'static str {
@@ -338,7 +338,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         Vec::new()
     };
     if !entries.is_empty() {
-        let recording = Submenu::new(app, "Recording", true)?;
+        let recording = Submenu::new(app, "🔴 Recording", true)?;
         for entry in entries {
             recording.append(&plain(entry.id, entry.label, entry.enabled)?)?;
         }
