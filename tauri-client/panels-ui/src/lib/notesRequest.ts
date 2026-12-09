@@ -1,5 +1,7 @@
 import { STORAGE_KEYS } from '../consts/storage.js';
 
+import { answersRequests } from './viewRequest.js';
+
 /**
  * Recall opens DM Notes at a heading. The Campaign window is another window with no channel from Recall, so the
  * request is left in storage (shared by every window of the app), as `/take` does for the inventory tab. The
@@ -33,7 +35,7 @@ export const notesRequestWaiting = (now = Date.now()): boolean => read(now) !== 
 
 /** The heading asked for, if a request is waiting and recent; it is used up by being read ('' is the page's top). */
 export function takeNotesHeading(now = Date.now()): string | undefined {
-  const r = read(now);
+  const r = answersRequests() ? read(now) : undefined;
   if (r) {
     try {
       localStorage.removeItem(STORAGE_KEYS.notesHeading);
@@ -49,8 +51,13 @@ export function watchNotesRequests(onRequest: () => void): () => void {
   const listener = (e: StorageEvent) => {
     if (e.key === STORAGE_KEYS.notesHeading && e.newValue) onRequest();
   };
+  const onFocus = () => notesRequestWaiting() && onRequest();
   window.addEventListener('storage', listener);
-  return () => window.removeEventListener('storage', listener);
+  window.addEventListener('focus', onFocus);
+  return () => {
+    window.removeEventListener('storage', listener);
+    window.removeEventListener('focus', onFocus);
+  };
 }
 
 /** The heading in `headings` that a passage's heading names (case and spacing ignored), if any. */

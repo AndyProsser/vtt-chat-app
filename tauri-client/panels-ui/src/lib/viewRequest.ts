@@ -17,6 +17,12 @@ interface Request {
 }
 
 const FRESH_MS = 15_000;
+/**
+ * The window the person is looking at answers a request. The Campaign panel can be open in the main window and
+ * popped out at once, and both would read the same request: the one that wins the race is not always the one that
+ * was asked to open (Andy, 2026-12-09). A window that is not in front leaves the request for when it is.
+ */
+export const answersRequests = (): boolean => document.hasFocus();
 const slot = (kind: ViewKind): string => `${STORAGE_KEYS.viewRequest}.${kind}`;
 
 export function requestView(kind: ViewKind, key: string, value: number | string): void {
@@ -55,7 +61,7 @@ export function takeView(
   key: string,
   now = Date.now(),
 ): number | string | undefined {
-  const r = read(kind, key, now);
+  const r = answersRequests() ? read(kind, key, now) : undefined;
   if (!r) return undefined;
   try {
     localStorage.removeItem(slot(kind));
@@ -70,8 +76,14 @@ export function watchView(kind: ViewKind, key: string, onRequest: () => void): (
   const listener = (e: StorageEvent) => {
     if (e.key === slot(kind) && e.newValue && viewRequestWaiting(kind, key)) onRequest();
   };
+  // A window that was behind when the request came reads it when it is brought to the front.
+  const onFocus = () => viewRequestWaiting(kind, key) && onRequest();
   window.addEventListener('storage', listener);
-  return () => window.removeEventListener('storage', listener);
+  window.addEventListener('focus', onFocus);
+  return () => {
+    window.removeEventListener('storage', listener);
+    window.removeEventListener('focus', onFocus);
+  };
 }
 
 /** The index of the row to show for time `at`: the last one starting at or before it (the first, if none does). */

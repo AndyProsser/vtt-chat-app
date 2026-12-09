@@ -1,10 +1,21 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { requestView, rowAt, takeView, viewRequestWaiting } from '../../src/lib/viewRequest.js';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
 
 describe('view requests', () => {
+  it('leaves the request for the window in front when this one is behind', () => {
+    requestView('pdf', 'h1', 4);
+    const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    expect(takeView('pdf', 'h1')).toBeUndefined();
+    expect(viewRequestWaiting('pdf', 'h1')).toBe(true);
+    focus.mockReturnValue(true);
+    expect(takeView('pdf', 'h1')).toBe(4);
+  });
   it('hands a value to the window it names, once', () => {
     requestView('pdf', 'h1', 4);
     expect(takeView('pdf', 'other')).toBeUndefined();
