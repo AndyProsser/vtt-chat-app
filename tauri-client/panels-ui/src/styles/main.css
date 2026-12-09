@@ -3328,6 +3328,20 @@ body,
   margin: 0;
 }
 
+/* A glossary entry's one-line description, and its links to other entries. */
+.vtt-glossary-gist {
+  font-size: 0.9em;
+}
+.vtt-glossary-relation {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vtt-glossary-review {
+  display: flex;
+  flex-direction: column;
+}
+
 /* The glossary's sections: a heading over its rows, with room between. */
 .vtt-glossary section {
   display: flex;

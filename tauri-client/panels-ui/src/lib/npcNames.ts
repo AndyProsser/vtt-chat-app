@@ -7,10 +7,12 @@ export interface NpcName {
   lang?: string;
   /** When it was last used (epoch ms). */
   at: number;
+  /** Offered because the campaign's memory knows this person, not because the DM spoke as them here. */
+  met?: boolean;
 }
 
 /** A suggestion for a remembered name; `forget` is the name to drop when its X is pressed. */
-export type NpcSuggestion = ChatSuggestion & { forget: string };
+export type NpcSuggestion = ChatSuggestion & { forget?: string };
 
 const MAX_NAMES = 100;
 const SHOWN = 8;
@@ -74,6 +76,22 @@ export function rememberNpc(
   );
 }
 
+/**
+ * The people the campaign's memory has met (0.8.2), after the names the DM has spoken as: a person is offered once, in
+ * the spelling already remembered here, so a character the sessions taught can be picked before the DM ever played them.
+ */
+export function withPeopleMet(spoken: readonly NpcName[], met: readonly string[]): NpcName[] {
+  const have = new Set(spoken.map((n) => n.name.trim().toLowerCase()));
+  const extra: NpcName[] = [];
+  for (const name of [...met].sort((a, b) => a.localeCompare(b))) {
+    const key = name.trim().toLowerCase();
+    if (key === '' || have.has(key)) continue;
+    have.add(key);
+    extra.push({ name: name.trim(), at: 0, met: true });
+  }
+  return [...spoken, ...extra];
+}
+
 /** Drops one name (the X beside it). */
 export function forgetNpc(campaignId: string, name: string): NpcName[] {
   return save(
@@ -124,8 +142,10 @@ export function npcNameSuggestions(input: string, names: readonly NpcName[]): Np
           ? 'An action'
           : remembered && !typedLanguage
             ? remembered
-            : 'Spoken before',
-        forget: n.name,
+            : n.met
+              ? 'Met in a session'
+              : 'Spoken before',
+        ...(n.met ? {} : { forget: n.name }),
       };
     });
 }

@@ -4,6 +4,7 @@ import {
   type HandoutMarks,
   type ClaimedFor,
   type GlossaryRelation,
+  type GlossarySuggestion,
   type GlossaryTerm,
   type GmNoteFile,
   type GmNotes,
@@ -97,6 +98,21 @@ export class MemoryTableStore implements TableStore {
   deleteGlossaryRelation = async (campaignId: string, id: string) => {
     if (this.relations.get(id)?.campaignId !== campaignId) return false;
     return this.relations.delete(id);
+  };
+  readonly suggestions = new Map<string, GlossarySuggestion & { status: string }>();
+  listGlossarySuggestions = async (campaignId: string) =>
+    [...this.suggestions.values()]
+      .filter((s) => s.campaignId === campaignId && s.status === 'open')
+      .map(({ status: _status, ...s }) => copy(s));
+  closeGlossarySuggestion = async (
+    campaignId: string,
+    id: string,
+    status: 'accepted' | 'dismissed',
+  ) => {
+    const s = this.suggestions.get(id);
+    if (!s || s.campaignId !== campaignId || s.status !== 'open') return false;
+    s.status = status;
+    return true;
   };
   putGlossaryTerm = async (t: GlossaryTerm) => {
     const clash = [...this.glossary.values()].some(

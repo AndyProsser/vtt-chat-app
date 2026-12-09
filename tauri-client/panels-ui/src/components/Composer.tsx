@@ -16,7 +16,7 @@ import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
 import { useVoiceCatalog } from '../hooks/useVoiceCatalog.js';
 import { composerSuggestions, LOCAL, type ComposerSuggestion } from '../lib/composerSuggest.js';
-import { forgetNpc, loadNpcNames, rememberNpc } from '../lib/npcNames.js';
+import { forgetNpc, loadNpcNames, rememberNpc, withPeopleMet } from '../lib/npcNames.js';
 import { useAccount } from '../hooks/useAccount.js';
 import { parseCommand, type Role } from '../lib/commands.js';
 import {
@@ -76,9 +76,28 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
   const campaignId = useAccount().status?.campaignId ?? null;
   const [npcNames, setNpcNames] = useState(() => (campaignId ? loadNpcNames(campaignId) : []));
   useEffect(() => setNpcNames(campaignId ? loadNpcNames(campaignId) : []), [campaignId]);
+  // The people the campaign's memory has met (DM only: the glossary is theirs), offered after the ones spoken as.
+  const [peopleMet, setPeopleMet] = useState<string[]>([]);
+  useEffect(() => {
+    setPeopleMet([]);
+    if (role !== 'dm' || !campaignId) return;
+    let live = true;
+    campaignApi<{ terms: { term: string; kind: string; status: string }[] }>('GET', 'gm/glossary')
+      .then(({ terms }) => {
+        if (live)
+          setPeopleMet(
+            terms.filter((t) => t.kind === 'person' && t.status === 'approved').map((t) => t.term),
+          );
+      })
+      .catch(() => undefined); // an older server, or offline: the remembered names still work
+    return () => {
+      live = false;
+    };
+  }, [role, campaignId]);
+  const offered = useMemo(() => withPeopleMet(npcNames, peopleMet), [npcNames, peopleMet]);
   const items = useMemo<ComposerSuggestion[]>(
-    () => composerSuggestions(text, ctx, role, voices ?? [], npcNames),
-    [text, ctx, role, voices, npcNames],
+    () => composerSuggestions(text, ctx, role, voices ?? [], offered),
+    [text, ctx, role, voices, offered],
   );
   const open = items.length > 0 && dismissed !== text;
   const active = Math.min(pick, Math.max(items.length - 1, 0));

@@ -35,4 +35,9 @@ export interface GlossaryEntry {
     lastSeen: SessionRef | null;
   }[];
   pendingGist: { text: string; recordingId: string | null } | null;
+  /**
+   * Spellings the memory call heard that are nearly this entry's name (0.8.2): accept one to keep it as another way the
+   * entry is said, or dismiss it. Absent from a server older than 0.8.2.
+   */
+  nameSuggestions?: { id: string; name: string; gist: string; session: SessionRef | null }[];
 }

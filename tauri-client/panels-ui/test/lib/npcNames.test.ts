@@ -5,6 +5,7 @@ import {
   loadNpcNames,
   npcNameSuggestions,
   rememberNpc,
+  withPeopleMet,
   type NpcName,
 } from '../../src/lib/npcNames.js';
 
@@ -106,5 +107,31 @@ describe('suggesting names while typing /npc', () => {
     expect(npcNameSuggestions('/npc ', names)[0]?.forget).toBe('Gary the Grumpy Gnome');
     const many = Array.from({ length: 20 }, (_, i) => ({ name: `Npc ${i}`, at: i }));
     expect(npcNameSuggestions('/npc ', many)).toHaveLength(8);
+  });
+});
+
+describe('the people the campaign has met', () => {
+  const spoken: NpcName[] = [{ name: 'Gary', lang: 'gnomish', at: 5 }];
+  it('adds each person once, after the names already spoken as, whatever their case', () => {
+    const all = withPeopleMet(spoken, [
+      'Osric Fennwater',
+      'gary',
+      'Mabel Thrupp',
+      'Osric Fennwater',
+    ]);
+    expect(all.map((n) => n.name)).toEqual(['Gary', 'Mabel Thrupp', 'Osric Fennwater']);
+    expect(all[0]).toBe(spoken[0]);
+  });
+  it('offers them while /npc is typed, without an X (there is nothing local to forget)', () => {
+    const all = withPeopleMet(spoken, ['Osric Fennwater']);
+    const found = npcNameSuggestions('/npc Os', all);
+    expect(found).toEqual([
+      {
+        label: 'Osric Fennwater',
+        insert: '/npc Osric Fennwater "',
+        description: 'Met in a session',
+      },
+    ]);
+    expect(npcNameSuggestions('/npc G', all)[0]).toHaveProperty('forget', 'Gary');
   });
 });

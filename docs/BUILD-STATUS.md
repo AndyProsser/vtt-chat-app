@@ -17,6 +17,17 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.2 phase 5 (in progress), 2026-12-09: what the DM sees (built and tested; not looked at in the running app)
+
+- Built: glossary screen (gist edit, heard-in counts, relations with delete, Suggested updates with Accept/Dismiss for
+  near-miss spellings and pending gists), `GET /gm/glossary` entries carry `nameSuggestions`, `POST .../pending` takes an
+  optional `suggestionId` (no new route, wire contract hash unchanged), `/npc` adds people met from the glossary.
+- **Not confirmed:** how the screen looks and reads in the real window (light and dark), and that `/npc` stays quick on a
+  campaign with hundreds of people (the list is fetched once per campaign open, not per keystroke).
+- **Gaps:** search of the glossary and handouts through the shared framework is not a new screen: Recall and History
+  already reach entries and shared handouts since phase 1. The release itself (`0.8.2` section, version bump, tag) is not
+  done: nothing was tagged.
+
 ## 0.8.2 phase 4 (in progress), 2026-12-09: memory feeds the AI (built and tested; not run on a real model)
 
 - Built: `buildMemoryPackage` (score, word budgets 250/400/600, floor 2.5, relations, table-only for the tale) replacing

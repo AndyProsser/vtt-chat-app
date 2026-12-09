@@ -15,6 +15,7 @@ import type {
   HandoutVisibility,
   ClaimedFor,
   GlossaryRelation,
+  GlossarySuggestion,
   GlossaryTerm,
   GmNoteFile,
   GmNotes,
@@ -312,6 +313,39 @@ export class PostgresTableStore implements TableStore {
       const { rowCount } = await this.pool.query(
         'DELETE FROM glossary_relations WHERE id = $1 AND campaign_id = $2',
         [id, campaignId],
+      );
+      return (rowCount ?? 0) > 0;
+    } catch (error) {
+      if ((error as { code?: string }).code === BAD_UUID) return false;
+      throw error;
+    }
+  }
+
+  async listGlossarySuggestions(campaignId: string): Promise<GlossarySuggestion[]> {
+    const { rows } = await this.pool.query(
+      `SELECT id, campaign_id, entry_id, name, gist, recording_id FROM glossary_suggestions
+       WHERE campaign_id = $1 AND status = 'open' ORDER BY created_at, id`,
+      [campaignId],
+    );
+    return rows.map((r) => ({
+      id: r.id as string,
+      campaignId: r.campaign_id as string,
+      entryId: r.entry_id as string,
+      name: r.name as string,
+      gist: r.gist as string,
+      recordingId: (r.recording_id as string | null) ?? null,
+    }));
+  }
+
+  async closeGlossarySuggestion(
+    campaignId: string,
+    id: string,
+    status: 'accepted' | 'dismissed',
+  ): Promise<boolean> {
+    try {
+      const { rowCount } = await this.pool.query(
+        `UPDATE glossary_suggestions SET status = $3 WHERE id = $1 AND campaign_id = $2 AND status = 'open'`,
+        [id, campaignId, status],
       );
       return (rowCount ?? 0) > 0;
     } catch (error) {

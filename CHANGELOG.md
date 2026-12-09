@@ -34,8 +34,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **Memory learns more (nothing to switch on).** Each session's memory call now also writes **relations** (one line
   between two entries, "sold the party a forged map"; one fact per pair, updated when it changes) and **threads** (open
   questions the party follows) beside people, places and things. A name the model gives that is **nearly one already known**
-  ("Osrick Fennwater" for "Osric Fennwater") no longer makes a second entry: it waits as a suggestion (the screen to
-  accept or dismiss it comes later in 0.8.2). What the DM **opens in Recall** is taken into memory by the next
+  ("Osrick Fennwater" for "Osric Fennwater") no longer makes a second entry: it waits as a suggestion (the glossary
+  screen lists it to accept or dismiss). What the DM **opens in Recall** is taken into memory by the next
   session's job: opened entries count as recalled, and an opened passage no entry names yet is shown to the memory
   step (only text a player could read).
 - **An entry the sessions learned is visible to the table only while a table passage names it.** After each index,
@@ -47,6 +47,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
   were never used, `usage export` writes CSV, `usage clear --yes` deletes them. Counts hold no text, name or account
   (a day's "how many people" uses a salted hash deleted when the day ends), come from requests the server already
   handles, and stay on your server. Nothing in the app or the wire changes.
+- **The glossary screen shows what memory knows.** Each entry shows its one-line description (editable; what you write
+  stays yours), how many sessions it was heard in and the last one, and its links to other entries (delete a wrong one).
+  A new **Suggested updates** list holds what memory left for you: a spelling it was unsure of ("may also be said
+  Osrick Fennwater": accept makes it another name for the entry, dismiss is remembered) and a new description for your
+  own entry. It uses an existing route with an optional field, so a 0.8.1 app and server still work together.
+- **`/npc` offers the people memory has met.** After the names you have spoken as, the DM's `/npc` suggestions list the
+  campaign's people (from the glossary), so someone the sessions taught can be picked before you have played them.
 - **Tray menu:** every item has an icon. **End Session** moved into the DM's **Recording** menu and shows only after a
   recording stops. The DM keeps **Hang Up** while recording, greyed until the recording is stopped.
 

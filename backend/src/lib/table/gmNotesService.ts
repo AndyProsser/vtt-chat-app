@@ -328,6 +328,47 @@ export class GmNotesService {
     return next;
   }
 
+  /**
+   * A near-miss spelling the memory call heard (0.8.2): accepting it keeps it as another way the entry is said (it
+   * helps search and Recall find it); dismissing it is remembered so the same spelling does not come back.
+   */
+  async resolveNameSuggestion(
+    user: User,
+    campaignId: string,
+    termId: string,
+    suggestionId: string,
+    accept: boolean,
+  ): Promise<GlossaryTerm> {
+    await this.requireDm(user, campaignId);
+    const current = await this.ownTerm(campaignId, termId);
+    const open = (await this.deps.table.listGlossarySuggestions(campaignId)).find(
+      (s) => s.id === suggestionId && s.entryId === termId,
+    );
+    if (!open) throw new DomainError('not_found');
+    let next = current;
+    if (accept) {
+      const known = new Set([current.term, ...current.aliases].map((n) => n.toLowerCase()));
+      if (!known.has(open.name.toLowerCase())) {
+        if (current.aliases.length >= GLOSSARY_ALIASES_MAX)
+          throw new DomainError(
+            'invalid_input',
+            `an entry has at most ${GLOSSARY_ALIASES_MAX} other names`,
+          );
+        next = { ...current, aliases: [...current.aliases, open.name] };
+      }
+    }
+    await this.deps.table.closeGlossarySuggestion(
+      campaignId,
+      suggestionId,
+      accept ? 'accepted' : 'dismissed',
+    );
+    if (next !== current) {
+      await this.deps.table.putGlossaryTerm(next);
+      this.indexTerm(next);
+    }
+    return next;
+  }
+
   /** Deletes a wrong relation (read-only otherwise in 0.8). */
   async removeRelation(user: User, campaignId: string, relationId: string): Promise<void> {
     await this.requireDm(user, campaignId);
@@ -341,6 +382,7 @@ export class GmNotesService {
     const names = new Map(
       (await this.deps.table.listGlossary(campaignId)).map((t) => [t.id, t.term]),
     );
+    const suggestions = await this.deps.table.listGlossarySuggestions(campaignId);
     const numbers = (await this.deps.recordingNumbers?.(campaignId)) ?? new Map<string, number>();
     const seen = (recordingId: string | null | undefined) =>
       recordingId && numbers.has(recordingId)
@@ -375,6 +417,9 @@ export class GmNotesService {
       pendingGist: t.pendingGist
         ? { text: t.pendingGist, recordingId: t.pendingGistRecordingId ?? null }
         : null,
+      nameSuggestions: suggestions
+        .filter((s) => s.entryId === t.id)
+        .map((s) => ({ id: s.id, name: s.name, gist: s.gist, session: seen(s.recordingId) })),
     }));
   }
 

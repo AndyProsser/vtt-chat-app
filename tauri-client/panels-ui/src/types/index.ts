@@ -1,3 +1,4 @@
+import type { GlossaryKind } from '@vtt-chat-app/shared';
 import type { CharacterSheet, ItemType, Rarity } from '@vtt-chat-app/shared';
 
 export type { ItemType, LootDraft, Rarity, SrdItem } from '@vtt-chat-app/shared';
@@ -351,7 +352,16 @@ export interface GmNotesData {
 export interface GlossaryTerm {
   id: string;
   term: string;
-  kind: 'person' | 'place' | 'item' | 'spell' | 'other';
+  kind: GlossaryKind;
   aliases: string[];
   status: 'approved' | 'suggested';
+  /** Memory fields (0.8.0 and on); an older server sends none of them. */
+  gist?: string;
+  source?: 'dm' | 'session' | 'recall';
+  resolved?: boolean;
+  timesSeen?: number;
+  lastSeen?: { recordingId: string; number: number } | null;
+  relations?: { id: string; otherId: string; otherName: string; fact: string }[];
+  pendingGist?: { text: string } | null;
+  nameSuggestions?: { id: string; name: string }[];
 }

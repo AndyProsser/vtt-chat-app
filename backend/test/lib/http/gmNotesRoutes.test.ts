@@ -354,6 +354,71 @@ describe('glossary entries carry memory (protocol 6, row 4)', () => {
     expect(dismissed.body.term).toMatchObject({ gist: 'mine too', pendingGist: null });
   });
 
+  /** A near-miss spelling waiting for the DM, however the stores keep it. */
+  const nearMiss = async (entryId: string, name: string) => {
+    const id = backend.newId();
+    if (table instanceof MemoryTableStore)
+      table.suggestions.set(id, {
+        id,
+        campaignId: campaign,
+        entryId,
+        name,
+        gist: '',
+        recordingId: null,
+        status: 'open',
+      });
+    else
+      await backend.pool!.query(
+        `INSERT INTO glossary_suggestions (id, campaign_id, entry_id, name, kind, gist, created_at)
+         VALUES ($1, $2, $3, $4, 'person', '', 1)`,
+        [id, campaign, entryId, name],
+      );
+    return id;
+  };
+
+  it('lists a near-miss spelling, and accepting it makes it another way the entry is said', async () => {
+    const mabel = await learned({ aliases: [] });
+    const spelling = await nearMiss(mabel, 'Mabell Thrup');
+    const listed = (await call('GET', `${gm()}/glossary`, dm.token)).body.terms[0];
+    expect(listed.nameSuggestions).toEqual([
+      { id: spelling, name: 'Mabell Thrup', gist: '', session: null },
+    ]);
+    const res = await call('POST', `${gm()}/glossary/${mabel}/pending`, dm.token, {
+      accept: true,
+      suggestionId: spelling,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.term).toMatchObject({ aliases: ['Mabell Thrup'], nameSuggestions: [] });
+    // Closed for good: asking again finds nothing.
+    expect(
+      (
+        await call('POST', `${gm()}/glossary/${mabel}/pending`, dm.token, {
+          accept: true,
+          suggestionId: spelling,
+        })
+      ).status,
+    ).toBe(404);
+  });
+
+  it('dismisses a near-miss spelling without changing the entry, and refuses players and strangers', async () => {
+    const mabel = await learned({ aliases: [] });
+    const other = await learned({ term: 'Osric', aliases: [] });
+    const spelling = await nearMiss(mabel, 'Mabell');
+    const body = { accept: true, suggestionId: spelling };
+    expect(
+      (await call('POST', `${gm()}/glossary/${mabel}/pending`, alice.token, body)).status,
+    ).toBe(403);
+    // A suggestion belongs to its own entry only.
+    expect((await call('POST', `${gm()}/glossary/${other}/pending`, dm.token, body)).status).toBe(
+      404,
+    );
+    const res = await call('POST', `${gm()}/glossary/${mabel}/pending`, dm.token, {
+      accept: false,
+      suggestionId: spelling,
+    });
+    expect(res.body.term).toMatchObject({ aliases: [], nameSuggestions: [] });
+  });
+
   it('serves a relation, and lets the DM delete a wrong one', async () => {
     const mabel = await learned();
     const osric = await learned({ term: 'Osric' });

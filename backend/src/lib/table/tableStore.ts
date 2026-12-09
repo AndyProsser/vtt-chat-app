@@ -150,6 +150,16 @@ export interface GlossaryRelation {
   lastRecordingId: string | null;
 }
 
+/** A near-miss spelling waiting for the DM (0.8.2): "Osrick Fennwater" heard for the entry "Osric Fennwater". */
+export interface GlossarySuggestion {
+  id: string;
+  campaignId: string;
+  entryId: string;
+  name: string;
+  gist: string;
+  recordingId: string | null;
+}
+
 /**
  * Storage for the table features (Stage 6): uploaded files' metadata, handouts, and — as they are
  * built — loot and the soundboard. Postgres is the real one; the in-memory one backs tests.
@@ -187,6 +197,15 @@ export interface TableStore {
   putGlossaryRelation(relation: GlossaryRelation): Promise<void>;
   /** Whether it was there (in this campaign) to delete. */
   deleteGlossaryRelation(campaignId: string, id: string): Promise<boolean>;
+
+  /** The open near-miss spellings of a campaign's entries. */
+  listGlossarySuggestions(campaignId: string): Promise<GlossarySuggestion[]>;
+  /** Closes an open suggestion as accepted or dismissed (it is kept, so it never comes back); `false` if none was open. */
+  closeGlossarySuggestion(
+    campaignId: string,
+    id: string,
+    status: 'accepted' | 'dismissed',
+  ): Promise<boolean>;
 
   putHandout(handout: Handout): Promise<void>;
   getHandout(id: string): Promise<Handout | undefined>;

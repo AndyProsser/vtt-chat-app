@@ -29,7 +29,10 @@ const termPatch = termBody.partial().extend({
   visibility: z.enum(['table', 'dm']).optional(),
   resolved: z.boolean().optional(),
 });
-const pendingBody = z.object({ accept: z.boolean() });
+const pendingBody = z.object({
+  accept: z.boolean(),
+  suggestionId: z.string().min(1).max(64).optional(),
+});
 
 function param(value: string | string[] | undefined): string {
   if (typeof value !== 'string' || value.length === 0) throw new DomainError('invalid_input');
@@ -128,12 +131,21 @@ export function gmNotesRoutes(deps: GmNotesRouteDeps): Router {
   router.post('/glossary/:termId/pending', async (req, res) => {
     const body = pendingBody.safeParse(req.body);
     if (!body.success) throw new DomainError('invalid_input', 'say whether to accept it');
-    const term = await gm.resolvePending(
-      authOf(res).user,
-      campaign(req),
-      param(req.params.termId),
-      body.data.accept,
-    );
+    const term =
+      body.data.suggestionId === undefined
+        ? await gm.resolvePending(
+            authOf(res).user,
+            campaign(req),
+            param(req.params.termId),
+            body.data.accept,
+          )
+        : await gm.resolveNameSuggestion(
+            authOf(res).user,
+            campaign(req),
+            param(req.params.termId),
+            body.data.suggestionId,
+            body.data.accept,
+          );
     res.json({ term: (await gm.entries(campaign(req), [term]))[0] });
   });
 
