@@ -633,7 +633,8 @@ export class Hub {
     const used = frameFeature(frame.type, frame.data);
     if (used !== null && this.options.usage) {
       const campaignId = (frame.data as { campaignId?: unknown } | null)?.campaignId;
-      if (typeof campaignId === 'string')
+      // Only a table this connection has joined: nobody can add to another table's counts.
+      if (typeof campaignId === 'string' && state.campaigns.has(campaignId))
         void this.options.usage.hit(used, { campaignId, userId: state.auth.user.id });
     }
 

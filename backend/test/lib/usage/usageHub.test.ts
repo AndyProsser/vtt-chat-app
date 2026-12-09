@@ -55,6 +55,14 @@ describe('counting frames', () => {
     expect(hits).toEqual([['chat.send', campaignId, userId]]);
   });
 
+  it('counts nothing for a table this connection has not joined, or an id that is no table', async () => {
+    hits.length = 0;
+    const other = '99999999-9999-4999-8999-999999999999';
+    await hub.receive('c', frame('chat.message', { campaignId: other, text: 'hello' }));
+    await hub.receive('c', frame('chat.message', { campaignId: "x'; --", text: 'hello' }));
+    expect(hits).toEqual([]);
+  });
+
   it('counts nothing before the connection has signed in', async () => {
     hits.length = 0;
     hub.accept(new Conn('anon'));

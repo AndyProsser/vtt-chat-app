@@ -118,3 +118,23 @@ describe('UsageCounter', () => {
     expect(counter.pending()).toBeLessThanOrEqual(10_000);
   });
 });
+
+describe('UsageCounter, against bad input', () => {
+  it('ignores a campaign id that is not a UUID', async () => {
+    const { counter, store } = make();
+    await counter.hit('f', { campaignId: 'not-a-uuid; drop table', userId: 'u1' });
+    expect(counter.pending()).toBe(0);
+    await counter.flush();
+    expect(await rows(store)).toEqual([]);
+  });
+
+  it('gives up on an entry the store keeps refusing, instead of retrying it for ever', async () => {
+    const dead: UsageStore = Object.create(new MemoryUsageStore(), {
+      salt: { value: () => Promise.reject(new Error('invalid input syntax for type uuid')) },
+    });
+    const { counter } = make({ store: dead });
+    await counter.hit('f', { campaignId: C, userId: 'u' });
+    for (let i = 0; i < 6; i++) await counter.flush();
+    expect(counter.pending()).toBe(0);
+  });
+});

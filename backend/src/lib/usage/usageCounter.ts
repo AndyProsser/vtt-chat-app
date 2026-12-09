@@ -19,7 +19,12 @@ export interface UsageCounterDeps {
   log?: (line: string) => void;
 }
 
+/** A write that keeps failing is dropped after this many tries, so one bad entry never lives forever. */
+const MAX_TRIES = 5;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface Pending {
+  tries: number;
   day: string;
   campaignId: string | null;
   feature: string;
@@ -57,12 +62,13 @@ export class UsageCounter {
     try {
       if (!(await this.isOn())) return;
       const campaignId = who.campaignId ?? null;
+      if (campaignId !== null && !UUID.test(campaignId)) return;
       const day = dayOf(this.now());
       const key = `${day}|${campaignId ?? ''}|${feature}`;
       let entry = this.pendingByKey.get(key);
       if (entry === undefined) {
         if (this.pendingByKey.size >= USAGE_MAX_PENDING) return;
-        entry = { day, campaignId, feature, uses: 0, people: new Set() };
+        entry = { tries: 0, day, campaignId, feature, uses: 0, people: new Set() };
         this.pendingByKey.set(key, entry);
       }
       entry.uses += 1;
@@ -98,7 +104,8 @@ export class UsageCounter {
         );
       } catch (error) {
         this.deps.log?.(`usage: could not write ${entry.feature}: ${String(error)}`);
-        failed.push([key, entry]);
+        entry.tries += 1;
+        if (entry.tries < MAX_TRIES) failed.push([key, entry]);
       }
     }
     for (const [key, entry] of failed) {
@@ -107,6 +114,7 @@ export class UsageCounter {
       if (again === undefined) this.pendingByKey.set(key, entry);
       else {
         again.uses += entry.uses;
+        again.tries = Math.max(again.tries, entry.tries);
         entry.people.forEach((p) => again.people.add(p));
       }
     }
