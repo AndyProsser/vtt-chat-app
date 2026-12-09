@@ -348,13 +348,22 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     let online = choice(MENU_ONLINE, "Online", Status::Online)?;
     let away = choice(MENU_AWAY, "Away", Status::Away)?;
     let offline = choice(MENU_OFFLINE, "Offline", Status::Offline)?;
+    let joining = crate::status_commands::connecting();
     let label = match status {
+        _ if joining => "Status: Connecting…",
         Status::Online => "Status: Online",
         Status::Away => "Status: Away",
         Status::Offline => "Status: Offline",
     };
-    let status_menu =
-        Submenu::new_with_icon(app, label, true, image(Some(status_icon(status, true))))?;
+    let status_menu = Submenu::new_with_icon(
+        app,
+        label,
+        true,
+        image(Some(status_icon(
+            if joining { Status::Away } else { status },
+            true,
+        ))),
+    )?;
     status_menu.append(&online)?;
     status_menu.append(&away)?;
     status_menu.append(&offline)?;

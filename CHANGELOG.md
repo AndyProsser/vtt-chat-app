@@ -58,6 +58,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **Tray menu:** every item has a small icon in the menu's own icon column (on Windows, with no empty gap before the text). They are grey, except status (the same dot in green, amber or grey) and recording (red dot, amber pause, or a grey ring when not recording, shown to players too); Mute and Unmute show different icons. **End Session** moved into the DM's **Recording** menu and shows only after a
   recording stops. The DM keeps **Hang Up** while recording, greyed until the recording is stopped.
 
+### Fixed
+
+- **A failed voice join no longer shows you as Online.** Choosing Online or Away now shows **Status: Connecting…** in the
+  tray and tells the table only once voice has joined. Behind a firewall that blocks voice (UDP and port 7881) the join
+  gives up after 25 seconds, you stay Offline and a message says why; chat keeps working.
+
 ## [0.8.1] - 2026-12-08
 
 Nobody is left connected after the game, and Recall opens what it finds. No protocol change: a 0.8.0 app works with

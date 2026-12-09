@@ -37,6 +37,16 @@ pub fn current(app: &AppHandle) -> Status {
     app.state::<StatusState>().0.lock().unwrap().status()
 }
 
+/// A voice join is under way. Until it succeeds the status is not announced to the panels or the table, and the tray
+/// says "Connecting…": behind a firewall that blocks voice the join fails, and no one should have seen "Online" first.
+const VOICE_JOIN_LIMIT: std::time::Duration = std::time::Duration::from_secs(25);
+
+static CONNECTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn connecting() -> bool {
+    CONNECTING.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 fn announce(app: &AppHandle) {
     let _ = app.emit(STATUS_EVENT, current(app));
     crate::tray::refresh_menu(app);
@@ -55,14 +65,36 @@ pub async fn apply_status(app: &AppHandle, target: Status, automatic: bool) -> R
             .unwrap()
             .set(target, ctx, automatic)
     };
-    announce(app);
-    run(app, effects).await
+    let joining = effects.contains(&Effect::ConnectVoice);
+    if joining {
+        CONNECTING.store(true, std::sync::atomic::Ordering::Relaxed);
+        crate::tray::refresh_menu(app);
+    } else {
+        announce(app);
+    }
+    let result = run(app, effects).await;
+    if joining {
+        CONNECTING.store(false, std::sync::atomic::Ordering::Relaxed);
+        // Joined: now say so. Failed: `run` has put the status back to Offline and said so already.
+        if result.is_ok() {
+            announce(app);
+        }
+    }
+    result
 }
 
 async fn run(app: &AppHandle, effects: Vec<Effect>) -> Result<(), String> {
     for effect in effects {
         let result = match effect {
-            Effect::ConnectVoice => crate::commands::voice_connect(app.clone(), app.state()).await,
+            // A firewall that drops voice can leave the join waiting a long time: give up and say why.
+            Effect::ConnectVoice => tokio::time::timeout(
+                VOICE_JOIN_LIMIT,
+                crate::commands::voice_connect(app.clone(), app.state()),
+            )
+            .await
+            .unwrap_or_else(|_| {
+                Err("Voice did not connect. A firewall or network that blocks voice (UDP and port 7881) is the usual cause; chat still works.".to_string())
+            }),
             Effect::DisconnectVoice => {
                 crate::commands::livekit_disconnect(app.clone(), app.state()).await
             }
