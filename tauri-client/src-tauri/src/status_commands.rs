@@ -59,6 +59,20 @@ fn set_voice_problem(app: &AppHandle, problem: Option<String>) {
     crate::tray::refresh_menu(app);
 }
 
+/// Shows `problem` to this player, and takes it down by itself after `ttl` (if it is still the one showing).
+pub fn show_voice_problem(app: &AppHandle, problem: String, ttl: Option<std::time::Duration>) {
+    set_voice_problem(app, Some(problem.clone()));
+    if let Some(ttl) = ttl {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(ttl).await;
+            if voice_problem().as_deref() == Some(problem.as_str()) {
+                set_voice_problem(&app, None);
+            }
+        });
+    }
+}
+
 #[tauri::command]
 pub fn status_voice_problem() -> Option<String> {
     voice_problem()

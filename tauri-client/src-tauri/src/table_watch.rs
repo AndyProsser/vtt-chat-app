@@ -149,7 +149,7 @@ fn carry_out(app: &AppHandle, action: Action) {
                 eprintln!("[src-tauri] could not open the window for the warning: {err}");
             }
         }
-        Action::HangUp => go_offline(app, "You are offline. Go online to rejoin voice."),
+        Action::HangUp => go_offline(app, "You are offline. Go online to rejoin voice.", None),
         Action::OfferHangUp => {
             if !window_visible(app) {
                 notify(
@@ -183,7 +183,7 @@ fn notify(app: &AppHandle, title: &str, body: &str) {
     }
 }
 
-fn go_offline(app: &AppHandle, why: &'static str) {
+fn go_offline(app: &AppHandle, why: &'static str, notice_ttl: Option<std::time::Duration>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(err) = crate::status_commands::apply_status(&app, Status::Offline, false).await {
@@ -191,6 +191,9 @@ fn go_offline(app: &AppHandle, why: &'static str) {
             return;
         }
         notify(&app, "VTT Chat", why);
+        if let Some(ttl) = notice_ttl {
+            crate::status_commands::show_voice_problem(&app, why.to_string(), Some(ttl));
+        }
         feed(&app, |_, _| {});
     });
 }
@@ -200,6 +203,16 @@ pub fn slept(app: &AppHandle) {
     go_offline(
         app,
         "Your computer was asleep for a while, so you are offline. Go online to rejoin voice.",
+        None,
+    );
+}
+
+/// The voice client gave up: the network stayed down too long to keep rejoining. A short notice, gone by itself.
+pub fn network_lost(app: &AppHandle) {
+    go_offline(
+        app,
+        "Voice lost its connection and could not get back, so you are offline. Go online to rejoin.",
+        Some(std::time::Duration::from_secs(20)),
     );
 }
 

@@ -81,3 +81,12 @@ fn only_a_long_sleep_ends_the_call() {
     assert!(slept_too_long(start, start + Duration::from_secs(600)));
     assert!(!slept_too_long(start, start - Duration::from_secs(3_600)));
 }
+
+#[test]
+fn a_brief_outage_is_rejoined_and_a_long_one_gives_up() {
+    let lost = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000);
+    assert!(!lost_too_long(lost, lost + Duration::from_secs(20)));
+    assert!(lost_too_long(lost, lost + Duration::from_secs(90)));
+    // A clock stepped back is not a long outage.
+    assert!(!lost_too_long(lost, lost - Duration::from_secs(5)));
+}

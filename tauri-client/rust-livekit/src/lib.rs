@@ -10,7 +10,7 @@ pub mod voice_fx;
 mod voice_path;
 
 pub use error::LiveKitError;
-pub use reconnect::{gap_indicates_resume, slept_too_long, Backoff};
+pub use reconnect::{gap_indicates_resume, lost_too_long, slept_too_long, Backoff};
 pub use voice_fx::Voice;
 
 use std::future::Future;
@@ -37,6 +37,8 @@ pub struct ConnectionState {
     pub participant_identities: Vec<String>,
     /// The call ended because the computer slept too long; it will not be rejoined.
     pub ended_by_sleep: bool,
+    /// The network stayed down too long to keep rejoining: the call ended, and will not be rejoined.
+    pub ended_by_network: bool,
 }
 
 pub type StateChangeCallback = Arc<dyn Fn(ConnectionState) + Send + Sync>;
@@ -329,6 +331,7 @@ impl LiveKitClient {
                     .map(|identity| identity.to_string())
                     .collect(),
                 ended_by_sleep: false,
+                ended_by_network: false,
             },
             None => ConnectionState::default(),
         }
@@ -502,10 +505,13 @@ impl Session {
         let mut joined: Option<(Option<ActiveRoom>, Arc<Room>, UnboundedReceiver<RoomEvent>)> =
             Some((None, first_room, first_events));
         let mut last_awake = SystemTime::now();
+        // When the room was lost and we have been trying to get back since (None while in a room).
+        let mut lost_since: Option<SystemTime> = None;
 
         loop {
             if let Some((stored, room, events)) = joined.take() {
                 backoff.reset();
+                lost_since = None;
                 if let Some(active_room) = stored {
                     *lock(&self.active) = Some(active_room);
                 }
@@ -525,6 +531,7 @@ impl Session {
                     SessionEnd::SleptTooLong => return self.ended_by_sleep(),
                     SessionEnd::Resumed => {}
                     SessionEnd::Lost => {
+                        lost_since = Some(SystemTime::now());
                         if !self.sleep_or_stop(backoff.next_delay(jitter())).await {
                             return;
                         }
@@ -543,6 +550,10 @@ impl Session {
                 return self.ended_by_sleep();
             }
             last_awake = now;
+            // A brief glitch is rejoined above; a long outage ends the call, and the app takes the player Offline.
+            if lost_since.is_some_and(|since| lost_too_long(since, now)) {
+                return self.ended_by_network();
+            }
             match join_once(
                 &self.provider,
                 &self.audio,
@@ -559,6 +570,13 @@ impl Session {
                 Err(err) => eprintln!("[rust-livekit] rejoin attempt failed: {err}"),
             }
         }
+    }
+
+    fn ended_by_network(&self) {
+        (self.on_state_change)(ConnectionState {
+            ended_by_network: true,
+            ..ConnectionState::default()
+        });
     }
 
     fn ended_by_sleep(&self) {
@@ -741,6 +759,7 @@ fn emit_state(room: &Room, on_state_change: &StateChangeCallback) {
         room_name: Some(room.name()),
         participant_identities,
         ended_by_sleep: false,
+        ended_by_network: false,
     });
 }
 

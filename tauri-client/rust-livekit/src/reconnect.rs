@@ -62,6 +62,16 @@ pub fn gap_indicates_resume(
 /// live microphone (0.8.1).
 const SLEPT_TOO_LONG: Duration = Duration::from_secs(10 * 60);
 
+/// How long voice keeps trying to rejoin after the network drops (a router restart, a switch from 5G to Wi-Fi) before
+/// it gives up and the player goes Offline.
+const NETWORK_LOST_GIVE_UP: Duration = Duration::from_secs(90);
+
+/// Has voice been out of the room, trying to rejoin, long enough to give up? A brief glitch is rejoined by itself.
+pub fn lost_too_long(lost_since: SystemTime, now: SystemTime) -> bool {
+    now.duration_since(lost_since)
+        .is_ok_and(|gone| gone >= NETWORK_LOST_GIVE_UP)
+}
+
 /// Was the machine asleep so long, between `last_awake` and `now`, that voice must not be rejoined? A network outage
 /// does not count: the process stays awake through it, so `last_awake` keeps moving.
 pub fn slept_too_long(last_awake: SystemTime, now: SystemTime) -> bool {

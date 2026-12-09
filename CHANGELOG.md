@@ -64,6 +64,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
   tray and tells the table only once voice has joined. Behind a firewall that blocks voice (UDP and port 7881) the join
   gives up after 25 seconds and you stay **Offline**. Only you are told, with a notice in the app and in the tray; the
   server and the table never hear of a failed attempt. Chat keeps working.
+- **A network drop no longer leaves you "Online" with no voice.** A brief drop (a router restart, a switch from 5G to
+  Wi-Fi) is rejoined by itself, as before. If voice cannot get back within 90 seconds you go **Offline**, with a short
+  notice that disappears after 20 seconds. Go online again to rejoin.
 
 ## [0.8.1] - 2026-12-08
 

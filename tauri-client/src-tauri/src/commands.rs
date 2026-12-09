@@ -55,6 +55,9 @@ pub async fn connect_voice(app: &AppHandle, url: &str, token: &str) -> Result<()
         if connection_state.ended_by_sleep {
             crate::table_watch::slept(&emit_app);
         }
+        if connection_state.ended_by_network {
+            crate::table_watch::network_lost(&emit_app);
+        }
         let payload: LiveKitStatePayload = connection_state.into();
         let _ = emit_app.emit("livekit:state", payload);
     });
