@@ -1024,6 +1024,39 @@ describe('campaign memory (Stage 12 F)', () => {
     expect(records.timesRecalled.size).toBe(0);
   });
 
+  it('shows the tale a relation between two table entries, and the brief one that touches a secret', async () => {
+    const mabel = { ...gary, id: 'm-mabel', name: 'Mabel Thrupp', aliases: [], gist: 'Ferries.' };
+    const secret = {
+      ...gary,
+      id: 'm-secret',
+      name: 'Mother Tidewarden',
+      aliases: [],
+      gist: 'Rang the bell herself.',
+      visibility: 'dm' as const,
+    };
+    records.memory.set('camp-1', [gary, mabel, secret]);
+    records.relations.set(
+      'camp-1',
+      new Map([
+        [
+          'm-gary|m-mabel',
+          { from: 'Gary the Grumpy Gnome', to: 'Mabel Thrupp', fact: 'owes her a ferry fare' },
+        ],
+        [
+          'm-gary|m-secret',
+          { from: 'Gary the Grumpy Gnome', to: 'Mother Tidewarden', fact: 'is her cousin' },
+        ],
+      ]),
+    );
+    await handlerWith('NONE').run(job());
+    const tale = prompts.find((p) => p.includes('You are the bard'))!;
+    expect(tale).toContain('Gary the Grumpy Gnome → Mabel Thrupp: owes her a ferry fare');
+    expect(tale).not.toContain('Tidewarden');
+    expect(tale).not.toContain('cousin');
+    const brief = prompts.find((p) => p.includes('You are the Chronicler'))!;
+    expect(brief).toContain('is her cousin');
+  });
+
   it('hands the tale and the brief what earlier sessions learned, and never the scribe', async () => {
     records.memory.set('camp-1', [gary]);
     await handlerWith('NONE').run(job());

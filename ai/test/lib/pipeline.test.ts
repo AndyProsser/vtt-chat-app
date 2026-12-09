@@ -504,7 +504,7 @@ describe('createOllamaGenerate', () => {
     expect(JSON.parse(String(init.body))).toMatchObject({
       model: 'm',
       prompt: 'prompt',
-      stream: false,
+      stream: true,
       think: false,
       // The scribe's sampling by default, always sent: qwen3.5's own (presence_penalty 1.5) wrecks notes.
       options: { num_ctx: 8192, temperature: 0.2, presence_penalty: 0 },
@@ -599,6 +599,92 @@ describe('createOllamaGenerate', () => {
     await expect(
       createOllamaGenerate({ model: 'm', timeoutMs: 10, fetchImpl })('p'),
     ).rejects.toThrow(/exceeded its 0-minute timeout/);
+  });
+});
+
+describe('createOllamaGenerate, streaming', () => {
+  /** A response whose chunks arrive when the test says, as Ollama's NDJSON stream does. */
+  const streaming = (chunks: { at: number; line: string }[], end = true) =>
+    (async (_url: string, init: RequestInit) => {
+      const signal = init.signal as AbortSignal;
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const enc = new TextEncoder();
+          signal.addEventListener('abort', () =>
+            controller.error(signal.reason ?? new Error('aborted')),
+          );
+          let last = 0;
+          for (const c of chunks) {
+            await new Promise((r) => setTimeout(r, c.at - last));
+            last = c.at;
+            if (signal.aborted) return;
+            controller.enqueue(enc.encode(c.line + '\n'));
+          }
+          if (end) controller.close();
+        },
+      });
+      return new Response(stream, { status: 200 });
+    }) as unknown as typeof fetch;
+  const piece = (response: string, done = false) => JSON.stringify({ response, done });
+
+  it('joins the pieces of a streamed answer, however they are split across reads', async () => {
+    const fetchImpl = streaming([
+      { at: 0, line: piece('Hel') },
+      { at: 5, line: piece('lo, ') },
+      { at: 10, line: piece('world', true) },
+    ]);
+    expect(await createOllamaGenerate({ model: 'm', fetchImpl })('p')).toBe('Hello, world');
+  });
+
+  it('never kills a call that is slow but still producing, however long it takes in all', async () => {
+    const chunks = Array.from({ length: 12 }, (_, i) => ({ at: i * 15, line: piece(`${i} `) }));
+    const out = await createOllamaGenerate({
+      model: 'm',
+      fetchImpl: streaming(chunks),
+      stallMs: 60,
+      firstTokenMs: 60,
+    })('p');
+    expect(out.trim().split(' ')).toHaveLength(12);
+  });
+
+  it('gives up on a call that goes quiet after it began, and says it stalled', async () => {
+    const fetchImpl = streaming([{ at: 0, line: piece('start ') }], false);
+    await expect(
+      createOllamaGenerate({ model: 'm', fetchImpl, stallMs: 30, firstTokenMs: 500 })('p'),
+    ).rejects.toThrow(/stalled.*no output for/i);
+  });
+
+  it('gives up on a call that never produces a first token, with its own message', async () => {
+    const fetchImpl = streaming([], false);
+    await expect(
+      createOllamaGenerate({ model: 'm', fetchImpl, stallMs: 500, firstTokenMs: 30 })('p'),
+    ).rejects.toThrow(/stalled.*first word/i);
+  });
+
+  it('reports progress now and then, never more often than asked', async () => {
+    const seen: number[] = [];
+    let clock = 0;
+    const chunks = Array.from({ length: 6 }, (_, i) => ({ at: i * 5, line: piece('abcd') }));
+    await createOllamaGenerate({
+      model: 'm',
+      fetchImpl: streaming(chunks),
+      progressEveryMs: 10,
+      now: () => (clock += 4),
+      onProgress: ({ chars }) => seen.push(chars),
+    })('p');
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.length).toBeLessThan(6);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  });
+
+  it('fails with the server’s own words when the stream says it hit an error', async () => {
+    const fetchImpl = streaming([
+      { at: 0, line: piece('x') },
+      { at: 2, line: JSON.stringify({ error: 'model runner has unexpectedly stopped' }) },
+    ]);
+    await expect(createOllamaGenerate({ model: 'm', fetchImpl })('p')).rejects.toThrow(
+      /unexpectedly stopped/,
+    );
   });
 });
 

@@ -21,6 +21,16 @@ the GitHub release notes and refuses to build a release without one. How to writ
   search by meaning and the Recall panel. Switching it on later re-embeds the campaign.
 - **Upgrading** adds the tales to the index of each campaign in the background (embeddings for the tales and chat only;
   nothing else is redone), and chat lines sent during a session now know their session.
+- **Memory feeds the AI a short, ranked package (nothing to switch on).** The tale, the Game Master's brief and the
+  memory call are each given the few entries that matter now, cut to a word budget (about 250, 400 and 600 words), instead
+  of every entry the notes happened to mention. Ranking weighs a mention in tonight's notes most, then how recently and how
+  often an entry was seen, how often the DM opened it in Recall, and whether a quest or thread is still open. Entries come
+  with up to two relations; the tale never gets a DM-only entry or a relation touching one.
+- **Whisper is told the names the sessions have learned.** A person, creature, place, group or item seen in two sessions
+  (or opened in Recall) joins the starting prompt after the DM's own terms, so it is heard right the next time.
+- **A slow local AI call is judged by whether it is still going.** The local model's answer is read as it arrives: a call
+  is given up on only after a long silence (20 minutes before the first words on a slow CPU, 3 minutes between words after
+  that), the 45-minute ceiling stays, and the worker's log says every minute how far it has got.
 - **Memory learns more (nothing to switch on).** Each session's memory call now also writes **relations** (one line
   between two entries, "sold the party a forged map"; one fact per pair, updated when it changes) and **threads** (open
   questions the party follows) beside people, places and things. A name the model gives that is **nearly one already known**

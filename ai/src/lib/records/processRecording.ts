@@ -21,13 +21,10 @@ import { buildWhisperPrompt, correctSegments } from '../vocabulary.js';
 import {
   planMemoryUpdate,
   buildMemoryPrompt,
-  MEMORY_MAX_SHOWN_FOR_TALE,
-  MEMORY_MAX_SHOWN_FOR_UPDATE,
-  memoryLine,
   parseMemoryAnswer,
   resolveRelations,
-  relevantMemory,
 } from '../memory.js';
+import { buildMemoryPackage } from '../memoryPackage.js';
 import { buildJobProviders } from '../providers/fromSettings.js';
 import { NOTES_MAX_WORDS } from '../notes.js';
 import { CONDENSE_THRESHOLD } from '../../consts/index.js';
@@ -219,6 +216,9 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
     // the tale and the brief; this session's own first-met entries (a reprocess) are left out, so it is not "met before".
     const memoryOn = settings.memory.enabled;
     const known = memoryOn ? await deps.records.listMemory(recording.campaignId) : [];
+    const knownRelations = memoryOn
+      ? await deps.records.listMemoryRelations(recording.campaignId)
+      : [];
     const telling = async (
       kind: SummaryKind,
       notes: readonly string[],
@@ -227,10 +227,13 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       // A DM-only entry (0.8.0: the DM's own glossary terms are memory now) never reaches a tale the players read;
       // only the brief, and the Tipsy Minstrel, who already gets the DM's notes by the DM's choice.
       const mayKnow = wantsNotes ? known : known.filter((e) => e.visibility !== 'dm');
-      const remembered = relevantMemory(mayKnow, notes.join('\n'), MEMORY_MAX_SHOWN_FOR_TALE, {
-        alwaysQuests: kind === 'dm-only',
+      const remembered = buildMemoryPackage({
+        entries: mayKnow,
+        relations: knownRelations,
+        notes: notes.join('\n'),
+        role: kind === 'dm-only' ? 'brief' : 'tale',
         excludeFirstRecording: recording.id,
-      }).map(memoryLine);
+      }).lines;
       gmNotes ??= wantsNotes ? deps.records.gmNotes(recording.campaignId) : undefined;
       const gm = wantsNotes ? await gmNotes : undefined;
       return {
@@ -247,9 +250,12 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       // model writes back is saved as the table's. Its answers are still matched against DM entries after parsing
       // (applyMemoryUpdate gets every entry), so a DM's term is not duplicated, only never revealed.
       const named = known.filter((e) => e.visibility !== 'dm');
-      const shown = relevantMemory(named, notes.join('\n'), MEMORY_MAX_SHOWN_FOR_UPDATE, {
-        alwaysQuests: true,
-      });
+      const shown = buildMemoryPackage({
+        entries: named,
+        relations: [],
+        notes: notes.join('\n'),
+        role: 'update',
+      }).entries;
       // What the DM opened in Recall since memory last learned: an opened passage no entry names yet is offered to the
       // memory step with the notes, so the trader the DM looked up gets his entry. Only text a table could read.
       const marks = await deps.records.pendingRecallMarks(recording.campaignId);

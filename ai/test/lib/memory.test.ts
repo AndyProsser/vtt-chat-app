@@ -8,7 +8,6 @@ import {
   parseMemoryAnswer,
   parseMemoryUpdate,
   planMemoryUpdate,
-  relevantMemory,
   resolveRelations,
   shortGist,
   type MemoryEntry,
@@ -63,37 +62,6 @@ describe('parseMemoryUpdate', () => {
     expect(shortGist(long).split(' ').length).toBe(MEMORY_GIST_MAX_WORDS);
     expect(shortGist(long).endsWith('…')).toBe(true);
     expect(shortGist('short one')).toBe('short one');
-  });
-});
-
-describe('relevantMemory', () => {
-  const gary = entry();
-  const quest = entry({
-    id: 'q',
-    kind: 'quest',
-    name: 'Find the caravan',
-    aliases: [],
-    timesSeen: 3,
-  });
-  const pim = entry({ id: 'p', name: 'Pim', aliases: [] });
-
-  it('finds an entry by its name or an alias, whole words, any case', () => {
-    expect(relevantMemory([gary, pim], 'They found gary again.', 10).map((e) => e.id)).toEqual([
-      'e1',
-    ]);
-    expect(relevantMemory([gary], 'The Garyoke night', 10)).toEqual([]);
-    expect(relevantMemory([pim], 'Pimlico', 10)).toEqual([]);
-  });
-
-  it('adds open quests when asked, after the named ones, within the limit', () => {
-    const got = relevantMemory([quest, gary], 'Gary waved.', 10, { alwaysQuests: true });
-    expect(got.map((e) => e.id)).toEqual(['e1', 'q']);
-    expect(relevantMemory([quest, gary], 'Gary waved.', 1, { alwaysQuests: true })).toHaveLength(1);
-  });
-
-  it('leaves out what this recording itself first taught', () => {
-    const mine = entry({ firstRecordingId: 'rec-now' });
-    expect(relevantMemory([mine], 'Gary', 10, { excludeFirstRecording: 'rec-now' })).toEqual([]);
   });
 });
 

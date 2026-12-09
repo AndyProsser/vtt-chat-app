@@ -12,7 +12,7 @@ import type {
   JobModels,
 } from '../../types/index.js';
 import type { LlmUsage } from '../../consts/claude.js';
-import type { MemoryEntry, MemoryRelation, MemorySuggestion } from '../memory.js';
+import type { MemoryEntry, MemoryRelation, MemorySuggestion, StoredRelation } from '../memory.js';
 import type { VocabularyTerm } from '../vocabulary.js';
 
 /**
@@ -126,6 +126,8 @@ export interface RecordsStore {
   recallActiveUntil(): Promise<number>;
   /** The campaign's memory (Stage 12 F), every entry. */
   listMemory(campaignId: string): Promise<MemoryEntry[]>;
+  /** Every relation between the campaign's entries (0.8.2), for the ranked package. */
+  listMemoryRelations(campaignId: string): Promise<StoredRelation[]>;
   /** Removes the entries whose name or an alias is `name` (any case); how many went. For `vtt-admin memory forget`. */
   forgetMemory(campaignId: string, name: string): Promise<number>;
   /** Whether this recording has already taught the memory (so a retry or a reprocess does not count a session twice). */

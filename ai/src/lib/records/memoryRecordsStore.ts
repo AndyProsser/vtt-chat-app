@@ -6,7 +6,7 @@ import {
 } from '@vtt-chat-app/shared';
 
 import type { LlmUsage } from '../../consts/claude.js';
-import type { MemoryEntry, MemoryRelation, MemorySuggestion } from '../memory.js';
+import type { MemoryEntry, MemoryRelation, MemorySuggestion, StoredRelation } from '../memory.js';
 import { keyOf, namesOf } from '../names.js';
 import type { VocabularyTerm } from '../vocabulary.js';
 
@@ -225,6 +225,11 @@ export class MemoryRecordsStore implements RecordsStore {
   appliedMemory = new Set<string>();
   listMemory = async (campaignId: string) =>
     (this.memory.get(campaignId) ?? []).map((e) => ({ ...e }));
+  listMemoryRelations = async (campaignId: string): Promise<StoredRelation[]> =>
+    [...(this.relations.get(campaignId)?.entries() ?? [])].map(([pair, r]) => {
+      const [fromId, toId] = pair.split('|') as [string, string];
+      return { fromId, toId, fact: r.fact };
+    });
   forgetMemory = async (campaignId: string, name: string): Promise<number> => {
     const key = name.trim().toLowerCase();
     const all = this.memory.get(campaignId) ?? [];

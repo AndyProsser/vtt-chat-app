@@ -17,6 +17,17 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.2 phase 4 (in progress), 2026-12-09: memory feeds the AI (built and tested; not run on a real model)
+
+- Built: `buildMemoryPackage` (score, word budgets 250/400/600, floor 2.5, relations, table-only for the tale) replacing
+  `relevantMemory`; confident learned names in Whisper's vocabulary; the Ollama call streams with first-word and stall
+  limits and progress logging. `ai` 600 tests on Postgres 18 (524 in memory).
+- **Not confirmed:** whether the budgets and the 2.5 floor give good tales on a real campaign (they are my first
+  numbers; watch what a tale is shown, in `jobs` logs), that streaming behaves on the dev VM's Ollama (an older Ollama, a
+  remote that buffers its stream) and that 20 and 3 minutes suit a no-AVX CPU on a long prompt.
+- **Gaps:** "sessions since last seen" is inferred from entries' last-seen times, so a session that taught nothing does not
+  count as a session; remote and cloud calls still use the one total timeout.
+
 ## 0.8.2 phase 3 (in progress), 2026-12-09: memory learns (built and tested; not run on a real campaign)
 
 - Built: derived passage ids; the shared name matcher (`ai/src/lib/names.ts`); `glossary_evidence` and entry visibility

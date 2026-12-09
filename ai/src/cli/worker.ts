@@ -151,6 +151,9 @@ async function main(): Promise<void> {
       // default (never `undefined`, which would leave Ollama's own uncontrolled default in charge).
       numCtx: async () => ollamaNumCtx((await records.getAiSettings()).llm),
       sampling,
+      // A long call on a CPU says it is still going, so a quiet log is never mistaken for a hang.
+      onProgress: ({ chars, seconds }) =>
+        log(`${model}: still generating, ${chars} characters in ${Math.round(seconds / 60)} min`),
       ...(process.env.OLLAMA_KEEP_ALIVE ? { keepAlive: process.env.OLLAMA_KEEP_ALIVE } : {}),
     });
   const whisperReady = localUrl

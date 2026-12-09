@@ -69,6 +69,15 @@ export const DEFAULT_PROVIDER_TIMEOUT_MS = 15 * 60_000;
  * Agent timeout, the only other backstop a local call has.
  */
 export const LOCAL_GENERATE_TIMEOUT_MS = 45 * 60_000;
+/**
+ * A streamed local call is also judged by whether it is still producing (0.8.2): the first words may take a long
+ * while on a CPU (the model reads the whole prompt first), after that a quiet spell this long means it is stuck.
+ * `LOCAL_GENERATE_TIMEOUT_MS` stays the ceiling for the call as a whole.
+ */
+export const LOCAL_FIRST_TOKEN_TIMEOUT_MS = 20 * 60_000;
+export const LOCAL_STALL_TIMEOUT_MS = 3 * 60_000;
+/** How often a running local call says how far it has got. */
+export const LOCAL_PROGRESS_EVERY_MS = 60_000;
 /** How long to wait between attempts while a remote backend is unreachable. */
 export const DEFAULT_RETRY_INTERVAL_MS = 30_000;
 /** How long a remote may stay unreachable before a job falls back to local (CLAUDE.md §5). */

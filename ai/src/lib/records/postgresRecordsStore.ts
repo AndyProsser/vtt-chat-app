@@ -29,6 +29,7 @@ import {
   type MemoryEntry,
   type MemoryRelation,
   type MemorySuggestion,
+  type StoredRelation,
 } from '../memory.js';
 import type { VocabularyTerm } from '../vocabulary.js';
 import {
@@ -457,9 +458,13 @@ export class PostgresRecordsStore implements RecordsStore {
 
   async campaignVocabulary(campaignId: string): Promise<VocabularyTerm[]> {
     // One round trip: each source with the rank that decides who gets into a full prompt. Glossary terms that wait
-    // for approval are not used. A title of more than five words is a sentence, not a name.
+    // for approval are not used. Names the sessions taught join once confirmed (seen in two sessions, or opened in
+    // Recall), after the DM's own; their aliases are nicknames, not known mis-hearings, so they are never used to correct. A title of more than five words is a sentence, not a name.
     const { rows } = await this.pool.query<Row>(
       `SELECT term, aliases, 0 AS rank FROM glossary_terms WHERE campaign_id = $1 AND status = 'approved' AND source = 'dm'
+       UNION ALL SELECT term, '[]'::jsonb, 0.5 FROM glossary_terms WHERE campaign_id = $1 AND status = 'approved'
+                 AND source <> 'dm' AND NOT dm_owned AND kind IN ('person', 'creature', 'place', 'group', 'item')
+                 AND (times_seen >= 2 OR times_recalled >= 1)
        UNION ALL SELECT name, '[]'::jsonb, 1 FROM characters WHERE campaign_id = $1
        UNION ALL SELECT u.display_name, '[]'::jsonb, 2 FROM memberships m JOIN users u ON u.id = m.user_id
                  WHERE m.campaign_id = $1
@@ -514,6 +519,20 @@ export class PostgresRecordsStore implements RecordsStore {
       timesSeen: Number(r.times_seen),
       dmOwned: r.dm_owned as boolean,
       visibility: r.visibility as 'table' | 'dm',
+      timesRecalled: Number(r.times_recalled ?? 0),
+      resolved: Boolean(r.resolved),
+    }));
+  }
+
+  async listMemoryRelations(campaignId: string): Promise<StoredRelation[]> {
+    const { rows } = await this.pool.query<Row>(
+      'SELECT from_id, to_id, fact FROM glossary_relations WHERE campaign_id = $1',
+      [campaignId],
+    );
+    return rows.map((r) => ({
+      fromId: r.from_id as string,
+      toId: r.to_id as string,
+      fact: r.fact as string,
     }));
   }
 

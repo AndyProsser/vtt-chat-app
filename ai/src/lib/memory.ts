@@ -7,7 +7,7 @@
  * five sessions later works by name or alias, and a CPU-only server only ever puts a few hundred words of it in a prompt.
  */
 
-import { keyOf, mentions, namesOf, nearMiss } from './names.js';
+import { keyOf, namesOf, nearMiss } from './names.js';
 
 export const MEMORY_KINDS = [
   'npc',
@@ -49,6 +49,17 @@ export interface MemoryEntry {
    * brief and a storyteller the DM chose to let secrets slip; never a tale. Absent means `table` (what was said there).
    */
   visibility?: 'table' | 'dm';
+  /** How often the DM opened it in Recall (0.8.2): attention the ranking listens to. */
+  timesRecalled?: number;
+  /** A quest or thread that is over: no longer carried into prompts as open. */
+  resolved?: boolean;
+}
+
+/** A stored relation between two entries, by entry id. */
+export interface StoredRelation {
+  fromId: string;
+  toId: string;
+  fact: string;
 }
 
 /** Memory's kinds and the glossary's words for them (0.8.0: memory lives in the glossary). */
@@ -88,33 +99,8 @@ const GIST_MAX_CHARS = 400;
 const NAME_MAX_CHARS = 100;
 /** The most entries one session may add or change: a session is a few dozen things at the most, and a runaway model is not memory. */
 export const MEMORY_MAX_UPDATES = 30;
-/** The most known entries shown to the model that updates memory, and to a tale or brief. */
-export const MEMORY_MAX_SHOWN_FOR_UPDATE = 40;
-export const MEMORY_MAX_SHOWN_FOR_TALE = 12;
 
 const words = (text: string): string[] => text.split(/\s+/).filter((w) => w !== '');
-/**
- * The known entries a piece of text mentions, most-seen first, plus (when asked) every open quest: a quest is what the
- * party is still carrying, so it is worth showing even when the notes do not name it.
- */
-export function relevantMemory(
-  entries: readonly MemoryEntry[],
-  text: string,
-  limit: number,
-  options: { alwaysQuests?: boolean; excludeFirstRecording?: string } = {},
-): MemoryEntry[] {
-  const pool = entries.filter(
-    (e) => e.firstRecordingId === null || e.firstRecordingId !== options.excludeFirstRecording,
-  );
-  const named = pool.filter((e) => mentions(text, e));
-  const quests = options.alwaysQuests
-    ? pool.filter((e) => e.kind === 'quest' && !named.includes(e))
-    : [];
-  const byUse = (a: MemoryEntry, b: MemoryEntry): number =>
-    b.timesSeen - a.timesSeen || b.lastSeen - a.lastSeen;
-  return [...named.sort(byUse), ...quests.sort(byUse)].slice(0, limit);
-}
-
 /** An entry as one line of a prompt: "Gary the Grumpy Gnome (person; also Gary): sells lanterns in Dunmere." */
 export const memoryLine = (e: Pick<MemoryEntry, 'kind' | 'name' | 'aliases' | 'gist'>): string => {
   const also = e.aliases.length > 0 ? `; also ${e.aliases.join(', ')}` : '';

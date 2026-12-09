@@ -414,6 +414,8 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
           WHERE r.campaign_id = $1`,
         [campaign],
       );
+      const listed = await store.listMemoryRelations(campaign);
+      expect(listed.map((r) => r.fact)).toEqual(['now owes her money']);
       expect(rows).toEqual([
         {
           from: 'Pim Bell',
@@ -594,15 +596,39 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
       expect(await store.forgetMemory(campaign, 'osric')).toBe(0);
     });
 
-    it('tells Whisper only the DM’s own terms (memory names wait for 0.8.1)', async () => {
-      await db.pool.query(
-        `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, source, dm_owned)
-       VALUES ($1, $2, 'Pell', 'person', '[]', 'approved', 1, 'session', false)`,
-        [randomUUID(), campaign],
-      );
-      const terms = (await store.campaignVocabulary(campaign)).map((t) => t.term);
+    it('tells Whisper the DM’s terms, then the names the sessions have confirmed, and never their nicknames', async () => {
+      const add = (
+        term: string,
+        kind: string,
+        over: { seen?: number; recalled?: number; aliases?: string[] },
+      ) =>
+        db.pool.query(
+          `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, source, dm_owned, times_seen, times_recalled)
+           VALUES ($1, $2, $3, $4, $5::jsonb, 'approved', 1, 'session', false, $6, $7)`,
+          [
+            randomUUID(),
+            campaign,
+            term,
+            kind,
+            JSON.stringify(over.aliases ?? []),
+            over.seen ?? 1,
+            over.recalled ?? 0,
+          ],
+        );
+      await add('Pell', 'person', { seen: 1 });
+      await add('Vasco Rope', 'person', { seen: 2, aliases: ['the trader'] });
+      await add('Greywick', 'place', { seen: 1, recalled: 1 });
+      await add('Who is the Hand', 'thread', { seen: 9 });
+      await add('Find the bell', 'quest', { seen: 9 });
+      const vocab = await store.campaignVocabulary(campaign);
+      const terms = vocab.map((t) => t.term);
       expect(terms).toContain('Osric Fennwater');
-      expect(terms).not.toContain('Pell');
+      expect(terms).toEqual(expect.arrayContaining(['Vasco Rope', 'Greywick']));
+      for (const left of ['Pell', 'Who is the Hand', 'Find the bell'])
+        expect(terms).not.toContain(left);
+      // The DM's own come first, and a learned name's nicknames are never treated as known mis-hearings.
+      expect(terms.indexOf('Osric Fennwater')).toBeLessThan(terms.indexOf('Vasco Rope'));
+      expect(vocab.find((t) => t.term === 'Vasco Rope')!.aliases).toEqual([]);
     });
   },
 );
