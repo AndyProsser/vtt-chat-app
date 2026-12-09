@@ -62,7 +62,7 @@ const rows = () => [...host.querySelectorAll('.vtt-palette li')];
 describe('remembering the characters the DM speaks as', () => {
   it('remembers a character once a line is sent as them, with the language', async () => {
     await draw();
-    await type('/npc Elvish Mother Tidewarden "Welcome."');
+    await type('/npc-say Elvish Mother Tidewarden "Welcome."');
     await act(async () => {
       host
         .querySelector('form')!
@@ -89,7 +89,7 @@ describe('remembering the characters the DM speaks as', () => {
     await act(async () => {
       rows()[0]!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     });
-    expect(area().value).toBe('/npc Gnomish Gary the Grumpy Gnome "');
+    expect(area().value).toBe('/npc-say Gnomish Gary the Grumpy Gnome "');
   });
 
   it('forgets one with its X, without picking it', async () => {

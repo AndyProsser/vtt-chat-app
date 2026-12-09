@@ -383,38 +383,76 @@ describe('/npc: the DM speaks as a character', () => {
   it('is the DM’s command: a player is told so, and it is not offered to them', () => {
     const refused = npc('/npc Gribbit "Hi."', playerCtx);
     expect(refused.type).toBe('error');
-    expect(suggest('/n', playerCtx).items.map((i) => i.insert)).not.toContain('/npc ');
-    expect(suggest('/n', dmCtx).items.map((i) => i.insert)).toContain('/npc ');
+    expect(suggest('/n', playerCtx).items.map((i) => i.insert)).not.toContain('/npc-say ');
+    expect(suggest('/n', dmCtx).items.map((i) => i.insert)).toContain('/npc-say ');
   });
   it('offers the languages after /npc, to be picked with Tab or Enter', () => {
     const found = suggest('/npc el', dmCtx);
     expect(found.kind).toBe('languages');
-    expect(found.items[0]?.insert).toBe('/npc Elvish ');
+    expect(found.items[0]?.insert).toBe('/npc-say Elvish ');
     expect(suggest('/npc el', playerCtx).items).toEqual([]);
     expect(suggest('/npc Elvish Gribbit', dmCtx).items).toEqual([]);
   });
 });
 
-describe('the /npc lines in the command list', () => {
-  const dmCtx: ChatContext = {
-    selfId: 'dm',
-    members: [{ id: 'dm', name: 'Dee', role: 'dm' }],
+describe('/npc-say and /npc-do (0.8.2)', () => {
+  const dmCtx: ChatContext = { selfId: 'dm', members: [{ id: 'dm', name: 'Dee', role: 'dm' }] };
+  const playerCtx: ChatContext = {
+    selfId: 'p',
+    members: [{ id: 'p', name: 'Pat', role: 'player' }],
   };
-  it('lists one for speech (with a language) and one for an action, side by side', () => {
-    const items = suggest('/npc', dmCtx).items;
-    expect(items.map((i) => i.label)).toEqual([
-      '/npc [language] <name> "words"',
-      '/npc do <name> "action"',
-    ]);
-    expect(items.map((i) => i.insert)).toEqual(['/npc ', '/npc do ']);
-    expect(items[0]?.description).not.toContain('/npc do');
+  it('speaks and acts as a character, with /npc still the short name for speech', () => {
+    expect(parseComposerInput('/npc-say Elvish Mother Tidewarden "Welcome."', dmCtx)).toMatchObject(
+      {
+        kind: 'say',
+        lang: 'elvish',
+        speaker: 'Mother Tidewarden',
+      },
+    );
+    expect(parseComposerInput('/npc-do Mother Tidewarden "rings the bell"', dmCtx)).toEqual({
+      type: 'send',
+      kind: 'do',
+      text: 'rings the bell',
+      speaker: 'Mother Tidewarden',
+    });
+    expect(parseComposerInput('/npc Gribbit "Hi."', dmCtx)).toMatchObject({ kind: 'say' });
   });
-  it('shows both when only /n is typed, and neither to a player', () => {
-    expect(suggest('/n', dmCtx).items.filter((i) => i.label.startsWith('/npc'))).toHaveLength(2);
-    const player: ChatContext = {
-      selfId: 'p',
-      members: [{ id: 'p', name: 'Pat', role: 'player' }],
-    };
-    expect(suggest('/n', player).items.filter((i) => i.label.startsWith('/npc'))).toHaveLength(0);
+  it('treats "do" after /npc-do or /npc-say as part of the name, and after /npc as the old action form', () => {
+    expect(parseComposerInput('/npc-do Do Gribbit "waves"', dmCtx)).toMatchObject({
+      kind: 'do',
+      speaker: 'Do Gribbit',
+    });
+    expect(parseComposerInput('/npc-say Do Gribbit "hi"', dmCtx)).toMatchObject({
+      kind: 'say',
+      speaker: 'Do Gribbit',
+    });
+  });
+  it('refuses a player, naming the command they typed', () => {
+    const refused = parseComposerInput('/npc-do Gribbit "waves"', playerCtx) as { message: string };
+    expect(refused.message).toContain('/npc-do');
+  });
+  it('lists /npc-say and /npc-do as two lines under /npc, and /npc-do names a name next', () => {
+    const items = suggest('/npc', dmCtx).items;
+    expect(items.map((i) => i.insert)).toEqual(['/npc-say ', '/npc-do ']);
+    expect(items.map((i) => i.label)).toEqual([
+      '/npc-say [language] <name> "words"',
+      '/npc-do <name> "action"',
+    ]);
+  });
+  it('keeps /say and /do first for the DM, with the character forms offered after them', () => {
+    expect(suggest('/sa', dmCtx).items.map((i) => i.insert)).toEqual(['/say ', '/npc-say ']);
+    expect(suggest('/do', dmCtx).items.map((i) => i.insert)).toEqual(['/do ', '/npc-do ']);
+    expect(suggest('/say ', dmCtx).items.at(-1)?.insert).toBe('/npc-say ');
+    expect(suggest('/say ', dmCtx).items[0]?.insert).toBe('/say-common ');
+    expect(suggest('/do ', dmCtx).items.map((i) => i.insert)).toEqual(['/do ', '/npc-do ']);
+  });
+  it('shows a player nothing about characters', () => {
+    expect(suggest('/sa', playerCtx).items.map((i) => i.insert)).toEqual(['/say ']);
+    expect(suggest('/do ', playerCtx).items).toEqual([]);
+    expect(suggest('/say ', playerCtx).items.map((i) => i.insert)).not.toContain('/npc-say ');
+  });
+  it('lists each command once when everything is shown', () => {
+    const inserts = suggest('/', dmCtx).items.map((i) => i.insert);
+    expect(new Set(inserts).size).toBe(inserts.length);
   });
 });

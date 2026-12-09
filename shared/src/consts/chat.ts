@@ -123,20 +123,22 @@ export const BASE_CHAT_COMMANDS: readonly ChatCommand[] = [
     kind: 'ooc',
   },
   {
-    name: 'npc',
-    aliases: [],
-    usage: '/npc [language] <name> "words"',
+    name: 'npc-say',
+    // `/npc` is the older, shorter name: it still works, and `/npc do <name> "action"` with it.
+    aliases: ['npc'],
+    usage: '/npc-say [language] <name> "words"',
     description:
       'Speak as a character, in quotation marks (the DM only); a language first is optional',
     kind: 'npc',
     dmOnly: true,
-    alsoListed: [
-      {
-        usage: '/npc do <name> "action"',
-        description: 'A character does something: a small action line (the DM only)',
-        insert: '/npc do ',
-      },
-    ],
+  },
+  {
+    name: 'npc-do',
+    aliases: [],
+    usage: '/npc-do <name> "action"',
+    description: 'A character does something: a small action line (the DM only)',
+    kind: 'npc',
+    dmOnly: true,
   },
   {
     name: 'help',

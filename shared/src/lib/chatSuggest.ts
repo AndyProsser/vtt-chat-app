@@ -1,5 +1,5 @@
 import { BASE_CHAT_COMMANDS, CHAT_LANGUAGES } from '../consts/chat.js';
-import type { ChatContext, ChatSuggestion, ChatSuggestions } from '../types/chat.js';
+import type { ChatCommand, ChatContext, ChatSuggestion, ChatSuggestions } from '../types/chat.js';
 import { findChatLanguage } from './chatCommands.js';
 
 const NONE: ChatSuggestions = { kind: 'none', items: [] };
@@ -32,6 +32,25 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
   // "/say " and the first word: the languages, picked with Tab or Enter. Nothing is guessed: once a space follows the word,
   // or when nothing matches, the line is plain speech in Common.
   const sayWord = /^\/say\s+(\S*)$/i.exec(input);
+  const isDm = ctx.members.find((m) => m.id === ctx.selfId)?.role === 'dm';
+  // A DM may also speak or act as a character (0.8.2): that is offered as a choice after the plain form, which stays the
+  // default, just as it is for a player.
+  const asNpc = (kind: 'say' | 'do'): ChatSuggestion => ({
+    label: `/npc-${kind}`,
+    insert: `/npc-${kind} `,
+    description:
+      kind === 'say'
+        ? 'A character speaks (pick a name next)'
+        : 'A character does something (pick a name next)',
+  });
+  if (isDm && /^\/do\s+$/i.test(input))
+    return {
+      kind: 'commands',
+      items: [
+        { label: '/do', insert: '/do ', description: 'Do something as yourself, the DM' },
+        asNpc('do'),
+      ],
+    };
   if (sayWord) {
     const prefix = (sayWord[1] ?? '').toLowerCase();
     const items: ChatSuggestion[] = CHAT_LANGUAGES.filter(
@@ -45,11 +64,12 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
       insert: `/say-${l.key} `,
       description: l.key === 'common' ? 'The default: just keep typing' : `Tab to speak ${l.name}`,
     }));
+    if (isDm && (sayWord[1] ?? '') === '') items.push(asNpc('say'));
     return items.length ? { kind: 'languages', items } : NONE;
   }
 
   // "/npc " and the first word: the languages (the DM only), picked with Tab or Enter like `/say`.
-  const npcWord = /^\/npc\s+(\S*)$/i.exec(input);
+  const npcWord = /^\/npc(?:-say)?\s+(\S*)$/i.exec(input);
   if (npcWord) {
     if (ctx.members.find((m) => m.id === ctx.selfId)?.role !== 'dm') return NONE;
     const prefix = (npcWord[1] ?? '').toLowerCase();
@@ -61,7 +81,7 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
           l.aliases.some((a) => a.startsWith(prefix))),
     ).map((l) => ({
       label: l.name,
-      insert: `/npc ${l.name} `,
+      insert: `/npc-say ${l.name} `,
       description: `Tab to speak ${l.name}`,
     }));
     return items.length ? { kind: 'languages', items } : NONE;
@@ -120,7 +140,11 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
   if (cmd) {
     const prefix = (cmd[1] ?? '').toLowerCase();
     const items: ChatSuggestion[] = [];
-    const isDm = ctx.members.find((m) => m.id === ctx.selfId)?.role === 'dm';
+    // For the DM, `/say` and `/do` are followed by their character forms: choices, not the default.
+    const npcFollow = (name: string): ChatCommand | undefined =>
+      name === 'say' || name === 'do'
+        ? BASE_CHAT_COMMANDS.find((n) => n.name === `npc-${name}`)
+        : undefined;
     for (const c of BASE_CHAT_COMMANDS) {
       if (c.dmOnly && !isDm) continue;
       const word = [c.name, ...c.aliases].find((n) => n.startsWith(prefix));
@@ -130,11 +154,21 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
         insert: `/${word} `,
         description: c.description,
       });
-      // A command with more than one form lists each on its own line (`/npc` and `/npc do`).
+      const follow = isDm ? npcFollow(c.name) : undefined;
+      if (follow)
+        items.push({
+          label: follow.usage,
+          insert: `/${follow.name} `,
+          description: follow.description,
+        });
+      // A command with more than one form lists each on its own line.
       for (const extra of c.alsoListed ?? [])
         items.push({ label: extra.usage, insert: extra.insert, description: extra.description });
     }
-    return items.length ? { kind: 'commands', items } : NONE;
+    // Once each: the character form may already have been listed in its own place.
+    const seen = new Set<string>();
+    const once = items.filter((i) => !seen.has(i.insert) && !!seen.add(i.insert));
+    return once.length ? { kind: 'commands', items: once } : NONE;
   }
   return NONE;
 };

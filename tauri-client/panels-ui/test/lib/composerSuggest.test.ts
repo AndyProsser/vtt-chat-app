@@ -32,14 +32,14 @@ describe('remembered NPC names in the list', () => {
   it('puts them first for the DM after /npc, with an X to forget each', () => {
     const items = composerSuggestions('/npc ', dmCtx, 'dm', [], names);
     expect(items[0]).toMatchObject({
-      insert: '/npc Gnomish Gary the Grumpy Gnome "',
+      insert: '/npc-say Gnomish Gary the Grumpy Gnome "',
       forget: 'Gary the Grumpy Gnome',
     });
   });
   it('lists them before the languages while the first word is typed', () => {
     const items = composerSuggestions('/npc g', dmCtx, 'dm', [], names);
-    expect(items[0]?.insert).toBe('/npc Gnomish Gary the Grumpy Gnome "');
-    expect(items.some((i) => i.insert === '/npc Gnomish ')).toBe(true); // the language list is still there
+    expect(items[0]?.insert).toBe('/npc-say Gnomish Gary the Grumpy Gnome "');
+    expect(items.some((i) => i.insert === '/npc-say Gnomish ')).toBe(true); // the language list is still there
   });
   it('never offers them to a player', () => {
     const player = {

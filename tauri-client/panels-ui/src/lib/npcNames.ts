@@ -106,15 +106,18 @@ export function forgetNpc(campaignId: string, name: string): NpcName[] {
  * quote, ready for the words.
  */
 export function npcNameSuggestions(input: string, names: readonly NpcName[]): NpcSuggestion[] {
-  const head = /^\/npc\s+/i.exec(input);
+  const head = /^\/npc(?:-(say|do))?\s+/i.exec(input);
   if (!head || names.length === 0) return [];
   let rest = input.slice(head[0].length);
   if (rest.includes('"')) return [];
-  let mode = '';
-  const action = /^do\s+/i.exec(rest);
-  if (action) {
-    mode = action[0];
-    rest = rest.slice(action[0].length);
+  // `/npc-do` is an action; so is the older `/npc do`. Either way the line is offered back as the new, clear spelling.
+  let action = head[1]?.toLowerCase() === 'do';
+  if (!head[1]) {
+    const old = /^do\s+/i.exec(rest);
+    if (old) {
+      action = true;
+      rest = rest.slice(old[0].length);
+    }
   }
   // A language typed first (one to three words, then a space), as the parser reads it.
   let typedLanguage = '';
@@ -137,7 +140,7 @@ export function npcNameSuggestions(input: string, names: readonly NpcName[]): Np
       const language = action ? '' : typedLanguage || (remembered ? `${remembered} ` : '');
       return {
         label: n.name,
-        insert: `/npc ${mode}${language}${n.name} "`,
+        insert: `/npc-${action ? 'do' : 'say'} ${language}${n.name} "`,
         description: action
           ? 'An action'
           : remembered && !typedLanguage

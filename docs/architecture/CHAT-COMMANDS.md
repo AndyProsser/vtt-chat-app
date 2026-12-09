@@ -109,18 +109,18 @@ each recipient either the text or a masked version, so the original never reache
 and the **text is never altered by the speaker's client**. Open questions for then: what the recording keeps (the
 original, or only what an average listener would understand) and how a DM sees everything.
 
-### `/npc`: the DM speaks as a character (0.7.2)
+### `/npc-say` and `/npc-do`: the DM speaks as a character (0.7.2; renamed 0.8.2)
 
-`/npc [language] <name> "words"` is the DM's version of `/say`, and `/npc do <name> "action"` of `/do`. **Only the DM has it.** The line
+`/npc-say [language] <name> "words"` is the DM's version of `/say`, and `/npc-do <name> "action"` of `/do`. Until 0.8.2 these were `/npc` and `/npc do`; both older spellings still work (`/npc` is an alias of `/npc-say`) and are never listed. Two commands instead of one with a hidden mode word means the name list opens straight after the one chosen, with no guessing whether the next word is a language, `do` or a name (Andy, 2026-12-09). **Only the DM has it.** The line
 shows the character's name where a player's character name would be, in the same quoted serif style (or the action style), with the
 language caption when there is one: `/npc Elvish Mother Tidewarden "Welcome."`.
 
 - **Syntax:** the name is everything before the first double quote; the words are inside the quotes (a closing quote may be left
   off). A language comes first, but only if the first one to three words name one **and** a name is left: `Elvish Mother Tidewarden`
   is Elvish, `Old Pete` is a name, and a name that starts with a language (`Orcish Pete`) is read as that language, so it needs
-  `Common` written first. `do` is the action marker only as the first word. No quotes, no name or no words: the composer says what
+  `Common` written first. With `/npc-do` or `/npc-say` a first word `do` is just part of a name; only the older `/npc do <name>` takes it as the action marker. No quotes, no name or no words: the composer says what
   is missing and sends nothing. The name is at most 64 characters.
-- **Autocomplete:** the command list shows two lines for it, `/npc [language] <name> "words"` and `/npc do <name> "action"`; after `/npc ` the language list opens as for `/say`. It is in the DM's list only.
+- **Autocomplete:** the command list shows `/npc-say …` and `/npc-do …` as two lines; after `/npc-say ` the language list opens as for `/say`. They are in the DM's list only. For the DM, `/say` and `/do` stay the default and come first, as for a player; their character forms are listed right after them, and at the end of the language list under `/say `. Nothing is chosen for the DM.
 - **How it looks:** the character has its own avatar (a coloured disc with its initials, dashed) and the line sits on the left as another speaker's does, for the DM too, who gets only a quiet "you" beside the name.
 - **Only the DM.** A player who types it is told it is the DM's command; the **server rejects** it from anyone else.
 - **Who sees the sender.** The line is sent by the DM's account but **players never receive it**: the server swaps it for
@@ -129,7 +129,7 @@ language caption when there is one: `/npc Elvish Mother Tidewarden "Welcome."`.
 - **In the record.** It is in-character speech, transcribed with the rest; the recording's chat events and so the summaries name the
   character, not the DM. It is never `ooc` and never a whisper.
 - **Wire:** the optional `speaker` on `send` and on `ChatMessage` (protocol 5, 0.7.0). No new field.
-- **Remembered names (desktop only):** the DM's app keeps the characters spoken as at each table, in this computer's storage (`vtt.npcNames.<table>`, up to 100, most recent first, one entry per name whatever its case, with the language last used; an action line leaves the language alone). After `/npc ` (or `/npc do `, or after a typed language) the matching names come first in the list, narrowed by what is typed; picking one writes `/npc [language] <name> "`. An X beside each forgets it (Shift+Delete too). Nothing is sent to the server, and the phone does not remember names.
+- **Remembered names (desktop only):** the DM's app keeps the characters spoken as at each table, in this computer's storage (`vtt.npcNames.<table>`, up to 100, most recent first, one entry per name whatever its case, with the language last used; an action line leaves the language alone). After `/npc-say `, `/npc-do ` (or the older `/npc ` and `/npc do `, or after a typed language) the matching names come first in the list, narrowed by what is typed; picking one writes `/npc-say [language] <name> "` or `/npc-do <name> "`. From 0.8.2 the people the campaign's memory has met follow the names spoken as, marked "Met in a session". An X beside each forgets it (Shift+Delete too). Nothing is sent to the server, and the phone does not remember names.
 - **Not included:** the campaign's own list of NPCs (0.8.0, with campaign memory), portraits.
 
 ## Wire and storage

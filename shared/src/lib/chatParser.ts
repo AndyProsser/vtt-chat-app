@@ -34,26 +34,29 @@ const send = (
 const NPC_NAME_MAX = 64;
 
 /**
- * `/npc [language] <name> "words"` and `/npc do <name> "action"`. The name is everything before the first double quote;
+ * `/npc-say [language] <name> "words"` and `/npc-do <name> "action"` (`/npc` is the older name for the first, and
+ * takes `do` before the name for the second). The name is everything before the first double quote;
  * the words are what is inside the quotes (a closing quote may be left off). A language comes first, but only if the first
  * one to three words name one *and* a name is left: "Elvish Mother Tidewarden" is Elvish, "Orcish Pete" is a name.
  */
-const parseNpc = (rest: string): ParsedComposerInput => {
+const parseNpc = (rest: string, mode: 'say' | 'do' | 'legacy'): ParsedComposerInput => {
   const quote = rest.indexOf('"');
   if (quote < 0)
-    return error('Put the words in quotes: /npc <name> "words" (or /npc do <name> "action").');
+    return error('Put the words in quotes: /npc-say <name> "words" (or /npc-do <name> "action").');
   const before = rest.slice(0, quote).trim();
   let words = rest.slice(quote + 1).trim();
   if (words.endsWith('"') && !words.endsWith('\\"')) words = words.slice(0, -1);
   words = words.replace(/\\"/g, '"').trim();
-  if (before === '') return error('Say who is speaking: /npc <name> "words".');
+  if (before === '')
+    return error(`Say who is speaking: /npc-${mode === 'do' ? 'do' : 'say'} <name> "words".`);
   if (words === '') return error('Put the words inside the quotes.');
   const tokens = before.split(/\s+/);
   const done = (kind: 'say' | 'do', name: string, lang?: string): ParsedComposerInput =>
     name.length > NPC_NAME_MAX
       ? error(`That name is too long (limit ${NPC_NAME_MAX} characters).`)
       : send(kind, words, lang, name);
-  if (tokens.length > 1 && tokens[0]!.toLowerCase() === 'do')
+  if (mode === 'do') return done('do', tokens.join(' '));
+  if (mode === 'legacy' && tokens.length > 1 && tokens[0]!.toLowerCase() === 'do')
     return done('do', tokens.slice(1).join(' '));
   for (let n = Math.min(3, tokens.length - 1); n >= 1; n -= 1) {
     const lang = findChatLanguage(tokens.slice(0, n).join(' '));
@@ -136,10 +139,12 @@ export const parseComposerInput = (input: string, ctx: ChatContext): ParsedCompo
       return send('do', rest);
     case 'ooc':
       return send('ooc', rest);
-    case 'npc': {
+    case 'npc-say':
+    case 'npc-do': {
       const self = ctx.members.find((x) => x.id === ctx.selfId);
-      if (self?.role !== 'dm') return error('/npc is the DM’s command: it speaks as a character.');
-      return parseNpc(rest);
+      if (self?.role !== 'dm')
+        return error(`/${word} is the DM’s command: it speaks as a character.`);
+      return parseNpc(rest, command.name === 'npc-do' ? 'do' : word === 'npc' ? 'legacy' : 'say');
     }
     case 'help': {
       const self = ctx.members.find((x) => x.id === ctx.selfId);

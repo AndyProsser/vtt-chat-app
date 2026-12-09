@@ -65,37 +65,37 @@ describe('suggesting names while typing /npc', () => {
 
   it('offers the recent names as soon as /npc and a space are typed', () => {
     expect(inserts('/npc ')).toEqual([
-      '/npc Gnomish Gary the Grumpy Gnome "',
-      '/npc Mother Tidewarden "',
-      '/npc Goblin Gribbit "',
+      '/npc-say Gnomish Gary the Grumpy Gnome "',
+      '/npc-say Mother Tidewarden "',
+      '/npc-say Goblin Gribbit "',
     ]);
   });
   it('narrows by what is typed, from the start of the name, in any case', () => {
-    expect(inserts('/npc gr')).toEqual(['/npc Goblin Gribbit "']);
+    expect(inserts('/npc gr')).toEqual(['/npc-say Goblin Gribbit "']);
     expect(inserts('/npc G')).toEqual([
-      '/npc Gnomish Gary the Grumpy Gnome "',
-      '/npc Goblin Gribbit "',
+      '/npc-say Gnomish Gary the Grumpy Gnome "',
+      '/npc-say Goblin Gribbit "',
     ]);
     expect(inserts('/npc zzz')).toEqual([]);
   });
   it('keeps a language the DM already typed, and does not add the remembered one over it', () => {
     expect(inserts('/npc Elvish ')).toEqual([
-      '/npc Elvish Gary the Grumpy Gnome "',
-      '/npc Elvish Mother Tidewarden "',
-      '/npc Elvish Gribbit "',
+      '/npc-say Elvish Gary the Grumpy Gnome "',
+      '/npc-say Elvish Mother Tidewarden "',
+      '/npc-say Elvish Gribbit "',
     ]);
     expect(inserts('/npc deep speech g')).toEqual([
-      '/npc deep speech Gary the Grumpy Gnome "',
-      '/npc deep speech Gribbit "',
+      '/npc-say deep speech Gary the Grumpy Gnome "',
+      '/npc-say deep speech Gribbit "',
     ]);
   });
   it('after /npc do, offers the names for an action, with no language', () => {
     expect(inserts('/npc do ')).toEqual([
-      '/npc do Gary the Grumpy Gnome "',
-      '/npc do Mother Tidewarden "',
-      '/npc do Gribbit "',
+      '/npc-do Gary the Grumpy Gnome "',
+      '/npc-do Mother Tidewarden "',
+      '/npc-do Gribbit "',
     ]);
-    expect(inserts('/npc do mo')).toEqual(['/npc do Mother Tidewarden "']);
+    expect(inserts('/npc do mo')).toEqual(['/npc-do Mother Tidewarden "']);
   });
   it('says nothing once the words have begun, for another command, or with no space after /npc', () => {
     expect(inserts('/npc Gary "Hello')).toEqual([]);
@@ -128,7 +128,7 @@ describe('the people the campaign has met', () => {
     expect(found).toEqual([
       {
         label: 'Osric Fennwater',
-        insert: '/npc Osric Fennwater "',
+        insert: '/npc-say Osric Fennwater "',
         description: 'Met in a session',
       },
     ]);
