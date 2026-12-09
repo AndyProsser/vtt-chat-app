@@ -212,23 +212,14 @@ pub struct MenuEntry {
     pub enabled: bool,
 }
 
-/// An emoji before each tray label. Image icons are not used: Linux tray menus often drop them.
+/// The status dots, shown only on the Status submenu's tick items. The rest of the menu has no icons: on Windows a
+/// menu already reserves a column on the left for ticks and icons, so an emoji on every row only widened it (Andy,
+/// 2026-12-09). Image icons are not used: Linux tray menus often drop them.
 pub fn icon(id: &str) -> &'static str {
     match id {
-        MENU_SHOW => "🪟",
-        MENU_RECALL => "🧠",
         MENU_ONLINE => "🟢",
         MENU_AWAY => "🌙",
         MENU_OFFLINE => "⚫",
-        MENU_STAY => "✋",
-        MENU_REC_START => "⏺️",
-        MENU_REC_PAUSE => "⏸️",
-        MENU_REC_RESUME => "▶️",
-        MENU_REC_STOP => "⏹️",
-        MENU_END_SESSION => "🏁",
-        MENU_HANG_UP => "📴",
-        MENU_TOGGLE_MUTE => "🎙️",
-        MENU_QUIT => "🚪",
         _ => "",
     }
 }
@@ -289,7 +280,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         app.state::<crate::recall::RecallAvailable>().get(),
     );
     let plain = |id: &str, label: &str, enabled: bool| {
-        MenuItem::with_id(app, id, with_icon(id, label), enabled, None::<&str>)
+        MenuItem::with_id(app, id, label, enabled, None::<&str>)
     };
     let show = plain(MENU_SHOW, "Show VTT Chat", true)?;
     let item = |id: &str, label: &str, mine: Status| {
@@ -306,9 +297,9 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     let away = item(MENU_AWAY, "Away", Status::Away)?;
     let offline = item(MENU_OFFLINE, "Offline", Status::Offline)?;
     let label = match status {
-        Status::Online => with_icon(MENU_ONLINE, "Status: Online"),
-        Status::Away => with_icon(MENU_AWAY, "Status: Away"),
-        Status::Offline => with_icon(MENU_OFFLINE, "Status: Offline"),
+        Status::Online => "Status: Online",
+        Status::Away => "Status: Away",
+        Status::Offline => "Status: Offline",
     };
     let status_menu = Submenu::with_items(app, label, true, &[&online, &away, &offline])?;
     let mute = plain(MENU_TOGGLE_MUTE, spec.mute_label, true)?;
@@ -347,7 +338,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         Vec::new()
     };
     if !entries.is_empty() {
-        let recording = Submenu::new(app, "🔴 Recording", true)?;
+        let recording = Submenu::new(app, "Recording", true)?;
         for entry in entries {
             recording.append(&plain(entry.id, entry.label, entry.enabled)?)?;
         }

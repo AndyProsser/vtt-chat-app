@@ -247,24 +247,18 @@ fn hang_up_is_there_in_voice_and_greyed_for_the_dm_while_recording() {
 }
 
 #[test]
-fn every_tray_item_has_an_icon() {
+fn only_the_status_ticks_carry_an_icon() {
+    for id in [MENU_ONLINE, MENU_AWAY, MENU_OFFLINE] {
+        assert!(!icon(id).is_empty(), "{id}");
+    }
     for id in [
         MENU_SHOW,
         MENU_RECALL,
-        MENU_ONLINE,
-        MENU_AWAY,
-        MENU_OFFLINE,
-        MENU_STAY,
-        MENU_REC_START,
-        MENU_REC_PAUSE,
-        MENU_REC_RESUME,
-        MENU_REC_STOP,
-        MENU_END_SESSION,
+        MENU_QUIT,
         MENU_HANG_UP,
         MENU_TOGGLE_MUTE,
-        MENU_QUIT,
     ] {
-        assert!(!icon(id).is_empty(), "{id}");
+        assert!(icon(id).is_empty(), "{id}");
     }
-    assert_eq!(with_icon(MENU_HANG_UP, "Hang Up"), "📴  Hang Up");
+    assert_eq!(with_icon(MENU_ONLINE, "Online"), "🟢  Online");
 }
