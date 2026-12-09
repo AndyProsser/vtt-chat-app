@@ -78,6 +78,7 @@ import {
   INDEX_TALES_JOB,
   INDEX_PASSAGES_JOB,
   pdfText,
+  PostgresEvidenceStore,
   PostgresPassageStore,
   PostgresRecallSources,
   scheduleRecallIndexing,
@@ -222,6 +223,7 @@ async function main(): Promise<void> {
   const mediaDir = process.env.MEDIA_DIR;
   const indexPassages = createIndexPassagesHandler({
     passages: new PostgresPassageStore(pool),
+    evidence: new PostgresEvidenceStore(pool),
     sources: recallSources,
     settings: () => records.getAiSettings(),
     embedder: async () => createIndexingEmbedder(await records.getAiSettings(), { ollamaUrl, log }),

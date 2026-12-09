@@ -49,6 +49,7 @@ const job = (over: Partial<Job>): Job => ({
 
 function setup(
   opts: {
+    evidence?: { refresh(campaignId: string): Promise<unknown> };
     settings?: AiSettings;
     where?: 'local' | 'remote';
     pdf?: (id: string) => Promise<string>;
@@ -61,6 +62,7 @@ function setup(
   const handler = createIndexPassagesHandler({
     passages,
     sources,
+    ...(opts.evidence ? { evidence: opts.evidence } : {}),
     embedder: async () => e,
     settings: async () => opts.settings ?? DEFAULT_AI_SETTINGS,
     pdfText: opts.pdf ?? (async () => 'Text from a PDF about Skelling.'),
@@ -381,5 +383,26 @@ describe('the index jobs never hold the worker while people play (final review)'
     await handler.run(job({ kind: INDEX_FILES_JOB, campaignId: 'c1' }));
     const sources = new Set((await all(passages)).map((p) => p.source));
     expect(sources).toEqual(new Set(['dm-notes', 'handout']));
+  });
+});
+
+describe('memory evidence after indexing', () => {
+  it('is refreshed for the campaign once a job has written', async () => {
+    const refreshed: string[] = [];
+    const t = setup({ evidence: { refresh: async (c) => void refreshed.push(c) } });
+    await t.handler.run(job({ campaignId: 'c1' }));
+    expect(refreshed).toEqual(['c1']);
+  });
+
+  it('never fails the job when it cannot be refreshed, and says so', async () => {
+    const t = setup({
+      evidence: {
+        refresh: async () => {
+          throw new Error('db hiccup');
+        },
+      },
+    });
+    await expect(t.handler.run(job({ campaignId: 'c1' }))).resolves.toBeUndefined();
+    expect(t.log.join('\n')).toContain('memory evidence not refreshed for c1');
   });
 });

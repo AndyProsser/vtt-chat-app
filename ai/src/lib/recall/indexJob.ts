@@ -49,6 +49,8 @@ export interface IndexPassagesDeps {
   settings: () => Promise<AiSettings>;
   /** The text of an uploaded PDF, by its media id; may throw (a broken PDF never fails the job). */
   pdfText: (mediaId: string) => Promise<string>;
+  /** Links memory entries to the passages that name them once a job has written (0.8.2); a failure is only logged. */
+  evidence?: { refresh(campaignId: string): Promise<unknown> };
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   log?: (message: string) => void;
@@ -70,6 +72,13 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
   const now = deps.now ?? Date.now;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const log = deps.log ?? (() => undefined);
+  /** What follows any job that wrote passages: the lexeme counts, then the evidence links (never a reason to fail). */
+  const refresh = async (campaignId: string): Promise<void> => {
+    await deps.passages.refreshLexemes(campaignId);
+    await Promise.resolve(deps.evidence?.refresh(campaignId)).catch((error: unknown) =>
+      log(`recall: memory evidence not refreshed for ${campaignId}: ${String(error)}`),
+    );
+  };
 
   async function run(job: Job): Promise<void> {
     const settings = await deps.settings();
@@ -225,17 +234,17 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
             const rec = await deps.sources.recordingParts(id);
             if (rec) await writeTales(rec);
           }
-          await deps.passages.refreshLexemes(job.campaignId);
+          await refresh(job.campaignId);
         }
         await deps.sources.setLayout(job.campaignId);
       } else if (job.campaignId && job.kind === INDEX_FILES_JOB) {
-        if (await indexFiles(job.campaignId)) await deps.passages.refreshLexemes(job.campaignId);
+        if (await indexFiles(job.campaignId)) await refresh(job.campaignId);
       } else if (job.campaignId) {
         await indexCampaign(job.campaignId);
-        await deps.passages.refreshLexemes(job.campaignId);
+        await refresh(job.campaignId);
       } else if (job.recordingId) {
         const campaignId = await indexRecording(job.recordingId);
-        if (campaignId) await deps.passages.refreshLexemes(campaignId);
+        if (campaignId) await refresh(campaignId);
       }
     } catch (error) {
       if (!(error instanceof Deferred) || !deps.defer) throw error;

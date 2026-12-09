@@ -960,6 +960,70 @@ describe('campaign memory (Stage 12 F)', () => {
     });
   }
 
+  it('saves the relations and threads the memory step names, by the entries’ real names', async () => {
+    records.memory.set('camp-1', [gary]);
+    await handlerWith(
+      [
+        'npc | Mabel Thrupp | none | Ferries the party.',
+        'thread | Who lit the lantern? | none | Open.',
+        'relation | Gary | Mabel Thrupp | sold her a lantern',
+        'relation | Gary | Nobody Known | dropped',
+      ].join('\n'),
+    ).run(job());
+    const kept = [...(records.relations.get('camp-1')?.values() ?? [])];
+    expect(kept).toEqual([
+      { from: 'Gary the Grumpy Gnome', to: 'Mabel Thrupp', fact: 'sold her a lantern' },
+    ]);
+    expect((await records.listMemory('camp-1')).map((e) => [e.kind, e.name])).toEqual(
+      expect.arrayContaining([['thread', 'Who lit the lantern?']]),
+    );
+  });
+
+  it('holds a near-miss name for the DM instead of making a second entry', async () => {
+    records.memory.set('camp-1', [gary]);
+    await handlerWith('npc | Gary the Grumpy Gnom | none | Sold a lantern again.').run(job());
+    expect(await records.listMemory('camp-1')).toHaveLength(1);
+    expect(records.suggestions.map((x) => [x.entryId, x.name])).toEqual([
+      ['m-gary', 'Gary the Grumpy Gnom'],
+    ]);
+  });
+
+  it('offers the memory step the passages the DM opened in Recall, and counts the entries opened as recalled', async () => {
+    records.memory.set('camp-1', [gary]);
+    records.recallMarks.push(
+      {
+        id: 'k1',
+        campaignId: 'camp-1',
+        passage: {
+          id: 'p1',
+          label: 'Session 1 · Spoken',
+          text: 'A trader called Vasco sold us rope.',
+        },
+      },
+      { id: 'k2', campaignId: 'camp-1', entryId: 'm-gary' },
+      { id: 'k3', campaignId: 'camp-1', entryId: 'm-gary' },
+      { id: 'k4', campaignId: 'other', entryId: 'm-gary' },
+    );
+    await handlerWith('NONE').run(job());
+    expect(prompts.find((p) => p.startsWith('You keep the campaign memory'))).toContain(
+      'A trader called Vasco sold us rope.',
+    );
+    expect(records.timesRecalled.get('m-gary')).toBe(2);
+    expect(records.recallMarks.map((m) => [m.id, m.promotedAt !== undefined])).toEqual([
+      ['k1', true],
+      ['k2', true],
+      ['k3', true],
+      ['k4', false],
+    ]);
+  });
+
+  it('leaves the marks for the next session when the memory step fails', async () => {
+    records.recallMarks.push({ id: 'k1', campaignId: 'camp-1', entryId: 'm-gary' });
+    await handlerWith('I cannot do that.').run(job());
+    expect(records.recallMarks[0]!.promotedAt).toBeUndefined();
+    expect(records.timesRecalled.size).toBe(0);
+  });
+
   it('hands the tale and the brief what earlier sessions learned, and never the scribe', async () => {
     records.memory.set('camp-1', [gary]);
     await handlerWith('NONE').run(job());

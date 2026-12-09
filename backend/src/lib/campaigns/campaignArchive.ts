@@ -159,6 +159,12 @@ export const TABLES: readonly TableSpec[] = [
     refs: ['campaign_id', 'from_id', 'to_id', 'first_recording_id', 'last_recording_id'],
   },
   {
+    name: 'glossary_suggestions',
+    where: 'campaign_id = $1',
+    ids: ['id'],
+    refs: ['campaign_id', 'entry_id', 'recording_id'],
+  },
+  {
     name: 'campaign_memory_applied',
     where: 'campaign_id = $1',
     refs: ['campaign_id', 'recording_id'],
@@ -181,6 +187,8 @@ export const NOT_EXPORTED: Record<string, string> = {
     'Recall’s index: rebuilt from the campaign’s own text by re-indexing after an import',
   recall_lexemes: 'word counts for Recall: rebuilt with the index',
   recall_index_state: 'which model the index was built with: rebuilt with the index',
+  glossary_evidence:
+    'which passages name each entry: rebuilt by the next index after an import (passage ids are derived, so it is the same)',
   recall_marks: 'what the DM opened in Recall: short-lived, folded into memory by the next session',
 };
 

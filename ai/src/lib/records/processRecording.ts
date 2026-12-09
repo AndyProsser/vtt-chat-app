@@ -19,12 +19,13 @@ import type { JobHandler } from '../jobs/worker.js';
 import { mergeTranscripts } from '../merge.js';
 import { buildWhisperPrompt, correctSegments } from '../vocabulary.js';
 import {
-  applyMemoryUpdate,
+  planMemoryUpdate,
   buildMemoryPrompt,
   MEMORY_MAX_SHOWN_FOR_TALE,
   MEMORY_MAX_SHOWN_FOR_UPDATE,
   memoryLine,
-  parseMemoryUpdate,
+  parseMemoryAnswer,
+  resolveRelations,
   relevantMemory,
 } from '../memory.js';
 import { buildJobProviders } from '../providers/fromSettings.js';
@@ -249,21 +250,46 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       const shown = relevantMemory(named, notes.join('\n'), MEMORY_MAX_SHOWN_FOR_UPDATE, {
         alwaysQuests: true,
       });
-      const prompt = buildMemoryPrompt(notes, shown, {
-        campaignName: campaignName ?? undefined,
-      });
+      // What the DM opened in Recall since memory last learned: an opened passage no entry names yet is offered to the
+      // memory step with the notes, so the trader the DM looked up gets his entry. Only text a table could read.
+      const marks = await deps.records.pendingRecallMarks(recording.campaignId);
+      const looked = marks.passages.map(
+        (p) => `- ${p.label}: ${p.text.replace(/\s+/g, ' ').trim()}`,
+      );
+      const prompt = buildMemoryPrompt(
+        looked.length > 0
+          ? [
+              ...notes,
+              `Passages the DM looked up in Recall (they may name someone or something worth keeping):\n${looked.join('\n')}`,
+            ]
+          : notes,
+        shown,
+        {
+          campaignName: campaignName ?? undefined,
+        },
+      );
       // An answer that is not entries or NONE is asked for once more; after that, this session teaches nothing.
-      const updates =
-        parseMemoryUpdate(stripThinking(await models.scribe(prompt))) ??
-        parseMemoryUpdate(stripThinking(await models.scribe(prompt)));
-      if (!updates) throw new Error('the model did not answer in the memory format');
-      const changed = applyMemoryUpdate(known, updates, {
+      const answer =
+        parseMemoryAnswer(stripThinking(await models.scribe(prompt))) ??
+        parseMemoryAnswer(stripThinking(await models.scribe(prompt)));
+      if (!answer) throw new Error('the model did not answer in the memory format');
+      const { changed, suggestions } = planMemoryUpdate(known, answer.entries, {
         recordingId: recording.id,
         now: now(),
         newId: randomUUID,
       });
-      await deps.records.saveMemory(recording.campaignId, recording.id, changed, now());
-      log(`${recording.id}: campaign memory: ${changed.length} entries new or changed`);
+      // A relation's ends are matched against every entry there is, the DM's own included (as the update is).
+      const everyone = new Map(known.map((e) => [e.id, e]));
+      for (const e of changed) everyone.set(e.id, e);
+      const relations = resolveRelations([...everyone.values()], answer.relations);
+      await deps.records.saveMemory(recording.campaignId, recording.id, changed, now(), {
+        relations,
+        suggestions,
+      });
+      await deps.records.promoteRecallMarks(marks.markIds, now());
+      log(
+        `${recording.id}: campaign memory: ${changed.length} entries new or changed, ${relations.length} relations, ${suggestions.length} names to check`,
+      );
     };
 
     // The scribe's notes are taken once per stretch of recording and shared by every summary of it. With

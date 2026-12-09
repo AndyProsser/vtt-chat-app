@@ -5,8 +5,11 @@ import {
   buildMemoryPrompt,
   MEMORY_GIST_MAX_WORDS,
   memoryLine,
+  parseMemoryAnswer,
   parseMemoryUpdate,
+  planMemoryUpdate,
   relevantMemory,
+  resolveRelations,
   shortGist,
   type MemoryEntry,
 } from '../../src/lib/memory.js';
@@ -165,5 +168,130 @@ describe('prompts', () => {
     expect(prompt).toContain(memoryLine(entry()));
     expect(prompt).toContain('"Dunmere"');
     expect(buildMemoryPrompt(['x'], [], {})).toContain('The memory is empty so far.');
+  });
+});
+
+describe('relations and threads', () => {
+  it('reads relation lines beside the entries, and thread as a kind', () => {
+    const answer = parseMemoryAnswer(
+      [
+        'npc | Osric Fennwater | the ringer | Keeps the bell.',
+        'thread | Who rings the bell? | none | The party wants to know.',
+        '- relation | Osric Fennwater | Crimson Hand | sold the party a forged map',
+        'relation | A | B',
+        'relation | Osric | Osric | talks to himself',
+      ].join('\n'),
+    );
+    expect(answer?.entries.map((e) => [e.kind, e.name])).toEqual([
+      ['npc', 'Osric Fennwater'],
+      ['thread', 'Who rings the bell?'],
+    ]);
+    expect(answer?.relations).toEqual([
+      { from: 'Osric Fennwater', to: 'Crimson Hand', fact: 'sold the party a forged map' },
+    ]);
+  });
+
+  it('counts a relation-only answer as an answer, and keeps parseMemoryUpdate to the entries', () => {
+    expect(parseMemoryAnswer('relation | A one | B two | knows')?.relations).toHaveLength(1);
+    expect(
+      parseMemoryUpdate('relation | A one | B two | knows\nnpc | Pim | none | A boy.'),
+    ).toHaveLength(1);
+  });
+
+  it('stops at the most relations a session may add', () => {
+    const lines = Array.from({ length: 80 }, (_, i) => `relation | Aaa${i} | Bbb${i} | knows`);
+    expect(parseMemoryAnswer(lines.join('\n'))?.relations).toHaveLength(30);
+  });
+
+  it('puts a relation’s ends under the names the entries really have, and drops ones it cannot place', () => {
+    const entries = [
+      entry({ id: 'a', name: 'Osric Fennwater', aliases: ['the ringer'] }),
+      entry({ id: 'b', name: 'Crimson Hand', aliases: ['the Hand'] }),
+    ];
+    expect(
+      resolveRelations(entries, [
+        { from: 'The Ringer', to: 'the hand', fact: 'owes a debt' },
+        { from: 'Osric Fennwater', to: 'Nobody Known', fact: 'x' },
+        { from: 'the ringer', to: 'Osric Fennwater', fact: 'same one' },
+      ]),
+    ).toEqual([{ from: 'Osric Fennwater', to: 'Crimson Hand', fact: 'owes a debt' }]);
+  });
+
+  it('keeps one fact for a pair, the latest, in either order of mention', () => {
+    const entries = [entry({ id: 'a', name: 'Osric' }), entry({ id: 'b', name: 'Pim Bell' })];
+    expect(
+      resolveRelations(entries, [
+        { from: 'Osric', to: 'Pim Bell', fact: 'first' },
+        { from: 'Osric', to: 'Pim Bell', fact: 'second' },
+      ]),
+    ).toEqual([{ from: 'Osric', to: 'Pim Bell', fact: 'second' }]);
+  });
+
+  it('asks for relations and threads in the prompt', () => {
+    const prompt = buildMemoryPrompt(['n'], [], {});
+    expect(prompt).toContain('relation | from name | to name | fact');
+    expect(prompt).toContain('thread');
+  });
+});
+
+describe('near-miss names', () => {
+  let n = 0;
+  const ctx = { recordingId: 'rec-9', now: 9, newId: () => `new-${++n}` };
+  const osric = entry({ id: 'o', name: 'Osric Fennwater', aliases: ['the ringer'] });
+
+  it('waits as a suggestion instead of making a second entry', () => {
+    const plan = planMemoryUpdate(
+      [osric],
+      [{ kind: 'npc', name: 'Osrick Fennwater', aliases: [], gist: 'Rang the bell again.' }],
+      ctx,
+    );
+    expect(plan.changed).toEqual([]);
+    expect(plan.suggestions).toEqual([
+      {
+        entryId: 'o',
+        name: 'Osrick Fennwater',
+        kind: 'npc',
+        aliases: [],
+        gist: 'Rang the bell again.',
+      },
+    ]);
+  });
+
+  it('still makes an entry for a name nothing resembles, and updates an exact match as before', () => {
+    const plan = planMemoryUpdate(
+      [osric],
+      [
+        { kind: 'npc', name: 'Mabel Thrupp', aliases: [], gist: 'Ferries.' },
+        { kind: 'npc', name: 'The Ringer', aliases: [], gist: 'Late.' },
+      ],
+      ctx,
+    );
+    expect(plan.suggestions).toEqual([]);
+    expect(plan.changed.map((e) => e.name).sort()).toEqual(['Mabel Thrupp', 'Osric Fennwater']);
+  });
+
+  it('suggests once for a name said twice, and never against an entry made in the same answer', () => {
+    const plan = planMemoryUpdate(
+      [osric],
+      [
+        { kind: 'npc', name: 'Osrick Fennwater', aliases: [], gist: 'a' },
+        { kind: 'npc', name: 'Osrick Fennwater', aliases: [], gist: 'b' },
+        { kind: 'npc', name: 'Pim Bellringer', aliases: [], gist: 'c' },
+        { kind: 'npc', name: 'Pim Bellringers', aliases: [], gist: 'd' },
+      ],
+      ctx,
+    );
+    expect(plan.suggestions.map((x) => x.name)).toEqual(['Osrick Fennwater']);
+    expect(plan.changed.map((e) => e.name)).toEqual(expect.arrayContaining(['Pim Bellringer']));
+  });
+
+  it('applyMemoryUpdate keeps returning just the changed entries', () => {
+    expect(
+      applyMemoryUpdate(
+        [osric],
+        [{ kind: 'npc', name: 'Osrick Fennwater', aliases: [], gist: 'x' }],
+        ctx,
+      ),
+    ).toEqual([]);
   });
 });

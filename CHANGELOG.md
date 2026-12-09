@@ -21,6 +21,17 @@ the GitHub release notes and refuses to build a release without one. How to writ
   search by meaning and the Recall panel. Switching it on later re-embeds the campaign.
 - **Upgrading** adds the tales to the index of each campaign in the background (embeddings for the tales and chat only;
   nothing else is redone), and chat lines sent during a session now know their session.
+- **Memory learns more (nothing to switch on).** Each session's memory call now also writes **relations** (one line
+  between two entries, "sold the party a forged map"; one fact per pair, updated when it changes) and **threads** (open
+  questions the party follows) beside people, places and things. A name the model gives that is **nearly one already known**
+  ("Osrick Fennwater" for "Osric Fennwater") no longer makes a second entry: it waits as a suggestion (the screen to
+  accept or dismiss it comes later in 0.8.2). What the DM **opens in Recall** is taken into memory by the next
+  session's job: opened entries count as recalled, and an opened passage no entry names yet is shown to the memory
+  step (only text a player could read).
+- **An entry the sessions learned is visible to the table only while a table passage names it.** After each index,
+  entries are linked to the passages that mention them; one named only in DM Notes, an unshared handout or DM lore
+  becomes DM-only and stays out of tales until something the table heard names it. The DM's own entries are never changed
+  by this. Passage ids now stay the same when the same text is written again, so saving unchanged DM Notes loses nothing.
 - **Usage counters (operator, off by default).** `vtt-admin settings set usage.counters on` has the server count, per
   day and campaign, how often features are used and by how many people; `vtt-admin usage show` lists them and which
   were never used, `usage export` writes CSV, `usage clear --yes` deletes them. Counts hold no text, name or account

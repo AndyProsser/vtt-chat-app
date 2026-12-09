@@ -6,7 +6,8 @@ import {
 } from '@vtt-chat-app/shared';
 
 import type { LlmUsage } from '../../consts/claude.js';
-import type { MemoryEntry } from '../memory.js';
+import type { MemoryEntry, MemoryRelation, MemorySuggestion } from '../memory.js';
+import { keyOf, namesOf } from '../names.js';
 import type { VocabularyTerm } from '../vocabulary.js';
 
 import type {
@@ -20,7 +21,11 @@ import type {
   TrackTranscript,
   JobModels,
 } from '../../types/index.js';
-import type { RecordsStore } from './recordsStore.js';
+import {
+  RECALL_MARK_MAX_PASSAGES,
+  type PendingRecallMarks,
+  type RecordsStore,
+} from './recordsStore.js';
 
 /** In-memory {@link RecordsStore} for tests and dry runs. */
 export class MemoryRecordsStore implements RecordsStore {
@@ -229,13 +234,55 @@ export class MemoryRecordsStore implements RecordsStore {
     this.memory.set(campaignId, kept);
     return all.length - kept.length;
   };
+  /** What the DM opened in Recall (test-facing); `passage` is the text a table could read, if any. */
+  recallMarks: {
+    id: string;
+    campaignId: string;
+    entryId?: string;
+    passage?: { id: string; label: string; text: string };
+    promotedAt?: number;
+  }[] = [];
+  /** How often each entry was recalled (test-facing). */
+  timesRecalled = new Map<string, number>();
+  pendingRecallMarks = async (campaignId: string): Promise<PendingRecallMarks> => {
+    const open = this.recallMarks.filter(
+      (m) => m.campaignId === campaignId && m.promotedAt === undefined,
+    );
+    return {
+      markIds: open.map((m) => m.id),
+      entryIds: [...new Set(open.flatMap((m) => (m.entryId ? [m.entryId] : [])))],
+      passages: open
+        .flatMap((m) => (m.passage ? [m.passage] : []))
+        .slice(0, RECALL_MARK_MAX_PASSAGES),
+    };
+  };
+  promoteRecallMarks = async (markIds: readonly string[], now: number): Promise<void> => {
+    for (const m of this.recallMarks) {
+      if (!markIds.includes(m.id) || m.promotedAt !== undefined) continue;
+      m.promotedAt = now;
+      if (m.entryId)
+        this.timesRecalled.set(m.entryId, (this.timesRecalled.get(m.entryId) ?? 0) + 1);
+    }
+  };
+  /** Near-miss names waiting for the DM (test-facing). */
+  suggestions: (MemorySuggestion & {
+    campaignId: string;
+    status: 'open' | 'dismissed' | 'accepted';
+  })[] = [];
+  /** Relations by campaign, keyed by the ordered pair of entry ids (test-facing). */
+  relations = new Map<string, Map<string, MemoryRelation>>();
   memoryApplied = async (recordingId: string) => this.appliedMemory.has(recordingId);
   saveMemory = async (
     campaignId: string,
     recordingId: string,
     entries: readonly MemoryEntry[],
     _now: number,
+    extras: {
+      relations?: readonly MemoryRelation[];
+      suggestions?: readonly MemorySuggestion[];
+    } = {},
   ): Promise<boolean> => {
+    const relations = extras.relations ?? [];
     if (this.appliedMemory.has(recordingId)) return false;
     const all = new Map((this.memory.get(campaignId) ?? []).map((e) => [e.id, e]));
     for (const e of entries) {
@@ -249,6 +296,18 @@ export class MemoryRecordsStore implements RecordsStore {
       );
     }
     this.memory.set(campaignId, [...all.values()]);
+    // As in Postgres: ends found by name or alias, one fact per ordered pair, a relation to nothing dropped.
+    const find = (name: string) => [...all.values()].find((e) => namesOf(e).includes(keyOf(name)));
+    const kept = this.relations.get(campaignId) ?? new Map<string, MemoryRelation>();
+    for (const r of relations) {
+      const from = find(r.from);
+      const to = find(r.to);
+      if (from && to && from.id !== to.id) kept.set(`${from.id}|${to.id}`, { ...r });
+    }
+    this.relations.set(campaignId, kept);
+    for (const x of extras.suggestions ?? [])
+      if (!this.suggestions.some((o) => o.entryId === x.entryId && keyOf(o.name) === keyOf(x.name)))
+        this.suggestions.push({ ...x, campaignId, status: 'open' });
     this.appliedMemory.add(recordingId);
     return true;
   };

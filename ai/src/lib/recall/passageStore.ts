@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 
 import type pg from 'pg';
 
@@ -85,6 +85,43 @@ const NEIGHBOURS = 2;
 const RARE_MIN_DOCS = 5;
 const RARE_FRACTION = 0.02;
 
+/**
+ * A passage's id, made from what it is rather than at random, so writing the same passage again (DM Notes saved
+ * unchanged, a session indexed twice) gives it the same id and whatever points at it (memory evidence, a Recall mark)
+ * keeps pointing. `ordinal` tells apart identical passages written together.
+ */
+export function passageId(p: PassageInput, ordinal: number): string {
+  const h = createHash('sha256')
+    .update(
+      [
+        p.campaignId,
+        p.source,
+        p.recordingId ?? '',
+        p.ref ?? '',
+        p.atMs ?? '',
+        p.page ?? '',
+        ordinal,
+        p.text,
+      ].join('\u0000'),
+    )
+    .digest();
+  h[6] = (h[6]! & 0x0f) | 0x50; // version 5 (name-based), so it reads as a UUID
+  h[8] = (h[8]! & 0x3f) | 0x80;
+  const x = h.subarray(0, 16).toString('hex');
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
+
+/** The ids for a batch: the nth copy of identical passages counts up. */
+function passageIds(passages: PassageInput[]): string[] {
+  const seen = new Map<string, number>();
+  return passages.map((p) => {
+    const key = passageId(p, 0);
+    const n = seen.get(key) ?? 0;
+    seen.set(key, n + 1);
+    return n === 0 ? key : passageId(p, n);
+  });
+}
+
 const inScope = (p: PassageInput & { id: string }, campaignId: string, scope: PassageScope) =>
   p.campaignId === campaignId &&
   p.source === scope.source &&
@@ -160,7 +197,8 @@ export class MemoryPassageStore implements PassageStore {
   async replace(campaignId: string, scope: PassageScope, passages: PassageInput[]): Promise<void> {
     assertInScope(campaignId, scope, passages);
     this.rows = this.rows.filter((p) => !inScope(p, campaignId, scope));
-    for (const p of passages) this.rows.push({ ...p, id: randomUUID(), seq: this.seq++ });
+    const ids = passageIds(passages);
+    passages.forEach((p, i) => this.rows.push({ ...p, id: ids[i]!, seq: this.seq++ }));
   }
 
   async refreshLexemes(campaignId: string): Promise<void> {
@@ -334,13 +372,14 @@ export class PostgresPassageStore implements PassageStore {
         [campaignId, scope.source, scope.recordingId ?? null, scope.ref ?? null],
       );
       const now = Date.now();
-      for (const p of passages)
+      const ids = passageIds(passages);
+      for (const [i, p] of passages.entries())
         await client.query(
           `INSERT INTO recall_passages (id, campaign_id, source, recording_id, at_ms, ref, label, visibility,
              source_ids, text, embedding, model, created_at, media_id, page, audience)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::public.vector, $12, $13, $14, $15, $16)`,
           [
-            randomUUID(),
+            ids[i],
             p.campaignId,
             p.source,
             p.recordingId,

@@ -227,6 +227,48 @@ describe.each(harnesses)('the %s passage store', (_name, open) => {
     expect(sources).not.toContain(other);
   });
 
+  it('gives a passage the same id when it is written again with the same text, so what points at it survives', async () => {
+    const rec = await h.recording(campaign, 1);
+    const scope = { source: 'transcript' as const, recordingId: rec };
+    const batch = (texts: string[]) =>
+      texts.map((text, i) =>
+        input(campaign, { recordingId: rec, atMs: i * 1000, text, embedding: null, model: null }),
+      );
+    const idsOf = async () =>
+      new Map((await h.store.missingEmbeddings(campaign, 100)).map((r) => [r.text, r.id]));
+    await h.store.replace(campaign, scope, batch(['alpha one', 'beta two', 'gamma three']));
+    const before = await idsOf();
+    await h.store.replace(campaign, scope, batch(['alpha one', 'beta CHANGED', 'gamma three']));
+    const after = await idsOf();
+    expect(after.get('alpha one')).toBe(before.get('alpha one'));
+    expect(after.get('gamma three')).toBe(before.get('gamma three'));
+    expect(after.get('beta CHANGED')).not.toBe(before.get('beta two'));
+  });
+
+  it('gives identical passages in one batch different ids, and another campaign’s the same text a different id', async () => {
+    const rec = await h.recording(campaign, 1);
+    const other = await h.campaign();
+    const otherRec = await h.recording(other, 1);
+    const same = (c: string, r: string) =>
+      [0, 0].map(() =>
+        input(c, { recordingId: r, atMs: 0, text: 'same words', embedding: null, model: null }),
+      );
+    await h.store.replace(
+      campaign,
+      { source: 'transcript', recordingId: rec },
+      same(campaign, rec),
+    );
+    await h.store.replace(
+      other,
+      { source: 'transcript', recordingId: otherRec },
+      same(other, otherRec),
+    );
+    const mine = (await h.store.missingEmbeddings(campaign, 100)).map((r) => r.id);
+    const theirs = (await h.store.missingEmbeddings(other, 100)).map((r) => r.id);
+    expect(new Set(mine).size).toBe(2);
+    expect(mine.some((id) => theirs.includes(id))).toBe(false);
+  });
+
   it('replaces one handout’s passages and leaves the others', async () => {
     for (const ref of ['h1', 'h2'])
       await h.store.replace(campaign, { source: 'handout', ref }, [

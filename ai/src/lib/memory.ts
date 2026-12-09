@@ -7,7 +7,17 @@
  * five sessions later works by name or alias, and a CPU-only server only ever puts a few hundred words of it in a prompt.
  */
 
-export const MEMORY_KINDS = ['npc', 'creature', 'location', 'faction', 'quest', 'item'] as const;
+import { keyOf, mentions, namesOf, nearMiss } from './names.js';
+
+export const MEMORY_KINDS = [
+  'npc',
+  'creature',
+  'location',
+  'faction',
+  'quest',
+  'item',
+  'thread',
+] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
 export const MEMORY_KIND_LABELS: Record<MemoryKind, string> = {
@@ -17,6 +27,7 @@ export const MEMORY_KIND_LABELS: Record<MemoryKind, string> = {
   faction: 'group',
   quest: 'quest',
   item: 'item',
+  thread: 'thread',
 };
 
 export interface MemoryEntry {
@@ -48,6 +59,7 @@ export const MEMORY_TO_GLOSSARY_KIND = {
   faction: 'group',
   quest: 'quest',
   item: 'item',
+  thread: 'thread',
 } as const satisfies Record<MemoryKind, string>;
 export const GLOSSARY_TO_MEMORY_KIND: Record<string, MemoryKind | undefined> = Object.fromEntries(
   Object.entries(MEMORY_TO_GLOSSARY_KIND).map(([m, g]) => [g, m as MemoryKind]),
@@ -61,7 +73,17 @@ export interface MemoryUpdate {
   gist: string;
 }
 
+/** One line between two entries: "Osric Fennwater" – sold the party a forged map – "Crimson Hand". Names, not ids. */
+export interface MemoryRelation {
+  from: string;
+  to: string;
+  fact: string;
+}
+
 export const MEMORY_GIST_MAX_WORDS = 25;
+/** The most relations one session may add or change. */
+export const MEMORY_MAX_RELATIONS = 30;
+const RELATION_FACT_MAX_CHARS = 400;
 const GIST_MAX_CHARS = 400;
 const NAME_MAX_CHARS = 100;
 /** The most entries one session may add or change: a session is a few dozen things at the most, and a runaway model is not memory. */
@@ -71,27 +93,6 @@ export const MEMORY_MAX_SHOWN_FOR_UPDATE = 40;
 export const MEMORY_MAX_SHOWN_FOR_TALE = 12;
 
 const words = (text: string): string[] => text.split(/\s+/).filter((w) => w !== '');
-const keyOf = (name: string): string =>
-  name
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N} ]/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** Every spelling an entry answers to, as match keys. */
-const namesOf = (entry: { name: string; aliases: readonly string[] }): string[] =>
-  [entry.name, ...entry.aliases].map(keyOf).filter((k) => k !== '');
-
-const escapeRegex = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** Whether the text mentions this name or one of its aliases, as whole words, any case. */
-const mentions = (text: string, entry: { name: string; aliases: readonly string[] }): boolean =>
-  [entry.name, ...entry.aliases]
-    .filter((n) => keyOf(n).length >= 3)
-    .some((n) =>
-      new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(n.trim())}(?![\\p{L}\\p{N}])`, 'iu').test(text),
-    );
-
 /**
  * The known entries a piece of text mentions, most-seen first, plus (when asked) every open quest: a quest is what the
  * party is still carrying, so it is worth showing even when the notes do not name it.
@@ -138,6 +139,8 @@ export function buildMemoryPrompt(
       '- Keep the name as the notes spell it, and the other names the notes use for it (a title, a nickname).',
       '- For an entry already in the memory (below) that the notes mention again, give it again with its name as it is in the memory and a gist that keeps what was known and adds what is new, if anything is. Leave out an entry the notes do not mention.',
       '- A quest is a task the party took up: when the notes show it done or given up, say so in its gist.',
+      '- A thread is an open question or mystery the party is following ("Who is the Crimson Hand?"): give it as an entry of kind thread, and when the notes answer it, say so in its gist.',
+      `- After the entries, you may add lines saying how two entries are connected, in this form: relation | from name | to name | fact. The fact is one short sentence ("sold the party a forged map"). Use the names of entries as they are in your answer or in the memory. At most ${MEMORY_MAX_RELATIONS} of them. Only connections the notes state.`,
       `- At most ${MEMORY_MAX_UPDATES} lines. If nothing is worth keeping, answer with the single word NONE.`,
     ].join('\n'),
     known.length > 0
@@ -149,12 +152,20 @@ export function buildMemoryPrompt(
   ].join('\n\n');
 }
 
+/** What a model's answer holds: entries, and the lines that connect them. */
+export interface MemoryAnswer {
+  entries: MemoryUpdate[];
+  relations: MemoryRelation[];
+}
+
 /**
- * Reads the model's lines. Forgiving about bullets, quoting and a preamble; a line that is not `kind | name | ... | gist` is
- * skipped. Returns undefined only when the answer has neither entries nor an explicit NONE, which means it was not an answer.
+ * Reads the model's lines. Forgiving about bullets, quoting and a preamble; a line that is neither `kind | name | ... |
+ * gist` nor `relation | from | to | fact` is skipped. Returns undefined only when the answer has no entry, no relation
+ * and no explicit NONE, which means it was not an answer.
  */
-export function parseMemoryUpdate(text: string): MemoryUpdate[] | undefined {
-  const out: MemoryUpdate[] = [];
+export function parseMemoryAnswer(text: string): MemoryAnswer | undefined {
+  const entries: MemoryUpdate[] = [];
+  const relations: MemoryRelation[] = [];
   let sawNone = false;
   for (const raw of text.split('\n')) {
     const line = raw.trim().replace(/^(?:[-*•]|\d+[.)])\s+/, '');
@@ -163,6 +174,20 @@ export function parseMemoryUpdate(text: string): MemoryUpdate[] | undefined {
       continue;
     }
     const cells = line.split('|').map((c) => c.trim().replace(/^["'`*_]+|["'`*_]+$/g, ''));
+    if (/^relations?$/i.test(cells[0] ?? '')) {
+      const from = cells[1]?.slice(0, NAME_MAX_CHARS) ?? '';
+      const to = cells[2]?.slice(0, NAME_MAX_CHARS) ?? '';
+      const fact = cells.slice(3).join(' | ').trim().slice(0, RELATION_FACT_MAX_CHARS);
+      if (
+        from !== '' &&
+        to !== '' &&
+        fact !== '' &&
+        keyOf(from) !== keyOf(to) &&
+        relations.length < MEMORY_MAX_RELATIONS
+      )
+        relations.push({ from, to, fact });
+      continue;
+    }
     if (cells.length < 4) continue;
     const kind = cells[0]!.toLowerCase().replace(/[^a-z]/g, '');
     const asKind = (MEMORY_KINDS as readonly string[]).includes(kind)
@@ -173,7 +198,9 @@ export function parseMemoryUpdate(text: string): MemoryUpdate[] | undefined {
           ? 'location'
           : kind === 'group' || kind === 'organisation' || kind === 'organization'
             ? 'faction'
-            : undefined;
+            : kind === 'mystery' || kind === 'plot'
+              ? 'thread'
+              : undefined;
     const name = cells[1]!.slice(0, NAME_MAX_CHARS);
     // The gist is the last cell; a stray "|" in it would have split it, so take everything after the aliases.
     const gist = cells.slice(3).join(' | ').trim();
@@ -184,15 +211,39 @@ export function parseMemoryUpdate(text: string): MemoryUpdate[] | undefined {
           .split(',')
           .map((a) => a.trim())
           .filter((a) => a !== '' && keyOf(a) !== keyOf(name));
-    out.push({
-      kind: asKind,
-      name,
-      aliases: [...new Set(aliases)].slice(0, 6),
-      gist: shortGist(gist),
-    });
-    if (out.length >= MEMORY_MAX_UPDATES) break;
+    if (entries.length < MEMORY_MAX_UPDATES)
+      entries.push({
+        kind: asKind,
+        name,
+        aliases: [...new Set(aliases)].slice(0, 6),
+        gist: shortGist(gist),
+      });
   }
-  return out.length > 0 || sawNone ? out : undefined;
+  return entries.length > 0 || relations.length > 0 || sawNone ? { entries, relations } : undefined;
+}
+
+/** The entries alone: what {@link parseMemoryAnswer} reads, without the relations. */
+export const parseMemoryUpdate = (text: string): MemoryUpdate[] | undefined =>
+  parseMemoryAnswer(text)?.entries;
+
+/**
+ * Puts each relation's ends under the names the entries really have (the model may say an alias), and drops one with
+ * an end no entry answers to, a relation of an entry to itself, and all but the last fact for the same pair.
+ */
+export function resolveRelations(
+  entries: readonly MemoryEntry[],
+  relations: readonly MemoryRelation[],
+): MemoryRelation[] {
+  const byName = new Map<string, MemoryEntry>();
+  for (const e of entries) for (const k of namesOf(e)) byName.set(k, e);
+  const out = new Map<string, MemoryRelation>();
+  for (const r of relations) {
+    const from = byName.get(keyOf(r.from));
+    const to = byName.get(keyOf(r.to));
+    if (!from || !to || from.id === to.id) continue;
+    out.set(`${from.id}|${to.id}`, { from: from.name, to: to.name, fact: r.fact });
+  }
+  return [...out.values()];
 }
 
 /** At most `MEMORY_GIST_MAX_WORDS` words (and 400 characters), cut at a word. */
@@ -210,18 +261,56 @@ export function shortGist(text: string): string {
  * updated in place, otherwise a new one is made. Returns only the entries that are new or changed, ready for the store to
  * save; `newId` supplies ids so the tests need no randomness.
  */
-export function applyMemoryUpdate(
+export const applyMemoryUpdate = (
   known: readonly MemoryEntry[],
   updates: readonly MemoryUpdate[],
   context: { recordingId: string; now: number; newId: () => string },
-): MemoryEntry[] {
+): MemoryEntry[] => planMemoryUpdate(known, updates, context).changed;
+
+/** A name the model gave that is nearly one already known: held for the DM to accept as an alias, or dismiss. */
+export interface MemorySuggestion {
+  /** The entry it may be another spelling of. */
+  entryId: string;
+  name: string;
+  kind: MemoryKind;
+  aliases: string[];
+  gist: string;
+}
+
+/**
+ * {@link applyMemoryUpdate}, and the near-miss names it set aside: an update whose name is no known name but nearly one
+ * (by the shared matcher) makes no new entry and no change; it becomes a suggestion, once per entry and spelling.
+ */
+export function planMemoryUpdate(
+  known: readonly MemoryEntry[],
+  updates: readonly MemoryUpdate[],
+  context: { recordingId: string; now: number; newId: () => string },
+): { changed: MemoryEntry[]; suggestions: MemorySuggestion[] } {
   const byName = new Map<string, MemoryEntry>();
   for (const e of known) for (const k of namesOf(e)) byName.set(k, e);
   const touched = new Map<string, MemoryEntry>();
+  const suggestions = new Map<string, MemorySuggestion>();
   for (const u of updates) {
     const match = namesOf(u)
       .map((k) => byName.get(k))
       .find((e) => e !== undefined);
+    if (!match) {
+      const near = known.find((e) =>
+        [e.name, ...e.aliases].some((n) => [u.name, ...u.aliases].some((m) => nearMiss(n, m))),
+      );
+      if (near) {
+        const key = `${near.id}|${keyOf(u.name)}`;
+        if (!suggestions.has(key))
+          suggestions.set(key, {
+            entryId: near.id,
+            name: u.name,
+            kind: u.kind,
+            aliases: u.aliases,
+            gist: u.gist,
+          });
+        continue;
+      }
+    }
     const base: MemoryEntry = match
       ? (touched.get(match.id) ?? match)
       : {
@@ -257,5 +346,5 @@ export function applyMemoryUpdate(
     touched.set(next.id, next);
     for (const k of namesOf(next)) byName.set(k, next);
   }
-  return [...touched.values()];
+  return { changed: [...touched.values()], suggestions: [...suggestions.values()] };
 }

@@ -385,6 +385,161 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
       });
     });
 
+    it('saves relations with the entries, one fact for a pair, updated when it changes', async () => {
+      const rec = await recording();
+      const rec2 = await recording();
+      const fresh = (name: string) => ({
+        id: randomUUID(),
+        kind: 'npc' as const,
+        name,
+        aliases: [],
+        gist: 'x',
+        firstRecordingId: rec,
+        firstSeen: 1,
+        lastSeen: 1,
+        timesSeen: 1,
+      });
+      await store.saveMemory(campaign, rec, [fresh('Pim Bell'), fresh('Mabel Thrupp')], 1, {
+        relations: [
+          { from: 'Pim Bell', to: 'Mabel Thrupp', fact: 'ferried by' },
+          { from: 'Pim Bell', to: 'Nobody Known', fact: 'dropped: no such entry' },
+        ],
+      });
+      await store.saveMemory(campaign, rec2, [], 2, {
+        relations: [{ from: 'Pim Bell', to: 'Mabel Thrupp', fact: 'now owes her money' }],
+      });
+      const { rows } = await db.pool.query(
+        `SELECT f.term AS "from", t.term AS "to", r.fact, r.first_recording_id, r.last_recording_id
+           FROM glossary_relations r JOIN glossary_terms f ON f.id = r.from_id JOIN glossary_terms t ON t.id = r.to_id
+          WHERE r.campaign_id = $1`,
+        [campaign],
+      );
+      expect(rows).toEqual([
+        {
+          from: 'Pim Bell',
+          to: 'Mabel Thrupp',
+          fact: 'now owes her money',
+          first_recording_id: rec,
+          last_recording_id: rec2,
+        },
+      ]);
+    });
+
+    it('keeps a near-miss name as a suggestion once, and does not bring a dismissed one back', async () => {
+      const rec = await recording();
+      const rec2 = await recording();
+      const [osric] = await store.listMemory(campaign);
+      const near = {
+        entryId: osric!.id,
+        name: 'Osrick Fennwater',
+        kind: 'npc' as const,
+        aliases: [],
+        gist: 'x',
+      };
+      await store.saveMemory(campaign, rec, [], 1, { suggestions: [near, near] });
+      await db.pool.query(`UPDATE glossary_suggestions SET status = 'dismissed'`);
+      await store.saveMemory(campaign, rec2, [], 2, { suggestions: [near] });
+      const { rows } = await db.pool.query(
+        'SELECT name, kind, status, entry_id FROM glossary_suggestions WHERE campaign_id = $1',
+        [campaign],
+      );
+      expect(rows).toEqual([
+        { name: 'Osrick Fennwater', kind: 'person', status: 'dismissed', entry_id: osric!.id },
+      ]);
+    });
+
+    it('refuses a suggestion about another campaign’s entry', async () => {
+      const rec = await recording();
+      const [osric] = await store.listMemory(campaign);
+      const other = await db.campaign();
+      const otherRec = randomUUID();
+      await db.pool.query(
+        `INSERT INTO recordings (id, campaign_id, started_at, stopped_at, status) VALUES ($1, $2, 1, 1, 'processed')`,
+        [otherRec, other],
+      );
+      await store.saveMemory(other, otherRec, [], 1, {
+        suggestions: [{ entryId: osric!.id, name: 'Osrick', kind: 'npc', aliases: [], gist: 'x' }],
+      });
+      expect((await db.pool.query('SELECT 1 FROM glossary_suggestions')).rowCount).toBe(0);
+      void rec;
+    });
+
+    it('finds what the DM opened in Recall, hands on only table passages no entry names, and promotes once', async () => {
+      const [osric] = await store.listMemory(campaign);
+      const p = (visibility: 'table' | 'dm', text: string) => {
+        const id = randomUUID();
+        return db.pool
+          .query(
+            `INSERT INTO recall_passages (id, campaign_id, source, label, visibility, audience, text, created_at)
+             VALUES ($1, $2, 'notes', 'Session 1', $3, 'dm', $4, 1)`,
+            [id, campaign, visibility, text],
+          )
+          .then(() => id);
+      };
+      const open = await p('table', 'Vasco sold rope. '.repeat(200));
+      const secret = await p('dm', 'The bell is cursed.');
+      const named = await p('table', 'Osric rang the bell.');
+      await db.pool.query(
+        'INSERT INTO glossary_evidence (entry_id, passage_id, campaign_id) VALUES ($1, $2, $3)',
+        [osric!.id, named, campaign],
+      );
+      const mark = (passageId: string | null, entryId: string | null, day: string) => {
+        const id = randomUUID();
+        return db.pool
+          .query(
+            `INSERT INTO recall_marks (id, campaign_id, dm_user_id, passage_id, entry_id, day, opened_at)
+             VALUES ($1, $2, $3, $4, $5, $6, 1)`,
+            [id, campaign, randomUUID(), passageId, entryId, day],
+          )
+          .then(() => id);
+      };
+      const ids = [
+        await mark(open, null, '2026-12-01'),
+        await mark(secret, null, '2026-12-01'),
+        await mark(named, null, '2026-12-01'),
+        await mark(null, osric!.id, '2026-12-01'),
+        await mark(null, osric!.id, '2026-12-02'),
+      ];
+      const found = await store.pendingRecallMarks(campaign);
+      expect(found.markIds.sort()).toEqual([...ids].sort());
+      expect(found.entryIds).toEqual([osric!.id]);
+      expect(found.passages.map((x) => x.id)).toEqual([open]);
+      expect(found.passages[0]!.text.length).toBeLessThanOrEqual(1200);
+      await store.promoteRecallMarks(ids, 99);
+      await store.promoteRecallMarks(ids, 100);
+      const { rows } = await db.pool.query(
+        'SELECT times_recalled FROM glossary_terms WHERE id = $1',
+        [osric!.id],
+      );
+      expect(rows[0].times_recalled).toBe(2);
+      expect((await store.pendingRecallMarks(campaign)).markIds).toEqual([]);
+    });
+
+    it('lists and writes threads as entries of their own kind', async () => {
+      const rec = await recording();
+      await store.saveMemory(
+        campaign,
+        rec,
+        [
+          {
+            id: randomUUID(),
+            kind: 'thread',
+            name: 'Who rings the bell?',
+            aliases: [],
+            gist: 'unknown',
+            firstRecordingId: rec,
+            firstSeen: 1,
+            lastSeen: 1,
+            timesSeen: 1,
+          },
+        ],
+        1,
+      );
+      expect(
+        (await store.listMemory(campaign)).find((e) => e.name === 'Who rings the bell?')?.kind,
+      ).toBe('thread');
+    });
+
     it('writes a new entry as one the sessions taught, and leaves the DM’s text alone', async () => {
       const rec = await recording();
       const [osric] = await store.listMemory(campaign);

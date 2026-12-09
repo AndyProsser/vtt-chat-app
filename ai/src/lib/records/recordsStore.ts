@@ -12,7 +12,7 @@ import type {
   JobModels,
 } from '../../types/index.js';
 import type { LlmUsage } from '../../consts/claude.js';
-import type { MemoryEntry } from '../memory.js';
+import type { MemoryEntry, MemoryRelation, MemorySuggestion } from '../memory.js';
 import type { VocabularyTerm } from '../vocabulary.js';
 
 /**
@@ -20,6 +20,17 @@ import type { VocabularyTerm } from '../vocabulary.js';
  * the tests. Kept narrow on purpose: the privacy rule "a private track is never transcribed" is
  * enforced here (`listTranscripts` never returns private tracks) and again by a database trigger.
  */
+/** What {@link RecordsStore.pendingRecallMarks} finds. */
+export interface PendingRecallMarks {
+  markIds: string[];
+  entryIds: string[];
+  passages: { id: string; label: string; text: string }[];
+}
+
+/** The most marked passages shown to the memory step in one job, and the most characters of each. */
+export const RECALL_MARK_MAX_PASSAGES = 8;
+export const RECALL_MARK_MAX_CHARS = 1200;
+
 export interface RecordsStore {
   getRecording(id: string): Promise<Recording | undefined>;
   putRecording(recording: Recording): Promise<void>;
@@ -120,7 +131,8 @@ export interface RecordsStore {
   /** Whether this recording has already taught the memory (so a retry or a reprocess does not count a session twice). */
   memoryApplied(recordingId: string): Promise<boolean>;
   /**
-   * Saves new and changed entries and marks the recording as applied, in one step. `false`, and nothing saved, when it
+   * Saves new and changed entries (and the relations between entries, one fact per pair, by name; one naming an entry
+   * that is not there is dropped, and the near-miss names waiting for the DM) and marks the recording as applied, in one step. `false`, and nothing saved, when it
    * was already applied. Saving zero entries still marks it.
    */
   saveMemory(
@@ -128,7 +140,16 @@ export interface RecordsStore {
     recordingId: string,
     entries: readonly MemoryEntry[],
     now: number,
+    extras?: { relations?: readonly MemoryRelation[]; suggestions?: readonly MemorySuggestion[] },
   ): Promise<boolean>;
+  /**
+   * What the DM opened in Recall that memory has not taken in yet (0.8.2): the marks' ids; the entries opened; and the
+   * passages opened that no entry yet names, if a table could read them (a DM-only passage is never handed on), each
+   * cut to a short text. Nothing changes until {@link promoteRecallMarks}.
+   */
+  pendingRecallMarks(campaignId: string): Promise<PendingRecallMarks>;
+  /** Marks these as taken in, once: each opened entry counts as recalled (`times_recalled`) as often as it was opened. */
+  promoteRecallMarks(markIds: readonly string[], now: number): Promise<void>;
   /** Adds what a job used of Claude to the job's total (`vtt-admin jobs list` shows it). */
   addJobUsage(jobId: string, usage: LlmUsage): Promise<void>;
   /** Notes which models a job used (`vtt-admin jobs list` and `status` show them); the latest attempt's answer replaces the last. */

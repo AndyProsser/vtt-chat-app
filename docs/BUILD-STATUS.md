@@ -17,6 +17,19 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.2 phase 3 (in progress), 2026-12-09: memory learns (built and tested; not run on a real campaign)
+
+- Built: derived passage ids; the shared name matcher (`ai/src/lib/names.ts`); `glossary_evidence` and entry visibility
+  following it (refreshed at the end of every index job); relations and threads in the memory call (one fact per pair);
+  near-miss names held in `glossary_suggestions`; Recall marks promoted (entries counted as recalled, table-readable
+  opened passages offered to the memory step). `ai` 588 tests on Postgres 18 (512 in memory), backend 1261 / 1221.
+- **Not confirmed:** what a real model writes for `relation` and `thread` lines (the prompt is new and untried on a
+  real model), how many near-misses a real campaign makes, and the evidence refresh time on a campaign with thousands of
+  passages (it is one full-text query per entry).
+- **Gaps:** nothing shows suggestions, relations or evidence yet (phase 5 is the screen); evidence is refreshed at the end of
+  an index job, not on each live chat or DM Notes save, so an entry's visibility can lag by hours; a thread has no
+  open/resolved state beyond its gist; a marked DM-only passage is counted but never offered to the memory step.
+
 ## 0.8.2 phase 2 (in progress), 2026-12-09: usage counters (built and tested; not run on a server)
 
 - Built: the `usage.counters` setting (off by default), daily per-campaign counts with salted per-day hashes for "how

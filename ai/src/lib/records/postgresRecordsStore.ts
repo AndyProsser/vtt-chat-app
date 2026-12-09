@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   DEFAULT_BARD,
   isBardId,
@@ -21,9 +23,20 @@ import type {
   JobModels,
 } from '../../types/index.js';
 import type { LlmUsage } from '../../consts/claude.js';
-import { GLOSSARY_TO_MEMORY_KIND, MEMORY_TO_GLOSSARY_KIND, type MemoryEntry } from '../memory.js';
+import {
+  GLOSSARY_TO_MEMORY_KIND,
+  MEMORY_TO_GLOSSARY_KIND,
+  type MemoryEntry,
+  type MemoryRelation,
+  type MemorySuggestion,
+} from '../memory.js';
 import type { VocabularyTerm } from '../vocabulary.js';
-import type { RecordsStore } from './recordsStore.js';
+import {
+  RECALL_MARK_MAX_CHARS,
+  RECALL_MARK_MAX_PASSAGES,
+  type PendingRecallMarks,
+  type RecordsStore,
+} from './recordsStore.js';
 
 type Row = Record<string, unknown>;
 
@@ -485,7 +498,7 @@ export class PostgresRecordsStore implements RecordsStore {
     const { rows } = await this.pool.query<Row>(
       // Memory lives in the glossary (0.8.0): every entry of a kind memory knows, the DM's own included.
       `SELECT * FROM glossary_terms WHERE campaign_id = $1
-          AND kind IN ('person', 'creature', 'place', 'group', 'quest', 'item')
+          AND kind IN ('person', 'creature', 'place', 'group', 'quest', 'item', 'thread')
         ORDER BY times_seen DESC, lower(term)`,
       [campaignId],
     );
@@ -557,7 +570,13 @@ export class PostgresRecordsStore implements RecordsStore {
     recordingId: string,
     entries: readonly MemoryEntry[],
     now: number,
+    extras: {
+      relations?: readonly MemoryRelation[];
+      suggestions?: readonly MemorySuggestion[];
+    } = {},
   ): Promise<boolean> {
+    const relations = extras.relations ?? [];
+    const suggestions = extras.suggestions ?? [];
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
@@ -599,8 +618,93 @@ export class PostgresRecordsStore implements RecordsStore {
           [...args, e.name, MEMORY_TO_GLOSSARY_KIND[e.kind], e.firstSeen, e.firstRecordingId],
         );
       }
+      // Relations name their ends; each is found by its term or an alias, any case, within this campaign. A fact for a
+      // pair already related replaces the old one.
+      const idOf = `(SELECT id FROM glossary_terms WHERE campaign_id = $1 AND (lower(term) = lower($2)
+          OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(aliases) a WHERE lower(a) = lower($2))) LIMIT 1)`;
+      for (const r of relations)
+        await client.query(
+          `INSERT INTO glossary_relations (id, campaign_id, from_id, to_id, fact, first_recording_id, last_recording_id)
+           SELECT $4, $1, f.id, t.id, $5, $6, $6
+             FROM (SELECT ${idOf} AS id) f,
+                  (SELECT ${idOf.replaceAll('$2', '$3')} AS id) t
+            WHERE f.id IS NOT NULL AND t.id IS NOT NULL AND f.id <> t.id
+           ON CONFLICT (from_id, to_id) DO UPDATE SET fact = EXCLUDED.fact, last_recording_id = EXCLUDED.last_recording_id`,
+          [campaignId, r.from, r.to, randomUUID(), r.fact, recordingId],
+        );
+      // A near-miss name waits for the DM; one seen before (open, dismissed or accepted) is not made again.
+      for (const x of suggestions)
+        await client.query(
+          `INSERT INTO glossary_suggestions (id, campaign_id, entry_id, name, kind, aliases, gist, recording_id, created_at)
+           SELECT $1, $2, g.id, $4, $5, $6::jsonb, $7, $8, $9 FROM glossary_terms g WHERE g.id = $3 AND g.campaign_id = $2
+           ON CONFLICT DO NOTHING`,
+          [
+            randomUUID(),
+            campaignId,
+            x.entryId,
+            x.name,
+            MEMORY_TO_GLOSSARY_KIND[x.kind],
+            JSON.stringify(x.aliases),
+            x.gist,
+            recordingId,
+            now,
+          ],
+        );
       await client.query('COMMIT');
       return true;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async pendingRecallMarks(campaignId: string): Promise<PendingRecallMarks> {
+    const { rows: marks } = await this.pool.query<{
+      id: string;
+      passage_id: string | null;
+      entry_id: string | null;
+    }>(
+      'SELECT id, passage_id, entry_id FROM recall_marks WHERE campaign_id = $1 AND promoted_at IS NULL ORDER BY opened_at',
+      [campaignId],
+    );
+    const passageIds = [...new Set(marks.flatMap((m) => (m.passage_id ? [m.passage_id] : [])))];
+    const { rows: passages } =
+      passageIds.length === 0
+        ? { rows: [] as { id: string; label: string; text: string }[] }
+        : await this.pool.query<{ id: string; label: string; text: string }>(
+            `SELECT p.id, p.label, left(p.text, $3) AS text FROM recall_passages p
+              WHERE p.campaign_id = $1 AND p.id = ANY ($2::uuid[]) AND p.visibility = 'table'
+                AND NOT EXISTS (SELECT 1 FROM glossary_evidence e WHERE e.passage_id = p.id)
+              ORDER BY p.created_at DESC LIMIT $4`,
+            [campaignId, passageIds, RECALL_MARK_MAX_CHARS, RECALL_MARK_MAX_PASSAGES],
+          );
+    return {
+      markIds: marks.map((m) => m.id),
+      entryIds: [...new Set(marks.flatMap((m) => (m.entry_id ? [m.entry_id] : [])))],
+      passages,
+    };
+  }
+
+  async promoteRecallMarks(markIds: readonly string[], now: number): Promise<void> {
+    if (markIds.length === 0) return;
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query<{ entry_id: string | null }>(
+        'UPDATE recall_marks SET promoted_at = $2 WHERE id = ANY ($1::uuid[]) AND promoted_at IS NULL RETURNING entry_id',
+        [markIds, now],
+      );
+      const counts = new Map<string, number>();
+      for (const r of rows)
+        if (r.entry_id) counts.set(r.entry_id, (counts.get(r.entry_id) ?? 0) + 1);
+      for (const [entryId, n] of counts)
+        await client.query(
+          'UPDATE glossary_terms SET times_recalled = times_recalled + $2 WHERE id = $1',
+          [entryId, n],
+        );
+      await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
