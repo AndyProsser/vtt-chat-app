@@ -17,6 +17,20 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.2, released 2026-12-09: memory grows (built and tested; the memory system not yet run end to end)
+
+- **Run by Andy:** dev builds `0.8.2-dev.1` to `dev.3` on the dev VM (server on dev.3 from 2026-12-09) and the desktop
+  app on Windows, Ubuntu (GNOME) and CachyOS (KDE): tray menu icons on every OS, Connecting… and the failed-join notice
+  behind a restrictive firewall, End Session and Hang Up, the Recall fixes. "All the other changes check out" (Andy).
+- **The Linux corner square** (since 0.8.0 or earlier) was found by bisecting the page in the inspector: the magic-item
+  glow's `filter: drop-shadow`. With it gone the main window's first paint fell from about 2.6 s to 0.4 s (debug build).
+- **Not confirmed:** the memory system as a whole over many sessions (one real recording, then the tale, brief,
+  Suggested updates and the worker's progress lines). That is 0.8.3's stress test
+  ([design](tracker/specs/2026-12-09-memory-stress-campaign-design.md)). The 90-second give-up after a network drop has
+  not been seen on a real network.
+- Checked before the tag: lint (no errors), typecheck, every npm workspace's tests, `cargo fmt`, clippy (no warnings)
+  and the Rust tests, after an `npm update` of the dependencies.
+
 ## 0.8.2 phase 5 (in progress), 2026-12-09: what the DM sees (built and tested; not looked at in the running app)
 
 - Built: glossary screen (gist edit, heard-in counts, relations with delete, Suggested updates with Accept/Dismiss for
@@ -25,8 +39,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 - **Not confirmed:** how the screen looks and reads in the real window (light and dark), and that `/npc` stays quick on a
   campaign with hundreds of people (the list is fetched once per campaign open, not per keystroke).
 - **Gaps:** search of the glossary and handouts through the shared framework is not a new screen: Recall and History
-  already reach entries and shared handouts since phase 1. The release itself (`0.8.2` section, version bump, tag) is not
-  done: nothing was tagged.
+  already reach entries and shared handouts since phase 1. The release followed on 2026-12-09 (above).
 
 ## 0.8.2 phase 4 (in progress), 2026-12-09: memory feeds the AI (built and tested; not run on a real model)
 

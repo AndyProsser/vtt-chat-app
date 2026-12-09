@@ -10,6 +10,37 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-09
+
+**Memory grows.** Campaign memory now learns relations and open threads, every AI call gets a short ranked package
+instead of a growing pile, Recall and History share one search, and the DM gets a glossary screen showing what memory
+knows. Also new tray menu icons and honest voice status. No protocol change: a 0.8.1 app works with a 0.8.2 server and
+the other way round. **Operators:** update the server; the first start re-indexes each campaign's tales in the
+background. **Players:** update the app for the tray, status and Linux fixes.
+
+### Added
+
+- **Memory learns more (nothing to switch on).** Each session's memory call now also writes **relations** (one line
+  between two entries, "sold the party a forged map"; one fact per pair, updated when it changes) and **threads** (open
+  questions the party follows) beside people, places and things. A name the model gives that is **nearly one already known**
+  ("Osrick Fennwater" for "Osric Fennwater") no longer makes a second entry: it waits as a suggestion (the glossary
+  screen lists it to accept or dismiss). What the DM **opens in Recall** is taken into memory by the next
+  session's job: opened entries count as recalled, and an opened passage no entry names yet is shown to the memory
+  step (only text a player could read).
+- **The glossary screen shows what memory knows.** Each entry shows its one-line description (editable; what you write
+  stays yours), how many sessions it was heard in and the last one, and its links to other entries (delete a wrong one).
+  A new **Suggested updates** list holds what memory left for you: a spelling it was unsure of ("may also be said
+  Osrick Fennwater": accept makes it another name for the entry, dismiss is remembered) and a new description for your
+  own entry. It uses an existing route with an optional field, so a 0.8.1 app and server still work together.
+- **Usage counters (operator, off by default).** `vtt-admin settings set usage.counters on` has the server count, per
+  day and campaign, how often features are used and by how many people; `vtt-admin usage show` lists them and which
+  were never used, `usage export` writes CSV, `usage clear --yes` deletes them. Counts hold no text, name or account
+  (a day's "how many people" uses a salted hash deleted when the day ends), come from requests the server already
+  handles, and stay on your server. Nothing in the app or the wire changes.
+- **`/npc-say` and `/npc-do`.** The DM's character commands are now two plainly named ones instead of `/npc` with a hidden `do`; the name list opens right after either. `/npc` and `/npc do` still work. For the DM, `/say` and `/do` stay the default as for a player, with the character forms listed right after them as choices.
+- **`/npc-say` and `/npc-do` offer the people memory has met.** After the names you have spoken as, the DM's suggestions list the
+  campaign's people (from the glossary), so someone the sessions taught can be picked before you have played them.
+
 ### Changed
 
 - **One search for Recall and History.** Both now read the same index, so the same words find the same moments. **Recall
@@ -28,39 +59,19 @@ the GitHub release notes and refuses to build a release without one. How to writ
   with up to two relations; the tale never gets a DM-only entry or a relation touching one.
 - **Whisper is told the names the sessions have learned.** A person, creature, place, group or item seen in two sessions
   (or opened in Recall) joins the starting prompt after the DM's own terms, so it is heard right the next time.
-- **A slow local AI call is judged by whether it is still going.** The local model's answer is read as it arrives: a call
-  is given up on only after a long silence (20 minutes before the first words on a slow CPU, 3 minutes between words after
-  that), the 45-minute ceiling stays, and the worker's log says every minute how far it has got.
-- **Memory learns more (nothing to switch on).** Each session's memory call now also writes **relations** (one line
-  between two entries, "sold the party a forged map"; one fact per pair, updated when it changes) and **threads** (open
-  questions the party follows) beside people, places and things. A name the model gives that is **nearly one already known**
-  ("Osrick Fennwater" for "Osric Fennwater") no longer makes a second entry: it waits as a suggestion (the glossary
-  screen lists it to accept or dismiss). What the DM **opens in Recall** is taken into memory by the next
-  session's job: opened entries count as recalled, and an opened passage no entry names yet is shown to the memory
-  step (only text a player could read).
 - **An entry the sessions learned is visible to the table only while a table passage names it.** After each index,
   entries are linked to the passages that mention them; one named only in DM Notes, an unshared handout or DM lore
   becomes DM-only and stays out of tales until something the table heard names it. The DM's own entries are never changed
   by this. Passage ids now stay the same when the same text is written again, so saving unchanged DM Notes loses nothing.
-- **Usage counters (operator, off by default).** `vtt-admin settings set usage.counters on` has the server count, per
-  day and campaign, how often features are used and by how many people; `vtt-admin usage show` lists them and which
-  were never used, `usage export` writes CSV, `usage clear --yes` deletes them. Counts hold no text, name or account
-  (a day's "how many people" uses a salted hash deleted when the day ends), come from requests the server already
-  handles, and stay on your server. Nothing in the app or the wire changes.
-- **The glossary screen shows what memory knows.** Each entry shows its one-line description (editable; what you write
-  stays yours), how many sessions it was heard in and the last one, and its links to other entries (delete a wrong one).
-  A new **Suggested updates** list holds what memory left for you: a spelling it was unsure of ("may also be said
-  Osrick Fennwater": accept makes it another name for the entry, dismiss is remembered) and a new description for your
-  own entry. It uses an existing route with an optional field, so a 0.8.1 app and server still work together.
-- **`/npc-say` and `/npc-do`.** The DM's character commands are now two plainly named ones instead of `/npc` with a hidden `do`; the name list opens right after either. `/npc` and `/npc do` still work. For the DM, `/say` and `/do` stay the default as for a player, with the character forms listed right after them as choices.
-- **`/npc-say` and `/npc-do` offer the people memory has met.** After the names you have spoken as, the DM's suggestions list the
-  campaign's people (from the glossary), so someone the sessions taught can be picked before you have played them.
+- **A slow local AI call is judged by whether it is still going.** The local model's answer is read as it arrives: a call
+  is given up on only after a long silence (20 minutes before the first words on a slow CPU, 3 minutes between words after
+  that), the 45-minute ceiling stays, and the worker's log says every minute how far it has got.
 - **Tray menu:** every item has a small icon in the menu's own icon column (on Windows, with no empty gap before the text). They are grey, except status (the same dot in green, amber or grey) and recording (red dot, amber pause, or a grey ring when not recording, shown to players too); Mute and Unmute show different icons. **End Session** moved into the DM's **Recording** menu and shows only after a
   recording stops. The DM keeps **Hang Up** while recording, greyed until the recording is stopped.
+- **Recall's clear button** is on the left of the search box, the same on every system (Windows hid it).
 
 ### Fixed
 
-- **Linux: the see-through square at the main window's top-left corner is gone.** It was the glow on magic loot icons: WebKitGTK drew each glowing icon's off-screen layer as a transparent square at the corner (showing a tiny copy of whatever was behind the window), and those glows also slowed the main window's first paint several times over. The glow is now a soft round halo drawn without a filter, and looks the same on every system.
 - **A failed voice join no longer shows you as Online.** Choosing Online or Away shows **Status: Connecting…** in the
   tray and tells the table only once voice has joined. Behind a firewall that blocks voice (UDP and port 7881) the join
   gives up after 25 seconds and you stay **Offline**. Only you are told, with a notice in the app and in the tray; the
@@ -68,6 +79,21 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **A network drop no longer leaves you "Online" with no voice.** A brief drop (a router restart, a switch from 5G to
   Wi-Fi) is rejoined by itself, as before. If voice cannot get back within 90 seconds you go **Offline**, with a short
   notice that disappears after 20 seconds. Go online again to rejoin.
+- **Linux: the see-through square at the main window's top-left corner is gone.** It was the glow on magic loot icons: WebKitGTK drew each glowing icon's off-screen layer as a transparent square at the corner (showing a tiny copy of whatever was behind the window), and those glows also slowed the main window's first paint several times over. The glow is now a soft round halo drawn without a filter, and looks the same on every system.
+- **Opening a DM Notes attachment from Recall** opens it in the window you are using (the Campaign pop-out, say), not
+  in the other copy of the Campaign panel.
+- **Linux and macOS:** no more "notification.is_permission_granted not allowed" error behind the scenes at every
+  window load.
+
+### Known limits
+
+- **Memory has not yet been through a long campaign.** Each part is tested, and it has run on short sessions, but the
+  whole of it (relations, threads, suggestions, visibility and the ranked package) has not been tested end to end over
+  many sessions. A staged stress test with planted mistakes is planned for 0.8.3. If memory gets something wrong, edit
+  or delete the entry in the glossary screen: your own entries are never changed by the AI.
+- **Merging two entries** (one person known by two names, a disguise) is not possible yet; it is planned for 0.9.
+- Usage counters are off unless the operator turns them on.
+- Global shortcuts still do not work on Linux with Wayland; use the tray menu.
 
 ## [0.8.1] - 2026-12-08
 
