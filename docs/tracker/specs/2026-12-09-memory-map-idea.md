@@ -81,3 +81,16 @@ reveals it. The link is safer; the merge is tidier. Probably both, with the link
 - **Disguises:** the "is secretly" link, a merge that goes DM-only, or both?
 - **Place containment:** is "lives at" enough, or should a place have real parents (the mine is in the hills)?
 - **When:** with the 0.9 wire change, or as a patch for the read-only map first?
+
+## Decisions (Andy, 2026-12-09)
+
+**Order.** (1) A read-only map in 0.8.x (no wire change). (2) Merge in 0.9.x. (3) Tagging and flagging later in 0.9.x. Every wire change waits for 0.9.
+
+**Answers to the open questions.**
+
+1. **Players get a map too**: read-only and limited. Privacy is a must; the target is 0.9 or later, once there is more data to judge what is safe to show.
+2. **Flag** means tagging or highlighting nodes (places and people) of importance so they are easier to find. DM-only.
+3. **Status** is one field, multi-select, used mainly as a filter or tag cloud.
+4. **Disguise and secret links** are DM-only.
+5. **Places are loose or tight, depending on the data and the zoom.** An NPC who owns a shop in Baldur's Gate shows at region zoom as part of a crowd at the city, at city zoom as one of more NPCs, and at district zoom as the shopkeeper. Hover or click shows the details (structured fields plus free Markdown text). So place containment (region, city, district) is needed, and the map's level of detail follows the zoom.
+6. **Timing:** wire changes go to 0.9.
