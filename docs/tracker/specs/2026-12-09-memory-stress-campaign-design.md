@@ -83,8 +83,8 @@ The dev PC (local stack) and the dev VM (`STRESS_TARGET` as an environment varia
 - Exactly how the scorer reads memory back (store versus API), so long as it sees what a DM sees and what a player sees.
 - Whether the enqueue path needs a small exported helper from `ai/` (preferred over duplicating logic in the driver).
 
-## Open points for Andy
+## Decisions (Andy, 2026-12-09; design approved)
 
-1. **Players on the VM:** synthetic accounts created by the loader (my proposal, so the VM stays tidy and the key can name them), or your real dev accounts as players?
-2. **Does the first `load` also upload `gm-notes.md`** to DM Notes (my proposal: yes, since DM notes are part of what memory reads)?
-3. **When can the VM spend CPU time on it:** each stage's memory and summary jobs run on a CPU-only box and I have not measured them for a 4,000-word session. The first stage will tell us; if it is too slow we shorten the later sessions, not the plants.
+1. **Accounts:** the DM is Andy's real account on the target server; the players are synthetic accounts created by the loader.
+2. **DM notes:** the first `load` uploads `gm-notes.md` to the campaign's DM Notes.
+3. **Speed:** not a concern. The VM is configured with a remote GPU for the AI jobs; the CPU fallback is known to be slow and is not what this test measures.
