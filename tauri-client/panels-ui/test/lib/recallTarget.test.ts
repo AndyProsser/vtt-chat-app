@@ -37,6 +37,18 @@ describe('where a Recall result opens', () => {
     await t.open();
     expect(calls).toEqual([['handout_view_open', { id: 'h1' }]]);
   });
+  it('opens a tale on the tab its kind belongs to', async () => {
+    const open = async (ref: string) => {
+      calls.length = 0;
+      await recallTarget(passage({ source: 'tale', recordingId: 'r1', ref }))!.open();
+      return calls;
+    };
+    expect(await open('session:')).toEqual([['session_view_open', { id: 'r1', tab: 'tale' }]]);
+    expect(await open('chapter:2')).toEqual([['session_view_open', { id: 'r1', tab: 'story' }]]);
+    expect(await open('character:Mira')).toEqual([
+      ['session_view_open', { id: 'r1', tab: 'heroes' }],
+    ]);
+  });
   it('opens DM Notes at the heading it came from', async () => {
     const t = recallTarget(passage({ source: 'dm-notes', ref: 'Secrets' }))!;
     await t.open();

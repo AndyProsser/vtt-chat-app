@@ -9,12 +9,13 @@ import {
   dmNotesDrafts,
   handoutDrafts,
   splitPdfPages,
+  taleDrafts,
   type Draft,
   type PdfPages,
 } from './drafts.js';
 import { EMBED_BATCH, RECALL_DIMENSIONS, type Embedder } from './embeddings.js';
 import type { PassageScope, PassageStore } from './passageStore.js';
-import type { RecallSources } from './sources.js';
+import type { RecallSources, RecordingParts } from './sources.js';
 
 /**
  * The bulk indexer (0.8.0, Recall): a processed session, or a whole campaign (the upgrade's backfill, a re-embed after
@@ -27,6 +28,11 @@ export const INDEX_PASSAGES_JOB = 'index-passages';
  * would re-embed every session for one notes save, hours on a no-AVX CPU.
  */
 export const INDEX_FILES_JOB = 'index-campaign-files';
+/**
+ * The 0.8.2 upgrade: a campaign indexed before tales were passages (and before chat knew its session) gets its tales and
+ * chat written once, not a whole re-embed of its sessions.
+ */
+export const INDEX_TALES_JOB = 'index-tales';
 /** A job handed back because people are in voice is tried again this much later. */
 export const VOICE_DEFER_MS = 300_000;
 
@@ -67,20 +73,23 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
 
   async function run(job: Job): Promise<void> {
     const settings = await deps.settings();
-    if (!settings.recall.enabled) return;
-    const embedder = await deps.embedder();
+    // Words are indexed whether or not Recall is on (History search reads them); vectors only when it is (0.8.2).
+    const meaning = settings.recall.enabled;
+    const embedder = meaning ? await deps.embedder() : undefined;
     // Stored under the configured model's name: a remote passed the probe, so its vectors are the same model's
-    // even when its tag differs (`nomic-embed-text:v1.5` and `:latest` were identical in the spike).
-    const model = settings.recall.model;
+    // even when its tag differs (`nomic-embed-text:v1.5` and `:latest` were identical in the spike). With Recall off
+    // nothing is embedded, and the empty name makes switching it on re-embed the campaign.
+    const model = meaning ? settings.recall.model : '';
 
     const quietCpu = async (): Promise<void> => {
-      if (embedder.where !== 'local') return;
+      if (embedder?.where !== 'local') return;
       while ((await deps.sources.voiceUsers()) > 0) {
         if (deps.defer) throw new Deferred();
         await sleep(VOICE_RECHECK_MS);
       }
     };
-    const embed = async (texts: string[]): Promise<number[][]> => {
+    const embed = async (texts: string[]): Promise<(number[] | null)[]> => {
+      if (!embedder) return texts.map(() => null);
       const out: number[][] = [];
       for (let i = 0; i < texts.length; i += EMBED_BATCH) {
         await quietCpu();
@@ -93,7 +102,12 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
       await deps.passages.replace(
         campaignId,
         scope,
-        drafts.map((d, i) => ({ ...d, campaignId, embedding: vectors[i]!, model })),
+        drafts.map((d, i) => ({
+          ...d,
+          campaignId,
+          embedding: vectors[i]!,
+          model: vectors[i] ? model : null,
+        })),
       );
     };
     const pdf = async (mediaId: string): Promise<PdfPages> => {
@@ -121,6 +135,8 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
           atMs: w.startMs,
           label: `Session ${n} · ${hms(w.startMs)}`,
           visibility: 'table',
+          // What was said is the table's to feed a tale, and the DM's alone to read: players have the tale.
+          audience: 'dm',
           sourceIds: w.trackIds,
           text: w.text,
         })),
@@ -140,12 +156,27 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
             atMs: null,
             label: `Session ${n} · ${name}${c.heading ? ` · ${c.heading}` : ''}`,
             visibility,
+            audience: 'dm' as const,
             text: c.text,
           })),
         );
       await markdown(parts.notes, 'notes', 'notes', 'table');
       await markdown(parts.dmSummary, 'dm-summary', 'DM brief', 'dm');
+      await writeTales(parts);
+      // Vectors are missing while Recall is off: say so, so switching it on re-embeds this campaign.
+      if (!meaning) await deps.sources.setIndexState(campaignId, '', RECALL_DIMENSIONS, now());
       return campaignId;
+    }
+
+    async function writeTales(parts: RecordingParts): Promise<void> {
+      await write(
+        parts.campaignId,
+        { source: 'tale', recordingId: parts.recordingId },
+        taleDrafts(parts.number, parts.tales).map((d) => ({
+          ...d,
+          recordingId: parts.recordingId,
+        })),
+      );
     }
 
     /** DM Notes and handouts, read after the voice gate so what is written is what is there now. */
@@ -168,23 +199,36 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
       const parts = (await deps.sources.campaignParts(campaignId))!;
       await write(campaignId, { source: 'chat' }, chatDrafts(parts.chat));
       for (const id of parts.recordingIds) await indexRecording(id);
-      const vectors = await embed(parts.terms.map((t) => t.text));
-      await deps.sources.setTermEmbeddings(
-        parts.terms.map((t, i) => ({ id: t.id, embedding: vectors[i]! })),
-      );
-      // Live writes whose embedding failed (the backend stores them without one) are filled here.
-      for (let batch = await deps.passages.missingEmbeddings(campaignId, 64); batch.length > 0;) {
-        const filled = await embed(batch.map((b) => b.text));
-        await deps.passages.setEmbeddings(
-          batch.map((b, i) => ({ id: b.id, embedding: filled[i]!, model })),
+      if (meaning) {
+        const vectors = await embed(parts.terms.map((t) => t.text));
+        await deps.sources.setTermEmbeddings(
+          parts.terms.map((t, i) => ({ id: t.id, embedding: vectors[i]! })),
         );
-        batch = await deps.passages.missingEmbeddings(campaignId, 64);
+        // Live writes whose embedding failed (the backend stores them without one) are filled here.
+        for (let batch = await deps.passages.missingEmbeddings(campaignId, 64); batch.length > 0;) {
+          const filled = await embed(batch.map((b) => b.text));
+          await deps.passages.setEmbeddings(
+            batch.map((b, i) => ({ id: b.id, embedding: filled[i]!, model })),
+          );
+          batch = await deps.passages.missingEmbeddings(campaignId, 64);
+        }
       }
       await deps.sources.setIndexState(campaignId, model, RECALL_DIMENSIONS, now());
     }
 
     try {
-      if (job.campaignId && job.kind === INDEX_FILES_JOB) {
+      if (job.campaignId && job.kind === INDEX_TALES_JOB) {
+        const parts = await deps.sources.campaignParts(job.campaignId);
+        if (parts) {
+          await write(job.campaignId, { source: 'chat' }, chatDrafts(parts.chat));
+          for (const id of parts.recordingIds) {
+            const rec = await deps.sources.recordingParts(id);
+            if (rec) await writeTales(rec);
+          }
+          await deps.passages.refreshLexemes(job.campaignId);
+        }
+        await deps.sources.setLayout(job.campaignId);
+      } else if (job.campaignId && job.kind === INDEX_FILES_JOB) {
         if (await indexFiles(job.campaignId)) await deps.passages.refreshLexemes(job.campaignId);
       } else if (job.campaignId) {
         await indexCampaign(job.campaignId);
@@ -217,12 +261,18 @@ export async function scheduleRecallIndexing(deps: {
   settings: AiSettings;
   now: number;
 }): Promise<number> {
-  if (!deps.settings.recall.enabled) return 0;
-  const campaigns = await deps.sources.campaignsToIndex(
-    deps.settings.recall.model,
+  const meaning = deps.settings.recall.enabled;
+  // With Recall off only a campaign never indexed needs the (words-only) job: the vectors of one that was are kept.
+  const whole = await deps.sources.campaignsToIndex(
+    meaning ? deps.settings.recall.model : '',
     RECALL_DIMENSIONS,
+    { neverOnly: !meaning },
   );
-  for (const campaignId of campaigns)
+  for (const campaignId of whole)
     await deps.queue.enqueue({ kind: INDEX_PASSAGES_JOB, campaignId }, deps.now);
-  return campaigns.length;
+  // One indexed before the 0.8.2 layout needs only its tales and chat, unless a whole index is coming anyway.
+  const upgrade = (await deps.sources.campaignsToUpgrade()).filter((c) => !whole.includes(c));
+  for (const campaignId of upgrade)
+    await deps.queue.enqueue({ kind: INDEX_TALES_JOB, campaignId }, deps.now);
+  return whole.length + upgrade.length;
 }

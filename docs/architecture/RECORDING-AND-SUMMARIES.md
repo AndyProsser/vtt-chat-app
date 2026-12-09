@@ -188,6 +188,12 @@ and the timeline event, and records whether a summary names the scene as a metri
   | The transcript (spoken and typed lines), searched | no      | desktop app, dev builds on | in the database |
   | Recall (0.8.0): every source, passage by passage  | no      | desktop app (Recall panel) | in the database |
 
+  **One search (0.8.2).** History search and Recall are two views of one index (`recall_passages`) and one service
+  (`CampaignSearch`). Each passage carries an `audience`, `dm` or `members`, separate from `visibility` (which says
+  whether it may feed a tale: the transcript is `table` there, and the DM's alone to read). A search by anyone but the
+  DM filters on `audience = 'members'` before ranking; only a tale or a handout shared with the whole party can be
+  `members`, and the database refuses any other source with that audience.
+
   The API enforces the first two columns: a player asking for the transcript gets `forbidden`, and a player's
   search covers the tales only. "Dev builds on" is the desktop app's own setting (Settings → App → Include dev
   builds), so that last step is a display choice made by the app, not an access rule: the server gives the

@@ -17,6 +17,15 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.2 phase 1 (in progress), 2026-12-09: one search (built and tested; not run on a server)
+
+- Built: tales indexed, an audience on every passage (with a database check), words indexed with Recall off, chat tied to
+  its session, an upgrade job, the shared search service, History search and Recall on it. Tests: `ai` 552 and
+  backend 1219 on Postgres 18 (1185 in memory), `shared`, panels, web and ui-kit green; the 14 fixed questions find 11 by
+  words alone (the floor; History's old query found 5).
+- **Not confirmed:** the upgrade job on a real campaign (time, and Recall saying "learning" meanwhile), a player's
+  History search on a server, and how long indexing the tales takes on the dev VM's CPU.
+
 ## 0.8.1, released 2026-12-08: nobody left connected after the game (built and tested; barely run in the app)
 
 - The server's recording rules, the app's timers, mic and sleep rules, the tray's Recording menu and the banners are

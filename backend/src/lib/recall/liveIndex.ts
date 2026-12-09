@@ -25,6 +25,11 @@ export interface LiveIndexDeps {
   embedder: Embedder;
   settings: () => Promise<AiSettings>;
   enqueueCampaign: (campaignId: string) => Promise<void>;
+  /** The recording a moment fell in, so a chat line sent during a session knows its session (0.8.2). */
+  recordingAt?: (
+    campaignId: string,
+    at: number,
+  ) => Promise<{ id: string; startedAt: number } | undefined>;
   log?: (message: string) => void;
 }
 
@@ -67,8 +72,18 @@ export class LiveIndex {
   async chat(line: LiveChatLine): Promise<void> {
     if (line.recipientId !== null || line.kind === 'notice') return;
     const name = line.speaker ?? line.senderName;
+    const during = await this.deps.recordingAt?.(line.campaignId, line.at).catch(() => undefined);
     await this.write(line.campaignId, { source: 'chat', ref: line.id }, () =>
-      chatDrafts([{ id: line.id, at: line.at, name, text: line.text }]),
+      chatDrafts([
+        {
+          id: line.id,
+          at: line.at,
+          name,
+          text: line.text,
+          recordingId: during?.id ?? null,
+          atMs: during ? Math.max(0, line.at - during.startedAt) : null,
+        },
+      ]),
     );
   }
 
@@ -127,11 +142,12 @@ export class LiveIndex {
   ): Promise<void> {
     try {
       const settings = await this.deps.settings();
-      if (!settings.recall.enabled) return;
+      // The words are findable whether or not Recall is on (History search reads them); vectors only when it is.
+      const meaning = settings.recall.enabled;
       const list = drafts();
       let vectors: (number[] | null)[] = list.map(() => null);
       try {
-        if (list.length > 0)
+        if (meaning && list.length > 0)
           vectors = await this.deps.embedder.embedDocuments(list.map((d) => d.text));
       } catch (error) {
         this.log(`recall: ${scope.source} stored without an embedding for now: ${String(error)}`);

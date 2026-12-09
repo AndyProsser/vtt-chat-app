@@ -5,6 +5,7 @@ import type { Embedder } from '../../../src/lib/recall/embeddings.js';
 import {
   createIndexPassagesHandler,
   INDEX_PASSAGES_JOB,
+  INDEX_TALES_JOB,
 } from '../../../src/lib/recall/indexJob.js';
 import { MemoryPassageStore } from '../../../src/lib/recall/passageStore.js';
 import { MemoryRecallSources } from '../../../src/lib/recall/sources.js';
@@ -91,14 +92,15 @@ function setup(
       },
     ],
     chat: [
-      { id: 'm1', at: 60_000, name: 'Pat', text: 'hello' },
-      { id: 'm2', at: 61_000, name: 'Dee', text: 'welcome' },
+      { id: 'm1', at: 60_000, name: 'Pat', text: 'hello', recordingId: 'r1', atMs: 40_000 },
+      { id: 'm2', at: 61_000, name: 'Dee', text: 'welcome', recordingId: 'r1', atMs: 41_000 },
     ],
     recordingIds: ['r1'],
     terms: [{ id: 't1', text: 'Osric Fennwater; Osric; ghost bell-ringer' }],
   });
   sources.recordings.set('r1', {
     campaignId: 'c1',
+    recordingId: 'r1',
     number: 1,
     lines: [
       { trackId: 'pub-a', speaker: 'Al', startMs: 0, text: 'Osric, he said his name was.' },
@@ -106,6 +108,9 @@ function setup(
     ],
     notes: '#### Events\n\n- Met Osric at the market.',
     dmSummary: '- **Osric**: knows about the bell.',
+    tales: [
+      { kind: 'session', subject: '', text: '# The Bell\n\nThe party rang the bell at Skelling.' },
+    ],
   });
   return { handler, passages, sources, embedded, log };
 }
@@ -216,12 +221,47 @@ describe('the index-passages job', () => {
     expect(sources.voice).toBe(2); // never slept
   });
 
-  it('does nothing when Recall is off', async () => {
+  it('indexes the words and no vectors when Recall is off, and never asks an embedder', async () => {
     const settings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.enabled', 'false');
-    const { handler, passages, embedded } = setup({ settings });
+    const { handler, passages, embedded, sources } = setup({ settings });
     await handler.run(job({ campaignId: 'c1' }));
     expect(embedded).toEqual([]);
-    expect(await all(passages)).toEqual([]);
+    const found = await passages.hybrid('c1', 'Osric', null, 'nomic-embed-text', {});
+    const got = await passages.get(found.text);
+    expect(new Set(got.map((p) => p.source))).toEqual(
+      new Set(['transcript', 'notes', 'dm-summary', 'dm-notes']),
+    );
+    expect((await passages.missingEmbeddings('c1', 100)).length).toBeGreaterThan(0);
+    // Nothing was embedded, so switching Recall on later re-embeds the campaign.
+    expect(sources.states.get('c1')).toEqual({ model: '', dimensions: 256 });
+  });
+
+  it('indexes the tales for members and ties chat to its session', async () => {
+    const { handler, passages } = setup();
+    await handler.run(job({ campaignId: 'c1' }));
+    const got = await all(passages);
+    const tale = got.filter((p) => p.source === 'tale');
+    expect(tale).toHaveLength(1);
+    expect(tale[0]).toMatchObject({
+      audience: 'members',
+      visibility: 'table',
+      recordingId: 'r1',
+      ref: 'session:',
+    });
+    const chat = got.filter((p) => p.source === 'chat');
+    expect(chat[0]).toMatchObject({ recordingId: 'r1', atMs: 40_000, audience: 'dm' });
+    // The one passage that is not the DM's alone: the tale, and the handout shared with the party.
+    expect(new Set(got.filter((p) => p.audience === 'members').map((p) => p.source))).toEqual(
+      new Set(['tale', 'handout']),
+    );
+  });
+
+  it('an upgrade job writes the tales and chat only, then marks the campaign', async () => {
+    const { handler, passages, sources } = setup();
+    sources.legacy.add('c1');
+    await handler.run(job({ kind: INDEX_TALES_JOB, campaignId: 'c1' }));
+    expect(new Set((await all(passages)).map((p) => p.source))).toEqual(new Set(['tale', 'chat']));
+    expect(await sources.campaignsToUpgrade()).toEqual([]);
   });
 });
 
@@ -256,22 +296,47 @@ describe('scheduleRecallIndexing', () => {
     ]);
   });
 
-  it('queues nothing when Recall is off', async () => {
+  it('still queues the words index when Recall is off, but only for what was never indexed', async () => {
     const { MemoryJobQueue } = await import('../../../src/lib/jobs/queue.js');
     const { scheduleRecallIndexing } = await import('../../../src/lib/recall/indexJob.js');
     const sources = new MemoryRecallSources();
-    sources.campaigns.set('c', {
+    const empty = {
       dmNotes: '',
       dmNoteFileIds: [],
       handouts: [],
       chat: [],
       recordingIds: [],
       terms: [],
-    });
+    };
+    sources.campaigns.set('c-new', empty);
+    sources.campaigns.set('c-done', empty);
+    sources.states.set('c-done', { model: '', dimensions: 256 });
     const settings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.enabled', 'false');
-    expect(
-      await scheduleRecallIndexing({ sources, queue: new MemoryJobQueue(), settings, now: 5 }),
-    ).toBe(0);
+    const queue = new MemoryJobQueue();
+    expect(await scheduleRecallIndexing({ sources, queue, settings, now: 5 })).toBe(1);
+    expect((await queue.list()).map((j) => j.campaignId)).toEqual(['c-new']);
+  });
+
+  it('queues an upgrade job for a campaign indexed before the new layout, once', async () => {
+    const { MemoryJobQueue } = await import('../../../src/lib/jobs/queue.js');
+    const { scheduleRecallIndexing } = await import('../../../src/lib/recall/indexJob.js');
+    const sources = new MemoryRecallSources();
+    const empty = {
+      dmNotes: '',
+      dmNoteFileIds: [],
+      handouts: [],
+      chat: [],
+      recordingIds: [],
+      terms: [],
+    };
+    sources.campaigns.set('c-old', empty);
+    sources.states.set('c-old', { model: 'nomic-embed-text', dimensions: 256 });
+    sources.legacy.add('c-old');
+    const queue = new MemoryJobQueue();
+    await scheduleRecallIndexing({ sources, queue, settings: DEFAULT_AI_SETTINGS, now: 5 });
+    expect((await queue.list()).map((j) => [j.kind, j.campaignId])).toEqual([
+      [INDEX_TALES_JOB, 'c-old'],
+    ]);
   });
 });
 
@@ -282,10 +347,12 @@ describe('the index jobs never hold the worker while people play (final review)'
     sources.voice = 2;
     sources.recordings.set('r1', {
       campaignId: 'c1',
+      recordingId: 'r1',
       number: 1,
       lines: [{ trackId: 't', speaker: 'A', startMs: 0, text: 'Osric, he said.' }],
       notes: null,
       dmSummary: null,
+      tales: [],
     });
     const { e, embedded } = fakeEmbedder('local');
     const deferred: { job: Job; runAfter: number }[] = [];

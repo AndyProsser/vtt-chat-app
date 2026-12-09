@@ -35,6 +35,20 @@ pg('PostgresRecallStore', () => {
     ]);
   });
 
+  it('refuses, in the database itself, a passage a member could read from a source only the DM may', async () => {
+    const insert = (source: string, audience: string) =>
+      q(
+        `INSERT INTO recall_passages (id, campaign_id, source, label, visibility, audience, text, created_at)
+         VALUES ($1, $2, $3, 'x', 'table', $4, 'a word', 1)`,
+        [randomUUID(), campaign, source, audience],
+      );
+    for (const source of ['transcript', 'notes', 'dm-summary', 'dm-notes', 'lore', 'chat'])
+      await expect(insert(source, 'members')).rejects.toThrow(/members_may_read/);
+    await expect(insert('tale', 'members')).resolves.toBeDefined();
+    await expect(insert('handout', 'members')).resolves.toBeDefined();
+    await expect(insert('transcript', 'dm')).resolves.toBeDefined();
+  });
+
   it('finds entries by part of a name, or an alias, before any by meaning', async () => {
     await term('Osric Fennwater', ['the ringer'], axis(5));
     await term('Mabel Thrupp', [], axis(3));

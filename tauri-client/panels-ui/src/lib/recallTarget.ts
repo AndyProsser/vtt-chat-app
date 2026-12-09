@@ -1,4 +1,4 @@
-import type { RecallPassage } from '@vtt-chat-app/shared';
+import { historyTabOf, type RecallPassage } from '@vtt-chat-app/shared';
 
 import { clock } from './history.js';
 import { requestNotesHeading } from './notesRequest.js';
@@ -43,6 +43,14 @@ export function recallTarget(p: RecallPassage): RecallTarget | null {
     case 'dm-summary':
       return p.recordingId
         ? { label: 'Open session', open: () => sessionViewOpen(p.recordingId!, 'notes') }
+        : null;
+    case 'tale':
+      // `ref` is `kind:subject` (session:, chapter:2, character:Mira); the kind names the tab the tale is on.
+      return p.recordingId
+        ? {
+            label: 'Open session',
+            open: () => sessionViewOpen(p.recordingId!, historyTabOf((p.ref ?? '').split(':')[0]!)),
+          }
         : null;
     case 'transcript':
       // The transcript tab is the DM's and needs "Include dev builds"; without it the session opens on its tale.

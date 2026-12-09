@@ -21,7 +21,9 @@ import { z } from 'zod';
 
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
+import type { CampaignSearch } from '../search/campaignSearch.js';
 import type { Store } from '../store/store.js';
+import { historyHit } from './historyHits.js';
 import { authOf, requireAuth } from './middleware.js';
 
 export interface RecordsRouteDeps {
@@ -32,6 +34,11 @@ export interface RecordsRouteDeps {
   jobs?: JobQueue;
   /** Told when the DM's app reports a character voice, for the recording's timeline. */
   onVoiceEffect?: (campaignId: string, accountId: string, voice: string) => void;
+  /**
+   * The shared search (0.8.2): History search asks it, so it finds what Recall finds, under the same access rule.
+   * Without it (the in-memory dev mode has no index) History keeps its own query.
+   */
+  search?: CampaignSearch;
   /** Server dev mode (`DEV_MODE=1`): a DM may delete a session of any length. Off: only short test sessions. */
   devMode?: boolean;
 }
@@ -184,11 +191,20 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
     const { campaignId, isDm } = await membership(req, authOf(res).user.id);
     const parsed = searchQuery.safeParse(req.query);
     if (!parsed.success) throw new DomainError('invalid_input', 'q must be 2–200 characters');
-    const hits = await records.search(campaignId, parsed.data.q, {
-      includeDmOnly: isDm,
-      includeTranscript: isDm,
-      limit: parsed.data.limit,
-    });
+    const hits = deps.search
+      ? (
+          await deps.search.find({
+            campaignId,
+            viewer: isDm ? 'dm' : 'member',
+            q: parsed.data.q,
+            limit: parsed.data.limit,
+          })
+        ).words.flatMap((p) => historyHit(p) ?? [])
+      : await records.search(campaignId, parsed.data.q, {
+          includeDmOnly: isDm,
+          includeTranscript: isDm,
+          limit: parsed.data.limit,
+        });
     // Each hit names its session (title and date) and the tab to open it on, so the list can say where it is from.
     const sessions = new Map<string, { startedAt: number; title: string | null }>();
     for (const id of new Set(hits.map((h) => h.recordingId))) {

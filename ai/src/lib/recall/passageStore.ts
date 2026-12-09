@@ -8,7 +8,12 @@ import type pg from 'pg';
  * by the caller (`search.ts`); full-text uses only the query's rare words (spike, 2026-12-04).
  */
 export type PassageSource =
-  'transcript' | 'notes' | 'dm-summary' | 'dm-notes' | 'handout' | 'lore' | 'chat';
+  'transcript' | 'notes' | 'dm-summary' | 'dm-notes' | 'handout' | 'lore' | 'chat' | 'tale';
+
+/** Who may find and read a passage in a search: the DM alone, or every member of the campaign. */
+export type Audience = 'dm' | 'members';
+/** The sources a member may ever read (the database checks it too). */
+export const MEMBER_SOURCES: readonly PassageSource[] = ['tale', 'handout'];
 
 export interface PassageInput {
   campaignId: string;
@@ -21,6 +26,7 @@ export interface PassageInput {
   page?: number | null;
   label: string;
   visibility: 'table' | 'dm';
+  audience: Audience;
   /** Track ids of a transcript window, message ids of a chat passage: checked by the privacy trigger. */
   sourceIds: string[];
   text: string;
@@ -39,6 +45,7 @@ export interface Passage {
   page: number | null;
   label: string;
   visibility: 'table' | 'dm';
+  audience: Audience;
   text: string;
   /** With a query: the text around the matched words, each wrapped in `<mark>`, as History search's snippets are. */
   snippet?: string;
@@ -61,7 +68,7 @@ export interface PassageStore {
     q: string,
     vector: number[] | null,
     model: string,
-    filter: { recordingIds?: string[] },
+    filter: { recordingIds?: string[]; audience?: 'members' },
     pool?: number,
   ): Promise<{ vector: string[]; text: string[] }>;
   /** The passages, in the order asked; with `q`, each carries a snippet. */
@@ -87,6 +94,9 @@ const inScope = (p: PassageInput & { id: string }, campaignId: string, scope: Pa
 /** Every passage must sit inside the scope it replaces, so a caller can never write rows a later replace would not
  *  delete, nor put one campaign's text into another's index (security review, 2026-12-05). */
 function assertInScope(campaignId: string, scope: PassageScope, passages: PassageInput[]): void {
+  for (const p of passages)
+    if (p.audience === 'members' && !MEMBER_SOURCES.includes(p.source))
+      throw new Error(`a ${p.source} passage may never be readable by members`);
   for (const p of passages)
     if (
       p.campaignId !== campaignId ||
@@ -124,6 +134,7 @@ const toPassage = (p: PassageInput & { id: string }): Passage => ({
   page: p.page ?? null,
   label: p.label,
   visibility: p.visibility,
+  audience: p.audience,
   text: p.text,
 });
 
@@ -165,12 +176,13 @@ export class MemoryPassageStore implements PassageStore {
     q: string,
     vector: number[] | null,
     model: string,
-    filter: { recordingIds?: string[] },
+    filter: { recordingIds?: string[]; audience?: 'members' },
     pool = DEFAULT_POOL,
   ) {
     const rows = this.rows.filter(
       (p) =>
         p.campaignId === campaignId &&
+        (filter.audience === undefined || p.audience === filter.audience) &&
         (filter.recordingIds === undefined ||
           p.recordingId === null ||
           filter.recordingIds.includes(p.recordingId)),
@@ -286,6 +298,7 @@ interface Row {
   page: number | null;
   label: string;
   visibility: 'table' | 'dm';
+  audience: Audience;
   text: string;
   snippet?: string | null;
 }
@@ -300,11 +313,12 @@ const fromRow = (r: Row): Passage => ({
   page: r.page,
   label: r.label,
   visibility: r.visibility,
+  audience: r.audience,
   text: r.text,
   ...(r.snippet ? { snippet: r.snippet } : {}),
 });
 const COLUMNS =
-  'id, campaign_id, source, recording_id, at_ms, ref, media_id, page, label, visibility, text';
+  'id, campaign_id, source, recording_id, at_ms, ref, media_id, page, label, visibility, audience, text';
 
 export class PostgresPassageStore implements PassageStore {
   constructor(private readonly pool: pg.Pool) {}
@@ -323,8 +337,8 @@ export class PostgresPassageStore implements PassageStore {
       for (const p of passages)
         await client.query(
           `INSERT INTO recall_passages (id, campaign_id, source, recording_id, at_ms, ref, label, visibility,
-             source_ids, text, embedding, model, created_at, media_id, page)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::public.vector, $12, $13, $14, $15)`,
+             source_ids, text, embedding, model, created_at, media_id, page, audience)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::public.vector, $12, $13, $14, $15, $16)`,
           [
             randomUUID(),
             p.campaignId,
@@ -341,6 +355,7 @@ export class PostgresPassageStore implements PassageStore {
             now,
             p.mediaId ?? null,
             p.page ?? null,
+            p.audience,
           ],
         );
       await client.query('COMMIT');
@@ -378,11 +393,18 @@ export class PostgresPassageStore implements PassageStore {
     q: string,
     vector: number[] | null,
     model: string,
-    filter: { recordingIds?: string[] },
+    filter: { recordingIds?: string[]; audience?: 'members' },
     pool = DEFAULT_POOL,
   ) {
-    const where = `campaign_id = $1 AND ($2::uuid[] IS NULL OR recording_id IS NULL OR recording_id = ANY ($2))`;
-    const args: unknown[] = [campaignId, filter.recordingIds ?? null, q, pool];
+    const where = `campaign_id = $1 AND ($2::uuid[] IS NULL OR recording_id IS NULL OR recording_id = ANY ($2))
+      AND ($5::text IS NULL OR audience = $5)`;
+    const args: unknown[] = [
+      campaignId,
+      filter.recordingIds ?? null,
+      q,
+      pool,
+      filter.audience ?? null,
+    ];
     const text = `SELECT id, row_number() OVER (ORDER BY rank DESC, id) AS rn FROM (
         SELECT id, ts_rank(tsv, query) AS rank FROM recall_passages, ${searchWords(1, 3)} AS query
          WHERE ${where} AND tsv @@ query ORDER BY rank DESC, id LIMIT $4) t`;
@@ -390,9 +412,9 @@ export class PostgresPassageStore implements PassageStore {
     if (vector) {
       args.push(vec(vector), model);
       vectorCte = `SELECT id, row_number() OVER (ORDER BY dist, id) AS rn FROM (
-          SELECT id, embedding OPERATOR(public.<=>) $5::public.vector AS dist FROM recall_passages
-           WHERE ${where} AND model = $6 AND embedding IS NOT NULL
-           ORDER BY embedding OPERATOR(public.<=>) $5::public.vector LIMIT $4) v`;
+          SELECT id, embedding OPERATOR(public.<=>) $6::public.vector AS dist FROM recall_passages
+           WHERE ${where} AND model = $7 AND embedding IS NOT NULL
+           ORDER BY embedding OPERATOR(public.<=>) $6::public.vector LIMIT $4) v`;
     }
     const { rows } = await this.pool.query<{ v: string[]; f: string[] }>(
       `WITH v AS (${vectorCte}), f AS (${text})

@@ -10,7 +10,13 @@ const unit = (seed: number): number[] => {
   return v.map((x) => x / len);
 };
 
-function setup(opts: { settings?: AiSettings; failEmbed?: boolean } = {}) {
+function setup(
+  opts: {
+    settings?: AiSettings;
+    failEmbed?: boolean;
+    recordingAt?: (c: string, at: number) => Promise<{ id: string; startedAt: number } | undefined>;
+  } = {},
+) {
   const passages = new MemoryPassageStore();
   const termVectors = new Map<string, number[]>();
   const queued: string[] = [];
@@ -31,6 +37,7 @@ function setup(opts: { settings?: AiSettings; failEmbed?: boolean } = {}) {
     embedder,
     settings: async () => opts.settings ?? DEFAULT_AI_SETTINGS,
     enqueueCampaign: async (id) => void queued.push(id),
+    ...(opts.recordingAt ? { recordingAt: opts.recordingAt } : {}),
   });
   const everything = async () => {
     const ids = await passages.hybrid('c1', 'x', unit(1), 'nomic-embed-text', {}, 1000);
@@ -169,12 +176,25 @@ describe('LiveIndex', () => {
     expect(termVectors.get('t1')).toHaveLength(256);
   });
 
-  it('does nothing when Recall is off', async () => {
+  it('writes the words and no vectors when Recall is off (History search still finds them)', async () => {
     const settings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.enabled', 'false');
-    const { live, everything, termVectors } = setup({ settings });
+    const { live, everything, termVectors, passages } = setup({ settings });
     await live.chat(line());
     await live.term({ id: 't1', campaignId: 'c1', term: 'Osric', aliases: [], gist: '' });
-    expect(await everything()).toEqual([]);
+    const got = await everything();
+    expect(got.map((p) => p.source)).toEqual(['chat']);
+    expect(await passages.missingEmbeddings('c1', 10)).toHaveLength(1); // no vector
     expect(termVectors.size).toBe(0);
+  });
+
+  it('ties a chat line sent during a recording to that session', async () => {
+    const { live, everything } = setup({
+      recordingAt: async (_c, at) => (at >= 50_000 ? { id: 'r1', startedAt: 20_000 } : undefined),
+    });
+    await live.chat(line({ id: 'in', at: 60_000 }));
+    await live.chat(line({ id: 'out', at: 10_000 }));
+    const got = await everything();
+    expect(got.find((p) => p.ref === 'in')).toMatchObject({ recordingId: 'r1', atMs: 40_000 });
+    expect(got.find((p) => p.ref === 'out')).toMatchObject({ recordingId: null, atMs: null });
   });
 });

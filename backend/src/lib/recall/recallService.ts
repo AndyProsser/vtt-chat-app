@@ -1,5 +1,4 @@
 import {
-  mergeHybrid,
   RECALL_MAX_ENTRIES,
   RECALL_MAX_PASSAGES,
   RECALL_MIN_QUERY,
@@ -17,6 +16,7 @@ import type {
 
 import type { User } from '../../types/index.js';
 import { DomainError } from '../errors.js';
+import { CampaignSearch, SEARCH_ACTIVE_MS, SEARCH_KEEP_ALIVE } from '../search/campaignSearch.js';
 import type { Store } from '../store/store.js';
 import type { RecallRecording, RecallStore } from './recallStore.js';
 
@@ -32,24 +32,29 @@ export interface RecallServiceDeps {
   /** Always the server's own Ollama (searching must not depend on another machine being awake). */
   embedder: Embedder;
   settings: () => Promise<AiSettings>;
+  /** The shared search; built from the other dependencies when not given. */
+  finder?: CampaignSearch;
   now?: () => number;
   log?: (message: string) => void;
 }
 
 /** How long one search counts as "a DM is searching", for the worker to give way (row 6). */
-export const RECALL_ACTIVE_MS = 120_000;
+export const RECALL_ACTIVE_MS = SEARCH_ACTIVE_MS;
 /** Keep the embedding model loaded this long after a search or a DM's arrival: a cold model costs 1–2 s. */
-export const RECALL_KEEP_ALIVE = '30m';
+export const RECALL_KEEP_ALIVE = SEARCH_KEEP_ALIVE;
 const MAX_ENTRY_SESSIONS = 5;
 const SNIPPET_FALLBACK_CHARS = 200;
 
 export class RecallService {
   private readonly now: () => number;
   private readonly log: (message: string) => void;
+  private readonly finder: CampaignSearch;
 
   constructor(private readonly deps: RecallServiceDeps) {
     this.now = deps.now ?? Date.now;
     this.log = deps.log ?? (() => undefined);
+    // The same search History uses: one index, one access rule, one way of matching (0.8.2).
+    this.finder = deps.finder ?? new CampaignSearch(deps);
   }
 
   async search(
@@ -65,24 +70,20 @@ export class RecallService {
     const text = q.trim();
     if ([...text].length < RECALL_MIN_QUERY) return { state, entries: [], passages: [] };
 
-    await this.deps.recall.setActiveUntil(this.now() + RECALL_ACTIVE_MS);
-    let vector: number[] | null = null;
-    try {
-      vector = await this.deps.embedder.embedQuery(text, { keepAlive: RECALL_KEEP_ALIVE });
-    } catch (error) {
-      // The model is restarting or unreachable: answer by words, in the same shape (never a 500).
-      this.log(`recall: searching by words only for now: ${String(error)}`);
-    }
-
     const recordings = await this.deps.recall.recordings(campaignId);
     const numbers = new Map(recordings.map((r, i) => [r.id, i + 1]));
     const filter = this.sessionFilter(sessions, recordings, numbers);
-    const lists = await this.deps.passages.hybrid(campaignId, text, vector, model, filter);
-    const merged = mergeHybrid(lists, RECALL_MAX_PASSAGES);
-    // Marks only where the words are: a passage found by meaning shows its opening, unmarked.
+    const got = await this.finder.find({
+      campaignId,
+      viewer: 'dm',
+      q: text,
+      ...filter,
+      limit: RECALL_MAX_PASSAGES,
+    });
+    const vector = got.vector;
     const found = [
-      ...(await this.deps.passages.get(merged.words, text)).map((p) => view(p, 'words')),
-      ...(await this.deps.passages.get(merged.related)).map((p) => view(p, 'meaning')),
+      ...got.words.map((p) => view(p, 'words')),
+      ...got.related.map((p) => view(p, 'meaning')),
     ];
 
     const rows = await this.deps.recall.searchEntries(campaignId, text, vector, RECALL_MAX_ENTRIES);

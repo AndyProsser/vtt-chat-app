@@ -39,6 +39,7 @@ import { GmNotesService } from './table/gmNotesService.js';
 import { HandoutService } from './table/handoutService.js';
 import type { RecallLive } from './recall/liveIndex.js';
 import type { RecallService } from './recall/recallService.js';
+import type { CampaignSearch } from './search/campaignSearch.js';
 import { recallRoutes } from './http/recallRoutes.js';
 import { loreRoutes } from './http/loreRoutes.js';
 import { LoreService } from './lore/loreService.js';
@@ -133,6 +134,8 @@ export interface AppDeps {
   liveIndex?: RecallLive;
   /** Recall's search (0.8.0, rows 1–2); needs Postgres. */
   recall?: RecallService;
+  /** The shared search behind Recall and History search (0.8.2); needs Postgres. */
+  search?: CampaignSearch;
   /** Lore imports (0.8.0, row 5). */
   lore?: LoreStore;
   /** Where uploaded file bytes live. Without it only text snippets work. */
@@ -165,6 +168,7 @@ export function createApp({
   table,
   liveIndex,
   recall,
+  search,
   lore,
   media,
   sounds,
@@ -361,6 +365,7 @@ export function createApp({
         accounts,
         store,
         records,
+        ...(search ? { search } : {}),
         ...(jobs ? { jobs } : {}),
         ...(onVoiceEffect ? { onVoiceEffect } : {}),
         ...(devMode ? { devMode } : {}),

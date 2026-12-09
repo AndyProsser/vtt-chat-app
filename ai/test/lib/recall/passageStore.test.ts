@@ -68,6 +68,7 @@ const input = (campaignId: string, over: Partial<PassageInput>): PassageInput =>
   ref: null,
   label: 'Session 1',
   visibility: 'table',
+  audience: 'dm',
   sourceIds: [],
   text: 'the party walked on',
   embedding: axis(0),
@@ -107,6 +108,45 @@ describe.each(harnesses)('the %s passage store', (_name, open) => {
     const r = await h.store.hybrid(campaign, 'Osric', null, MODEL, {});
     const [first] = await h.store.get([r.text[0]!]);
     expect(first!.text).toContain('Osric');
+  });
+
+  it('searches only what members may read when asked, by words and by meaning', async () => {
+    await seed([{ text: 'Osric the peddler sold a forged map', embedding: axis(3) }]);
+    await h.store.replace(campaign, { source: 'tale' }, [
+      input(campaign, {
+        source: 'tale',
+        audience: 'members',
+        ref: 'session:',
+        text: 'A peddler named Osric sold the party a map',
+        embedding: axis(3, 0.1),
+      }),
+    ]);
+    await h.store.refreshLexemes(campaign);
+    const ids = async (filter: { audience?: 'members' }) => {
+      const r = await h.store.hybrid(campaign, 'Osric', axis(3), MODEL, filter);
+      return [...new Set([...r.text, ...r.vector])];
+    };
+    const sourcesOf = async (filter: { audience?: 'members' }) =>
+      (await h.store.get(await ids(filter))).map((p) => p.source);
+
+    expect(await sourcesOf({})).toContain('transcript');
+    const members = await sourcesOf({ audience: 'members' });
+    expect(members).toContain('tale');
+    expect(members).not.toContain('transcript');
+    expect(members.every((s) => s === 'tale')).toBe(true);
+    const [tale] = await h.store.get(await ids({ audience: 'members' }));
+    expect(tale!.audience).toBe('members');
+  });
+
+  it('refuses to make the transcript, notes, DM brief, DM Notes, lore or chat readable by members', async () => {
+    const rec = await h.recording(campaign, 1);
+    for (const source of ['transcript', 'notes', 'dm-summary', 'dm-notes', 'lore', 'chat'] as const)
+      await expect(
+        h.store.replace(campaign, { source }, [
+          input(campaign, { source, audience: 'members', recordingId: null }),
+        ]),
+      ).rejects.toThrow();
+    expect(rec).toBeTruthy();
   });
 
   it("keeps a PDF passage's file and page, and none for anything else", async () => {

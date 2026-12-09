@@ -53,8 +53,25 @@ describe('chunkChat', () => {
       { id: 'm3', at: 130_000, name: 'Pat', text: 'bye' },
     ]);
     expect(out).toEqual([
-      { at: 60_000, ids: ['m1', 'm2'], text: 'Pat: hello\nDee: welcome' },
-      { at: 130_000, ids: ['m3'], text: 'Pat: bye' },
+      {
+        at: 60_000,
+        ids: ['m1', 'm2'],
+        text: 'Pat: hello\nDee: welcome',
+        recordingId: null,
+        atMs: null,
+      },
+      { at: 130_000, ids: ['m3'], text: 'Pat: bye', recordingId: null, atMs: null },
+    ]);
+  });
+
+  it('never lets one passage span two sessions, and keeps where the first line fell', () => {
+    const out = chunkChat([
+      { id: 'a', at: 60_000, name: 'Pat', text: 'last', recordingId: 'r1', atMs: 5_000 },
+      { id: 'b', at: 61_000, name: 'Dee', text: 'first', recordingId: 'r2', atMs: 100 },
+    ]);
+    expect(out.map((c) => [c.ids, c.recordingId, c.atMs])).toEqual([
+      [['a'], 'r1', 5_000],
+      [['b'], 'r2', 100],
     ]);
   });
 });

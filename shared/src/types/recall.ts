@@ -24,7 +24,15 @@ export interface RecallEntry {
 }
 
 export type RecallSource =
-  'transcript' | 'notes' | 'dm-summary' | 'dm-notes' | 'handout' | 'lore' | 'chat';
+  | 'transcript'
+  | 'notes'
+  | 'dm-summary'
+  | 'dm-notes'
+  | 'handout'
+  | 'lore'
+  | 'chat'
+  /** A session's tale, hero or chapter summary (0.8.2). An older app has no place to open it and shows the label. */
+  | 'tale';
 
 export interface RecallPassage {
   id: string;

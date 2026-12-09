@@ -3,16 +3,19 @@ import type { Server } from 'node:http';
 
 import {
   MemoryJobQueue,
+  MemoryPassageStore,
   MemoryRecordsStore,
   PostgresRecordsStore,
   DELETE_RECORDING_JOB,
   type RecordsStore,
 } from '@vtt-chat-app/ai';
-import { DM_DELETE_MAX_MINUTES } from '@vtt-chat-app/shared';
+import { DEFAULT_AI_SETTINGS, DM_DELETE_MAX_MINUTES } from '@vtt-chat-app/shared';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../../../src/lib/app.js';
 import type { BackendConfig } from '../../../src/lib/config.js';
+import { MemoryRecallStore } from '../../../src/lib/recall/recallStore.js';
+import { CampaignSearch } from '../../../src/lib/search/campaignSearch.js';
 import { openTestBackend } from '../../../src/lib/store/testing.js';
 
 const backend = await openTestBackend();
@@ -671,5 +674,127 @@ describe('deleting', () => {
     const id = await seed();
     await records.setRecordingStatus(id, 'processing');
     expect((await remove(id, dm.token)).status).toBe(409);
+  });
+});
+
+describe('search on the shared index', () => {
+  let passages: MemoryPassageStore;
+
+  beforeEach(async () => {
+    // The History search of a server with the shared index: the same app and accounts, with the search service wired in.
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    passages = new MemoryPassageStore();
+    const recall = new MemoryRecallStore();
+    const app = createApp({
+      config: CONFIG,
+      store: await backend.reset().then(() => backend.store),
+      records,
+      jobs,
+      search: new CampaignSearch({
+        passages,
+        recall,
+        embedder: {
+          model: 'nomic-embed-text',
+          where: 'local',
+          embedDocuments: async () => [],
+          embedQuery: async () => [],
+        },
+        settings: async () => DEFAULT_AI_SETTINGS,
+      }),
+    });
+    await new Promise<void>((resolve) => {
+      server = app.listen(0, '127.0.0.1', resolve);
+    });
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    dm = await person('dm2');
+    player = await person('player2');
+    campaign = (await call('POST', '/api/campaigns', dm.token, { name: 'Strahd' })).body.campaign
+      .id;
+    const { code } = (await call('POST', `/api/campaigns/${campaign}/invites`, dm.token, {})).body;
+    await call('POST', '/api/campaigns/join', player.token, { code });
+  });
+
+  const search = (token: string, q: string) =>
+    call('GET', `/api/campaigns/${campaign}/recordings/search?q=${encodeURIComponent(q)}`, token);
+
+  async function index(id: string) {
+    const base = {
+      campaignId: campaign,
+      recordingId: id,
+      atMs: null,
+      mediaId: null,
+      page: null,
+      sourceIds: [],
+      embedding: null,
+      model: null,
+      visibility: 'table' as const,
+    };
+    const put = (source: string, over: object) =>
+      passages.replace(
+        campaign,
+        { source, ...('ref' in over ? { ref: over.ref as string } : {}) } as never,
+        [{ ...base, source, ref: null, label: source, audience: 'dm', ...over } as never],
+      );
+    await put('transcript', {
+      atMs: 2_500,
+      text: 'The dragon sleeps beneath the bell, Bruno said',
+    });
+    await put('tale', { ref: 'session:', audience: 'members', text: 'The party woke a dragon' });
+    await put('notes', { text: 'The dragon is bound to the bell' });
+    await put('dm-summary', { text: 'The baron serves the dragon in secret' });
+    await put('chat', { ref: 'm1', atMs: 100, text: 'Pat: the dragon is real' });
+    await put('chat', { ref: 'm2', recordingId: null, text: 'Pat: dragon night is on Friday' });
+    await put('handout', { ref: 'h1', audience: 'members', text: 'A dragon map' });
+    await passages.refreshLexemes(campaign);
+  }
+
+  it('gives a player the tale and nothing else, with the session’s title and tab', async () => {
+    const id = await seed(campaign, 4_000);
+    await records.putSummary({
+      recordingId: id,
+      kind: 'session',
+      subject: '',
+      visibility: 'members',
+      text: '# The Weeping Anchor\n\nThe party woke a dragon.',
+      modelCalls: 1,
+      createdAt: 10,
+    });
+    await index(id);
+    const { status, body } = await search(player.token, 'dragon');
+    expect(status).toBe(200);
+    expect(body.hits).toHaveLength(1);
+    expect(body.hits[0]).toMatchObject({
+      recordingId: id,
+      source: 'summary',
+      kind: 'session',
+      tab: 'tale',
+      title: 'The Weeping Anchor',
+      startedAt: 4_000,
+    });
+    expect((await search(player.token, 'baron')).body.hits).toEqual([]);
+  });
+
+  it('gives the DM what was said, typed and noted, in History’s own shape', async () => {
+    const id = await seed(campaign, 4_000);
+    await index(id);
+    const { body } = await search(dm.token, 'dragon');
+    const by = (source: string, kind?: string) =>
+      body.hits.find(
+        (h: { source: string; kind?: string }) => h.source === source && h.kind === kind,
+      );
+    expect(by('transcript')).toMatchObject({ recordingId: id, atMs: 2_500, tab: 'transcript' });
+    expect(by('transcript').speakerName).toBeUndefined();
+    expect(by('chat')).toMatchObject({ recordingId: id, atMs: 100 });
+    expect(by('summary', 'session')).toMatchObject({ tab: 'tale' });
+    expect(by('summary', 'notes')).toMatchObject({ tab: 'notes' });
+    expect(by('summary', 'dm-only')).toMatchObject({ tab: 'notes' });
+    // A handout is not a session's, and a chat line from outside any session has no session to open.
+    expect(body.hits).toHaveLength(5);
+  });
+
+  it('refuses a stranger and a query that is too short, as before', async () => {
+    const stranger = await person('stranger2');
+    expect((await search(stranger.token, 'dragon')).status).toBe(403);
+    expect((await search(dm.token, 'd')).status).toBe(400);
   });
 });

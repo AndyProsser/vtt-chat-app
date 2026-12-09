@@ -61,6 +61,7 @@ import { INDEX_FILES_JOB, PostgresPassageStore, PostgresRecallSources } from '@v
 import { LiveIndex } from './lib/recall/liveIndex.js';
 import { MemoryLoreStore, PostgresLoreStore } from './lib/lore/loreStore.js';
 import { RecallService } from './lib/recall/recallService.js';
+import { CampaignSearch } from './lib/search/campaignSearch.js';
 import { PostgresRecallStore } from './lib/recall/recallStore.js';
 import { createSettingsEmbedder } from './lib/recall/settingsEmbedder.js';
 import { syncFromConfig } from './lib/updates/runSync.js';
@@ -104,12 +105,22 @@ if (isEntryPoint) {
         const passages = new PostgresPassageStore(pool);
         const embedder = createSettingsEmbedder(config.ollamaUrl, aiSettings);
         const log = (line: string) => console.warn(`[recall] ${line}`);
+        const recallStore = new PostgresRecallStore(pool);
+        const search = new CampaignSearch({
+          passages,
+          recall: recallStore,
+          embedder,
+          settings: aiSettings,
+          log,
+        });
         return {
           liveIndex: new LiveIndex({
             passages,
             terms: new PostgresRecallSources(pool),
             embedder,
             settings: aiSettings,
+            recordingAt: (campaignId, at) =>
+              new PostgresRecallSources(pool).recordingAt(campaignId, at),
             enqueueCampaign: async (campaignId) =>
               // Notes or a handout changed: redo those (with their PDFs), not the whole campaign (final review).
               void (await jobs.enqueue(
@@ -118,12 +129,14 @@ if (isEntryPoint) {
               )),
             log,
           }),
+          search,
           recall: new RecallService({
             store,
             passages,
-            recall: new PostgresRecallStore(pool),
+            recall: recallStore,
             embedder,
             settings: aiSettings,
+            finder: search,
             log,
           }),
         };
@@ -132,6 +145,7 @@ if (isEntryPoint) {
   const liveIndex = recallParts?.liveIndex;
   const lore = pool ? new PostgresLoreStore(pool) : new MemoryLoreStore();
   const recall = recallParts?.recall;
+  const search = recallParts?.search;
   const sounds = pool ? new PostgresSoundStore(pool) : new MemorySoundStore();
   const schedule = pool ? new PostgresScheduleStore(pool) : new MemoryScheduleStore();
   const media = config.mediaDir ? new DiskMediaStorage(config.mediaDir) : undefined;
@@ -395,6 +409,7 @@ if (isEntryPoint) {
     table,
     ...(liveIndex ? { liveIndex } : {}),
     ...(recall ? { recall } : {}),
+    ...(search ? { search } : {}),
     lore,
     sounds,
     schedule,

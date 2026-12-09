@@ -92,6 +92,52 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('PostgresRecallSources', () => 
     expect(await sources.campaignsToIndex('other-model', 256)).toContain(campaign);
   });
 
+  it('reads the tales members may read, and not the DM brief or the scribe’s notes', async () => {
+    const put = (kind: string, subject: string, visibility: string, text: string) =>
+      db.pool.query(
+        `INSERT INTO summaries (id, recording_id, kind, subject, visibility, text, created_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, 1)`,
+        [ids.r2, kind, subject, visibility, text],
+      );
+    await put('session', '', 'members', 'The party rang the bell.');
+    await put('chapter', '1', 'members', 'Chapter one.');
+    await put('character', 'Mira', 'members', 'Mira kept the key.');
+    await put('character', 'Ghorrim', 'dm', 'A secret about Ghorrim.');
+    await put('dm-only', '', 'dm', 'The DM brief.');
+    await put('notes', '', 'dm', 'The scribe notes.');
+    const parts = await sources.recordingParts(ids.r2);
+    expect(parts?.tales.map((t) => [t.kind, t.subject])).toEqual([
+      ['session', ''],
+      ['chapter', '1'],
+      ['character', 'Mira'],
+    ]);
+    expect(parts?.dmSummary).toBe('The DM brief.');
+    expect(parts?.notes).toBe('The scribe notes.');
+  });
+
+  it('ties a chat line to the session it was sent during, and leaves the rest alone', async () => {
+    await db.pool.query('UPDATE recordings SET stopped_at = 1000 WHERE id = $1', [ids.r2]);
+    await db.pool.query(
+      `INSERT INTO chat_messages (id, campaign_id, sender_id, sender_name, text, at) VALUES ($1, $2, $3, 'Pat', 'in the game', 500)`,
+      [randomUUID(), campaign, ids.pc],
+    );
+    const parts = await sources.campaignParts(campaign);
+    const by = Object.fromEntries(parts!.chat.map((c) => [c.text, [c.recordingId, c.atMs]]));
+    expect(by['in the game']).toEqual([ids.r2, 480]);
+    expect(by['to the table']).toEqual([null, null]);
+  });
+
+  it('upgrades a campaign indexed before this layout once', async () => {
+    await sources.setIndexState(campaign, 'nomic-embed-text', 256, 1);
+    expect(await sources.campaignsToUpgrade()).not.toContain(campaign);
+    await db.pool.query('UPDATE recall_index_state SET layout = 1 WHERE campaign_id = $1', [
+      campaign,
+    ]);
+    expect(await sources.campaignsToUpgrade()).toContain(campaign);
+    await sources.setLayout(campaign);
+    expect(await sources.campaignsToUpgrade()).not.toContain(campaign);
+  });
+
   it('reads how many people are in voice', async () => {
     await db.pool.query('UPDATE instance_runtime SET voice_users = 3 WHERE id = 1');
     expect(await sources.voiceUsers()).toBe(3);

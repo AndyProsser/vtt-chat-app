@@ -75,6 +75,7 @@ import {
   createIndexingEmbedder,
   createIndexPassagesHandler,
   INDEX_FILES_JOB,
+  INDEX_TALES_JOB,
   INDEX_PASSAGES_JOB,
   pdfText,
   PostgresPassageStore,
@@ -242,12 +243,13 @@ async function main(): Promise<void> {
         : Promise.reject(new Error('MEDIA_DIR is not set for the worker')),
     log,
   });
-  // A processed session is indexed next, as its own job (a slow embed never holds up the tale).
+  // A processed session is indexed next, as its own job (a slow embed never holds up the tale). Its words are indexed
+  // whether or not Recall is on: History search reads them (0.8.2).
   const processThenIndex: typeof handler = {
     ...handler,
     run: async (job) => {
       await handler.run(job);
-      if (job.recordingId && (await records.getAiSettings()).recall.enabled)
+      if (job.recordingId)
         await queue.enqueue(
           { kind: INDEX_PASSAGES_JOB, recordingId: job.recordingId, dedupeQueuedOnly: true },
           Date.now(),
@@ -262,6 +264,7 @@ async function main(): Promise<void> {
       [PROCESS_RECORDING_JOB]: processThenIndex,
       [INDEX_PASSAGES_JOB]: indexPassages,
       [INDEX_FILES_JOB]: indexPassages,
+      [INDEX_TALES_JOB]: indexPassages,
       [PURGE_RECORDING_JOB]: purge,
       [DELETE_RECORDING_JOB]: removeRecording,
     },
@@ -272,13 +275,16 @@ async function main(): Promise<void> {
   // oldest unconfirmed audio. On by default; AUDIO_DISK_PURGE=0 turns it off.
   const diskRule = recordingsDir !== undefined && process.env.AUDIO_DISK_PURGE !== '0';
   const sweep = (): void => {
-    // Recall: index campaigns never indexed (the upgrade's backfill) or indexed with another model (a re-embed), and
-    // make sure the embedding model is present locally (searching always embeds locally).
+    // Search: index campaigns never indexed (the upgrade's backfill) or indexed with another model (a re-embed), and
+    // make sure the embedding model is present locally (searching always embeds locally). The words are indexed
+    // whether or not Recall is on; only the model and the vectors need it.
     records
       .getAiSettings()
       .then(async (settings) => {
-        if (!settings.recall.enabled) return;
-        if (!(await ollamaHasModel(ollamaUrl, settings.recall.model).catch(() => true)))
+        if (
+          settings.recall.enabled &&
+          !(await ollamaHasModel(ollamaUrl, settings.recall.model).catch(() => true))
+        )
           await pullOllamaModel(ollamaUrl, settings.recall.model, { signal: abort.signal });
         const n = await scheduleRecallIndexing({
           sources: recallSources,

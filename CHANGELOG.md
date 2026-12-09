@@ -12,6 +12,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **One search for Recall and History.** Both now read the same index, so the same words find the same moments. **Recall
+  now finds the tales** (the session, chapter and hero summaries), which it did not before. A player's History search
+  still reaches only the tales (and a handout shared with the whole party, later): the index records who may read each
+  passage, and a search filters on it before ranking. For the DM, a spoken hit in History names when it began but no
+  single speaker, because it is now a stretch of dialogue.
+- **Searching words works with Recall switched off.** The words are always indexed; switching Recall off only drops
+  search by meaning and the Recall panel. Switching it on later re-embeds the campaign.
+- **Upgrading** adds the tales to the index of each campaign in the background (embeddings for the tales and chat only;
+  nothing else is redone), and chat lines sent during a session now know their session.
 - **Tray menu:** every item has an icon. **End Session** moved into the DM's **Recording** menu and shows only after a
   recording stops. The DM keeps **Hang Up** while recording, greyed until the recording is stopped.
 

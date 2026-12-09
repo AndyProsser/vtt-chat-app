@@ -82,17 +82,38 @@ export interface ChatLine {
   at: number;
   name: string;
   text: string;
+  /** The recording the line was sent during, and how far into it (0.8.2): a search hit can then open that session. */
+  recordingId?: string | null;
+  atMs?: number | null;
 }
 
 /** Table chat grouped by minute (short lines are poor passages alone). Whispers never reach here. */
-export function chunkChat(messages: ChatLine[]): { at: number; ids: string[]; text: string }[] {
-  const out: { at: number; ids: string[]; text: string }[] = [];
+export function chunkChat(messages: ChatLine[]): {
+  at: number;
+  ids: string[];
+  text: string;
+  recordingId: string | null;
+  atMs: number | null;
+}[] {
+  const out: ReturnType<typeof chunkChat> = [];
   for (const m of [...messages].sort((a, b) => a.at - b.at)) {
     const last = out.at(-1);
-    if (last && Math.floor(last.at / 60_000) === Math.floor(m.at / 60_000)) {
+    // One passage never spans two sessions: a line from another recording starts its own.
+    if (
+      last &&
+      Math.floor(last.at / 60_000) === Math.floor(m.at / 60_000) &&
+      last.recordingId === (m.recordingId ?? null)
+    ) {
       last.ids.push(m.id);
       last.text += `\n${m.name}: ${m.text}`;
-    } else out.push({ at: m.at, ids: [m.id], text: `${m.name}: ${m.text}` });
+    } else
+      out.push({
+        at: m.at,
+        ids: [m.id],
+        text: `${m.name}: ${m.text}`,
+        recordingId: m.recordingId ?? null,
+        atMs: m.atMs ?? null,
+      });
   }
   return out;
 }
