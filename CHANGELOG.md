@@ -60,6 +60,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **Linux: the see-through square at the main window's top-left corner is gone.** It was the glow on magic loot icons: WebKitGTK drew each glowing icon's off-screen layer as a transparent square at the corner (showing a tiny copy of whatever was behind the window), and those glows also slowed the main window's first paint several times over. The glow is now a soft round halo drawn without a filter, and looks the same on every system.
 - **A failed voice join no longer shows you as Online.** Choosing Online or Away shows **Status: Connecting…** in the
   tray and tells the table only once voice has joined. Behind a firewall that blocks voice (UDP and port 7881) the join
   gives up after 25 seconds and you stay **Offline**. Only you are told, with a notice in the app and in the tray; the

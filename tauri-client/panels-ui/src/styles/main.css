@@ -1220,24 +1220,29 @@ body,
 .vtt-item-icon[data-rarity='artifact'] {
   --glow-colour: #ff5a4a;
 }
-.vtt-item-icon[data-glow='1'] svg {
-  filter: drop-shadow(0 0 1px var(--glow-colour));
+/* The glow is a blurred box-shadow on a round icon box, not `filter: drop-shadow` on the svg: WebKitGTK (Linux) drew
+   each filtered icon's off-screen buffer as a see-through square at the window's top-left corner (found 2026-12-09). */
+.vtt-item-icon:not([data-glow='0']) {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--glow-colour) 10%, transparent);
 }
-.vtt-item-icon[data-glow='2'] svg {
-  filter: drop-shadow(0 0 2px var(--glow-colour));
+.vtt-item-icon[data-glow='1'] {
+  box-shadow: 0 0 3px color-mix(in srgb, var(--glow-colour) 40%, transparent);
 }
-.vtt-item-icon[data-glow='3'] svg {
-  filter: drop-shadow(0 0 3px var(--glow-colour)) drop-shadow(0 0 1px var(--glow-colour));
+.vtt-item-icon[data-glow='2'] {
+  box-shadow: 0 0 5px color-mix(in srgb, var(--glow-colour) 50%, transparent);
 }
-.vtt-item-icon[data-glow='4'] svg {
-  filter: drop-shadow(0 0 4px var(--glow-colour)) drop-shadow(0 0 2px var(--glow-colour));
+.vtt-item-icon[data-glow='3'] {
+  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--glow-colour) 55%, transparent);
 }
-.vtt-item-icon[data-glow='5'] svg {
-  filter: drop-shadow(0 0 6px var(--glow-colour)) drop-shadow(0 0 3px var(--glow-colour));
+.vtt-item-icon[data-glow='4'] {
+  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--glow-colour) 60%, transparent);
 }
-.vtt-item-icon[data-glow='6'] svg {
-  filter: drop-shadow(0 0 8px var(--glow-colour)) drop-shadow(0 0 4px var(--glow-colour))
-    drop-shadow(0 0 1px var(--glow-colour));
+.vtt-item-icon[data-glow='5'] {
+  box-shadow: 0 0 11px 2px color-mix(in srgb, var(--glow-colour) 65%, transparent);
+}
+.vtt-item-icon[data-glow='6'] {
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--glow-colour) 70%, transparent);
 }
 .vtt-item-icon:not([data-glow='0']) {
   color: var(--glow-colour);
