@@ -10,6 +10,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **The Intel Mac build is on demand.** A release now builds Windows, Linux and Apple silicon; the Intel Mac installer (always the slowest build) is built by running the Release workflow by hand with **mac_intel_only**, or for every release by setting the repository variable `BUILD_MAC_INTEL`. Until one is built for a version, an Intel Mac keeps the version it has ([releasing](docs/guides/RELEASING.md)).
+
 ## [0.8.2] - 2026-12-09
 
 **Memory grows.** Campaign memory now learns relations and open threads, every AI call gets a short ranked package

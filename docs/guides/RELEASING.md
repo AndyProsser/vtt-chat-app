@@ -50,7 +50,7 @@ flowchart LR
 
 1. `git tag v0.4.0-dev.1 && git push origin v0.4.0-dev.1`. No version commit is needed.
 2. The three builds attach their files to a public **pre-release**. Windows ships the NSIS `-setup.exe`
-   only and Linux the `.AppImage` and `.deb` (an MSI and an RPM cannot carry a `-dev.1` label, so those two are for releases only). A dev tag also skips the Intel Mac build, which is always the slowest: Intel Macs are built and offered from releases only.
+   only and Linux the `.AppImage` and `.deb` (an MSI and an RPM cannot carry a `-dev.1` label, so those two are for releases only). A dev tag also skips the Intel Mac build, as every tag now does unless asked for (above).
 3. To put it in front of testers on a server: `infra/fetch-release.sh v0.4.0-dev.1 ./release`, then
    `vtt-admin updates publish ./release --version 0.4.0-dev.1 --base-url https://play.example.com/updates`.
    The `-dev` version sends it to the dev channel on its own; `vtt-admin updates status` shows both.
@@ -85,5 +85,5 @@ flowchart LR
   signature is separate and is what protects updates.
 - **Linux ships `.AppImage`, `.deb` and `.rpm`.** Only the AppImage self-updates through the server; the
   `.deb` and `.rpm` are for people who prefer their package manager and are updated by installing the new file.
-- **macOS builds twice**: Apple silicon (`macos-latest`) and Intel (`macos-15-intel`, native). The updater archive is renamed with its architecture, so each Mac is offered its own; the Intel build is optional for the update sync (the release is offered once Windows, Linux and Apple silicon are in), and an old Intel Mac that never got a build simply keeps its version. Windows and macOS builds are unsigned.
+- **The Intel Mac build is on demand** (decided 2026-12-10: it is always the slowest). A tag builds Apple silicon (`macos-latest`), Windows and Linux. For an Intel build, run the Release workflow by hand on the existing tag with **mac_intel_only** ticked (it attaches the Intel installer and its signature to that tag's release), or set the repository variable `BUILD_MAC_INTEL` to `true` to have every release build it. Both Macs, when built, get their own updater archive: renamed with its architecture, so each Mac is offered its own; the Intel build is optional for the update sync (the release is offered once Windows, Linux and Apple silicon are in), and an old Intel Mac that never got a build simply keeps its version. Windows and macOS builds are unsigned.
 - **Linux builds on Ubuntu 24.04**, so the AppImage needs a glibc at least that new.

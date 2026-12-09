@@ -25,6 +25,10 @@ on:
       tag:
         description: 'Existing tag to build, e.g. v0.3.0'
         required: true
+      mac_intel_only:
+        description: 'Build only the Intel Mac installer and attach it to the existing release for this tag'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,13 +49,19 @@ jobs:
           ref: ${{ env.TAG }}
       - name: Work out the channel from the tag name
         id: channel
+        env:
+          INTEL_ONLY: ${{ github.event.inputs.mac_intel_only }}
+          INTEL_ALWAYS: ${{ vars.BUILD_MAC_INTEL }}
         run: |
           channel="$(tauri-client/scripts/release-channel.sh "$TAG")"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
-          # The Intel Mac build is always the slowest, so only a release gets it; a dev build ships Apple silicon,
-          # Windows and Linux (which is all the server's update sync needs to offer it).
+          # The Intel Mac build is always the slowest, so it is on demand (decided 2026-12-10): a tag builds Apple
+          # silicon, Windows and Linux. Intel Macs get a build by running this workflow by hand on an existing tag
+          # with "mac_intel_only", or for every release by setting the repository variable BUILD_MAC_INTEL to true.
+          intel='{"name":"macOS (Intel)","os":"macos-15-intel"}'
           include='{"name":"Linux","os":"ubuntu-24.04"},{"name":"Windows","os":"windows-latest"},{"name":"macOS (Apple silicon)","os":"macos-latest"}'
-          if [ "$channel" = release ]; then include="$include"',{"name":"macOS (Intel)","os":"macos-15-intel"}'; fi
+          if [ "$INTEL_ONLY" = true ]; then include="$intel"
+          elif [ "$channel" = release ] && [ "$INTEL_ALWAYS" = true ]; then include="$include,$intel"; fi
           echo "matrix={\"include\":[$include]}" >> "$GITHUB_OUTPUT"
       - name: A release's tag, tauri.conf.json and Cargo.toml must agree
         if: steps.channel.outputs.channel == 'release'
@@ -75,7 +85,7 @@ jobs:
     needs: draft
     strategy:
       fail-fast: false
-      # Built by the first job from the channel: the Intel Mac build is for releases only.
+      # Built by the first job from the channel: the Intel Mac build is on demand (see the first job).
       matrix: ${{ fromJSON(needs.draft.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     # A hung step must fail the build, not sit for the default six hours (the Linux apt step hung for three
