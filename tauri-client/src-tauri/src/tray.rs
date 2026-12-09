@@ -234,7 +234,7 @@ pub fn icon(id: &str) -> &'static str {
 }
 
 pub fn with_icon(id: &str, label: &str) -> String {
-    format!("{} {label}", icon(id))
+    format!("{}  {label}", icon(id))
 }
 
 /// The DM's Recording submenu: there while the DM is in voice, and for as long as a recording is open. "End

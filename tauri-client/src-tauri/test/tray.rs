@@ -266,5 +266,5 @@ fn every_tray_item_has_an_icon() {
     ] {
         assert!(!icon(id).is_empty(), "{id}");
     }
-    assert_eq!(with_icon(MENU_HANG_UP, "Hang Up"), "📴 Hang Up");
+    assert_eq!(with_icon(MENU_HANG_UP, "Hang Up"), "📴  Hang Up");
 }

@@ -1,6 +1,6 @@
-import { SegmentedControl, TextField } from '@radix-ui/themes';
+import { IconButton, SegmentedControl, TextField } from '@radix-ui/themes';
 import type { RecallContext, RecallPassage } from '@vtt-chat-app/shared';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { useRecall, type RecallWhen } from '../../hooks/useRecall.js';
@@ -70,7 +70,21 @@ export function RecallPanel() {
           placeholder="the trader with the cart…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-        />
+        >
+          {query && (
+            <TextField.Slot side="left">
+              <IconButton
+                size="1"
+                variant="ghost"
+                color="gray"
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+              >
+                <X size={14} />
+              </IconButton>
+            </TextField.Slot>
+          )}
+        </TextField.Root>
       </div>
       <SegmentedControl.Root size="1" value={when} onValueChange={(v) => setWhen(v as RecallWhen)}>
         <SegmentedControl.Item value="all">All</SegmentedControl.Item>

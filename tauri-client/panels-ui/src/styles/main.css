@@ -4197,6 +4197,10 @@ html.vtt-popout #root {
   flex-direction: column;
   gap: 8px;
 }
+/* The clear button is our own, on the left; hide the browser's, which sits on the right. */
+.vtt-recall input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
 /* Every result is as wide as the panel (a button would otherwise shrink to its text). */
 .vtt-recall-passage > .vtt-hit,
 .vtt-recall-card {
