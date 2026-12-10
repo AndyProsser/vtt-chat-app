@@ -126,3 +126,21 @@ The phone app's table page, invite page and Leave have their own browser test, `
 ## What "done" looks like
 
 A correctly speaker-attributed transcript of a real conversation, a readable summary, and the measured real-time factor for `small` and `medium` on the server's CPU (and GPU, if any) written into the design docs.
+
+## The memory stress campaign (0.8.3)
+
+Eight staged, text-only sessions with planted errors, loaded one at a time into a real server's memory pipeline and scored against an answer key. Design: [the stress design](../../docs/tracker/specs/2026-12-09-memory-stress-campaign-design.md); plan: [the stress plan](../../docs/tracker/plans/2026-12-09-memory-stress-campaign.md). The content (scripts, DM notes, answer key) is gitignored on purpose and lives in `fixtures/stress/`; `fixtures/stress-example/` is a tiny committed campaign in the same shape.
+
+```bash
+npm run stress:check                         # offline: the scripts, the key and the canaries agree (0 errors)
+npm run stress:test                          # the harness's own tests
+npm run stress -- setup --target local       # the cast, the campaign, the DM's notes; prints an invite for you
+npm run stress -- adopt you@example.com --target local   # after you join, hand you the DM role
+npm run stress -- load 1 --target local      # inject session 1; the worker processes it
+npm run stress -- status --target local      # each stage's recording, job and last error
+npm run stress -- next --target local        # score the last stage, load the next (never on top of an unfinished one)
+npm run stress -- next --all --target vm     # the same, looping, waiting for each stage
+npm run stress -- reset --target local       # delete the campaign and forget it
+```
+
+`--target vm` needs `VTT_VM_SSH` and `VTT_API` in the environment (never in a file). A stage is injected as rows (recording, already-transcribed per-speaker tracks, chat, scene, stinger and loot events, one `process-recording` job), so no audio and no Whisper run. Whispers, `/ooc` and other private lines are never inserted. Scores: **caught**, **missed**, **wrong**, **leaked**, **invented**, plus **judge** rows left for the DM.
