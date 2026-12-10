@@ -29,8 +29,9 @@ const WEEK = 7 * 24 * 3600 * 1000;
 const uuid = /^[0-9a-f-]{36}$/;
 
 async function stageStatus(t: Target, recordingId: string) {
+  // The newest process-recording job: a reprocess leaves the earlier, failed one behind.
   const row = await t.sql(
-    `select r.status, coalesce(j.state,''), coalesce(j.attempts,0), replace(coalesce(j.last_error,''), E'\\n', ' ') from recordings r left join jobs j on j.recording_id = r.id and j.kind = 'process-recording' where r.id = '${recordingId}'`,
+    `select r.status, coalesce(j.state,''), coalesce(j.attempts,0), replace(coalesce(j.last_error,''), E'\\n', ' ') from recordings r left join lateral (select state, attempts, last_error from jobs where recording_id = r.id and kind = 'process-recording' order by created_at desc limit 1) j on true where r.id = '${recordingId}'`,
   );
   const [status, job, attempts, error] = row.split('|');
   return { status, job, attempts, error };
