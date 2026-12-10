@@ -343,3 +343,7 @@ Open: where the window setting lives for each backend (Ollama, a remote OpenAI-c
 6. **Logging and monitoring are part of the tool** (CPU, memory, disk, network, latency and errors, by phase, in the same results folder on either target); see [The monitor](#the-monitor).
 
 **Still open (Claude's defaults, change freely):** Andy reads **all five tales from run 1**, then a sample from later runs; the fixtures hold 18 facts a session (54 in all).
+
+## 0.8.3: the AI repair ladder and the stress campaign
+
+The stress campaign (`infra/records-smoke/stress/`, eight scripted sessions with an answer key) now also scores `invented` (a name in a tale that no script, cast, glossary or DM note holds) and prints what the repair ladder did per stage. Fault drills in `ai/test/lib/quality/faults.test.ts` run the notes-and-tale path against models that loop, answer in prose, stall, or invent a temple. Results and limits are in [BUILD-STATUS](../BUILD-STATUS.md#083-in-progress-2026-12-10-ai-quality--built-and-tested-stress-run-results-below). The loader skips Whisper and its scripts are short, so a longer-session run is the next test.
