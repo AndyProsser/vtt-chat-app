@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-03 · **Latest release:** 0.7.1 (protocol 5), tagged 2026-12-03 (a draft until published); 0.7.0 was published 2026-12-02 · **Branch:** `main`
+- **As of:** 2026-12-10 · **Latest release:** 0.8.2 (protocol 6), tagged 2026-12-09 · **In progress:** 0.8.3 (AI quality), on `main` · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -16,6 +16,26 @@ cd tauri-client && cargo fmt --check && cargo clippy --workspace --all-targets -
 Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped: they need Postgres; the 0.7.0 run on a real Postgres 18 was 1048), ai 423 (16 skipped), shared 182, ui-kit 102, ddb 21, status 7, panels-ui 537, web 314; typecheck, lint and Prettier clean.
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
+
+## 0.8.3 (in progress), 2026-12-10: AI quality — built and tested; stress-run results below
+
+Design: [the 0.8.3 design](tracker/specs/2026-12-10-0.8.3-ai-quality-design.md). Plan: [the 0.8.3 plan](tracker/plans/2026-12-10-0.8.3-ai-quality.md). Worker-side only; no wire change.
+
+**Built (all on `main`, ai suite 588 passed):**
+
+- **Content gate** — a stretch under 60 words and 30 s is never put to a model (notes are "Nothing of note."); a thin opening chapter before a scene change folds forward.
+- **Grounding** — names and quotes in notes must exist in the transcript, cast, glossary or memory; ungrounded lines are dropped, a third or more refuses the answer. A tale naming something its notes lack is rewritten once with the names listed, then the sentences are cut.
+- **Repair ladder** — safer sampling, then half the text, then the next model in `OLLAMA_FALLBACK_MODELS`; a stall or a model not yet downloaded skips straight on; each job retry starts one model later; if every model is refused as invented, the notes with the inventions cut are used instead of failing the job.
+- **Gap checks** — names spoken twice but not noted get one narrow extra question; names the notes hold that the memory answer lacks get a narrow question, then an entry built from the notes' own words (30-entry cap holds).
+- **Tale review** — a second model lists unsupported sentences; they are cut, or the tale is rewritten once if over a quarter goes.
+- **Operator** — repairs are recorded in `jobs.models` and shown by `vtt-admin jobs list`/`status`; fallback model defaults in Compose and `install.sh`.
+- **Stress tooling** — the scorer flags names in a tale that no script, cast, glossary or DM note holds (`invented`) and prints a repairs line; fault drills in `ai/test/lib/quality/faults.test.ts`.
+
+**Run for real (2026-12-10, dev PC, GTX 1080 8 GB, host Ollama, Whisper skipped by the stress loader):** primary `qwen3.5:9b`, fallbacks `llama3.1:8b,qwen3.5:4b`. Session 1 produced 26 memory entries including the named NPCs the first run dropped, with no invented temple; sessions took about 12 to 22 minutes each. Per-session results follow when the run completes. **Not yet run:** longer sessions (these scripts are 200 to 1,500 words), a real Whisper-fed session on the new code, or a live table.
+
+**Found by the run and fixed:** a fallback model was treated as "not downloaded" after an earlier error invalidated its keeper (the job failed on session 2); it now stays available once seen.
+
+**Known limits:** the cracked brass key (`p1-key`) is not in memory by session 5; a mis-heard name (`Pen Hollow`) still becomes its own entry instead of a suggested merge, because it is in the transcript and grounding cannot cut it.
 
 ## 0.8.2, released 2026-12-09: memory grows (built and tested; the memory system not yet run end to end)
 
@@ -31,7 +51,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 - Checked before the tag: lint (no errors), typecheck, every npm workspace's tests, `cargo fmt`, clippy (no warnings)
   and the Rust tests, after an `npm update` of the dependencies.
 
-## 0.8.2 phase 5 (in progress), 2026-12-09: what the DM sees (built and tested; not looked at in the running app)
+## 0.8.2 phase 5 (shipped in 0.8.2, 2026-12-09): what the DM sees (built and tested; not looked at in the running app)
 
 - Built: glossary screen (gist edit, heard-in counts, relations with delete, Suggested updates with Accept/Dismiss for
   near-miss spellings and pending gists), `GET /gm/glossary` entries carry `nameSuggestions`, `POST .../pending` takes an
@@ -41,7 +61,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 - **Gaps:** search of the glossary and handouts through the shared framework is not a new screen: Recall and History
   already reach entries and shared handouts since phase 1. The release followed on 2026-12-09 (above).
 
-## 0.8.2 phase 4 (in progress), 2026-12-09: memory feeds the AI (built and tested; not run on a real model)
+## 0.8.2 phase 4 (shipped in 0.8.2, 2026-12-09): memory feeds the AI (built and tested; not run on a real model)
 
 - Built: `buildMemoryPackage` (score, word budgets 250/400/600, floor 2.5, relations, table-only for the tale) replacing
   `relevantMemory`; confident learned names in Whisper's vocabulary; the Ollama call streams with first-word and stall
@@ -52,7 +72,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 - **Gaps:** "sessions since last seen" is inferred from entries' last-seen times, so a session that taught nothing does not
   count as a session; remote and cloud calls still use the one total timeout.
 
-## 0.8.2 phase 3 (in progress), 2026-12-09: memory learns (built and tested; not run on a real campaign)
+## 0.8.2 phase 3 (shipped in 0.8.2, 2026-12-09): memory learns (built and tested; not run on a real campaign)
 
 - Built: derived passage ids; the shared name matcher (`ai/src/lib/names.ts`); `glossary_evidence` and entry visibility
   following it (refreshed at the end of every index job); relations and threads in the memory call (one fact per pair);
@@ -65,7 +85,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
   an index job, not on each live chat or DM Notes save, so an entry's visibility can lag by hours; a thread has no
   open/resolved state beyond its gist; a marked DM-only passage is counted but never offered to the memory step.
 
-## 0.8.2 phase 2 (in progress), 2026-12-09: usage counters (built and tested; not run on a server)
+## 0.8.2 phase 2 (shipped in 0.8.2, 2026-12-09): usage counters (built and tested; not run on a server)
 
 - Built: the `usage.counters` setting (off by default), daily per-campaign counts with salted per-day hashes for "how
   many people", a counter that writes once a minute, counting in an HTTP middleware (listed routes, success only) and
@@ -76,7 +96,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
   sign-ins are not counted (they have no account at the time); a live frame is counted on receipt, so one the hub then
   refuses (a player's DM-only action) still counts.
 
-## 0.8.2 phase 1 (in progress), 2026-12-09: one search (built and tested; not run on a server)
+## 0.8.2 phase 1 (shipped in 0.8.2, 2026-12-09): one search (built and tested; not run on a server)
 
 - Built: tales indexed, an audience on every passage (with a database check), words indexed with Recall off, chat tied to
   its session, an upgrade job, the shared search service, History search and Recall on it. Tests: `ai` 552 and
@@ -102,7 +122,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 - In `v0.8.1-dev.1` on the dev VM, Andy found everything working except **Open PDF in DM Notes, page N**, which only
   opened DM Notes. That is fixed in the release; the fix has not been confirmed in the app.
 
-## 0.8.0 (in progress), 2026-12-05: protocol 6 and Recall — built and tested; not yet run as a whole stack or in the app
+## 0.8.0 (released 2026-12-06), 2026-12-05: protocol 6 and Recall — built and tested; not yet run as a whole stack or in the app
 
 **On the dev VM (2026-12-05):** `v0.8.0-dev.1` failed safely: CI had built pgvector with `-march=native`, and Postgres died with
 "Illegal instruction" on the VM's no-AVX Xeon when the migration created the extension (rolled back; the database stayed at
@@ -131,23 +151,23 @@ Throwaway code in `scripts/spikes/recall/`; full results in the [design](tracker
 | Indexing                                              | ~13 s per passage on the VM; ~45× faster on Andy's gaming PC (same model build, identical vectors).                                                                                        |
 | Not measured                                          | Voice glitches during searches on a live call; real four-hour transcripts (scale tests used synthetic copies).                                                                             |
 
-## 0.7.2 (in progress): the D&D Beyond sheet link — built, unit-tested, not yet run on real machines
+## 0.7.2 (released 2026-12-04): the D&D Beyond sheet link — built, unit-tested, not yet run on real machines
 
 No wire change (the roster's `character.sheetUrl` has been served since 0.7.0). Built: `sheetLink()` (shared; only a `https` D&D Beyond character page passes, rewritten to the clean public address), the icon in the desktop hover card and details (opens through the Rust `open_external_link`, which allows only `http` and `https`), and on the phone a link in the rail card and details (a new tab, `noopener`). **Not verified:** how the icon sits in the running apps, and the system browser opening on each OS.
 
-## 0.7.2 (in progress): `/npc` and the handout audience mark — built, unit-tested, not yet run on real machines
+## 0.7.2 (released 2026-12-04): `/npc` and the handout audience mark — built, unit-tested, not yet run on real machines
 
 Design: `docs/tracker/specs/2026-12-04-0.7.2-npc-design.md`. Built: the parser (`/npc`, language first, `do`, quotes, name limit, DM-only), the DM-only autocomplete, `speaker` carried by the desktop (Rust `chat_frame`), the phone socket and both composers; `npcView` on the server for the live frame (sent per recipient), a reconnect's replay, the snapshot and History, and the recording naming the character; the chat card with the character's name and the DM's quiet "you"; and, with it, the **`audience`** word on `handout.shown` (additive: `all` or `some`) and the card mark in both apps. Tested on the in-memory stores and real Postgres: that a player never receives the DM's id or name on an NPC line by any path. **Not verified:** how it reads in the running apps, the language fonts per OS, and the audience mark's look. One wire addition worth knowing: `audience` on `handout.shown` (an older app ignores it).
 
-## 0.7.2 (in progress): activity on the other tables and the weekly digest — built, unit-tested, not yet run on real machines
+## 0.7.2 (released 2026-12-04): activity on the other tables and the weekly digest — built, unit-tested, not yet run on real machines
 
 Design and plan: `docs/tracker/specs/2026-12-04-0.7.2-table-activity-design.md`, `docs/tracker/plans/2026-12-04-0.7.2-table-activity-plan.md`. No wire addition: the apps learn the server can send mail from the existing `mail` flag on `/api/auth/providers` (so the `digestAvailable` field Andy approved was not needed). Built: migration 0056 (every account off, default off, `last_digest_at`), the digest job (hourly tick, day and hour from `DIGEST_DAY` and `DIGEST_HOUR`, counts only, skipped when empty, an account re-read and only its own column written, so an opt-out or deletion mid-run is honoured; found by a security review), the email, the desktop counts store with `table.activity` relayed live-only, the read marker, the switcher and top-bar marks, Settings → Notifications (level and digest, via `account_digest`), and the phone's counts, header mark and Notifications screen. Tested on the in-memory stores and on real Postgres 18 and Valkey: the slot maths, the digest rules, the round trip. **Not verified:** a real SMTP send and the email in mail clients; the Friday timing on a real server; the screens in the running apps; that `table.activity` really reaches a second device in practice; how the count and the mark read on a phone.
 
-## 0.7.2 (in progress): the aside and the mute request — built, unit-tested, not yet run on real machines
+## 0.7.2 (released 2026-12-04): the aside and the mute request — built, unit-tested, not yet run on real machines
 
 Design and plan: `docs/tracker/specs/2026-12-04-0.7.2-aside-and-mute-design.md`, `docs/tracker/plans/2026-12-04-0.7.2-aside-and-mute-plan.md`. No wire change. Built: effects refused during a talk (`conflict`; `scene.stop` allowed) and the DM's `soundboard` track kept for the table but cut for the player taken aside (trusted only from the DM in the talk: a security review found a renamed player track could otherwise slip the cut, now tested); the banner's elapsed clock and the player's End button (desktop and phone); the Ctrl+Shift+E hotkey, a no-op unless in a talk; the DM's voice returning to normal when a talk starts; the sound drawer dimmed; `player.mute` and `player.muteRequested` through `rust-sync`; the app muting itself on a request (`MicGate.requested`, cleared on any unmute) with a pop-up; the player's notice with Unmute and the DM's "landed" notice; the rail's **Ask to mute** item. **Not verified:** the hotkey on Windows, macOS and Wayland; the capture device actually releasing on a request, and the OS microphone light going out; the table really hearing the scene but not the aside's player through LiveKit (tested against a fake router only); the pop-up on each OS; the rail menu item and the banner look in the running app. There is no render test for the rail's menu item (its rule, `canAskToMute`, is tested).
 
-## 0.7.2 (in progress): the help guides — built, unit-tested, not yet run against a real server and app
+## 0.7.2 (released 2026-12-04): the help guides — built, unit-tested, not yet run against a real server and app
 
 The Player, DM and Operator guides are Markdown held by the server at `/help` (`HELP_DIR`, built by `scripts/build-help.sh`; no REST route, so the contract and protocol are unchanged). Built: the guide split, the static route, the Dockerfile stage and installer step, the web reader (`/help`, `/help/operator`) and the phone menu's Help item, `/help` in both apps, the desktop help window (Rust `help_fetch`, per-server kept copy), and the Operator address in `vtt-admin help` and the installers. Tested: the build script, the route (served, never cached, no listing or escape), the guide link and picture rules, the renderer, the desktop window's states, the Rust helpers; the web reader was also opened against a locally running server (tabs, section links, pictures, tables, the Operator page). **Not verified:** the desktop window against a real server, the container build and the native installer with the new step, and the phone menu on a phone.
 
@@ -159,7 +179,7 @@ Client only, apart from three additive fields on the table list (`dmUserId`, `dm
 
 **Also in 0.7.1: the "Update needed" screen** (`UpdateRequiredModal`, `use_dev_feed`, `app_quit`). Unit-tested (a Rust test for the feed rule, 9 and 10 panel tests); **not yet run through a real update**, nor against a real server on a different MAJOR.MINOR. Only the main window is blocked; Settings and the other windows are reachable only through it or the tray.
 
-## 0.7.0 (in progress), 2026-12-02: protocol 5, Postgres 18 and Valkey 9.1 — built; verified on a scratch stack, not yet on the VM
+## 0.7.0 (released 2026-12-02), 2026-12-02: protocol 5, Postgres 18 and Valkey 9.1 — built; verified on a scratch stack, not yet on the VM
 
 What is built: the fourteen wire rows of [the protocol 5 inventory](tracker/specs/2026-12-02-protocol-5-wire-inventory.md) on the server (rows 1 to 14: the fields, routes and events, not the screens that come in 0.7.1 and 0.7.2), the small uses of them in the desktop and phone apps, the Postgres 18 and Valkey 9.1.4 move, and an upgrade script for it.
 
@@ -172,7 +192,7 @@ What is built: the fourteen wire rows of [the protocol 5 inventory](tracker/spec
 | Claimed-item delete (row 15)                                                                     | Built and tested: the DM's Remove button is disabled with a reason on a claimed item. Not seen in the running app.                                                                                                                                                    |
 | Not in 0.7.0                                                                                     | The screens for handouts and history (0.7.1); the aside timer and end, mute button, activity dots, `/npc`, sheet link and digest job (0.7.2); favourites' number-key binding (a 0.7.x patch).                                                                         |
 
-## 0.6.6 (unreleased), 2026-11-27: voice tone, 64 kbps, Linux device list, tale length — built and unit-tested, not yet heard
+## 0.6.6 (released 2026-11-27), 2026-11-27: voice tone, 64 kbps, Linux device list, tale length — built and unit-tested, not yet heard
 
 Built after Andy's first real mini-session found the voice flat and dull next to Discord, with a faint echo. Unit-tested without a sound card: `engine/voice_tone.rs` (filter gains, compressor, limiter, silence), `engine/device_list.rs` (the Linux PCM filter), the tale's word limit and hard trim (`ai/src/lib/taleLength.ts`), the preset's saved setting and the Settings row. **Not verified:** that Natural, Warm or Broadcast _sounds_ better on real headsets (a listening test on dev.1), that 64 kbps reaches the receiver (check the track's bitrate in a call), the device list on Windows and macOS (unchanged by design, not re-run), and the cause of the faint echo, which is still open (it may be the RNNoise Light blend or the noise stack; Andy did not run the A/B). A tale on a ten-second recording has not been re-run on the real job. **Voice test (Settings → Audio):** built after dev.1 (so in dev.2): engine logic unit-tested, the device streams open and close in the ignored hardware test on the dev PC, the panel typechecks and its status text is tested; **not seen in the real window**, and whether the playback sounds right is unheard.
 
