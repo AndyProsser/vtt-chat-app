@@ -104,10 +104,16 @@ describe('groundNotes', () => {
 describe('tales', () => {
   const notes = 'Hesper Doyle hired the party. Garrick prayed over the top.';
   it('finds names the notes never held', () => {
-    expect(ungroundedInTale('Elara warned them. Hesper Doyle nodded.', notes, ['Garrick'])).toEqual(
-      ['Elara'],
-    );
+    expect(
+      ungroundedInTale('Elara warned them. Hesper Doyle nodded at Elara.', notes, ['Garrick']),
+    ).toEqual(['Elara']);
     expect(ungroundedInTale('Hesper Doyle nodded.', notes, [])).toEqual([]);
+  });
+
+  it('does not take an ordinary sentence opener for a name', () => {
+    expect(
+      ungroundedInTale('Beneath the stairs, Hesper Doyle waited. Together they left.', notes, []),
+    ).toEqual([]);
   });
 
   it('cuts only the sentences that name it', () => {

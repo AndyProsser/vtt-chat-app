@@ -3,6 +3,7 @@ import {
   DEFAULT_CHUNK_OVERLAP_LINES,
   MAX_REDUCE_DEPTH,
   NOTES_READ_ATTEMPTS,
+  UNGROUNDED_SHARE_LIMIT,
 } from '../consts/index.js';
 import type { AiSettings } from '@vtt-chat-app/shared';
 import type { GenerateText, SummaryContext, SummaryKind, Utterance } from '../types/index.js';
@@ -17,11 +18,15 @@ import {
   buildChroniclerPrompt,
   buildCondensePrompt,
   buildNotesPrompt,
+  buildAvoidNames,
   buildNotesRepairPrompt,
   buildStoryPrompt,
   taleLimit,
 } from './prompts.js';
 import { trimTaleToWords } from './taleLength.js';
+import { NOTHING_OF_NOTE, isThin } from './quality/contentGate.js';
+import { groundNotes, stripSentencesNaming, ungroundedInTale } from './quality/grounding.js';
+import type { Check, Ladder } from './quality/ladder.js';
 
 /** How far past its word limit a tale may run before it is cut back (a model rarely lands on the number). */
 const TALE_SLACK = 1.3;
@@ -99,6 +104,10 @@ export interface NotesOptions {
    * call can't actually be served at.
    */
   fallbackEnabled?: boolean;
+  /** The repair ladder for the scribe (0.8.3): gates, grounding and other models. Omitted: the plain behaviour. */
+  ladder?: Ladder;
+  /** Names the table knows (cast, characters, glossary, memory): never taken for inventions by the grounding check. */
+  known?: readonly string[];
 }
 
 export interface Notes {
@@ -115,6 +124,8 @@ export interface SummariseOptions extends NotesOptions {
    * 800,000 tokens on one session). Omitted: `fitNotes` runs for this summary alone.
    */
   fit?: (notes: string[]) => Promise<FitResult>;
+  /** The repair ladder for the storyteller (0.8.3): a tale is checked against its notes and rewritten once if it names what they never held. */
+  storyLadder?: Ladder;
 }
 
 export interface SummaryResult {
@@ -143,6 +154,10 @@ export async function takeNotes(
     throw new Error('nothing to summarise: the transcript is empty');
   }
   const context = options.context ?? {};
+  const ladder = options.ladder;
+  const known = options.known ?? [];
+  // A stretch with one line in it is not put to a model: asked to describe nothing, a model describes something.
+  if (ladder && isThin(utterances)) return { notes: [NOTHING_OF_NOTE], modelCalls: 0 };
   const lines = formatTimeline(utterances, context.cues);
   const chunks = chunkLines(
     lines,
@@ -174,7 +189,31 @@ export async function takeNotes(
   };
 
   const pieces: StructuredNotes[] = [];
+  /** One chunk through the ladder: refused when unreadable or mostly invented, halved, then given to the next model. */
+  const readGrounded = async (chunk: string, index: number): Promise<StructuredNotes> => {
+    const parse = (answer: string) => parseNotes(stripThinking(answer));
+    const check: Check = (answer) => {
+      const parsed = parse(answer);
+      if (!parsed) return 'unreadable';
+      return groundNotes(parsed, { text: chunk, known }).ungroundedShare >= UNGROUNDED_SHARE_LIMIT
+        ? 'ungrounded'
+        : undefined;
+    };
+    modelCalls += 1;
+    const answer = await ladder!.askSplit(
+      chunk.split('\n'),
+      (part) => buildNotesPrompt(part, index, chunks.length, context),
+      check,
+      (answers) => renderNotes(mergeNotes(answers.map((a) => parse(a)!))),
+    );
+    return groundNotes(parse(answer)!, { text: chunk, known }).notes;
+  };
+
   for (const [index, chunk] of chunks.entries()) {
+    if (ladder) {
+      pieces.push(await readGrounded(chunk, index));
+      continue;
+    }
     const prompt = buildNotesPrompt(chunk, index, chunks.length, context);
     let parsed: StructuredNotes | undefined;
     try {
@@ -210,7 +249,16 @@ export async function takeNotes(
   const cap = options.maxWords ?? NOTES_MAX_WORDS;
   let merged = mergeNotes(pieces);
   for (let round = 0; round < MAX_REDUCE_DEPTH && notesWords(merged) > cap; round += 1) {
-    const shorter = await read(buildCondensePrompt([renderNotes(merged)], context));
+    const condense = buildCondensePrompt([renderNotes(merged)], context);
+    const shorter = ladder
+      ? parseNotes(
+          stripThinking(
+            await ladder.ask(condense, (a) =>
+              parseNotes(stripThinking(a)) ? undefined : 'unreadable',
+            ),
+          ),
+        )
+      : await read(condense);
     if (!shorter || notesWords(shorter) >= notesWords(merged)) break;
     merged = shorter;
   }
@@ -257,11 +305,40 @@ export async function writeFromNotes(
   modelCalls += fitted.modelCalls;
   const notes = fitted.notes;
 
+  /** A tale through the storyteller's ladder: checked against its notes, rewritten once if it names what they never held. */
+  const groundedTale = async (ladder: Ladder): Promise<string> => {
+    const prompt = buildStoryPrompt(
+      options.kind as Exclude<SummaryKind, 'dm-only'>,
+      notes,
+      context,
+    );
+    const known = [
+      ...(options.known ?? []),
+      ...(context.characterName ? [context.characterName] : []),
+    ];
+    const offenders = (text: string) => ungroundedInTale(text, notes.join('\n'), known);
+    modelCalls += 1;
+    let tale = tidyTale(stripThinking(await ladder.ask(prompt)));
+    let bad = offenders(tale);
+    if (bad.length > 0) {
+      ladder.record('ungrounded');
+      modelCalls += 1;
+      tale = tidyTale(stripThinking(await ladder.ask(prompt + buildAvoidNames(bad))));
+      bad = offenders(tale);
+      if (bad.length > 0) tale = stripSentencesNaming(tale, bad);
+    }
+    return tale;
+  };
+
   const text =
     options.kind === 'dm-only'
-      ? await call(scribe, buildChroniclerPrompt(notes, context))
+      ? options.ladder
+        ? stripThinking(await options.ladder.ask(buildChroniclerPrompt(notes, context)))
+        : await call(scribe, buildChroniclerPrompt(notes, context))
       : trimTaleToWords(
-          tidyTale(await call(bard, buildStoryPrompt(options.kind, notes, context))),
+          options.storyLadder
+            ? await groundedTale(options.storyLadder)
+            : tidyTale(await call(bard, buildStoryPrompt(options.kind, notes, context))),
           // The prompt asks for the limit; a model gets some slack, then the tale is cut to whole sentences.
           Math.ceil(taleLimit(options.kind, notes, context) * TALE_SLACK),
         );

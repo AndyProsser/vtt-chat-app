@@ -452,3 +452,8 @@ export function buildChroniclerPrompt(notes: readonly string[], context: Summary
     'Brief:',
   ].join('\n\n');
 }
+
+/** Added to a tale's prompt for its one rewrite: the names the first try used that the notes never held. */
+export function buildAvoidNames(names: readonly string[]): string {
+  return `\n\nDo not mention ${names.join(', ')}: they are not in the notes, so they must not be in the tale. Use only the people, places and things the notes name.`;
+}

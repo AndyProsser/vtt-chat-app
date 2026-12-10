@@ -68,8 +68,12 @@ const looksCommon = (w: string): boolean => {
 };
 
 /** Capitalised names in a piece of text, multi-word names whole ("Temple of Whispers"), common sentence starters left out. */
-export function extractNames(text: string): string[] {
+export function extractNames(text: string, options: { prose?: boolean } = {}): string[] {
   const tokens = tokensOf(text);
+  // In prose a lone capitalised word that starts a sentence could be any ordinary word ("Beneath", "Together"), so it counts
+  // as a name only when the text also uses it mid-sentence; notes, where lines start with names, have no such doubt.
+  const usedMidSentence = (word: string): boolean =>
+    tokens.some((t) => t.text === word && !t.initial);
   const names: string[] = [];
   let i = 0;
   while (i < tokens.length) {
@@ -109,6 +113,13 @@ export function extractNames(text: string): string[] {
     if (
       parts.length === 1 &&
       (looksCommon(parts[0]!.text) || (parts[0]!.initial && looksCommon(parts[0]!.text)))
+    )
+      parts.length = 0;
+    if (
+      options.prose &&
+      parts.length === 1 &&
+      parts[0]!.initial &&
+      !usedMidSentence(parts[0]!.text)
     )
       parts.length = 0;
     if (parts.length > 0) {
@@ -210,7 +221,9 @@ export function groundNotes(
 /** Names a tale uses that neither its notes, the cast nor memory hold. */
 export function ungroundedInTale(tale: string, notes: string, known: readonly string[]): string[] {
   const words = new Words([notes, ...known]);
-  return extractNames(tale).filter((name) => !significant(name).every((w) => words.has(w)));
+  return extractNames(tale, { prose: true }).filter(
+    (name) => !significant(name).every((w) => words.has(w)),
+  );
 }
 
 /** The tale without any sentence that names one of these. */

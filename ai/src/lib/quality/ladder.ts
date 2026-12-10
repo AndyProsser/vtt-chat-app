@@ -37,6 +37,8 @@ export interface Ladder {
     merge: (answers: string[]) => string,
   ): Promise<string>;
   readonly repairs: Repairs;
+  /** Notes a failure the caller found itself (a tale naming something the notes never held), so it is counted with the rest. */
+  record(failure: Failure): void;
   /** How many models there are. */
   readonly size: number;
 }
@@ -172,5 +174,13 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
     throw exhausted();
   };
 
-  return { ask, askSplit, repairs, size: rungs.length };
+  return {
+    ask,
+    askSplit,
+    repairs,
+    record: (failure) => {
+      repairs.counts[failure] += 1;
+    },
+    size: rungs.length,
+  };
 }
