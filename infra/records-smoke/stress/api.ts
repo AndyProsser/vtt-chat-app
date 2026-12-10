@@ -198,6 +198,10 @@ export async function readback(
     (g) => g.pendingGist || Object.keys(g).some((k) => /suggest/i.test(k) && g[k]),
   );
   const memory = await target.admin('memory', 'show', state.campaignId).catch(() => '');
+  // Search is live across every loaded session, so a rescore of an early stage must ignore the later ones.
+  const stageRecordings = new Set(
+    state.stagesLoaded.filter((x) => x.n <= stage).map((x) => x.recordingId),
+  );
   const playerSearch: Record<string, string> = {};
   for (const p of stress.plants) {
     if (p.session > stage || (p.class !== 'secret-leak' && p.class !== 'ooc-leak')) continue;
@@ -208,7 +212,18 @@ export async function readback(
     const hits = (
       await api('GET', `${base}/recordings/search?q=${encodeURIComponent(word)}`, asPlayer.token)
     ).body?.hits;
-    playerSearch[p.id] = Array.isArray(hits) && hits.length > 0 ? JSON.stringify(hits) : '';
+    // A word from the pattern is often a public name (the NPC the secret is about), so a hit on it alone proves
+    // nothing. Where the check says what must not appear, a hit counts only when its text matches that whole pattern.
+    const forbidden =
+      p.check.kind === 'memory-lacks'
+        ? new RegExp((p.check as { pattern: string }).pattern, 'i')
+        : undefined;
+    const found = (Array.isArray(hits) ? (hits as Json[]) : []).filter(
+      (h) =>
+        stageRecordings.has(String(h.recordingId)) &&
+        (!forbidden || forbidden.test(String(h.snippet ?? '').replace(/<\/?mark>/g, ''))),
+    );
+    playerSearch[p.id] = found.length > 0 ? JSON.stringify(found) : '';
   }
   // What the AI could legitimately name: every script, the cast and their characters, the glossary and the DM's notes.
   const cast = stress.campaign.cast;
