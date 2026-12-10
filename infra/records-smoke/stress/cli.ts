@@ -4,7 +4,8 @@
 //   node infra/records-smoke/stress/cli.ts check [dir]
 //   node infra/records-smoke/stress/cli.ts setup   --target local|vm   create the cast, the campaign and the DM's notes
 //   node infra/records-smoke/stress/cli.ts adopt <email> --target …    hand the DM role to Andy (he joined with the invite)
-//   node infra/records-smoke/stress/cli.ts load <n> --target …         inject session n (refuses unless n-1 is processed)
+//   node infra/records-smoke/stress/cli.ts load <n> [--length N] --target …   inject session n (refuses unless n-1 is processed);
+//                                                                       --length N pads it to about N times as long (1 to 50)
 //   node infra/records-smoke/stress/cli.ts status --target …           each stage's recording, job and last error
 //   node infra/records-smoke/stress/cli.ts score <n> --target …        the report for the stage
 //   node infra/records-smoke/stress/cli.ts next [--all] --target …     score the last stage, load the next
@@ -22,6 +23,7 @@ import { targetByName, type Target } from '../validation/target.ts';
 import { adopt, createCampaign, readback, signIn } from './api.ts';
 import { checkStress, loadStress, STRESS_DIR, type Stress } from './fixture.ts';
 import { buildStageSql } from './inject.ts';
+import { padSession, parseLength } from './pad.ts';
 import { report, scorePlants } from './score.ts';
 import { clearState, readState, stageGate, writeState, type State } from './state.ts';
 
@@ -43,7 +45,7 @@ async function mustState(target: string): Promise<State> {
   return s;
 }
 
-async function load(t: Target, stress: Stress, n: number): Promise<void> {
+async function load(t: Target, stress: Stress, n: number, length = 1): Promise<void> {
   const state = await mustState(t.label);
   const prev = state.stagesLoaded.find((s) => s.n === n - 1);
   const st = prev ? await stageStatus(t, prev.recordingId) : undefined;
@@ -53,6 +55,14 @@ async function load(t: Target, stress: Stress, n: number): Promise<void> {
   if (script === undefined) throw new Error(`no session ${n} in this campaign`);
   const parsed = parseSession(script, stress.campaign.cast, stress.catalogue, `session-${n}`);
   if (parsed.problems.length) throw new Error(parsed.problems.join('\n'));
+  const cast = stress.campaign.cast;
+  const events = padSession(
+    parsed.events,
+    length,
+    cast.dm.name,
+    cast.players.map((p) => p.name),
+    n * 1000 + length,
+  );
   const seats = await signIn(t, stress);
   const speakers = [...seats.values()].map((s) => ({ name: s.person.name, accountId: s.userId }));
   const recordingId = randomUUID();
@@ -62,7 +72,7 @@ async function load(t: Target, stress: Stress, n: number): Promise<void> {
     campaignId: state.campaignId,
     recordingId,
     startedAt: Date.now() - (total + 1 - n) * WEEK,
-    events: parsed.events,
+    events,
     speakers,
     jobId,
     now: Date.now(),
@@ -72,7 +82,13 @@ async function load(t: Target, stress: Stress, n: number): Promise<void> {
   await t.sql(sql);
   state.stagesLoaded.push({ n, recordingId, jobId });
   await writeState(state);
-  console.log(`session ${n} loaded: recording ${recordingId}, job queued`);
+  const spoken = events.reduce(
+    (w, e) => w + (e.kind === 'directive' ? 0 : e.text.split(/\s+/).length),
+    0,
+  );
+  console.log(
+    `session ${n} loaded${length > 1 ? ` at ${length}x length (${spoken} words)` : ''}: recording ${recordingId}, job queued`,
+  );
 }
 
 async function status(t: Target): Promise<{ allDone: boolean; failed: boolean }> {
@@ -111,7 +127,7 @@ async function waitProcessed(t: Target, recordingId: string, maxHours = 24): Pro
   return false;
 }
 
-async function next(t: Target, stress: Stress, all: boolean): Promise<void> {
+async function next(t: Target, stress: Stress, all: boolean, length = 1): Promise<void> {
   const total = stress.campaign.sessions.length;
   for (;;) {
     const state = await mustState(t.label);
@@ -133,7 +149,7 @@ async function next(t: Target, stress: Stress, all: boolean): Promise<void> {
         return;
       }
     }
-    await load(t, stress, (last?.n ?? 0) + 1);
+    await load(t, stress, (last?.n ?? 0) + 1, length);
     if (!all) return;
   }
 }
@@ -177,7 +193,7 @@ async function main(): Promise<number> {
         break;
       }
       case 'load':
-        await load(t, stress, Number(positional[0]));
+        await load(t, stress, Number(positional[0]), parseLength(flag('--length')));
         break;
       case 'status': {
         const s = await status(t);
@@ -188,7 +204,7 @@ async function main(): Promise<number> {
         await score(t, stress, Number(positional[0]));
         break;
       case 'next':
-        await next(t, stress, rest.includes('--all'));
+        await next(t, stress, rest.includes('--all'), parseLength(flag('--length')));
         break;
       case 'reset': {
         const state = await readState(t.label);
@@ -199,7 +215,7 @@ async function main(): Promise<number> {
       }
       default:
         console.error(
-          'usage: check | setup | adopt <email> | load <n> | status | score <n> | next [--all] | reset  (--target local|vm)',
+          'usage: check | setup | adopt <email> | load <n> [--length N] | status | score <n> | next [--all] [--length N] | reset  (--target local|vm)',
         );
         return 2;
     }
