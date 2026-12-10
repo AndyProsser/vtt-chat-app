@@ -1,6 +1,6 @@
 # Moments in the tale: the beats a table remembers, told inside the story
 
-**Status:** idea, not designed or scheduled (Andy, 2026-12-10). **Roadmap:** [Future ideas](../../../ROADMAP.md#future-ideas); intended for 0.8.x after the stress test (0.8.3). **No wire change.** **Related:** [recording and summaries](../../architecture/RECORDING-AND-SUMMARIES.md), [campaign memory and Recall](2026-12-04-0.8.0-campaign-memory-design.md), [memory stress campaign](2026-12-09-memory-stress-campaign-design.md).
+**Status:** planned for **0.8.4** (Andy, 2026-12-10): everything it needs is in place, so it is an adjustment to how the tales are generated. Not yet designed in detail. **Roadmap:** [Release plan, 0.8.x](../../../ROADMAP.md#release-plan-08x). **No wire change.** **Related:** [recording and summaries](../../architecture/RECORDING-AND-SUMMARIES.md), [campaign memory and Recall](2026-12-04-0.8.0-campaign-memory-design.md), [memory stress campaign](2026-12-09-memory-stress-campaign-design.md).
 
 ## The idea
 
