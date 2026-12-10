@@ -22,6 +22,9 @@ export const DEFAULT_CHUNK_OVERLAP_LINES = 4;
 export interface Sampling {
   temperature: number;
   presencePenalty: number;
+  /** Ollama's `repeat_penalty` (1 = off). Only set by a repair: the everyday profiles leave the model's own default. */
+  repeatPenalty?: number;
+  topP?: number;
 }
 export const SCRIBE_SAMPLING: Sampling = { temperature: 0.2, presencePenalty: 0 };
 export const BARD_SAMPLING: Sampling = { temperature: 0.7, presencePenalty: 0 };
@@ -95,3 +98,23 @@ export const QUOTE_GROUNDED_SHARE = 0.6;
 /** A stretch of transcript with fewer spoken words than this, and less speech than `THIN_CHUNK_MS`, is too thin to ask a model about. */
 export const THIN_CHUNK_WORDS = 60;
 export const THIN_CHUNK_MS = 30_000;
+
+/**
+ * The sampling a repair step asks for when a model aborted, looped or gave nothing (`lib/quality/ladder.ts`): step 1 is
+ * the family's own published remedy, step 2 firmer. Qwen's model cards recommend a presence penalty of 1.5 with
+ * `top_p` 0.8 for non-thinking use; other families answer to Ollama's repeat penalty.
+ */
+export function repairSampling(model: string, base: Sampling, step: number): Sampling {
+  if (/qwen/i.test(model)) {
+    return step <= 1
+      ? { temperature: Math.max(base.temperature, 0.7), presencePenalty: 1.5, topP: 0.8 }
+      : { temperature: 0.4, presencePenalty: 1.5, repeatPenalty: 1.15, topP: 0.8 };
+  }
+  return step <= 1
+    ? {
+        temperature: base.temperature + 0.1,
+        presencePenalty: base.presencePenalty,
+        repeatPenalty: 1.2,
+      }
+    : { temperature: 0.3, presencePenalty: base.presencePenalty, repeatPenalty: 1.35, topP: 0.9 };
+}

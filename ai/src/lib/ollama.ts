@@ -86,6 +86,10 @@ export function createOllamaGenerate(options: OllamaOptions): GenerateText {
           options: {
             temperature: sampling.temperature,
             presence_penalty: sampling.presencePenalty,
+            ...(sampling.repeatPenalty !== undefined
+              ? { repeat_penalty: sampling.repeatPenalty }
+              : {}),
+            ...(sampling.topP !== undefined ? { top_p: sampling.topP } : {}),
             ...(numCtx ? { num_ctx: numCtx } : {}),
           },
         }),
