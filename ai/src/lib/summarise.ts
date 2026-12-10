@@ -30,7 +30,7 @@ import { NOTHING_OF_NOTE, isThin } from './quality/contentGate.js';
 import { missingFromNotes } from './quality/gaps.js';
 import { groundNotes, stripSentencesNaming, ungroundedInTale } from './quality/grounding.js';
 import { reviewTale } from './quality/review.js';
-import type { Check, Ladder } from './quality/ladder.js';
+import { LadderExhaustedError, type Check, type Ladder } from './quality/ladder.js';
 
 /** How far past its word limit a tale may run before it is cut back (a model rarely lands on the number). */
 const TALE_SLACK = 1.3;
@@ -198,20 +198,32 @@ export async function takeNotes(
   /** One chunk through the ladder: refused when unreadable or mostly invented, halved, then given to the next model. */
   const readGrounded = async (chunk: string, index: number): Promise<StructuredNotes> => {
     const parse = (answer: string) => parseNotes(stripThinking(answer));
+    // The fullest notes that were readable but mostly invented, with the inventions cut: if every model is refused the same way,
+    // these are better than failing the job (the DM's morning is better with true notes than with none).
+    let salvage: StructuredNotes | undefined;
+    const lines = (n: StructuredNotes): number =>
+      Object.values(n).reduce((t, l) => t + l.length, 0);
     const check: Check = (answer) => {
       const parsed = parse(answer);
       if (!parsed) return 'unreadable';
-      return groundNotes(parsed, { text: chunk, known }).ungroundedShare >= UNGROUNDED_SHARE_LIMIT
-        ? 'ungrounded'
-        : undefined;
+      const grounded = groundNotes(parsed, { text: chunk, known });
+      if (grounded.ungroundedShare < UNGROUNDED_SHARE_LIMIT) return undefined;
+      if (!salvage || lines(grounded.notes) > lines(salvage)) salvage = grounded.notes;
+      return 'ungrounded';
     };
     modelCalls += 1;
-    const answer = await ladder!.askSplit(
-      chunk.split('\n'),
-      (part) => buildNotesPrompt(part, index, chunks.length, context),
-      check,
-      (answers) => renderNotes(mergeNotes(answers.map((a) => parse(a)!))),
-    );
+    let answer: string;
+    try {
+      answer = await ladder!.askSplit(
+        chunk.split('\n'),
+        (part) => buildNotesPrompt(part, index, chunks.length, context),
+        check,
+        (answers) => renderNotes(mergeNotes(answers.map((a) => parse(a)!))),
+      );
+    } catch (error) {
+      if (error instanceof LadderExhaustedError && salvage && lines(salvage) > 0) return salvage;
+      throw error;
+    }
     const first = groundNotes(parse(answer)!, { text: chunk, known }).notes;
     // A second look: names spoken more than once that the notes never mention get one more, narrower, question. Optional
     // work: a failure here costs only the extra notes, never the job.

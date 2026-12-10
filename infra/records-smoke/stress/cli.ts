@@ -93,7 +93,7 @@ async function status(t: Target): Promise<{ allDone: boolean; failed: boolean }>
 async function score(t: Target, stress: Stress, n: number): Promise<void> {
   const state = await mustState(t.label);
   const r = await readback(t, state, stress, n);
-  console.log(report(n, scorePlants(stress.plants, stress.expect, n, r)));
+  console.log(report(n, scorePlants(stress.plants, stress.expect, n, r), r.repairs));
 }
 
 async function waitProcessed(t: Target, recordingId: string, maxHours = 24): Promise<boolean> {

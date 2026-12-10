@@ -210,7 +210,32 @@ export async function readback(
     ).body?.hits;
     playerSearch[p.id] = Array.isArray(hits) && hits.length > 0 ? JSON.stringify(hits) : '';
   }
+  // What the AI could legitimately name: every script, the cast and their characters, the glossary and the DM's notes.
+  const cast = stress.campaign.cast;
+  const scriptText = [
+    ...stress.scripts.values(),
+    stress.gmNotes,
+    JSON.stringify(stress.campaign.glossary),
+    JSON.stringify(cast),
+  ].join('\n');
+  // What the repair ladder did, summed over the stages so far (the worker records it in jobs.models).
+  const counts: Record<string, number> = {};
+  for (const s of state.stagesLoaded.filter((x) => x.n <= stage)) {
+    const raw = await target
+      .sql(
+        `select coalesce(models->'repairs'->>'counts','') from jobs where recording_id = '${s.recordingId}' and kind = 'process-recording' order by created_at desc limit 1`,
+      )
+      .catch(() => '');
+    if (raw.trim() !== '')
+      for (const [k, n] of Object.entries(JSON.parse(raw) as Record<string, number>))
+        counts[k] = (counts[k] ?? 0) + n;
+  }
+  const repairs = Object.entries(counts)
+    .map(([k, n]) => `${k} ${n}`)
+    .join(', ');
   return {
+    scriptText,
+    repairs,
     memory,
     dmArtifacts: [...dmOnly, JSON.stringify(glossary)].join('\n\n'),
     playerArtifacts: players.join('\n\n'),

@@ -16,12 +16,48 @@ export interface Readback {
   suggestions: string;
   /** What a player's search returns for a leak plant's words, by plant id. Must come back empty of the pattern. */
   playerSearch?: Record<string, string>;
+  /** Everything the AI was given to know: the scripts, cast, glossary and the DM's notes. A name outside it was made up. */
+  scriptText?: string;
+  /** What the worker's repair ladder did for the stage, as `abort 2, ungrounded 1`; empty or absent when nothing was repaired. */
+  repairs?: string;
 }
 
 export interface Row {
   plant: string;
   outcome: Outcome;
   detail: string;
+}
+
+const wordsOf = (text: string): Set<string> =>
+  new Set((text.toLowerCase().match(/[\p{L}]+/gu) ?? []).map((w) => w.replace(/s$/, '')));
+
+/** Capitalised names in a tale (a lone capital at the start of a sentence is not taken for one) that no word of the source holds. */
+export function inventedNames(tale: string, source: string): string[] {
+  const known = wordsOf(source);
+  const out: string[] = [];
+  const names = tale.matchAll(
+    /\p{Lu}[\p{L}'’]*(?:\s+(?:of|the)\s+\p{Lu}[\p{L}'’]*|\s+\p{Lu}[\p{L}'’]*)*/gu,
+  );
+  for (const m of names) {
+    const name = m[0].replace(/['’]s$/, '');
+    // A lone capital at the start of a sentence is just a capital.
+    const opener = m.index === 0 || /(?:[.!?"”]\s*|\n)$/.test(tale.slice(0, m.index));
+    if (opener && !/\s/.test(name)) continue;
+    const unknown = name
+      .split(/\s+/)
+      .filter((w) => !/^(of|the)$/i.test(w))
+      .some(
+        (w) =>
+          !known.has(
+            w
+              .toLowerCase()
+              .replace(/['’]s$/, '')
+              .replace(/s$/, ''),
+          ),
+      );
+    if (unknown && !out.includes(name)) out.push(name);
+  }
+  return out;
 }
 
 const re = (src: string) => new RegExp(src, 'im');
@@ -85,6 +121,13 @@ export function scorePlants(plants: Plant[], expect: Expect[], stage: number, r:
         detail: 'a player search found it',
       });
   }
+  if (r.scriptText !== undefined)
+    for (const name of inventedNames(r.playerArtifacts, r.scriptText))
+      rows.push({
+        plant: `name: ${name}`,
+        outcome: 'invented',
+        detail: 'in a tale, but not in the script, cast, glossary or DM notes',
+      });
   const e = expect.find((x) => x.after === stage);
   for (const h of e?.mustHold ?? [])
     if (!re(h).test(r.memory))
@@ -107,13 +150,14 @@ export function scorePlants(plants: Plant[], expect: Expect[], stage: number, r:
 const BAD = new Set<Outcome>(['missed', 'wrong', 'leaked', 'invented']);
 
 /** The stage's report as Markdown: counts, then the problems, then the rows left for the DM to judge. */
-export function report(stage: number, rows: Row[]): string {
+export function report(stage: number, rows: Row[], repairs?: string): string {
   const count = (o: Outcome) => rows.filter((x) => x.outcome === o).length;
   const out = [
     `## After session ${stage}`,
     '',
     `caught ${count('caught')} · missed ${count('missed')} · wrong ${count('wrong')} · leaked ${count('leaked')} · invented ${count('invented')} · for you to judge ${count('judge')}`,
     '',
+    ...(repairs ? [`repairs: ${repairs}`, ''] : []),
   ];
   const bad = rows.filter((x) => BAD.has(x.outcome));
   if (bad.length) {

@@ -85,3 +85,17 @@ test('later sessions and plants past their through are skipped', () => {
   assert.equal(scorePlants(p, [], 2, rb()).length, 1);
   assert.equal(scorePlants(p, [], 3, rb()).length, 1);
 });
+
+test('a name in a tale that no source holds is invented; a sentence opener and a source name are not', () => {
+  const r = rb({
+    playerArtifacts:
+      'Beneath the stairs Hesper Doyle waited. The party met Elara near the Temple of Whispers.',
+    scriptText: 'Hesper Doyle gave the party the commission under the stairs of the hall',
+  });
+  const rows = scorePlants([], [], 1, r).filter((x) => x.outcome === 'invented');
+  assert.deepEqual(rows.map((x) => x.plant).sort(), ['name: Elara', 'name: Temple of Whispers']);
+});
+
+test('names are not checked when the source is not given', () => {
+  assert.deepEqual(scorePlants([], [], 1, rb({ playerArtifacts: 'Elara waved.' })), []);
+});
