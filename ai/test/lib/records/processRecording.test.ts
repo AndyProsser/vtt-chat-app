@@ -1256,6 +1256,33 @@ describe('campaign memory (Stage 12 F)', () => {
       expect(fennick?.gist).toContain('dockhand');
     });
 
+    it('still learns the memory when the first model aborts on it', async () => {
+      const notesAnswer =
+        '## Non-player characters\n- Fennick Roe: a dockhand who saw the fire and will talk for coin.';
+      const first: Rung = {
+        model: 'qwen',
+        generate: async (prompt) => {
+          if (prompt.startsWith('You keep the campaign memory'))
+            throw new Error('ollama: prediction aborted, token repeat limit reached');
+          return prompt.startsWith('You are the scribe') ? notesAnswer : 'Told.';
+        },
+      };
+      const second: Rung = {
+        model: 'llama',
+        generate: async (prompt) =>
+          prompt.startsWith('You keep the campaign memory')
+            ? 'npc | Fennick Roe | none | Dockhand who saw the fire.'
+            : prompt.startsWith('You are the scribe')
+              ? notesAnswer
+              : 'Told.',
+      };
+      await handler({
+        transcribeAudioFile: async () => say(dockTalk),
+        rungs: { scribe: [first, second], story: [first, second] },
+      }).run(job());
+      expect((await records.listMemory('camp-1')).map((e) => e.name)).toContain('Fennick Roe');
+    });
+
     it('records nothing about repairs when nothing needed repairing', async () => {
       const good: string[] = [];
       await handler({

@@ -347,9 +347,16 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         },
       );
       // An answer that is not entries or NONE is asked for once more; after that, this session teaches nothing.
-      const answer =
-        parseMemoryAnswer(stripThinking(await models.scribe(prompt))) ??
-        parseMemoryAnswer(stripThinking(await models.scribe(prompt)));
+      const answer = scribeLadder
+        ? parseMemoryAnswer(
+            stripThinking(
+              await scribeLadder.ask(prompt, (a) =>
+                parseMemoryAnswer(stripThinking(a)) ? undefined : 'unreadable',
+              ),
+            ),
+          )
+        : (parseMemoryAnswer(stripThinking(await models.scribe(prompt))) ??
+          parseMemoryAnswer(stripThinking(await models.scribe(prompt))));
       if (!answer) throw new Error('the model did not answer in the memory format');
       const entries = scribeLadder ? await fillMemoryGaps(answer.entries, notes) : answer.entries;
       const { changed, suggestions } = planMemoryUpdate(known, entries, {
