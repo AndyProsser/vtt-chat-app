@@ -457,3 +457,27 @@ export function buildChroniclerPrompt(notes: readonly string[], context: Summary
 export function buildAvoidNames(names: readonly string[]): string {
   return `\n\nDo not mention ${names.join(', ')}: they are not in the notes, so they must not be in the tale. Use only the people, places and things the notes name.`;
 }
+
+/** The scribe's second look at one stretch (0.8.3): names that were spoken more than once but never made it into the notes. */
+export function buildGapNotesPrompt(chunk: string, names: readonly string[]): string {
+  return [
+    `You are the scribe of a tabletop role-playing group. The transcript below was already summarised, but the summary left out ${names.join(', ')}. Write notes about ${names.length === 1 ? 'that name' : 'those names'} only: who or what each is and what was said or done about it.`,
+    'Use the same Markdown headings as before (## Events, ## Non-player characters, ## Locations, ## Loot, ## Quests), a heading only where you have something to put under it, one short bullet per fact.',
+    `Use only what is in the transcript. Never invent. If the transcript really says nothing about ${names.length === 1 ? 'it' : 'them'}, answer with the single line: ${'Nothing of note.'}`,
+    'Transcript:',
+    chunk,
+    'Notes:',
+  ].join('\n\n');
+}
+
+/** The memory step's second look (0.8.3): only the named things the notes mention and the first answer left out. */
+export function buildGapMemoryPrompt(notes: readonly string[], names: readonly string[]): string {
+  return [
+    `You keep the campaign memory of a tabletop role-playing group. The scribe's notes below name some things that are not in the memory yet: ${names.join(', ')}. Write an entry for each of them, one per line, nothing else, exactly in this form:`,
+    'kind | name | other names, comma separated (or none) | gist',
+    `kind is one of: ${['npc', 'creature', 'location', 'faction', 'quest', 'item', 'thread'].join(', ')}. The gist is one short sentence of at most 25 words: who or what it is, and the last thing that mattered about it. Only what the notes say. Never invent.`,
+    "The scribe's notes:",
+    notes.join('\n\n').trim(),
+    'Entries:',
+  ].join('\n\n');
+}

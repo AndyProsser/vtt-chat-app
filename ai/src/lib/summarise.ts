@@ -19,12 +19,14 @@ import {
   buildCondensePrompt,
   buildNotesPrompt,
   buildAvoidNames,
+  buildGapNotesPrompt,
   buildNotesRepairPrompt,
   buildStoryPrompt,
   taleLimit,
 } from './prompts.js';
 import { trimTaleToWords } from './taleLength.js';
 import { NOTHING_OF_NOTE, isThin } from './quality/contentGate.js';
+import { missingFromNotes } from './quality/gaps.js';
 import { groundNotes, stripSentencesNaming, ungroundedInTale } from './quality/grounding.js';
 import type { Check, Ladder } from './quality/ladder.js';
 
@@ -206,7 +208,23 @@ export async function takeNotes(
       check,
       (answers) => renderNotes(mergeNotes(answers.map((a) => parse(a)!))),
     );
-    return groundNotes(parse(answer)!, { text: chunk, known }).notes;
+    const first = groundNotes(parse(answer)!, { text: chunk, known }).notes;
+    // A second look: names spoken more than once that the notes never mention get one more, narrower, question. Optional
+    // work: a failure here costs only the extra notes, never the job.
+    const speakers = utterances.map((u) => u.speaker.name);
+    const missing = missingFromNotes(chunk, renderNotes(first), speakers).slice(0, 6);
+    if (missing.length === 0) return first;
+    try {
+      modelCalls += 1;
+      const more = await ladder!.ask(buildGapNotesPrompt(chunk, missing), (a) =>
+        /nothing of note/i.test(a) || parse(a) ? undefined : 'unreadable',
+      );
+      const extra = parse(more);
+      if (!extra) return first;
+      return mergeNotes([first, groundNotes(extra, { text: chunk, known }).notes]);
+    } catch {
+      return first;
+    }
   };
 
   for (const [index, chunk] of chunks.entries()) {

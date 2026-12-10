@@ -1166,6 +1166,7 @@ describe('campaign memory (Stage 12 F)', () => {
         : prompt.startsWith('You are the scribe')
           ? '## Events\n- Hesper Doyle hired the party at the Weavers Hall.'
           : 'Hesper Doyle hired the party at the Weavers Hall.';
+    const dockTalk = `${'Fennick Roe is a dockhand who saw the fire and will talk for coin, said Hesper Doyle of the Weavers Hall. '.repeat(8)}`;
     const aborting = (calls: string[]): Rung => ({
       model: 'qwen',
       generate: async (prompt) => {
@@ -1212,10 +1213,52 @@ describe('campaign memory (Stage 12 F)', () => {
       expect(second.length).toBeGreaterThan(0);
     });
 
+    it('gives a person the notes name an entry when the memory answer left them out', async () => {
+      const notesAnswer =
+        '## Non-player characters\n- Fennick Roe: a dockhand who saw the fire and will talk for coin.\n- Hesper Doyle: the guildmaster of the Weavers Hall.';
+      const calls: string[] = [];
+      const model: Rung = {
+        model: 'qwen',
+        generate: async (prompt) => {
+          calls.push(prompt);
+          if (prompt.startsWith('You keep the campaign memory')) {
+            return prompt.includes('are not in the memory yet')
+              ? 'npc | Fennick Roe | none | Dockhand who saw the fire.'
+              : 'npc | Hesper Doyle | none | Guildmaster.';
+          }
+          return prompt.startsWith('You are the scribe') ? notesAnswer : 'Hesper Doyle waited.';
+        },
+      };
+      await handler({
+        transcribeAudioFile: async () => say(dockTalk),
+        rungs: { scribe: [model], story: [model] },
+      }).run(job());
+      const names = (await records.listMemory('camp-1')).map((e) => e.name);
+      expect(names).toEqual(expect.arrayContaining(['Hesper Doyle', 'Fennick Roe']));
+    });
+
+    it('fills a person from the notes line when the gap question fails too', async () => {
+      const notesAnswer =
+        '## Non-player characters\n- Fennick Roe: a dockhand who saw the fire and will talk for coin.';
+      const model: Rung = {
+        model: 'qwen',
+        generate: async (prompt) => {
+          if (prompt.startsWith('You keep the campaign memory')) return 'NONE';
+          return prompt.startsWith('You are the scribe') ? notesAnswer : 'Told.';
+        },
+      };
+      await handler({
+        transcribeAudioFile: async () => say(dockTalk),
+        rungs: { scribe: [model], story: [model] },
+      }).run(job());
+      const fennick = (await records.listMemory('camp-1')).find((e) => e.name === 'Fennick Roe');
+      expect(fennick?.gist).toContain('dockhand');
+    });
+
     it('records nothing about repairs when nothing needed repairing', async () => {
       const good: string[] = [];
       await handler({
-        transcribeAudioFile: async () => say(talk),
+        transcribeAudioFile: async () => say(dockTalk),
         rungs: { scribe: [working(good)], story: [working(good)] },
       }).run(job());
       expect(records.jobModels.get('j')?.repairs).toBeUndefined();

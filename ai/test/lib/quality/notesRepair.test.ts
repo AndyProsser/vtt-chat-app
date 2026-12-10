@@ -117,4 +117,57 @@ describe('takeNotes with a ladder', () => {
     expect(calls.length).toBeGreaterThan(0);
     expect(result.notes.join('\n')).toContain('Hesper Doyle');
   });
+  it('asks once more about a name spoken twice that the notes left out, and adds only what the talk supports', async () => {
+    const talk = [
+      said(
+        0,
+        'Tamsin Rook runs the docks and has done for years, so everyone pays her something, said the Hollis voice of the dockmaster to the party at the gate.',
+      ),
+      said(
+        1,
+        'Ask Tamsin Rook about the ledger because Tamsin Rook keeps every record of every cargo that crossed the quay in the last five winters, and she sells them.',
+      ),
+      said(
+        2,
+        'The party agreed to visit the docks in the morning and bring coin, and the guildmaster Hesper Doyle would wait at the hall for their answer until noon.',
+      ),
+    ];
+    const model = rung('qwen', (prompt) =>
+      prompt.includes('left out Tamsin Rook')
+        ? '## Non-player characters\n- Tamsin Rook: runs the docks and sells cargo records.\n- Elara: a made-up friend.'
+        : '## Events\n- The party agreed to visit the docks in the morning.',
+    );
+    const ladder = createLadder([model]);
+    const result = await takeNotes(async () => 'unused', talk, { ladder, known: [] });
+    const text = result.notes.join('\n');
+    expect(model.calls).toHaveLength(2);
+    expect(text).toContain('Tamsin Rook');
+    expect(text).not.toContain('Elara');
+  });
+
+  it('keeps the first notes when the second look fails', async () => {
+    const talk = [
+      said(
+        0,
+        'Tamsin Rook runs the docks and has done for years, so everyone pays her something at the gate on the way into the old quarter of the city today.',
+      ),
+      said(
+        1,
+        'Ask Tamsin Rook about the ledger because Tamsin Rook keeps every record of every cargo that crossed the quay in the last five winters, and she sells them.',
+      ),
+      said(
+        2,
+        'The party agreed to visit the docks in the morning and bring coin, and the guildmaster Hesper Doyle would wait at the hall for their answer until noon.',
+      ),
+    ];
+    const model = rung('qwen', (prompt) => {
+      if (prompt.includes('left out Tamsin Rook')) return new Error('boom');
+      return '## Events\n- The party agreed to visit the docks in the morning.';
+    });
+    const result = await takeNotes(async () => 'unused', talk, {
+      ladder: createLadder([model]),
+      known: [],
+    });
+    expect(result.notes.join('\n')).toContain('visit the docks');
+  });
 });

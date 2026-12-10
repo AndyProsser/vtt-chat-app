@@ -20,19 +20,25 @@ import type { JobHandler } from '../jobs/worker.js';
 import { mergeTranscripts } from '../merge.js';
 import { buildWhisperPrompt, correctSegments } from '../vocabulary.js';
 import {
+  MEMORY_MAX_UPDATES,
   planMemoryUpdate,
   buildMemoryPrompt,
+  type MemoryUpdate,
   parseMemoryAnswer,
   resolveRelations,
 } from '../memory.js';
 import { buildMemoryPackage } from '../memoryPackage.js';
+import { groundedFallbackUpdate, missingFromMemory, namedInNotes } from '../quality/gaps.js';
+import { ungroundedInTale } from '../quality/grounding.js';
+import { keyOf, nearMiss } from '../names.js';
+import { mergeNotes, parseNotes, type StructuredNotes } from '../notes.js';
 import { createLadder, type Ladder, type Rung } from '../quality/ladder.js';
 import { buildJobProviders } from '../providers/fromSettings.js';
 import { NOTES_MAX_WORDS } from '../notes.js';
 import { BARD_SAMPLING, CONDENSE_THRESHOLD, SCRIBE_SAMPLING } from '../../consts/index.js';
 import { contextWindowTokens } from '../tokenBudget.js';
 import { fitNotes, type FitResult } from '../fitNotes.js';
-import { formatNotes, parseStoredNotes } from '../prompts.js';
+import { buildGapMemoryPrompt, formatNotes, parseStoredNotes } from '../prompts.js';
 import { stripThinking, takeNotes, writeFromNotes, type SummaryModels } from '../summarise.js';
 import { planSummaries } from '../summaryPlan.js';
 import { createDynamicPool } from './dynamicPool.js';
@@ -270,6 +276,47 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       };
     };
 
+    /**
+     * The memory step's second look (0.8.3): what the notes name that the answer has no entry for is asked for once more,
+     * narrowly; what is still missing is filled from the notes' own words. The 30-entry cap holds.
+     */
+    const fillMemoryGaps = async (
+      entries: MemoryUpdate[],
+      notes: readonly string[],
+    ): Promise<MemoryUpdate[]> => {
+      const parsed = notes.map((n) => parseNotes(n)).filter((n): n is StructuredNotes => !!n);
+      let missing = missingFromMemory(namedInNotes(mergeNotes(parsed)), known, entries).slice(
+        0,
+        Math.max(0, MEMORY_MAX_UPDATES - entries.length),
+      );
+      if (missing.length === 0) return entries;
+      const out = [...entries];
+      try {
+        const answer = await scribeLadder!.ask(
+          buildGapMemoryPrompt(
+            notes,
+            missing.map((m) => m.name),
+          ),
+          (a) => (parseMemoryAnswer(stripThinking(a)) ? undefined : 'unreadable'),
+        );
+        const asked = parseMemoryAnswer(stripThinking(answer))?.entries ?? [];
+        // Only what was asked for, and only with words the notes hold: a gist naming anything else is not taken.
+        const text = notes.join('\n');
+        for (const u of asked) {
+          if (!missing.some((m) => keyOf(m.name) === keyOf(u.name) || nearMiss(m.name, u.name)))
+            continue;
+          if (ungroundedInTale(u.gist, text, [u.name]).length > 0) continue;
+          out.push(u);
+        }
+      } catch (error) {
+        log(`${recording.id}: memory gap check failed, filling from the notes: ${String(error)}`);
+      }
+      missing = missingFromMemory(missing, known, out);
+      for (const m of missing)
+        if (out.length < MEMORY_MAX_UPDATES) out.push(groundedFallbackUpdate(m));
+      return out;
+    };
+
     const learn = async (notes: readonly string[]): Promise<void> => {
       // A DM-only entry is never shown to this step, not even by name (a name or alias can be the secret): what the
       // model writes back is saved as the table's. Its answers are still matched against DM entries after parsing
@@ -304,7 +351,8 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         parseMemoryAnswer(stripThinking(await models.scribe(prompt))) ??
         parseMemoryAnswer(stripThinking(await models.scribe(prompt)));
       if (!answer) throw new Error('the model did not answer in the memory format');
-      const { changed, suggestions } = planMemoryUpdate(known, answer.entries, {
+      const entries = scribeLadder ? await fillMemoryGaps(answer.entries, notes) : answer.entries;
+      const { changed, suggestions } = planMemoryUpdate(known, entries, {
         recordingId: recording.id,
         now: now(),
         newId: randomUUID,
