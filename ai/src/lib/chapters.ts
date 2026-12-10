@@ -1,3 +1,4 @@
+import { isThin } from './quality/contentGate.js';
 import type { RecordingEvent, Utterance } from '../types/index.js';
 
 /** A chapter with less speech than this, begun by a scene change, folds into the one before it. */
@@ -56,6 +57,17 @@ export function planChapters(input: ChapterInput): Chapter[] {
   if (second?.reason === 'scene' && second.at === 0) {
     bounds[0] = { at: 0, reason: 'start', scene: second.scene };
     bounds.splice(1, 1);
+  }
+
+  // A thin opening (the DM saying "we are recording" before the first scene) is not a chapter a model can write about:
+  // it is folded forward into the chapter after it, which keeps its title and starts at the very beginning.
+  const next = bounds[1];
+  if (next?.reason === 'scene' && bounds[0]!.scene === undefined) {
+    const opening = input.utterances.filter((u) => u.startMs >= 0 && u.startMs < next.at);
+    if (isThin(opening)) {
+      bounds[0] = { at: 0, reason: 'start', scene: next.scene };
+      bounds.splice(1, 1);
+    }
   }
 
   const speechIn = (from: number, to: number) =>

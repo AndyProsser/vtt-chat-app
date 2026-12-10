@@ -92,3 +92,6 @@ export * from './claude.js';
 export const UNGROUNDED_SHARE_LIMIT = 1 / 3;
 /** A quoted line in notes is grounded when at least this share of its words are in the source (tidying is fine, inventing is not). */
 export const QUOTE_GROUNDED_SHARE = 0.6;
+/** A stretch of transcript with fewer spoken words than this, and less speech than `THIN_CHUNK_MS`, is too thin to ask a model about. */
+export const THIN_CHUNK_WORDS = 60;
+export const THIN_CHUNK_MS = 30_000;

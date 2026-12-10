@@ -492,7 +492,8 @@ describe('process-recording handler', () => {
       transcribeAudioFile: async (file) =>
         file.includes('t-long')
           ? [{ startMs: 121_000, endMs: 191_000, text: 'we descend the stairs' }]
-          : say(`said in ${file}`),
+          : // a first chapter with a real stretch of talk (a thin opening is folded into the scene chapter, 0.8.3)
+            say(`said in ${file} ${'and the talk went on '.repeat(25)}`),
     }).run(job());
     expect(prompts.find((p) => p.includes('part 2 of 2 of this session'))).toContain(
       'which began in the scene "Drowned Crypt"',
