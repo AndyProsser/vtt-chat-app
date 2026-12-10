@@ -44,10 +44,11 @@ export function inventedNames(tale: string, source: string): string[] {
     const name = m[0].replace(/['’]s?$/, '');
     if (/^[A-Z]{2,}$/.test(name)) continue;
     // A lone capital at the start of a sentence is just a capital.
-    const opener = m.index === 0 || /(?:[.!?"”]\s*|\n)$/.test(tale.slice(0, m.index));
+    const opener = m.index === 0 || /(?:[.!?"”“']\s*|\n)$/.test(tale.slice(0, m.index));
     if (opener && !/\s/.test(name)) continue;
-    const unknown = name
-      .split(/\s+/)
+    if (name.length <= 3) continue;
+    const words = opener ? name.split(/\s+/).slice(1) : name.split(/\s+/);
+    const unknown = words
       .filter((w) => !/^(of|the)$/i.test(w))
       .some((w) => !known.has(plainWord(w)));
     if (unknown && !out.includes(name)) out.push(name);
