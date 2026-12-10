@@ -150,6 +150,14 @@ async function main(): Promise<void> {
     : parseFallbackModels(process.env.OLLAMA_FALLBACK_MODELS, storyModel);
   const keepers = new Map<string, OllamaModelKeeper>([[ollamaModel, modelKeeper]]);
   keepers.set(storyModel, storyKeeper);
+  // A failed call makes a keeper look again, so "not ready" would flip back on a model that is certainly downloaded: once a model
+  // has been seen ready it stays available to the ladder.
+  const seenReady = new Set<string>();
+  const isAvailable = (model: string): boolean => {
+    if (seenReady.has(model)) return true;
+    if (keeperOf(model).isReady()) seenReady.add(model);
+    return seenReady.has(model);
+  };
   const keeperOf = (model: string): OllamaModelKeeper => {
     let k = keepers.get(model);
     if (!k) {
@@ -224,13 +232,13 @@ async function main(): Promise<void> {
         [ollamaModel, ...fallbackScribe],
         SCRIBE_SAMPLING,
         (model, sampling) => holdForModel(ollamaGenerate(model, sampling), keeperOf(model), hold),
-        (model) => keeperOf(model).isReady(),
+        isAvailable,
       ),
       story: buildRungs(
         [storyModel, ...fallbackStory],
         BARD_SAMPLING,
         (model, sampling) => holdForModel(ollamaGenerate(model, sampling), keeperOf(model), hold),
-        (model) => keeperOf(model).isReady(),
+        isAvailable,
       ),
     },
     transcribeAudioFile: (file, transcribeWav) => transcribeTrackFile(file, transcribeWav),

@@ -31,6 +31,8 @@ export interface Row {
 const wordsOf = (text: string): Set<string> =>
   new Set((text.toLowerCase().match(/[\p{L}]+/gu) ?? []).map((w) => w.replace(/s$/, '')));
 
+const plainWord = (w: string): string => w.toLowerCase().replace(/['’]/g, '').replace(/s$/, '');
+
 /** Capitalised names in a tale (a lone capital at the start of a sentence is not taken for one) that no word of the source holds. */
 export function inventedNames(tale: string, source: string): string[] {
   const known = wordsOf(source);
@@ -39,22 +41,15 @@ export function inventedNames(tale: string, source: string): string[] {
     /\p{Lu}[\p{L}'’]*(?:\s+(?:of|the)\s+\p{Lu}[\p{L}'’]*|\s+\p{Lu}[\p{L}'’]*)*/gu,
   );
   for (const m of names) {
-    const name = m[0].replace(/['’]s$/, '');
+    const name = m[0].replace(/['’]s?$/, '');
+    if (/^[A-Z]{2,}$/.test(name)) continue;
     // A lone capital at the start of a sentence is just a capital.
     const opener = m.index === 0 || /(?:[.!?"”]\s*|\n)$/.test(tale.slice(0, m.index));
     if (opener && !/\s/.test(name)) continue;
     const unknown = name
       .split(/\s+/)
       .filter((w) => !/^(of|the)$/i.test(w))
-      .some(
-        (w) =>
-          !known.has(
-            w
-              .toLowerCase()
-              .replace(/['’]s$/, '')
-              .replace(/s$/, ''),
-          ),
-      );
+      .some((w) => !known.has(plainWord(w)));
     if (unknown && !out.includes(name)) out.push(name);
   }
   return out;
