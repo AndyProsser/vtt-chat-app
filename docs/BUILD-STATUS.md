@@ -51,7 +51,27 @@ The first, unrepaired attempt at session 1 (before any of this) invented a templ
 - Session 8's "flood" scene (thirty names at once) still loses the late reveal that links Brother Aurelio and Magistrate Thessaly, and Hesper Doyle's open fee; the 30-entry memory cap and one model call are the likely cause. Not investigated further.
 - `p6-no-link` flagged a player search after sessions 6 and 7. Looked into: **not a leak.** The scorer searched for "Aurelio", a public NPC the players meet on purpose, and counted any hit; every hit was an ordinary tale, chapter or hero snippet. The hidden thing is the _link_ (Aurelio as the passenger or murderer), so the search check now counts a hit only when its text matches the whole forbidden pattern, and only among the sessions loaded up to the stage being scored. Rescoring stages 6 to 8 against the finished campaign finds 0 leaks.
 - Six checks are left to the DM to judge (merge suggestions, sparse-session honesty, the sword's aliases).
-- **Not run:** sessions longer than 1,500 words (a real session is probably 25,000+, where chunk splitting, condense rounds and the entry cap matter most), a real Whisper-fed session on the new code, a live table.
+- **Not run:** a real Whisper-fed session on the new code, or a live table.
+
+**Longer sessions, 10x (2026-12-10/11, local GTX 1080, `next --all --length 10`).** Each staged session padded with seeded table talk (dice, rules, turn-taking, side chatter) to 2,300 to 23,000 words; Whisper still skipped. No job failed or retried.
+
+| Session | Words  | Minutes (1x run) | Caught · missed · wrong · invented |
+| ------- | ------ | ---------------- | ---------------------------------- |
+| 1       | 23,009 | 61 (about 20)    | 0 · 5 · 0 · 0                      |
+| 2       | 22,511 | 53               | 1 · 7 · 0 · 1                      |
+| 3       | 16,631 | 43               | 2 · 2 · 1 · 2                      |
+| 4       | 13,443 | 34               | 3 · 2 · 1 · 1                      |
+| 5       | 13,789 | 31               | 9 · 1 · 1 · 1                      |
+| 6       | 14,308 | 34               | 14 · 1 · 1 · 2                     |
+| 7       | 2,306  | 12               | 14 · 1 · 1 · 1                     |
+| 8       | 14,604 | 31               | 17 · 2 · 1 · 1                     |
+
+About 5 hours in all. Time grows far slower than length (10x the words, about 2.5 to 3x the time). The ladder made 45 model moves, 90 aborts (65 in session 1 alone), 6 splits, 122 ungrounded and 135 unreadable refusals. By the end, memory scores about as well as the 1x run (17 caught), with `p8-fee` now missed. What broke:
+
+- **Memory overflows on a long session, silently.** Sessions 1 and 2 (about 23,000 words) both logged `campaign memory not updated: … the prompt is longer than the context length` (8k local context) and ended `done`. Their NPCs only reached memory when later sessions named them again. The memory step sends every chapter's notes in one prompt and does not split; this is the strain point.
+- **Table talk reaches the tales.** "Hollis acted as Game Master" in the notes, and "a gift from the Game Master" and dice totals in a character tale. Real tables have this chatter too, so the filler is a fair test here.
+- A character tale puts "later identified as Brother Aurelio" next to "a passenger in a grey cloak whose face Marta never saw" (session 6). It never states the link, but the scorer's regex matched across the sentences; it reads as a hint rather than a leak.
+- `Pen Hollow` and the `p1-key` miss are the same as in the 1x run.
 
 ## 0.8.2, released 2026-12-09: memory grows (built and tested; the memory system not yet run end to end)
 
