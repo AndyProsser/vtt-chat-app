@@ -85,3 +85,10 @@ export const DEFAULT_FALLBACK_AFTER_MS = 10 * 60_000;
 /** A segment Whisper itself thinks is probably not speech, when the server reports it. */
 export const DEFAULT_MAX_NO_SPEECH_PROB = 0.8;
 export * from './claude.js';
+
+// --- Pipeline quality (lib/quality/, the 0.8.3 design) -------------------------------------------
+
+/** A chunk of notes where more than this share of lines name or quote something the source never held counts as a failed attempt. */
+export const UNGROUNDED_SHARE_LIMIT = 1 / 3;
+/** A quoted line in notes is grounded when at least this share of its words are in the source (tidying is fine, inventing is not). */
+export const QUOTE_GROUNDED_SHARE = 0.6;
