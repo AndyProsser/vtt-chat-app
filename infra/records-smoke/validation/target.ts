@@ -68,6 +68,16 @@ function spawnScript(
   });
 }
 
+/**
+ * Runs SQL through psql's stdin, not its command line: a long session's insert is megabytes, and an argument
+ * that size fails with "Argument list too long".
+ */
+export function psqlScript(q: string, prefix: string): string {
+  let end = 'VTT_SQL_END';
+  while (q.includes(end)) end += '_X';
+  return `${prefix}docker compose exec -T postgres psql -q -U vtt -d vtt -At -v ON_ERROR_STOP=1 <<'${end}'\n${q}\n${end}`;
+}
+
 export function localTarget(): Target {
   const composeDir = process.env.VTT_COMPOSE_DIR ?? path.resolve(here, '../../compose');
   const run = (script: string, timeoutMs = 30_000) =>
@@ -80,10 +90,7 @@ export function localTarget(): Target {
     run,
     admin: (...args) =>
       run(`${shq(path.join(composeDir, 'vtt-admin'))} ${adminArgs(args)}`, 120_000),
-    sql: async (q) =>
-      (
-        await run(`docker compose exec -T postgres psql -U vtt -d vtt -At -c ${shq(q)}`, 60_000)
-      ).trim(),
+    sql: async (q) => (await run(psqlScript(q, ''), 120_000)).trim(),
     close: async () => {},
   };
   return t;
@@ -118,13 +125,7 @@ export function sshTarget(): Target {
     composeDir,
     run,
     admin: (...args) => run(`vtt-admin ${adminArgs(args)}`, 120_000),
-    sql: async (q) =>
-      (
-        await run(
-          `cd ${shq(composeDir)} && docker compose exec -T postgres psql -U vtt -d vtt -At -c ${shq(q)}`,
-          60_000,
-        )
-      ).trim(),
+    sql: async (q) => (await run(psqlScript(q, `cd ${shq(composeDir)} && `), 120_000)).trim(),
     close: async () => {
       try {
         await spawnScript('ssh', ['-O', 'exit', '-o', `ControlPath=${control}`, host], '', 5_000);
