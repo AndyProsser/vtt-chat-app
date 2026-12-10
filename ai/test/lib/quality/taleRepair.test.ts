@@ -40,7 +40,7 @@ describe('writeFromNotes with a ladder', () => {
   it('cuts the sentences that still name it, and never returns a tale with the name in it', async () => {
     const bard = rung(
       'qwen',
-      () => 'Hesper Doyle hired the party. Elara warned them. The party left. Elara waved.',
+      () => 'Hesper Doyle hired the party. Elara warned them. The party left. They waved to Elara.',
     );
     const result = await writeFromNotes(async () => 'unused', notes, {
       kind: 'session',
