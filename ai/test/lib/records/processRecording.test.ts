@@ -1161,7 +1161,8 @@ describe('campaign memory (Stage 12 F)', () => {
   describe('the repair ladder (0.8.3)', () => {
     const talk = `${'Hesper Doyle hired the party at the Weavers Hall. '.repeat(14)}`;
     const answer = (prompt: string): string =>
-      prompt.startsWith('You keep the campaign memory')
+      prompt.startsWith('You keep the campaign memory') ||
+      prompt.startsWith('You are checking a story')
         ? 'NONE'
         : prompt.startsWith('You are the scribe')
           ? '## Events\n- Hesper Doyle hired the party at the Weavers Hall.'

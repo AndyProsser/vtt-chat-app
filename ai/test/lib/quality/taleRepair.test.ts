@@ -62,4 +62,21 @@ describe('writeFromNotes with a ladder', () => {
     expect(bard.calls).toHaveLength(1);
     expect(result.text).toContain('Garrick');
   });
+  it('has a second model review the tale and cut the sentence the notes do not support', async () => {
+    const bard = rung(
+      'qwen',
+      () =>
+        'Hesper Doyle hired the party. A storm broke over the harbour. They left at dawn. The road was long. They reached the quay by dusk.',
+    );
+    const reviewer = rung('llama', () => 'A storm broke over the harbour.');
+    const result = await writeFromNotes(async () => 'unused', notes, {
+      kind: 'session',
+      storyLadder: createLadder([bard]),
+      reviewLadder: createLadder([reviewer]),
+      known,
+    });
+    expect(reviewer.calls).toHaveLength(1);
+    expect(result.text).not.toContain('storm');
+    expect(result.text).toContain('They left at dawn.');
+  });
 });

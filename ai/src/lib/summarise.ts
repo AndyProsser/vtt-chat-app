@@ -3,6 +3,7 @@ import {
   DEFAULT_CHUNK_OVERLAP_LINES,
   MAX_REDUCE_DEPTH,
   NOTES_READ_ATTEMPTS,
+  TALE_REVIEW,
   UNGROUNDED_SHARE_LIMIT,
 } from '../consts/index.js';
 import type { AiSettings } from '@vtt-chat-app/shared';
@@ -28,6 +29,7 @@ import { trimTaleToWords } from './taleLength.js';
 import { NOTHING_OF_NOTE, isThin } from './quality/contentGate.js';
 import { missingFromNotes } from './quality/gaps.js';
 import { groundNotes, stripSentencesNaming, ungroundedInTale } from './quality/grounding.js';
+import { reviewTale } from './quality/review.js';
 import type { Check, Ladder } from './quality/ladder.js';
 
 /** How far past its word limit a tale may run before it is cut back (a model rarely lands on the number). */
@@ -128,6 +130,8 @@ export interface SummariseOptions extends NotesOptions {
   fit?: (notes: string[]) => Promise<FitResult>;
   /** The repair ladder for the storyteller (0.8.3): a tale is checked against its notes and rewritten once if it names what they never held. */
   storyLadder?: Ladder;
+  /** A second model's ladder for the review of each finished tale (0.8.3); omitted: no review. */
+  reviewLadder?: Ladder;
 }
 
 export interface SummaryResult {
@@ -344,6 +348,18 @@ export async function writeFromNotes(
       tale = tidyTale(stripThinking(await ladder.ask(prompt + buildAvoidNames(bad))));
       bad = offenders(tale);
       if (bad.length > 0) tale = stripSentencesNaming(tale, bad);
+    }
+    if (TALE_REVIEW && options.reviewLadder) {
+      modelCalls += 1;
+      const reviewed = await reviewTale(options.reviewLadder, tale, notes, async (unsupported) => {
+        modelCalls += 1;
+        const again = tidyTale(
+          stripThinking(await ladder.ask(prompt + buildAvoidNames(unsupported))),
+        );
+        return stripSentencesNaming(again, offenders(again));
+      });
+      if (reviewed.removed.length > 0) ladder.record('ungrounded');
+      tale = reviewed.text;
     }
     return tale;
   };

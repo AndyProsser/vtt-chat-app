@@ -93,6 +93,9 @@ export * from './claude.js';
 
 /** A chunk of notes where more than this share of lines name or quote something the source never held counts as a failed attempt. */
 export const UNGROUNDED_SHARE_LIMIT = 1 / 3;
+
+/** A second model reads every finished tale against its notes and cuts what they do not support (0.8.3). */
+export const TALE_REVIEW = true;
 /** A quoted line in notes is grounded when at least this share of its words are in the source (tidying is fine, inventing is not). */
 export const QUOTE_GROUNDED_SHARE = 0.6;
 /** A stretch of transcript with fewer spoken words than this, and less speech than `THIN_CHUNK_MS`, is too thin to ask a model about. */

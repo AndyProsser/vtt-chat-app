@@ -481,3 +481,16 @@ export function buildGapMemoryPrompt(notes: readonly string[], names: readonly s
     'Entries:',
   ].join('\n\n');
 }
+
+/** The reviewer's question (0.8.3): which sentences of the tale say something the notes do not. */
+export function buildReviewPrompt(tale: string, notes: readonly string[]): string {
+  return [
+    "You are checking a story against the scribe's notes of the session it retells. List every sentence of the story that states a fact (a person, a place, a thing, an event, something said) that the notes do not support. Scene-setting and mood are fine; invented facts are not.",
+    'Answer with the offending sentences copied exactly from the story, one per line, nothing else. If every fact in the story is in the notes, answer with the single word NONE.',
+    "The scribe's notes:",
+    notes.join('\n\n').trim(),
+    'The story:',
+    tale,
+    'Unsupported sentences:',
+  ].join('\n\n');
+}
