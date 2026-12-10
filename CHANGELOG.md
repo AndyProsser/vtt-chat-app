@@ -12,6 +12,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Tales and notes repair themselves (0.8.3).** The records worker now checks its own work: a stretch of talk with almost nothing in it is no longer put to the model (which used to invent a story for it), names and quotes the model made up are cut from the notes, and a tale that names someone the notes never held is written again once and then trimmed. When a model aborts, repeats itself or answers badly, the job tries safer settings, then half the text, then the next model in `OLLAMA_FALLBACK_MODELS` (default `llama3.2:3b`, or `llama3.1:8b,qwen3.5:4b` with a GPU), and each retry of a job starts one model later. `vtt-admin jobs list` and `status` say what was repaired and by which model. Nothing changes for players or the DM.
+### Changed
+
 - **The Intel Mac build is on demand.** A release now builds Windows, Linux and Apple silicon; the Intel Mac installer (always the slowest build) is built by running the Release workflow by hand with **mac_intel_only**, or for every release by setting the repository variable `BUILD_MAC_INTEL`. Until one is built for a version, an Intel Mac keeps the version it has ([releasing](docs/guides/RELEASING.md)).
 
 ## [0.8.2] - 2026-12-09

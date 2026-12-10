@@ -95,6 +95,15 @@ describe('createLadder.ask', () => {
     expect(ladder.repairs.counts.stalled).toBe(1);
   });
 
+  it('skips a model that is not downloaded yet, without a retry', async () => {
+    const a = rung('llama', [new Error('model unavailable: llama is not downloaded yet')]);
+    const b = rung('qwen', ['ok']);
+    const ladder = createLadder([a, b]);
+    expect(await ladder.ask('p')).toBe('ok');
+    expect(a.calls).toHaveLength(1);
+    expect(ladder.repairs.counts.unavailable).toBe(1);
+  });
+
   it('logs what it did', async () => {
     const log = vi.fn();
     await createLadder([rung('qwen', [new Error(ABORT), 'ok'])], { log }).ask('p');

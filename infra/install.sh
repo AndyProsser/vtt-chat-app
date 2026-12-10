@@ -19,6 +19,7 @@ LIVEKIT_VERSION="${LIVEKIT_VERSION:-1.13.11}"     # the version the Compose bund
 WHISPER_REF="${WHISPER_REF:-v1.9.5}"
 WHISPER_MODEL_FILE="${WHISPER_MODEL_FILE:-ggml-small.en-q5_1.bin}"
 OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3.5:4b}"
+OLLAMA_FALLBACK_MODELS="${OLLAMA_FALLBACK_MODELS:-llama3.2:3b}"
 
 # --- Layout ---------------------------------------------------------------------------------------
 APP_USER=vtt
@@ -441,6 +442,7 @@ Environment=WHISPER_LOCAL_URL=http://127.0.0.1:8080
 Environment=WHISPER_MODEL_FILE=$WHISPER_MODEL_FILE
 Environment=OLLAMA_URL=http://127.0.0.1:11434
 Environment=OLLAMA_MODEL=$OLLAMA_MODEL
+Environment=OLLAMA_FALLBACK_MODELS=$OLLAMA_FALLBACK_MODELS
 WorkingDirectory=$APP_DIR
 ExecStart=$NODE_DIR/bin/node $APP_DIR/ai/dist/cli/worker.js
 Restart=on-failure

@@ -303,6 +303,10 @@ services:
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
       # Optional second model that tells the tales from the notes (blank: OLLAMA_MODEL takes the notes and tells the tales).
       OLLAMA_STORY_MODEL: ${OLLAMA_STORY_MODEL:-}
+      # Other local models the worker turns to when one fails or misbehaves on some content (comma list, tried in order; the
+      # repair ladder, 0.8.3). They download in the background; a job skips one that is not there yet. Blank: none.
+      OLLAMA_FALLBACK_MODELS: ${OLLAMA_FALLBACK_MODELS:-llama3.2:3b}
+      OLLAMA_STORY_FALLBACK_MODELS: ${OLLAMA_STORY_FALLBACK_MODELS:-}
       WHISPER_API_KEY: ${WHISPER_API_KEY:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       # The Claude connector (ai.llm.kind claude): billed per token at console.anthropic.com. Blank: Claude is not used.

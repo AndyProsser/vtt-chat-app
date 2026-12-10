@@ -56,6 +56,11 @@ export class OllamaModelKeeper {
     return this.inflight;
   }
 
+  /** Whether the model has been seen in Ollama (a ladder skips a model that is still downloading). */
+  isReady(): boolean {
+    return this.ready;
+  }
+
   /** Forget that the model was there (a request just failed; someone may have removed it). */
   invalidate(): void {
     this.ready = false;

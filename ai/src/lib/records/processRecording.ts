@@ -5,6 +5,7 @@ import { effectiveBard, type AiSettings } from '@vtt-chat-app/shared';
 import type {
   GenerateText,
   Job,
+  JobModels,
   Segment,
   SummaryContext,
   SummaryKind,
@@ -25,9 +26,10 @@ import {
   resolveRelations,
 } from '../memory.js';
 import { buildMemoryPackage } from '../memoryPackage.js';
+import { createLadder, type Ladder, type Rung } from '../quality/ladder.js';
 import { buildJobProviders } from '../providers/fromSettings.js';
 import { NOTES_MAX_WORDS } from '../notes.js';
-import { CONDENSE_THRESHOLD } from '../../consts/index.js';
+import { BARD_SAMPLING, CONDENSE_THRESHOLD, SCRIBE_SAMPLING } from '../../consts/index.js';
 import { contextWindowTokens } from '../tokenBudget.js';
 import { fitNotes, type FitResult } from '../fitNotes.js';
 import { formatNotes, parseStoredNotes } from '../prompts.js';
@@ -63,6 +65,11 @@ export interface ProcessRecordingDeps {
   gate?: () => Promise<void>;
   /** How many tracks may transcribe at once right now (the activity governor); absent means 1 (serial, today's behaviour). */
   trackConcurrency?: (tracksRemaining: number) => Promise<number>;
+  /**
+   * The local models as repair-ladder rungs (0.8.3): the primary first, then the operator's fallback models. Absent
+   * (tests, other callers): the plain behaviour, with no checks and no repairs.
+   */
+  rungs?: { scribe: Rung[]; story: Rung[] };
   /** The local models' names (the worker's `OLLAMA_MODEL` and `OLLAMA_STORY_MODEL`), so a job can say which it used. */
   localModelNames?: LocalModelNames;
   /** Overridable for tests that inject `fetch`. */
@@ -78,6 +85,20 @@ export interface ProcessRecordingDeps {
  * Privacy (CLAUDE.md §8.4): private tracks are skipped here *and* excluded by the store *and*
  * rejected by a database trigger; the DM-only summary is stored with visibility `dm`.
  */
+/** The job's models with what the repair ladders did added, when they did anything. */
+function withRepairs(models: JobModels, ladders: readonly Ladder[]): JobModels {
+  const counts: Record<string, number> = {};
+  const used: string[] = [];
+  for (const l of ladders) {
+    for (const [k, n] of Object.entries(l.repairs.counts))
+      if (n > 0) counts[k] = (counts[k] ?? 0) + n;
+    for (const m of l.repairs.models) if (!used.includes(m)) used.push(m);
+  }
+  return Object.keys(counts).length === 0
+    ? models
+    : { ...models, repairs: { counts, models: used } };
+}
+
 export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHandler {
   const now = deps.now ?? Date.now;
   const log = deps.log ?? (() => undefined);
@@ -85,7 +106,11 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
 
   const runJob = async (
     job: Job,
-    seen: { settings?: AiSettings; fellBack: Set<'transcription' | 'llm'> },
+    seen: {
+      settings?: AiSettings;
+      fellBack: Set<'transcription' | 'llm'>;
+      ladders: Ladder[];
+    },
     onUsage: (u: {
       model: string;
       inputTokens: number;
@@ -307,6 +332,45 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       scribe: gated(providers.generate.call),
       bard: gated(providers.story.call),
     };
+    // The repair ladders (0.8.3): this attempt of the job starts one model later than the one before it, so five attempts
+    // are five different things. A remote or cloud backend is the first model, kept as it is, and the local ones follow it.
+    const startRung = Math.max(0, job.attempts - 1);
+    const ladderFor = (role: 'scribe' | 'story'): Ladder | undefined => {
+      const local = deps.rungs?.[role] ?? [];
+      if (local.length === 0) return undefined;
+      const held = (r: Rung): Rung => ({
+        model: r.model,
+        generate: async (prompt, sampling) => {
+          await deps.gate?.();
+          return r.generate(prompt, sampling);
+        },
+      });
+      const remote: Rung[] =
+        settings.llm.kind === 'local'
+          ? []
+          : [
+              {
+                model: `${settings.llm.kind} model`,
+                generate: (prompt) => (role === 'scribe' ? models.scribe : models.bard)(prompt),
+              },
+            ];
+      const ladder = createLadder([...remote, ...local.map(held)], {
+        startRung,
+        base: role === 'scribe' ? SCRIBE_SAMPLING : BARD_SAMPLING,
+        log: (line) => log(`${recording.id}: ${line}`),
+      });
+      seen.ladders.push(ladder);
+      return ladder;
+    };
+    const scribeLadder = ladderFor('scribe');
+    const storyLadder = ladderFor('story');
+    // Names the table knows, so the grounding checks never take the table's own words for inventions.
+    const knownNames = [
+      ...utterances.map((u) => u.speaker.name),
+      ...vocabulary.flatMap((v) => [v.term, ...v.aliases]),
+      ...known.flatMap((e) => [e.name, ...e.aliases]),
+      ...plan.map((p) => p.subject),
+    ].filter((n) => n !== '');
     // The notes cut down to fit the window are made once and shared by every summary of the recording (the tale, each
     // character's, the brief): the same notes, so the same shorter notes. The model calls go to the first summary.
     const fitted = new Map<string, Promise<FitResult>>();
@@ -341,12 +405,15 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       let notes = taken.get(key);
       if (!notes) {
         log(`${recording.id}: taking notes${key ? ` (part ${key})` : ''}`);
-        notes = takeNotes(models.scribe, lines, { context, maxWords, llm: settings.llm }).then(
-          (result) => {
-            uncounted += result.modelCalls;
-            return result.notes;
-          },
-        );
+        notes = takeNotes(models.scribe, lines, {
+          context,
+          maxWords,
+          llm: settings.llm,
+          ...(scribeLadder ? { ladder: scribeLadder, known: knownNames } : {}),
+        }).then((result) => {
+          uncounted += result.modelCalls;
+          return result.notes;
+        });
         taken.set(key, notes);
       }
       return notes;
@@ -457,6 +524,8 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         llm: settings.llm,
         fallbackEnabled: settings.fallback.enabled,
         fit,
+        ...(scribeLadder ? { ladder: scribeLadder, known: knownNames } : {}),
+        ...(storyLadder ? { storyLadder } : {}),
       });
       const modelCalls = result.modelCalls + uncounted;
       uncounted = 0;
@@ -513,8 +582,13 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         };
       };
       // Which models did the work, recorded even when the job fails: the settings and any fallback are known by then.
-      const seen: { settings?: AiSettings; fellBack: Set<'transcription' | 'llm'> } = {
+      const seen: {
+        settings?: AiSettings;
+        fellBack: Set<'transcription' | 'llm'>;
+        ladders: Ladder[];
+      } = {
         fellBack: new Set(),
+        ladders: [],
       };
       try {
         await runJob(job, seen, onUsage);
@@ -523,9 +597,14 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
           await deps.records
             .setJobModels(
               job.id,
-              describeJobModels(seen.settings, deps.localModelNames ?? { llm: 'the local model' }, [
-                ...seen.fellBack,
-              ]),
+              withRepairs(
+                describeJobModels(
+                  seen.settings,
+                  deps.localModelNames ?? { llm: 'the local model' },
+                  [...seen.fellBack],
+                ),
+                seen.ladders,
+              ),
             )
             .catch((error: unknown) => {
               log(`${job.recordingId}: could not record which models were used: ${String(error)}`);

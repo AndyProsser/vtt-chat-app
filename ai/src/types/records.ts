@@ -101,6 +101,8 @@ export interface JobModels {
   bard: string;
   /** What moved to the local backend because the remote one could not be reached. */
   fellBack?: ('transcription' | 'llm')[];
+  /** What the repair ladder did (0.8.3): how often a model was refused or aborted and what was done, and which models answered. */
+  repairs?: { counts: Record<string, number>; models: string[] };
 }
 
 export interface Job {

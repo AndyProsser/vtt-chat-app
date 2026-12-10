@@ -1042,7 +1042,15 @@ function modelsLine(models: Job['models']): string {
   const fell = models.fellBack?.length
     ? ` — fell back to local for ${models.fellBack.map((w) => (w === 'llm' ? 'the model' : 'transcription')).join(' and ')}`
     : '';
-  return `${models.transcription}, ${writer}${fell}`;
+  const counts = models.repairs?.counts ?? {};
+  const fixed = Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => `${n} ${k}`)
+    .join(', ');
+  const repaired = fixed
+    ? ` — repaired itself: ${fixed}${models.repairs?.models.length ? ` (answered by ${models.repairs.models.join(', ')})` : ''}`
+    : '';
+  return `${models.transcription}, ${writer}${fell}${repaired}`;
 }
 
 const TEST_USAGE =

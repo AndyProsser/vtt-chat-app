@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Job, Recording, RecordingTrack, Segment } from '../../../src/types/index.js';
 import { MemoryJobQueue } from '../../../src/lib/jobs/queue.js';
+import type { Rung } from '../../../src/lib/quality/ladder.js';
 import { buildJobProviders } from '../../../src/lib/providers/fromSettings.js';
 import { processNext } from '../../../src/lib/jobs/worker.js';
 import { MemoryRecordsStore } from '../../../src/lib/records/memoryRecordsStore.js';
@@ -1156,5 +1157,68 @@ describe('campaign memory (Stage 12 F)', () => {
     expect(prompts.find((p) => p.includes('You are the bard'))).not.toContain(
       'From earlier sessions',
     );
+  });
+  describe('the repair ladder (0.8.3)', () => {
+    const talk = `${'Hesper Doyle hired the party at the Weavers Hall. '.repeat(14)}`;
+    const answer = (prompt: string): string =>
+      prompt.startsWith('You keep the campaign memory')
+        ? 'NONE'
+        : prompt.startsWith('You are the scribe')
+          ? '## Events\n- Hesper Doyle hired the party at the Weavers Hall.'
+          : 'Hesper Doyle hired the party at the Weavers Hall.';
+    const aborting = (calls: string[]): Rung => ({
+      model: 'qwen',
+      generate: async (prompt) => {
+        calls.push(prompt);
+        throw new Error('ollama: prediction aborted, token repeat limit reached');
+      },
+    });
+    const working = (calls: string[]): Rung => ({
+      model: 'llama',
+      generate: async (prompt) => {
+        calls.push(prompt);
+        return answer(prompt);
+      },
+    });
+
+    it('finishes the job on the next model when the first aborts, and records what was repaired', async () => {
+      const first: string[] = [];
+      const second: string[] = [];
+      await handler({
+        transcribeAudioFile: async () => say(talk),
+        rungs: {
+          scribe: [aborting(first), working(second)],
+          story: [aborting(first), working(second)],
+        },
+      }).run(job());
+      expect(second.length).toBeGreaterThan(0);
+      const models = records.jobModels.get('j');
+      expect(models?.repairs?.counts.abort).toBeGreaterThan(0);
+      expect(models?.repairs?.counts.rung).toBeGreaterThan(0);
+      expect(models?.repairs?.models).toContain('llama');
+    });
+
+    it('starts a retry of the job one model later', async () => {
+      const first: string[] = [];
+      const second: string[] = [];
+      await handler({
+        transcribeAudioFile: async () => say(talk),
+        rungs: {
+          scribe: [aborting(first), working(second)],
+          story: [aborting(first), working(second)],
+        },
+      }).run({ ...job(), attempts: 2 });
+      expect(first).toHaveLength(0);
+      expect(second.length).toBeGreaterThan(0);
+    });
+
+    it('records nothing about repairs when nothing needed repairing', async () => {
+      const good: string[] = [];
+      await handler({
+        transcribeAudioFile: async () => say(talk),
+        rungs: { scribe: [working(good)], story: [working(good)] },
+      }).run(job());
+      expect(records.jobModels.get('j')?.repairs).toBeUndefined();
+    });
   });
 });

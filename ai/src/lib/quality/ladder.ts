@@ -17,7 +17,7 @@ export interface Rung {
   generate: (prompt: string, sampling?: Sampling) => Promise<string>;
 }
 
-export type Failure = 'abort' | 'empty' | 'unreadable' | 'ungrounded' | 'stalled';
+export type Failure = 'abort' | 'empty' | 'unreadable' | 'ungrounded' | 'stalled' | 'unavailable';
 
 export interface Repairs {
   counts: Record<Failure | 'split' | 'rung', number>;
@@ -63,6 +63,8 @@ const failureOf = (e: unknown): Failure | undefined => {
   const message = e instanceof Error ? e.message : String(e);
   if (isModelAbortMessage(message)) return 'abort';
   if (/stalled/i.test(message)) return 'stalled';
+  // A model on the list that is not downloaded yet (or was removed): skipped, never a reason to fail the job.
+  if (/model unavailable/i.test(message)) return 'unavailable';
   return undefined;
 };
 
@@ -71,7 +73,16 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
   const start = Math.min(Math.max(options.startRung ?? 0, 0), rungs.length - 1);
   const log = options.log ?? (() => undefined);
   const repairs: Repairs = {
-    counts: { abort: 0, empty: 0, unreadable: 0, ungrounded: 0, stalled: 0, split: 0, rung: 0 },
+    counts: {
+      abort: 0,
+      empty: 0,
+      unreadable: 0,
+      ungrounded: 0,
+      stalled: 0,
+      unavailable: 0,
+      split: 0,
+      rung: 0,
+    },
     models: [],
   };
   let last: Error | undefined;
@@ -121,7 +132,7 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
     for (let step = 0; step <= steps; step += 1) {
       const r = await once(rung, prompt, step, check);
       if ('answer' in r) return r.answer;
-      if (r.failure === 'stalled') break;
+      if (r.failure === 'stalled' || r.failure === 'unavailable') break;
     }
     return undefined;
   };

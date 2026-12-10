@@ -56,6 +56,7 @@ import type { OllamaContextStatus } from '../types/localAi.js';
 import { createLocalAiReporter, reportWorst, writeLocalAiStatus } from '../lib/localAi/status.js';
 import type { GenerateText } from '../types/index.js';
 import { createOllamaGenerate } from '../lib/ollama.js';
+import { buildRungs, parseFallbackModels } from '../lib/quality/rungs.js';
 import { ollamaNumCtx } from '../lib/tokenBudget.js';
 import { PostgresRecordsStore, createPool } from '../lib/records/postgresRecordsStore.js';
 import {
@@ -141,6 +142,27 @@ async function main(): Promise<void> {
     new OllamaModelKeeper({ baseUrl: ollamaUrl, model, report, signal: abort.signal, log });
   const modelKeeper = keeperFor(ollamaModel, reportScribe ?? reporter.llm);
   const storyKeeper = twoModels ? keeperFor(storyModel, reportBard ?? reporter.llm) : modelKeeper;
+  // The repair ladder's other models (0.8.3): a different family or size to turn to when one misbehaves. They download in the
+  // background like the primary, and a job skips one that is not there yet instead of waiting for it.
+  const fallbackScribe = parseFallbackModels(process.env.OLLAMA_FALLBACK_MODELS, ollamaModel);
+  const fallbackStory = process.env.OLLAMA_STORY_FALLBACK_MODELS
+    ? parseFallbackModels(process.env.OLLAMA_STORY_FALLBACK_MODELS, storyModel)
+    : parseFallbackModels(process.env.OLLAMA_FALLBACK_MODELS, storyModel);
+  const keepers = new Map<string, OllamaModelKeeper>([[ollamaModel, modelKeeper]]);
+  keepers.set(storyModel, storyKeeper);
+  const keeperOf = (model: string): OllamaModelKeeper => {
+    let k = keepers.get(model);
+    if (!k) {
+      k = keeperFor(model, reporter.llm);
+      keepers.set(model, k);
+    }
+    return k;
+  };
+  for (const model of new Set([...fallbackScribe, ...fallbackStory])) {
+    void keeperOf(model)
+      .ensure()
+      .catch((error: unknown) => log(`fallback model ${model} is not ready: ${String(error)}`));
+  }
   const ollamaGenerate = (model: string, sampling: Sampling): GenerateText =>
     createOllamaGenerate({
       model,
@@ -197,6 +219,20 @@ async function main(): Promise<void> {
     // The bard always gets its own generator: the same model may be both, but it samples differently.
     localGenerate: holdForModel(ollamaGenerate(ollamaModel, SCRIBE_SAMPLING), modelKeeper, hold),
     localStory: holdForModel(ollamaGenerate(storyModel, BARD_SAMPLING), storyKeeper, hold),
+    rungs: {
+      scribe: buildRungs(
+        [ollamaModel, ...fallbackScribe],
+        SCRIBE_SAMPLING,
+        (model, sampling) => holdForModel(ollamaGenerate(model, sampling), keeperOf(model), hold),
+        (model) => keeperOf(model).isReady(),
+      ),
+      story: buildRungs(
+        [storyModel, ...fallbackStory],
+        BARD_SAMPLING,
+        (model, sampling) => holdForModel(ollamaGenerate(model, sampling), keeperOf(model), hold),
+        (model) => keeperOf(model).isReady(),
+      ),
+    },
     transcribeAudioFile: (file, transcribeWav) => transcribeTrackFile(file, transcribeWav),
     env: process.env,
     log,
