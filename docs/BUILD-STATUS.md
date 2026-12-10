@@ -31,11 +31,27 @@ Design: [the 0.8.3 design](tracker/specs/2026-12-10-0.8.3-ai-quality-design.md).
 - **Operator** — repairs are recorded in `jobs.models` and shown by `vtt-admin jobs list`/`status`; fallback model defaults in Compose and `install.sh`.
 - **Stress tooling** — the scorer flags names in a tale that no script, cast, glossary or DM note holds (`invented`) and prints a repairs line; fault drills in `ai/test/lib/quality/faults.test.ts`.
 
-**Run for real (2026-12-10, dev PC, GTX 1080 8 GB, host Ollama, Whisper skipped by the stress loader):** primary `qwen3.5:9b`, fallbacks `llama3.1:8b,qwen3.5:4b`. Session 1 produced 26 memory entries including the named NPCs the first run dropped, with no invented temple; sessions took about 12 to 22 minutes each. Per-session results follow when the run completes. **Not yet run:** longer sessions (these scripts are 200 to 1,500 words), a real Whisper-fed session on the new code, or a live table.
+**Run for real (2026-12-10, dev PC, GTX 1080 8 GB, host Ollama; the stress loader skips Whisper, so these times cover notes, tales and memory only).** Primary `qwen3.5:9b`, fallbacks `llama3.1:8b,qwen3.5:4b`, all eight stress sessions (200 to 1,500 words each), 12 to 22 minutes a session, about 90 minutes for the campaign, no job failed.
 
-**Found by the run and fixed:** a fallback model was treated as "not downloaded" after an earlier error invalidated its keeper (the job failed on session 2); it now stays available once seen.
+|                                                     | First run (memory step not yet on the ladder) | Clean run (after the fixes below)                                          |
+| --------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- |
+| Caught                                              | 14                                            | 17                                                                         |
+| Missed                                              | 7                                             | 3                                                                          |
+| Invented (names in tales unsupported by the script) | 3, all scorer false positives                 | 0                                                                          |
+| Leaked                                              | 0                                             | 0                                                                          |
+| Ladder repairs over the campaign                    | 19 model moves, 6 aborts                      | 15 model moves, 9 aborts, 80 answers refused as invented, 54 as unreadable |
 
-**Known limits:** the cracked brass key (`p1-key`) is not in memory by session 5; a mis-heard name (`Pen Hollow`) still becomes its own entry instead of a suggested merge, because it is in the transcript and grounding cannot cut it.
+The first, unrepaired attempt at session 1 (before any of this) invented a temple and an Elara; the clean run's session 1 had none, and its memory held the named NPCs the first run dropped (Fennick Roe, Orla Brandt, Dorrit Skell). A model aborted on 9 calls across the clean run and every one was absorbed by the ladder.
+
+**Found by the runs and fixed:** (1) a fallback model was treated as "not downloaded" after an earlier error invalidated its keeper, which failed session 2's job; it now stays available once seen. (2) The memory step called the model directly, so a token-repeat abort lost that session's whole memory (sessions 4, 6 and 8 of the first run); it now goes through the ladder and a test pins it.
+
+**Known limits (still open after the clean run):**
+
+- A mis-heard name (`Pen Hollow` for Ser Alaric Penhallow) becomes its own memory entry instead of a suggested merge: it is in the transcript, so grounding cannot cut it. Needs a near-spelling match against existing entries; not done in 0.8.3.
+- Session 8's "flood" scene (thirty names at once) still loses the late reveal that links Brother Aurelio and Magistrate Thessaly, and Hesper Doyle's open fee; the 30-entry memory cap and one model call are the likely cause. Not investigated further.
+- `p6-no-link` showed a player search finding a plant that should stay hidden after sessions 6 and 7 (not after 8); not yet looked into, since it touches privacy.
+- Six checks are left to the DM to judge (merge suggestions, sparse-session honesty, the sword's aliases).
+- **Not run:** sessions longer than 1,500 words (a real session is probably 25,000+, where chunk splitting, condense rounds and the entry cap matter most), a real Whisper-fed session on the new code, a live table.
 
 ## 0.8.2, released 2026-12-09: memory grows (built and tested; the memory system not yet run end to end)
 
