@@ -60,10 +60,22 @@ pub struct ConnectInfo {
 pub type ConnectInfoFuture = Pin<Box<dyn Future<Output = Result<ConnectInfo, String>> + Send>>;
 pub type ConnectInfoProvider = Arc<dyn Fn() -> ConnectInfoFuture + Send + Sync>;
 
-/// The Opus bitrate of everyone's microphone track: 64 kbps mono, about what Discord sends by default.
-/// It was left unset before 0.6.6, so the voice went out at whatever the SDK chose, and on good
-/// headsets it sounded dull. Mono speech gains little above this, and a recording's size grows only slightly.
-pub const MIC_BITRATE_BPS: u64 = 64_000;
+/// The Opus bitrate of everyone's microphone track: 128 kbps mono, as much as a Discord server with one boost
+/// level allows (Discord's default is 64, an unboosted server's ceiling 96). Mono speech is close to transparent
+/// from about 96 kbps, so the step above that is headroom, chosen because the players' headsets and connections
+/// can take it (Andy, 2026-12-11). Unset before 0.6.6 (the SDK chose, and good headsets sounded dull), 64 kbps
+/// from 0.6.6 to 0.8.3. It is a ceiling: Opus spends less on quiet stretches. A 5-player table sends at most
+/// about 0.65 Mbit/s in all.
+pub const MIC_BITRATE_BPS: u64 = 128_000;
+
+/// The Opus bitrate of the DM's soundboard track and of a character voice sent on its own track (platform
+/// engine): the same as the microphone. Unset before 0.8.4, so the SDK's 48 kbps, which flattened music.
+pub const EFFECTS_BITRATE_BPS: u64 = 128_000;
+
+/// Opus DTX (send almost nothing while the sound is quiet) is off on every track we publish. The SDK turns
+/// it on by default; behind our own noise filter it judges soft word starts, trailing breaths and quiet
+/// ambient music as silence, and clips them. The bandwidth it saves is small at table scale (0.8.4).
+const SEND_DTX: bool = false;
 
 /// How often the sleep/wake detector runs, and how late a tick must be before it counts as a
 /// resume. A tick that fires 15 s late means the process was frozen, not merely busy.
@@ -671,6 +683,7 @@ async fn join_once(
                 audio_encoding: Some(AudioEncoding {
                     max_bitrate: MIC_BITRATE_BPS,
                 }),
+                dtx: SEND_DTX,
                 ..Default::default()
             },
         )
@@ -724,6 +737,10 @@ async fn publish_sound_track(
             LocalTrack::Audio(track.clone()),
             TrackPublishOptions {
                 source: TrackSource::Unknown,
+                audio_encoding: Some(AudioEncoding {
+                    max_bitrate: EFFECTS_BITRATE_BPS,
+                }),
+                dtx: SEND_DTX,
                 ..Default::default()
             },
         )
@@ -741,6 +758,10 @@ async fn publish_fx_track(
             LocalTrack::Audio(track.clone()),
             TrackPublishOptions {
                 source: TrackSource::Unknown,
+                audio_encoding: Some(AudioEncoding {
+                    max_bitrate: EFFECTS_BITRATE_BPS,
+                }),
+                dtx: SEND_DTX,
                 ..Default::default()
             },
         )

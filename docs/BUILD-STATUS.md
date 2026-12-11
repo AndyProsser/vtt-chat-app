@@ -17,6 +17,10 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.4 (in progress): richer voice — built and unit-tested, not yet heard
+
+Andy asked for voice "as rich as Discord or better" before a test session (2026-12-11). Built: every published track at 128 kbps (microphone, soundboard, character-voice track), Opus DTX off, and a windowed-sinc resampler in place of linear interpolation at the mixer engine's device edges. Detail: [AUDIO-MIXER.md](architecture/AUDIO-MIXER.md#bitrate-dtx-and-resampling-084). Client only, no wire change. **Unit-tested:** the resampler (level flat to 17 kHz, aliasing removed, timing, chunk sizes, a steady level). **Not verified:** that it sounds richer on real headsets, that 128 kbps reaches the receiver (check the track's bitrate in a call), a 44.1 kHz headset on the new resampler, and the remaining linear paths (platform engine's character-voice capture, the DM's soundboard monitor), which are unchanged.
+
 ## Carried into 0.8.4
 
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.
