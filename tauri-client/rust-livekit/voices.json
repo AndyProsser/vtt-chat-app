@@ -134,8 +134,8 @@
       "bands": [
         { "type": "low_shelf", "hz": 150.0, "db": 5.0 },
         { "type": "peak", "hz": 250.0, "db": 1.5, "q": 0.9 },
-        { "type": "peak", "hz": 3500.0, "db": 2.5, "q": 0.8 },
-        { "type": "high_shelf", "hz": 8000.0, "db": 3.0 }
+        { "type": "peak", "hz": 3500.0, "db": 2.0, "q": 0.8 },
+        { "type": "high_shelf", "hz": 9000.0, "db": 2.5 }
       ],
       "compressor": { "threshold_db": -24.0, "ratio": 2.5, "makeup_db": 2.5 }
     }
