@@ -10,6 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-11
+
+**Better tales from long sessions.** The records worker now checks its own notes, tales and memory against what was
+said, repairs what it gets wrong, and keeps a several-hour session's people and places in campaign memory. Tales read
+more cleanly: speech in plain quote marks, and no fragments left where an unsupported sentence was cut. Operators get
+`vtt-admin jobs cancel`, `restart` and `show`. No protocol change: a 0.8.2 app works with a 0.8.3 server and the
+other way round. **Operators:** update the server; a small database update runs on its own at start. **Players:**
+the 0.8.3 app is the same as 0.8.2 apart from its version number.
+
 ### Added
 
 - **Stop or restart a summary job (0.8.3).** `vtt-admin jobs cancel <id>` stops a queued or running job within a few
@@ -50,6 +59,14 @@ model-a,model-b`. A remote that refuses (401, 403, 404) falls back to local stra
   so `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_TUNNEL_TOKEN` were shown in full. Anything with TOKEN or CREDENTIAL in its
   name is now hidden too. If you ran `config show` on a server that has one, and the output was shared, logged or
   screenshotted, rotate the token in Cloudflare. `vtt-admin update` installs the fixed script.
+
+### Known limits
+
+- **Table talk can reach a tale.** Chatter at the table (a phone ringing, dice totals, the DM's name) is in the
+  transcript, and the bard sometimes tells it as part of the story.
+- **Long sessions take a while.** A 23,000-word session took about 50 minutes on a GTX 1080, and longer on CPU only.
+- The fix for half-quotes left by a cut is unit-tested; the rest of the tidier tales was checked on a reprocessed
+  long session.
 
 ## [0.8.2] - 2026-12-09
 
