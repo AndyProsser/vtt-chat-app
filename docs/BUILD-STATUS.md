@@ -27,6 +27,10 @@ then the notes' order), each with its first-met date, its gist from before tonig
 knows nothing). **Not yet:** run on the VM or read by Andy on a real campaign; the first-met date is the recording's start
 in UTC.
 
+## 0.8.4 in progress: richer voice (built and unit-tested; not yet heard)
+
+Andy asked for voice "as rich as Discord or better" before a test session (2026-12-11). Built: every published track at 128 kbps (microphone, soundboard, character-voice track), Opus DTX off, and a windowed-sinc resampler in place of linear interpolation at the mixer engine's device edges. Detail: [AUDIO-MIXER.md](architecture/AUDIO-MIXER.md#bitrate-dtx-and-resampling-084). Client only, no wire change. **Unit-tested (dev PC, 2026-12-11):** `cargo test -p rust-livekit` 139 passed, clippy and fmt clean. The resampler: level flat to 17 kHz, aliasing removed, a fixed 0.4 ms delay, chunk sizes, a steady level, and each block comes out whole (a first version held back its look-ahead, which made the speakers pull an extra block and restart a stream's pre-roll; caught by the 44.1 kHz duplex test, fixed). **Not verified:** that it sounds richer on real headsets, that 128 kbps reaches the receiver (check the track's bitrate in a call), a 44.1 kHz headset on the new resampler, and the remaining linear paths (platform engine's character-voice capture, the DM's soundboard monitor), which are unchanged.
+
 ## Carried into 0.8.4
 
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.
