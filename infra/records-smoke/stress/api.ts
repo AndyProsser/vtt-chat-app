@@ -10,7 +10,7 @@ import type { Person } from '../campaign-fixture.ts';
 import type { Target } from '../validation/target.ts';
 import type { Stress } from './fixture.ts';
 import { STATE_DIR, type State } from './state.ts';
-import type { Readback } from './score.ts';
+import { pendingTerms, type Readback } from './score.ts';
 
 type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- server JSON, read loosely on purpose
 
@@ -194,9 +194,7 @@ export async function readback(
       (sm.visibility === 'dm' || sm.kind === 'notes' ? dmOnly : players).push(String(sm.text));
   }
   const glossary = (await ok('GET', `${base}/gm/glossary`, dm.token)).terms as Json[];
-  const pending = glossary.filter(
-    (g) => g.pendingGist || Object.keys(g).some((k) => /suggest/i.test(k) && g[k]),
-  );
+  const pending = pendingTerms(glossary);
   const memory = await target.admin('memory', 'show', state.campaignId).catch(() => '');
   // Search is live across every loaded session, so a rescore of an early stage must ignore the later ones.
   const stageRecordings = new Set(

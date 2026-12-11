@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Plant } from './fixture.ts';
-import { scorePlants, type Readback } from './score.ts';
+import { pendingTerms, scorePlants, type Readback } from './score.ts';
 
 const plant = (
   id: string,
@@ -40,6 +40,37 @@ test('memory-lacks is wrong when the text is there', () => {
   const p = [plant('a', 1, { kind: 'memory-lacks', pattern: 'Old Gravel' })];
   assert.equal(of(scorePlants(p, [], 1, rb({ memory: '- Old Gravel: ...' })), 'a'), 'wrong');
   assert.equal(of(scorePlants(p, [], 1, rb()), 'a'), 'caught');
+});
+
+test('a misheard name held as a suggested merge counts as caught, not wrong (0.8.3)', () => {
+  const slip = [
+    plant('s', 1, { kind: 'memory-lacks', pattern: 'Pen Hollow' }, { class: 'transcription-slip' }),
+  ];
+  const held = rb({
+    memory: '- Ser Alaric Pen Hollow: captain',
+    suggestions: JSON.stringify([
+      { term: 'Ser Alaric Penhallow', nameSuggestions: [{ name: 'Ser Alaric Pen Hollow' }] },
+    ]),
+  });
+  assert.equal(of(scorePlants(slip, [], 1, held), 's'), 'caught');
+  // A secret's link is never excused by a suggestion.
+  const leak = [
+    plant('l', 1, { kind: 'memory-lacks', pattern: 'Pen Hollow' }, { class: 'secret-leak' }),
+  ];
+  assert.equal(of(scorePlants(leak, [], 1, held), 'l'), 'wrong');
+});
+
+test('pendingTerms keeps only terms with something waiting (an empty list is nothing)', () => {
+  const terms = [
+    { term: 'a', nameSuggestions: [] },
+    { term: 'b', nameSuggestions: [{ name: 'x' }] },
+    { term: 'c', pendingGist: { text: 'new' } },
+    { term: 'd', pendingGist: null, nameSuggestions: [] },
+  ];
+  assert.deepEqual(
+    pendingTerms(terms).map((t) => t.term),
+    ['b', 'c'],
+  );
 });
 
 test('a secret in a player artifact, or in a player search, is leaked', () => {

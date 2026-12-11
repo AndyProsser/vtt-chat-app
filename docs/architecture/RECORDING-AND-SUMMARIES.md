@@ -515,6 +515,17 @@ What it showed, and what changed:
   23,000-word sessions overflowed an 8k window and taught memory nothing, silently. A session that teaches memory nothing
   now always says why in the job's repairs (`vtt-admin` shows it): the notes held nothing of note, every name is waiting
   for the DM as a near-miss, parts could not be read, or the model found nothing new; a failed step says so with its error. **Reading:** the tale and the brief get the
+  **Connections across sessions (0.8.3).** Memory is the thing a one-session tool cannot do, so after each session it
+  looks back: (1) a **duplicate sweep** compares every entry with every other, no model, and catches a misheard name
+  that became its own entry (a spaces-ignored, one-letter-off rule: "Pen Hollow" for "Penhallow"); (2) a
+  **connections pass** pairs each entry this session touched with up to three older ones that share telling words
+  (no model to choose them), and one scribe call asks of each pair, at most 24: the same one, related (how), or
+  neither. "Same" is only ever a **suggestion** on the entry to keep (the DM's own, else the one seen more often);
+  accepting it **folds the other entry in** (its names, links and count move; an entry the DM wrote is never folded
+  away). "Related" becomes a link, kept only when it names nobody the two entries do not. Entries only the DM may see
+  never reach the model. Why suggestions and not merges: a wrong merge corrupts the memory, a missed one only waits,
+  and the planned visual map is where the DM tidies them. Later: embedding-based candidates (the Recall model) for
+  pairs that share no words.
   entries _their_ notes mention, at most 12 (the brief also the open quests), from **earlier** sessions only (an entry a
   reprocessed recording first taught itself is left out, so it is not "met before"); the bard is told to refer back only where
   the notes show the party meeting or recalling it again. The scribe never sees memory. **Failure:** it never fails a job whose

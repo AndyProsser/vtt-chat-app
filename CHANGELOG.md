@@ -19,6 +19,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
   When a session teaches memory nothing at all (rare), `vtt-admin` says why: nothing of note, names waiting for the DM to
   check, parts that could not be read, or the error.
 
+- **Memory connects sessions (0.8.3).** After each session, campaign memory looks back. A name that was misheard
+  into an entry of its own is offered to the DM as a merge, and accepting it folds the two together, names, links and
+  all. Entries from this session that look related to older ones are checked: the same one under another name becomes a
+  suggestion, and a connection becomes a link. Nothing is merged without the DM.
+- **A remote AI server keeps the work (0.8.3).** With summaries on a remote server (a gaming PC's GPU), a model that
+  struggles with a session now hands over to the next model **on that server**, not to the main server's CPU; the tale
+  check and a job's retry stay there too. Set the order with `vtt-admin settings set ai.llm.fallback-models
+model-a,model-b`. A remote that refuses (401, 403, 404) falls back to local straight away instead of after the wait.
+
 - **The Intel Mac build is on demand.** A release now builds Windows, Linux and Apple silicon; the Intel Mac installer (always the slowest build) is built by running the Release workflow by hand with **mac_intel_only**, or for every release by setting the repository variable `BUILD_MAC_INTEL`. Until one is built for a version, an Intel Mac keeps the version it has ([releasing](docs/guides/RELEASING.md)).
 
 ## [0.8.2] - 2026-12-09

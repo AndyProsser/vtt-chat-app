@@ -73,6 +73,20 @@ About 5 hours in all. Time grows far slower than length (10x the words, about 2.
 - A character tale puts "later identified as Brother Aurelio" next to "a passenger in a grey cloak whose face Marta never saw" (session 6). It never states the link, but the scorer's regex matched across the sentences; it reads as a hint rather than a leak.
 - `Pen Hollow` and the `p1-key` miss are the same as in the 1x run.
 
+**Built after the 10x run (2026-12-11), tested with fakes, not yet run on a campaign:**
+
+- **Remote ladder.** With a remote LLM the ladder used to have one remote rung and then the server's CPU, so the first
+  abort, every tale review and every job retry would have run on the VM's CPU (the stress runs could not show it: the
+  worker and Ollama shared one machine). Now `ai.llm.fallback-models` names other models on the remote; the ladder
+  climbs those first, with its sampling; retries and the reviewer stay there; local CPU only when all choke or the
+  remote stops answering. 401/403/404 fall back at once.
+- **Duplicate sweep and fold-in.** Every entry against every other after each session; accepting the suggestion folds
+  the duplicate in (tested on Postgres).
+- **Connections pass.** One call a session, at most 24 pairs; same → suggestion, related → link.
+- **Scorer fix.** The readback counted every glossary term as having a pending suggestion (every term carries an empty
+  `nameSuggestions` list), so `suggested` checks were matched against the whole glossary and may have been caught too
+  easily in both earlier runs. A misheard-name plant held as a suggested merge now counts as caught.
+
 ## 0.8.2, released 2026-12-09: memory grows (built and tested; the memory system not yet run end to end)
 
 - **Run by Andy:** dev builds `0.8.2-dev.1` to `dev.3` on the dev VM (server on dev.3 from 2026-12-09) and the desktop

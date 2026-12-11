@@ -303,6 +303,23 @@ summary-only kind of its own through Anthropic's SDK, opt-in, with its key in `.
 - **Remote unavailable** (gaming PC off): jobs wait in the queue, then fall back to local CPU after
   a **configurable timeout**. The fallback itself is configurable (it can be switched off to wait
   indefinitely instead). A recording is never lost either way.
+- **A remote that answers "no"** (401, 403, 404: wrong key, wrong route, the model is not there) falls back to local
+  at once rather than after the timeout, since waiting will not change the answer (0.8.3).
+- **A model that chokes on one session is not a reason to leave the remote** (0.8.3, Andy 2026-12-11). The repair
+  ladder first tries the choking model again with safer settings, then the other models on the **same** remote
+  (`vtt-admin settings set ai.llm.fallback-models qwen3.5:9b,llama3.1:8b`, in order). The tale review and a job's
+  retry stay on the remote's models too. Local CPU is reached only when every remote model has choked on the
+  session, or when the remote stops answering. A fallback model the remote does not have is skipped.
+
+```mermaid
+flowchart LR
+  A[call] --> R1[remote: configured model]
+  R1 -- chokes --> R2[remote: next fallback model]
+  R2 -- chokes --> R3[remote: ...]
+  R3 -- every remote model choked --> L[local CPU models]
+  R1 & R2 & R3 -- no answer / 401 / 403 / 404 --> L
+```
+
 - Anything remote means audio/transcripts leave the server: explicit operator setting, visible in
   the UI. Private/whisper audio is never sent.
 - Native tier: records support is best-effort until a native Egress is proven; Docker first.

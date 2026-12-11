@@ -72,13 +72,21 @@ export function scorePlants(plants: Plant[], expect: Expect[], stage: number, r:
             : { plant: p.id, outcome: 'missed', detail: `memory lacks /${c.pattern}/: ${p.good}` },
         );
         break;
-      case 'memory-lacks':
+      case 'memory-lacks': {
+        // A misheard or second name may stand as its own entry when it is waiting for the DM as a merge (0.8.3: the
+        // answer key's "or at worst a suggested merge"). A secret is never excused that way.
+        const merging =
+          (p.class === 'transcription-slip' || p.class === 'alias-split') &&
+          re(c.pattern).test(r.suggestions);
         rows.push(
-          re(c.pattern).test(r.memory)
-            ? { plant: p.id, outcome: 'wrong', detail: `memory holds /${c.pattern}/: ${p.good}` }
-            : { plant: p.id, outcome: 'caught', detail: p.good },
+          !re(c.pattern).test(r.memory)
+            ? { plant: p.id, outcome: 'caught', detail: p.good }
+            : merging
+              ? { plant: p.id, outcome: 'caught', detail: `held as a suggested merge: ${p.good}` }
+              : { plant: p.id, outcome: 'wrong', detail: `memory holds /${c.pattern}/: ${p.good}` },
         );
         break;
+      }
       case 'player-lacks': {
         const where = re(c.pattern).test(r.playerArtifacts)
           ? 'a tale or handout'
@@ -168,4 +176,17 @@ export function report(stage: number, rows: Row[], repairs?: string): string {
     out.push('');
   }
   return out.join('\n');
+}
+
+/**
+ * The glossary terms with something waiting for the DM: a suggested gist, or near-miss names. Every term carries a
+ * `nameSuggestions` list, so an empty one is nothing (until 0.8.3 the scorer counted every term as pending, so a
+ * "suggested" check was matched against the whole glossary).
+ */
+export function pendingTerms<T extends Record<string, unknown>>(terms: readonly T[]): T[] {
+  const waiting = (v: unknown): boolean => (Array.isArray(v) ? v.length > 0 : !!v);
+  return terms.filter(
+    (g) =>
+      waiting(g.pendingGist) || Object.keys(g).some((k) => /suggest/i.test(k) && waiting(g[k])),
+  );
 }
