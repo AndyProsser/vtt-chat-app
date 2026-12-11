@@ -15,7 +15,7 @@ export function estimateTokens(text: string): number {
  * the job was sized for — this is the one call site `contextWindowTokens`'s own fallback clamp exists to
  * protect, so this function always returns that same measured default for every kind but `local`).
  */
-export function ollamaNumCtx(llm: AiSettings['llm']): number {
+export function ollamaNumCtx(llm: Pick<AiSettings['llm'], 'kind' | 'context'>): number {
   return llm.kind === 'local'
     ? (llm.context ?? DEFAULT_LOCAL_CONTEXT_TOKENS)
     : DEFAULT_LOCAL_CONTEXT_TOKENS;
@@ -44,7 +44,10 @@ export function ollamaNumCtx(llm: AiSettings['llm']): number {
  * A model this table doesn't know (new, renamed, or no model named) falls back to the flat, conservative
  * cloud default, same as `openai` always does (no table there by design: see the design doc's Non-goals).
  */
-export function contextWindowTokens(llm: AiSettings['llm'], fallbackEnabled = false): number {
+export function contextWindowTokens(
+  llm: Pick<AiSettings['llm'], 'kind' | 'model' | 'context'>,
+  fallbackEnabled = false,
+): number {
   if (llm.kind === 'local') return llm.context ?? DEFAULT_LOCAL_CONTEXT_TOKENS;
   const resolved =
     llm.kind === 'claude'

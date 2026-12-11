@@ -4,7 +4,10 @@ import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { ProviderUnavailableError } from '../../../src/lib/providers/errors.js';
+import {
+  ProviderUnavailableError,
+  ProviderUnusableError,
+} from '../../../src/lib/providers/errors.js';
 import { createFailover } from '../../../src/lib/providers/failover.js';
 import {
   audioContextFor,
@@ -206,8 +209,23 @@ describe('createOpenAiTranscribe', () => {
     ).rejects.toBeInstanceOf(ProviderUnavailableError);
   });
 
-  it.each([400, 401, 404])(
-    'treats HTTP %i as a configuration error, not "unavailable"',
+  it.each([401, 403, 404])(
+    'treats HTTP %i as a remote that cannot be used: fall back to local at once (0.8.3)',
+    async (s) => {
+      const fetchImpl = vi.fn(async () => json({ error: 'nope' }, s));
+      const error = await createOpenAiTranscribe({
+        baseUrl: 'http://x',
+        model: 'm',
+        fetchImpl: asFetch(fetchImpl),
+      })(await wavFile()).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ProviderUnusableError);
+      expect(error).toBeInstanceOf(ProviderUnavailableError);
+      expect((error as ProviderUnusableError).status).toBe(s);
+    },
+  );
+
+  it.each([400, 422])(
+    'treats HTTP %i as a problem with the request, not "unavailable"',
     async (s) => {
       const fetchImpl = vi.fn(async () => json({ error: 'nope' }, s));
       const error = await createOpenAiTranscribe({
@@ -389,6 +407,28 @@ describe('createFailover', () => {
     let attempts = 0;
     const f = createFailover(async () => (++attempts < 3 ? down() : 'remote'), undefined, c);
     expect(await f.call('x')).toBe('remote');
+  });
+
+  it('falls back at once, without waiting, when the remote cannot be used (403, 404, no model)', async () => {
+    const sleep = vi.fn(async () => {});
+    const onFallback = vi.fn();
+    const f = createFailover(
+      async () => Promise.reject(new ProviderUnusableError('403 forbidden', 403)),
+      async () => 'local',
+      { ...clock(), sleep, fallbackAfterMs: 600_000, onFallback },
+    );
+    expect(await f.call('x')).toBe('local');
+    expect(sleep).not.toHaveBeenCalled();
+    expect(onFallback).toHaveBeenCalledWith(expect.stringContaining('403'));
+  });
+
+  it('with no fallback, a remote that cannot be used fails instead of waiting forever', async () => {
+    const f = createFailover(
+      async () => Promise.reject(new ProviderUnusableError('401 unauthorised', 401)),
+      undefined,
+      clock(),
+    );
+    await expect(f.call('x')).rejects.toThrow('401');
   });
 
   it('does not retry or fall back on a configuration error', async () => {

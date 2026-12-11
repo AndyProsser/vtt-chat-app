@@ -93,6 +93,67 @@ describe('buildJobProviders', () => {
     ]);
   });
 
+  describe('remote fallback models (0.8.3)', () => {
+    const withModels = () =>
+      setAiSetting(remote(), 'ai.llm.fallback-models', 'qwen3.5:9b,ministral-3:8b');
+
+    it('lists the remote models in order, the configured one first', () => {
+      const p = buildJobProviders(withModels(), base);
+      expect(p.remote?.models).toEqual(['llama3.1:8b', 'qwen3.5:9b', 'ministral-3:8b']);
+    });
+
+    it('asks a named remote model with the sampling it is given', async () => {
+      const bodies: { model: string; temperature: number }[] = [];
+      const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(init.body as string));
+        return json({ choices: [{ message: { content: 'ok' } }] });
+      });
+      const p = buildJobProviders(withModels(), {
+        ...base,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+      await p.remote!.scribe.call({
+        prompt: 'x',
+        model: 'qwen3.5:9b',
+        sampling: { temperature: 0.1, presencePenalty: 0 },
+      });
+      expect(bodies[0]).toMatchObject({ model: 'qwen3.5:9b', temperature: 0.1 });
+    });
+
+    it('says a fallback model is unavailable (so the ladder skips it) when the remote has no such model', async () => {
+      const local = vi.fn(async () => 'local summary');
+      const fetchImpl = vi.fn(
+        async () => new Response('{"error":"model not found"}', { status: 404 }),
+      );
+      const p = buildJobProviders(withModels(), {
+        ...base,
+        localGenerate: local,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+      await expect(
+        p.remote!.scribe.call({ prompt: 'x', model: 'qwen3.5:9b', sampling: SCRIBE_SAMPLING }),
+      ).rejects.toThrow(/model unavailable/);
+      expect(local).not.toHaveBeenCalled();
+      expect(p.generate.backend()).toBe('primary');
+    });
+
+    it('falls back to local at once when the remote refuses the configured model (403)', async () => {
+      const onFallback = vi.fn();
+      const fetchImpl = vi.fn(async () => new Response('forbidden', { status: 403 }));
+      const p = buildJobProviders(withModels(), {
+        ...base,
+        onFallback,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      });
+      expect(await p.generate.call('notes')).toBe('local summary');
+      expect(onFallback).toHaveBeenCalledWith('llm', expect.stringContaining('403'));
+    });
+
+    it('has no remote models for a local setting', () => {
+      expect(buildJobProviders(DEFAULT_AI_SETTINGS, base).remote).toBeUndefined();
+    });
+  });
+
   it('falls back to local when the remote is unreachable and the fallback is on', async () => {
     const settings = setAiSetting(remote(), 'ai.fallback.after-seconds', '0');
     const onFallback = vi.fn();

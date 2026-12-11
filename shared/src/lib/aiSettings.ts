@@ -11,7 +11,15 @@ export const TRANSCRIPTION_GLOSSARY_MODES = ['off', 'corrections', 'prompt', 'bo
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   transcription: { kind: 'local', url: null, model: null, language: 'en', glossary: 'corrections' },
-  llm: { kind: 'local', url: null, model: null, priceIn: null, priceOut: null, context: null },
+  llm: {
+    kind: 'local',
+    url: null,
+    model: null,
+    priceIn: null,
+    priceOut: null,
+    context: null,
+    fallbackModels: [],
+  },
   // 10 minutes unreachable before giving up on the remote; retry every 30 s meanwhile.
   fallback: { enabled: true, afterSeconds: 600, retrySeconds: 30, maxLocalMinutes: null },
   tale: { length: 'default', content: 'default', storytellersOff: [] },
@@ -41,6 +49,8 @@ export const AI_SETTING_KEYS = {
   'ai.llm.price-out': 'US dollars per million output tokens, or "none"',
   'ai.llm.context':
     'tokens the local or remote server exposes (e.g. 40960), or "none" for the 8,192 default; ignored for claude/openai',
+  'ai.llm.fallback-models':
+    'comma-separated models on the same remote server, tried in order when the configured one chokes on a session (e.g. qwen3.5:9b,llama3.1:8b), or "none"; remote only',
   'ai.fallback.enabled': 'true | false',
   'ai.fallback.after-seconds': 'whole number of seconds, 0 = immediately',
   'ai.fallback.retry-seconds': 'whole number of seconds, at least 1',
@@ -200,6 +210,14 @@ export function setAiSetting(settings: AiSettings, key: AiSettingKey, value: str
     case 'ai.llm.context':
       next.llm.context = parseContext(value);
       break;
+    case 'ai.llm.fallback-models':
+      next.llm.fallbackModels = NONE.has(value.trim().toLowerCase())
+        ? []
+        : value
+            .split(',')
+            .map((m) => m.trim())
+            .filter((m) => m !== '');
+      break;
     case 'ai.fallback.enabled':
       next.fallback.enabled = parseBool(value);
       break;
@@ -345,6 +363,11 @@ export function normaliseAiSettings(raw: unknown): AiSettings {
       priceIn: price(l.priceIn),
       priceOut: price(l.priceOut),
       context: price(l.context),
+      fallbackModels: Array.isArray(l.fallbackModels)
+        ? l.fallbackModels.filter(
+            (m: unknown): m is string => typeof m === 'string' && m.trim() !== '',
+          )
+        : [],
     },
     fallback: {
       enabled: typeof f.enabled === 'boolean' ? f.enabled : d.fallback.enabled,

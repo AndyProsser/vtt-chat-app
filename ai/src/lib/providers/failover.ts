@@ -1,5 +1,5 @@
 import { DEFAULT_FALLBACK_AFTER_MS, DEFAULT_RETRY_INTERVAL_MS } from '../../consts/index.js';
-import { ProviderUnavailableError } from './errors.js';
+import { ProviderUnavailableError, ProviderUnusableError } from './errors.js';
 
 export interface FailoverOptions {
   /** Wait between attempts while the primary is unreachable. */
@@ -65,6 +65,14 @@ export function createFailover<I, O>(
         return result;
       } catch (error) {
         if (!(error instanceof ProviderUnavailableError)) throw error;
+        // A remote that answered "you cannot use this" (401, 403, 404) will not change its mind: fall back now, or fail
+        // now when there is nothing to fall back to.
+        if (error instanceof ProviderUnusableError) {
+          if (!fallback) throw error;
+          onFallback = true;
+          options.onFallback?.(`primary cannot be used: ${error.message}`);
+          return fallback(input);
+        }
         unreachableSince ??= now();
         const waited = now() - unreachableSince;
         if (fallback && fallbackAfterMs !== undefined && waited >= fallbackAfterMs) {

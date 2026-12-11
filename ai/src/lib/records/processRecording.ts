@@ -46,6 +46,7 @@ import {
   CONDENSE_THRESHOLD,
   MEMORY_ANSWER_TOKENS,
   SCRIBE_SAMPLING,
+  type Sampling,
 } from '../../consts/index.js';
 import { contextWindowTokens, estimateTokens } from '../tokenBudget.js';
 import { fitNotes, type FitResult } from '../fitNotes.js';
@@ -508,19 +509,38 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
           return r.generate(prompt, sampling);
         },
       });
+      // A remote backend's own models come first (0.8.3): the configured one, then `ai.llm.fallback-models`, each asked
+      // with the ladder's sampling. A model that chokes on this session moves the ladder to the next model on the same
+      // remote; local CPU is reached only when every remote model has choked (a remote that stops answering is the
+      // failover's business, inside each call). Claude and OpenAI are one remote rung each.
+      const remoteModels = providers.remote;
       const remote: Rung[] =
         settings.llm.kind === 'local'
           ? []
-          : [
-              {
-                model: `${settings.llm.kind} model`,
-                generate: (prompt) => (role === 'scribe' ? models.scribe : models.bard)(prompt),
-              },
-            ];
-      const all = [...remote, ...local.map(held)];
-      // The reviewer is the next model along when there is one: it should not mark its own homework.
+          : remoteModels
+            ? remoteModels.models.map((model) => ({
+                model,
+                generate: (prompt: string, sampling?: Sampling) =>
+                  (role === 'scribe' ? remoteModels.scribe : remoteModels.story).call({
+                    prompt,
+                    model,
+                    sampling: sampling ?? (role === 'scribe' ? SCRIBE_SAMPLING : BARD_SAMPLING),
+                  }),
+              }))
+            : [
+                {
+                  model: `${settings.llm.kind} model`,
+                  generate: (prompt: string) =>
+                    (role === 'scribe' ? models.scribe : models.bard)(prompt),
+                },
+              ];
+      const all = [...remote, ...local].map(held);
+      // Where this attempt starts, and the reviewer one model further on, stay among the remote's models when there are
+      // any: a retry or a second opinion is never a reason to drop to local CPU.
+      const last = remote.length > 0 ? remote.length - 1 : all.length - 1;
+      const first = Math.min(startRung + later, last);
       const ladder = createLadder(all, {
-        startRung: Math.min(startRung + later, all.length - 1),
+        startRung: first,
         base: role === 'scribe' ? SCRIBE_SAMPLING : BARD_SAMPLING,
         log: (line) => log(`${recording.id}: ${line}`),
       });

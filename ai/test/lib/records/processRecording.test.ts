@@ -1385,6 +1385,95 @@ describe('campaign memory (Stage 12 F)', () => {
       });
     });
 
+    describe('a remote backend with fallback models (0.8.3)', () => {
+      /** The 1080 over the network: each model answers, or aborts on the content when listed in `choking`. */
+      const gpu = (
+        choking: string[],
+        asked: { model: string; temperature: number; prompt: string }[],
+      ) =>
+        (async (_url: string, init: RequestInit) => {
+          const body = JSON.parse(init.body as string) as {
+            model: string;
+            temperature: number;
+            messages: { content: string }[];
+          };
+          const prompt = body.messages[0]!.content;
+          asked.push({ model: body.model, temperature: body.temperature, prompt });
+          if (choking.includes(body.model))
+            return new Response('prediction aborted, token repeat limit reached', { status: 500 });
+          return new Response(
+            JSON.stringify({ choices: [{ message: { content: answer(prompt) } }] }),
+            { status: 200 },
+          );
+        }) as unknown as typeof fetch;
+      const remoteSettings = () =>
+        setAiSetting(
+          setAiSetting(
+            setAiSetting(
+              setAiSetting(DEFAULT_AI_SETTINGS, 'ai.llm.kind', 'remote'),
+              'ai.llm.url',
+              'http://gpu:11434',
+            ),
+            'ai.llm.model',
+            'qwen3.5:9b',
+          ),
+          'ai.llm.fallback-models',
+          'llama3.1:8b,ministral-3:8b',
+        );
+      const run = async (
+        choking: string[],
+        attempts = 1,
+      ): Promise<{
+        asked: { model: string; temperature: number; prompt: string }[];
+        local: string[];
+      }> => {
+        records.aiSettings = remoteSettings();
+        const asked: { model: string; temperature: number; prompt: string }[] = [];
+        const local: string[] = [];
+        await handler({
+          transcribeAudioFile: async () => say(talk),
+          rungs: { scribe: [working(local)], story: [working(local)] },
+          buildProviders: (settings, d) =>
+            buildJobProviders(settings, { ...d, fetchImpl: gpu(choking, asked) }),
+        }).run({ ...job(), attempts });
+        return { asked, local };
+      };
+
+      it('moves to the next model on the 1080 when one chokes, never to local CPU', async () => {
+        const { asked, local } = await run(['qwen3.5:9b']);
+        expect(asked.some((a) => a.model === 'llama3.1:8b')).toBe(true);
+        expect(local).toHaveLength(0);
+        expect((await records.getRecording(REC))?.status).toBe('processed');
+      });
+
+      it('tries the choking model with safer sampling before moving on', async () => {
+        const { asked } = await run(['qwen3.5:9b']);
+        const temps = new Set(
+          asked
+            .filter((a) => a.model === 'qwen3.5:9b' && a.prompt.startsWith('You are the scribe'))
+            .map((a) => a.temperature),
+        );
+        expect(temps.size).toBeGreaterThan(1);
+      });
+
+      it('has the tale reviewed on the 1080, never on local CPU', async () => {
+        const { asked, local } = await run([]);
+        expect(asked.some((a) => a.prompt.startsWith('You are checking a story'))).toBe(true);
+        expect(local.some((p) => p.startsWith('You are checking a story'))).toBe(false);
+      });
+
+      it('starts a retry of the job on the next model on the 1080, not on local CPU', async () => {
+        const { asked, local } = await run([], 2);
+        expect(asked[0]?.model).toBe('llama3.1:8b');
+        expect(local).toHaveLength(0);
+      });
+
+      it('reaches local CPU only when every model on the 1080 chokes', async () => {
+        const { local } = await run(['qwen3.5:9b', 'llama3.1:8b', 'ministral-3:8b']);
+        expect(local.length).toBeGreaterThan(0);
+      });
+    });
+
     describe('a session that teaches memory nothing says why (0.8.3)', () => {
       const quiet = (memory: string, notes: string): Rung => ({
         model: 'qwen',

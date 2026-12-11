@@ -71,6 +71,11 @@ export interface AiSettings {
      * `claude` and `openai`, which use their own, much larger built-in default instead.
      */
     context: number | null;
+    /**
+     * Other models on the same remote server, tried in order when the configured one chokes on a session (0.8.3: the
+     * repair ladder climbs these before it ever touches local CPU). Only for `remote`; empty by default.
+     */
+    fallbackModels: string[];
   };
   fallback: AiFallbackSetting;
   tale: AiTaleSettings;

@@ -67,6 +67,28 @@ describe('setAiSetting', () => {
     expect(s.llm.context).toBeNull();
   });
 
+  it('sets the remote fallback models as a list, and clears them with none (0.8.3)', () => {
+    let s = setAiSetting(
+      DEFAULT_AI_SETTINGS,
+      'ai.llm.fallback-models',
+      ' qwen3.5:9b, llama3.1:8b ,',
+    );
+    expect(s.llm.fallbackModels).toEqual(['qwen3.5:9b', 'llama3.1:8b']);
+    s = setAiSetting(s, 'ai.llm.fallback-models', 'none');
+    expect(s.llm.fallbackModels).toEqual([]);
+    expect(DEFAULT_AI_SETTINGS.llm.fallbackModels).toEqual([]);
+  });
+
+  it('reads settings stored before fallback models existed as having none', () => {
+    const stored = JSON.parse(JSON.stringify(DEFAULT_AI_SETTINGS));
+    delete stored.llm.fallbackModels;
+    expect(normaliseAiSettings(stored).llm.fallbackModels).toEqual([]);
+    expect(
+      normaliseAiSettings({ ...stored, llm: { ...stored.llm, fallbackModels: ['a', 3, ''] } }).llm
+        .fallbackModels,
+    ).toEqual(['a']);
+  });
+
   it('rejects a non-numeric or negative ai.llm.context', () => {
     expect(() => setAiSetting(DEFAULT_AI_SETTINGS, 'ai.llm.context', '-1')).toThrow(SettingError);
     expect(() => setAiSetting(DEFAULT_AI_SETTINGS, 'ai.llm.context', 'lots')).toThrow(SettingError);

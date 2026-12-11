@@ -8,6 +8,7 @@ import {
 } from '../../consts/index.js';
 import type { GenerateText, Segment, TranscribeWav } from '../../types/index.js';
 import { createClaudeGenerate } from './claude.js';
+import { ProviderUnusableError } from './errors.js';
 import { createFailover, type Failover } from './failover.js';
 import { createOpenAiGenerate, createOpenAiTranscribe } from './openaiCompat.js';
 
@@ -45,12 +46,30 @@ export interface ProviderDeps {
   fetchImpl?: typeof fetch;
 }
 
+/** One call to a named model on the remote server, with the sampling the repair ladder chose (0.8.3). */
+export interface RemoteAsk {
+  prompt: string;
+  model: string;
+  sampling: Sampling;
+}
+
 export interface JobProviders {
   transcribe: Failover<string, Segment[]>;
   /** The scribe: notes and the Game Master's brief. */
   generate: Failover<string, string>;
   /** The bard: the tales. A remote LLM does both jobs; locally it may be a second model. */
   story: Failover<string, string>;
+  /**
+   * For a `remote` LLM (0.8.3): its models in the order the repair ladder tries them (the configured one, then
+   * `ai.llm.fallback-models`), and a call for each role that names one. Each role's call shares that role's failover
+   * with `generate` / `story`, so a remote that stops responding moves the whole role to local once, while a model
+   * that only chokes on the content is the ladder's business. Absent for every other kind.
+   */
+  remote?: {
+    models: string[];
+    scribe: Failover<RemoteAsk, string>;
+    story: Failover<RemoteAsk, string>;
+  };
 }
 
 /**
@@ -163,10 +182,10 @@ export function buildJobProviders(settings: AiSettings, deps: ProviderDeps): Job
   // to it exactly as it would to a remote that's actually down. `ai.llm.kind: 'local'` is a
   // deliberate, always-fine choice and is never gated.
   const llmIntendedRemote = settings.llm.kind !== 'local';
-  const role = (
-    local: GenerateText,
-    remote: GenerateText | undefined,
-  ): Failover<string, string> => {
+  const role = <I>(
+    local: (input: I) => Promise<string>,
+    remote: ((input: I) => Promise<string>) | undefined,
+  ): Failover<I, string> => {
     if (remote) {
       return createFailover(
         remote,
@@ -184,6 +203,46 @@ export function buildJobProviders(settings: AiSettings, deps: ProviderDeps): Job
     return createFailover(local, undefined, timing);
   };
 
+  const { llm } = settings;
+  if (llm.kind === 'remote' && llm.url !== null) {
+    const url = llm.url;
+    const primary = llm.model ?? 'default';
+    const models = [primary, ...llm.fallbackModels.filter((m) => m !== primary)];
+    const ask = async (req: RemoteAsk): Promise<string> => {
+      try {
+        return await createOpenAiGenerate({
+          baseUrl: url,
+          model: req.model,
+          sampling: req.sampling,
+          noThinking: true,
+          ...(deps.env?.LLM_API_KEY ? { apiKey: deps.env.LLM_API_KEY } : {}),
+          ...common,
+          ...(deps.onUsage ? { onUsage: (u) => deps.onUsage?.(priced(u)) } : {}),
+        })(req.prompt);
+      } catch (error) {
+        // A fallback model the remote does not have is that model's problem, not the remote's: the ladder skips it.
+        if (error instanceof ProviderUnusableError && error.status === 404 && req.model !== primary)
+          throw new Error(`model unavailable: ${req.model} is not on the remote server`, {
+            cause: error,
+          });
+        throw error;
+      }
+    };
+    // One failover per role, shared by every model of that role: a remote that stops answering moves the role to
+    // its local model once, whichever model was being asked.
+    const scribe = role<RemoteAsk>((r) => deps.localGenerate(r.prompt), ask);
+    const story = role<RemoteAsk>((r) => (deps.localStory ?? deps.localGenerate)(r.prompt), ask);
+    const as = (f: Failover<RemoteAsk, string>, sampling: Sampling): Failover<string, string> => ({
+      call: (prompt) => f.call({ prompt, model: primary, sampling }),
+      backend: f.backend,
+    });
+    return {
+      transcribe,
+      generate: as(scribe, SCRIBE_SAMPLING),
+      story: as(story, BARD_SAMPLING),
+      remote: { models, scribe, story },
+    };
+  }
   return {
     transcribe,
     generate: role(deps.localGenerate, remoteAs(SCRIBE_SAMPLING)),
