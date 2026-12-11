@@ -33,6 +33,15 @@ Andy asked for voice "as rich as Discord or better" before a test session (2026-
 
 **Thin voice (2026-12-11, same release).** Measured with `examples/voice_spectrum.rs` on the dev PC (synthetic voice): the default chain cut 8 to 15 dB at 8 to 10 kHz and 20 to 35 dB above 14 kHz, mostly WebRTC's echo canceller running at 32 kHz inside. Built: **I use headphones** (echo cancelling off, our own 80 Hz high-pass), Natural and Broadcast a little brighter, and the **Light** filter's 10 ms comb fixed. Detail: [AUDIO-MIXER.md](architecture/AUDIO-MIXER.md#thin-voice-what-the-chain-takes-away-and-headphones-084). **Unit-tested:** a 16 kHz tone passes with headphones and is cut with echo cancelling, the high-pass takes out 30 Hz and leaves 300 Hz, Light's blend is in step (failed before the fix), the presets' shapes, the setting's default and round trip, and the Settings switch. **Not heard** on real headsets; the table's measurement used a synthetic voice.
 
+## 0.8.4 in progress: moments in the tale (built, prompts only; not run on a session)
+
+The scribe's "Character moments" now names the beats to catch (a natural 20 or 1, a spell gone wrong, the table falling
+quiet) and whose they were; the tale prompts weave at most 3 (session) or 2 (chapter, character) into the story and set
+a spoken line apart as a `>` quote (at most 2 or 1), none when the notes hold none. No new model call. Choices and limits:
+[the idea doc](tracker/specs/2026-12-10-moments-in-the-tale-idea.md#built-2026-12-12-the-choices-made). **Tested:** the
+prompts' wording, and that the existing tidy, quote, length and cut steps keep a quote paragraph whole. **Not yet:** a
+real or reprocessed session read back, so whether a local model finds real moments and invents none is unknown.
+
 ## Carried into 0.8.4
 
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.

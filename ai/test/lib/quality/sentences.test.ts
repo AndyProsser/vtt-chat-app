@@ -98,3 +98,19 @@ describe('tidyTaleMarkdown (0.8.3)', () => {
     expect(tidyTaleMarkdown(text)).toBe(text);
   });
 });
+
+describe('a moment quoted apart survives the steps after the tale (0.8.4)', () => {
+  const tale =
+    '# The Banquet\n\nThessaly turned at the door.\n\n> "I wanted the Ledger, and nothing else."\n\nThen he was gone into the rain. Bran shouted after him.\n\n> *"Stop in the name of the Watch!"*';
+
+  it('keeps each quote paragraph whole and in plain marks, and cuts the length around it', async () => {
+    const { trimTaleToWords } = await import('../../../src/lib/taleLength.js');
+    const { tidyTale } = await import('../../../src/lib/summarise.js');
+    const out = tidyTaleMarkdown(plainQuotes(trimTaleToWords(tidyTale(tale), 1000)));
+    expect(out).toContain('\n\n> "I wanted the Ledger, and nothing else."\n\n');
+    expect(out).toContain('\n\n> "Stop in the name of the Watch!"');
+    const cut = trimTaleToWords(tidyTale(tale), 20);
+    expect(cut).toContain('> "I wanted the Ledger, and nothing else."');
+    expect(cut).not.toContain('Watch');
+  });
+});

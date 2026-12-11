@@ -1,6 +1,6 @@
 # Moments in the tale: the beats a table remembers, told inside the story
 
-**Status:** planned for **0.8.4** (Andy, 2026-12-10): everything it needs is in place, so it is an adjustment to how the tales are generated. Not yet designed in detail. **Roadmap:** [Release plan, 0.8.x](../../../ROADMAP.md#release-plan-08x). **No wire change.** **Related:** [recording and summaries](../../architecture/RECORDING-AND-SUMMARIES.md), [campaign memory and Recall](2026-12-04-0.8.0-campaign-memory-design.md), [memory stress campaign](2026-12-09-memory-stress-campaign-design.md).
+**Status:** planned for **0.8.4** (Andy, 2026-12-10); **built 2026-12-12 with the choices below, prompts only, not yet read on a real session.** **Roadmap:** [Release plan, 0.8.x](../../../ROADMAP.md#release-plan-08x). **No wire change.** **Related:** [recording and summaries](../../architecture/RECORDING-AND-SUMMARIES.md), [campaign memory and Recall](2026-12-04-0.8.0-campaign-memory-design.md), [memory stress campaign](2026-12-09-memory-stress-campaign-design.md).
 
 ## The idea
 
@@ -44,6 +44,27 @@ flowchart LR
 - A small step after the scribe picks a handful of moments (at most a few a session), each with who, kind and a one-line gist, from the notes and the transcript, and may pick none.
 - The tale and character prompts are given only the moments they may use and told to work them into the story, setting a spoken line as a `>` quote with the speaker named.
 - **Dice.** The app has no dice (no VTT, a non-goal), so natural 20s and 1s are found from speech ("natural twenty", "I rolled a one") and from the table's reaction. Whether a soundboard press such as Critical hit or Critical fail, which the DM fires, could be a stronger signal is **unchecked**; today only scenes are turned into cues.
+
+## Built (2026-12-12), the choices made
+
+Built on `claude/moments-in-tale` with the cheapest choices, so Andy can read real tales before anything heavier is
+considered. Each is easy to change.
+
+- **No new model call.** The scribe already writes "Character moments" and "Memorable quotes"; its prompt now names the
+  beats to catch there (a natural 20 or 1 that changed things, a spell or plan that went wrong or right in a surprising
+  way, the table falling quiet) and asks whose moment each was. A separate moments step would cost a call per session
+  on CPU-only servers and was not needed to try the idea.
+- **The tale prompts** (session, chapter, character) ask for the best of those moments woven in as events, never as a
+  list: at most 3 in a session tale, 2 in a chapter or character tale (the hero's own only). A spoken line is its own
+  paragraph, a `>` quote holding only the words in double quotes, the speaker named in the sentence before; at most 2
+  in a session tale and 1 in the others. When the notes hold no moment, none is told. A tale of a sentence or two gets
+  no set-apart quote.
+- **Nothing else changed.** The existing steps already keep a `>` paragraph whole (checked: the tidy step, the plain
+  quotes step, the length cap and the cutting of unsupported sentences), the tale review checks quotes like any other
+  sentence, and the desktop and phone apps already style blockquotes.
+- **Not done:** soundboard presses as signals (only scenes reach the pipeline), and the stress test's plants for moments
+  (the stress fixture is not committed, so they are Andy's to add). If a cut removes the sentence that names a quote's
+  speaker, the quote is left without one.
 
 ## Left open
 

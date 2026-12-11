@@ -233,6 +233,24 @@ describe('prompts', () => {
     }
   });
 
+  it('asks for the moments the table remembers, quotes set apart, none when there are none (0.8.4)', () => {
+    const long = [Array.from({ length: 400 }, () => 'word').join(' ')];
+    const session = buildStoryPrompt('session', long, {});
+    expect(session).toContain('at most 3, never as a list');
+    expect(session).toContain('starts with "> "');
+    expect(session).toContain('At most 2 such quotes');
+    expect(session).toContain('tell none, and never make one up');
+    const hero = buildStoryPrompt('character', long, { characterName: 'Wes' });
+    expect(hero).toContain("Only this hero's own moments");
+    expect(hero).toContain('At most one such quote');
+    const chapter = buildStoryPrompt('chapter', long, {
+      chapter: { number: 1, of: 2, title: 'The Door' },
+    });
+    expect(chapter).toContain('At most one such quote');
+    // A tale of a sentence or two gets no set-apart quote.
+    expect(buildStoryPrompt('session', ['Aria opened the door.'], {})).not.toContain('> ');
+  });
+
   it('never lets a tale run longer than the notes it retells', () => {
     const notes = (words: number): string[] => [
       Array.from({ length: words }, () => 'word').join(' '),

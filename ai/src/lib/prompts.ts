@@ -66,7 +66,7 @@ const campaignOf = (context: SummaryContext): string =>
 /** The layout the scribe writes in (Stage 12 D): fixed headings, so the next steps can each take the part they need. */
 const LAYOUT_RULES = `Write the notes under these headings, in this order, each as a Markdown "##" heading line, and leave out a heading that has nothing under it:
 ${NOTE_HEADINGS_FOR_PROMPT}
-Events: what happened, in order, including the small things. Decisions: what the party chose or planned, and who argued for what. Combat: each fight, who took part, the rolls that mattered and how it ended. Non-player characters: who was met or named, what they said, wanted or promised. Locations: where the party went or heard of. Loot: items found, given, taken or lost (the app's loot lines, exactly). Quests: tasks taken up, finished, abandoned or left open. Secrets and reveals: what was learned that was hidden, and who learned it. Character moments: a character's growth, a fumble, a boast, a choice that shows who they are. Memorable quotes: the lines worth keeping, word for word, saying who said each (at most ten).
+Events: what happened, in order, including the small things. Decisions: what the party chose or planned, and who argued for what. Combat: each fight, who took part, the rolls that mattered and how it ended. Non-player characters: who was met or named, what they said, wanted or promised. Locations: where the party went or heard of. Loot: items found, given, taken or lost (the app's loot lines, exactly). Quests: tasks taken up, finished, abandoned or left open. Secrets and reveals: what was learned that was hidden, and who learned it. Character moments: a character's growth, a fumble, a boast, a choice that shows who they are, and the beats the table will remember (a natural 20 or a natural 1 that changed things, a spell or plan that went wrong or right in a surprising way, the table falling quiet), each saying whose moment it was. Memorable quotes: the lines worth keeping, word for word, saying who said each (at most ten).
 Every bullet is a whole sentence. A line may appear under one heading only.`;
 
 /** The scribe's prompt for one piece of the transcript (the whole of it, when it fits). */
@@ -354,6 +354,38 @@ const memoryBlock = (context: SummaryContext, use: string): string[] =>
       ]
     : [];
 
+/** How many moments, and how many of them set apart as a spoken line, each kind of tale may carry (0.8.4). */
+export const TALE_MOMENTS: Record<
+  Exclude<SummaryKind, 'dm-only'>,
+  { moments: number; quotes: number }
+> = {
+  session: { moments: 3, quotes: 2 },
+  chapter: { moments: 2, quotes: 1 },
+  character: { moments: 2, quotes: 1 },
+};
+
+/**
+ * Moments in the tale (0.8.4, Andy's idea of 2026-12-10): the beats a table remembers, found in the notes' character
+ * moments and quotes, told as part of the story; a spoken line is set apart as a Markdown blockquote, so it stands out
+ * and is easy to find in History and Recall. None when the notes hold none: a quiet session gets no invented moment.
+ * The words need not be exact (memory, not a transcript), but the moment and its speaker must be in the notes. A tale
+ * of a sentence or two gets no blockquote.
+ */
+function momentsRule(kind: Exclude<SummaryKind, 'dm-only'>, words: number): string {
+  const plain = 'Speech is always in plain double quotes ("like this"), never in italics or bold.';
+  if (words <= TINY_TALE_WORDS)
+    return `- The notes may keep a memorable quote; use it only if it fits in so short a tale. ${plain}`;
+  const { moments, quotes } = TALE_MOMENTS[kind];
+  const whose =
+    kind === 'character'
+      ? " Only this hero's own moments: what they did, said or suffered."
+      : ' Each is told about the one it happened to.';
+  return [
+    `- The moments the table will remember are in the notes, under Character moments and Memorable quotes: a natural 20 that saved them, a natural 1 on an easy task, a spell that went wrong, a line someone said, the hall going quiet. Weave the best of them into the story as things that happened, at most ${moments}, never as a list.${whose} When the notes hold no such moment, tell none, and never make one up.`,
+    `- A line someone said that the table will remember is set apart as its own paragraph, a Markdown quote: the sentence before it names who said it, then a line that starts with "> " and holds only their words, in double quotes. At most ${quotes === 1 ? 'one such quote' : `${quotes} such quotes`}; the words may be as the table would remember them, but never words the notes do not give that person. ${plain}`,
+  ].join('\n');
+}
+
 /** The bard's prompt: a retelling in the campaign's storyteller's voice, written from the scribe's notes, never from the transcript. */
 export function buildStoryPrompt(
   kind: Exclude<SummaryKind, 'dm-only'>,
@@ -370,8 +402,7 @@ export function buildStoryPrompt(
   const closeness = chaos
     ? '- Names of the heroes and the places stay as the notes have them, so the table knows whose tale it is.'
     : '- Keep close to the facts: who did it, what came of it, who won, what was found, and every name stay as the notes have them. Small touches in how it is told are fine (a sound, a gesture, a turn of phrase, a bit of colour), but nothing made up that the notes do not support: no new events, characters, places, creatures, treasure, speeches or outcomes. When unsure, leave it out.';
-  const quotes =
-    '- The notes keep memorable quotes. Use one or two where they fit, in the speaker\'s own words, in plain double quotes ("like this"), never in italics or bold.';
+  const quotes = momentsRule(kind, taleLimit(kind, notes, context));
   const content = CONTENT_RULES[context.taleContent ?? 'default'];
   return [
     `You are the bard of a tabletop role-playing group, ${style.title}. ${tale(kind, context, notes)}`,
