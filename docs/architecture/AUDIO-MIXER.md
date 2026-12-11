@@ -133,12 +133,12 @@ Used by ear on Linux and Windows (2026-11-17) and judged solid. Still not measur
 
 **What.** `engine/voice_tone.rs` (the numbers are in `rust-livekit/voices.json`, see [DM-VOICE-EFFECT.md](DM-VOICE-EFFECT.md)), after RNNoise and before the level meter and the character voice:
 
-| Preset    | Shape (retuned 2026-11-27, deeper)                                                    | Compressor             |
-| --------- | ------------------------------------------------------------------------------------- | ---------------------- |
-| Off       | none                                                                                  | none                   |
-| Natural   | low shelf +3.5 dB @160 Hz, +1.5 dB @250 Hz, +1 dB @3 kHz, high shelf -1 dB @9 kHz     | 1.8:1, -22 dB, +1 dB   |
-| Warm      | low shelf +5.5 dB @170 Hz, +2 dB @250 Hz, +0.5 dB @3.5 kHz, high shelf -2.5 dB @8 kHz | 2.2:1, -22 dB, +1.5 dB |
-| Broadcast | low shelf +5 dB @150 Hz, +1.5 dB @250 Hz, +2.5 dB @3.5 kHz, high shelf +1 dB @10 kHz  | 2.5:1, -24 dB, +2.5 dB |
+| Preset    | Shape (retuned 2026-11-27, deeper)                                                                             | Compressor             |
+| --------- | -------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Off       | none                                                                                                           | none                   |
+| Natural   | low shelf +3.5 dB @160 Hz, +1.5 dB @250 Hz, +1 dB @3 kHz, high shelf +1.5 dB @7 kHz (0.8.4; was -1 dB @9 kHz)  | 1.8:1, -22 dB, +1 dB   |
+| Warm      | low shelf +5.5 dB @170 Hz, +2 dB @250 Hz, +0.5 dB @3.5 kHz, high shelf -2.5 dB @8 kHz                          | 2.2:1, -22 dB, +1.5 dB |
+| Broadcast | low shelf +5 dB @150 Hz, +1.5 dB @250 Hz, +2.5 dB @3.5 kHz, high shelf +3 dB @8 kHz (0.8.4; was +1 dB @10 kHz) | 2.5:1, -24 dB, +2.5 dB |
 
 **First listen (dev.2, 2026-11-27):** "very crisp and clear" but Natural "quite high-pitched", all presets could be deeper, still short of Discord's richness, Broadcast best. EQ cannot change pitch, only tonal balance, so the retune moves weight down (more at 150 to 250 Hz) and takes lift off the top. The first values (low shelves at 110 to 140 Hz, +2 to +3 dB of air in Natural and Broadcast) were my estimates, not measurements.
 
@@ -155,6 +155,30 @@ A soft limiter sits last, so a boost can never clip. The compressor's make-up ga
 - **A windowed-sinc resampler** (`engine/rate.rs`) instead of linear interpolation, at the mixer engine's device edges (microphone in, speakers out). Only devices that do not run at 48 kHz go through it, most often 44.1 kHz Bluetooth or USB headsets. Measured going 44.1 to 48 kHz, linear interpolation lost 1.5 dB at 10 kHz and 3 dB at 15 kHz, and added images; going down it folded high sound back in as aliasing. The sinc filter (Blackman–Harris window, 16 zero crossings, cut-off 92 % of the lower Nyquist) is flat within 0.05 dB to 17 kHz, -1.6 dB at 19 kHz, and removes what is above about 20 kHz. Cost about 36 multiply-adds per sample; delay about 0.4 ms. The platform engine is unchanged (WebRTC resamples there), and so are two side paths that still use linear interpolation: the platform engine's character-voice capture (`voice_fx/capture.rs`) and the DM's soundboard monitor (`sound/engine.rs`).
 
 **Not measured.** Unit tests prove the resampler's level up to 17 kHz, that it removes aliasing, its timing and that chunk sizes make no difference, and the publish options are set. **Not heard:** whether 128 kbps without DTX sounds richer on real headsets, and that 128 kbps reaches the receiver (check the track's bitrate in a call).
+
+## Thin voice: what the chain takes away, and headphones (0.8.4)
+
+**Why.** Andy, 2026-12-11: the early table tests sounded "really thin, like a cheap 1980s car radio". `examples/voice_spectrum.rs` measures each capture stage on a synthetic voice, band by band, relative to 1 kHz (`cargo run --release -p rust-livekit --example voice_spectrum`). Run on the dev PC, 2026-12-11 (synthetic voice, so read sizes and directions, not exact numbers):
+
+| Stage                                   | 8 kHz        | 12 kHz       | 18 kHz       |
+| --------------------------------------- | ------------ | ------------ | ------------ |
+| WebRTC high-pass or echo canceller      | -0.2         | -1.4         | -17.7        |
+| Echo canceller while others talk        | -1.6 to -2.9 | -4.6 to -5.4 | -21          |
+| Gain control alone                      | flat         | flat         | flat         |
+| RNNoise Standard                        | -1.3 to -4.5 | -1.7 to -4.9 | -2.2 to -6.3 |
+| Natural (before 0.8.4)                  | -1.6 to -1.8 | -2.1 to -2.3 | -2.4 to -2.5 |
+| **The default chain, all of the above** | -8 to -10    | -10 to -19   | -27 to -35   |
+| The same without the echo canceller     | -3.4 to -5.3 | -4.5 to -6.2 | -5.5 to -7.6 |
+
+**Findings.** (1) WebRTC's processing runs at **32 kHz inside** whenever its echo canceller, high-pass or noise suppression is on (`maximum_internal_processing_rate` defaults to 32000 in the shipped libwebrtc, and the SDK does not expose it), so the band above about 12 kHz is gone. While others talk, the canceller's suppressor also turns 6 to 12 kHz down. (2) Each later stage takes a little more off the top, and the losses add. (3) The **Light** noise filter blended dry and filtered sound 10 ms apart, a comb filter (fixed, below).
+
+**Changes (decided by Andy, 2026-12-11).**
+
+- **I use headphones** (Settings → Audio, `AudioPrefs.headphones`, default off): no echo canceller, so WebRTC sees only gain control and stays at the full band. Our own high-pass (`Processing`, second-order Butterworth at 80 Hz) replaces WebRTC's, which would bring the 32 kHz processing back. Fixed for a call, like automatic volume; the voice test uses it too. Default off because on speakers the table would hear itself echo (the DM's microphone has sat beside speakers). The platform engine passes it to WebRTC's own options.
+- **Natural and Broadcast give some air back**: Natural's high shelf goes from -1 dB at 9 kHz to +1.5 dB at 7 kHz, Broadcast's from +1 dB at 10 kHz to +3 dB at 8 kHz, so Warm < Natural < Broadcast at the top stays true and every preset is still deeper than it is bright (tests).
+- **Light's comb fixed**: RNNoise's output is one block (480 samples) late; Light now blends it with the previous dry block. Test: `light_blends_the_dry_sound_in_step_with_the_filtered_one` (failed before the fix).
+
+**Not done.** WebRTC's noise suppression (used only when our filter is Off) still brings the 32 kHz processing back. **Not heard.** None of this has had a listening test on real headsets.
 
 **Left for later.** The hum notches (`engine/denoise.rs`) cut narrow notches up to 360 Hz, inside a deep voice's range. Small, and they match the "high-pitched" first listen, but change them only after an A/B listen.
 

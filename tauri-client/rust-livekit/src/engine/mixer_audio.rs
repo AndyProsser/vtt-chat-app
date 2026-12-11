@@ -49,6 +49,7 @@ impl MixerAudio {
     pub fn new(
         runtime: tokio::runtime::Handle,
         auto_gain: bool,
+        headphones: bool,
         noise_filter: NoiseFilter,
     ) -> Arc<Self> {
         let source = NativeAudioSource::new(
@@ -85,6 +86,9 @@ impl MixerAudio {
             .expect("feeder thread");
         let duplex = Duplex::new(
             ProcessingOptions {
+                // With headphones nothing the app plays reaches the microphone, and the canceller costs the
+                // top of the voice (it runs at 32 kHz inside): see `Processing`.
+                echo_cancellation: !headphones,
                 gain_control: auto_gain,
                 // RNNoise replaces WebRTC's noise suppression; running both would suppress twice and
                 // make the voice thin. (Chosen at the start of a call; the filter level itself is live.)

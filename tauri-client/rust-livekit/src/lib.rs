@@ -237,13 +237,15 @@ impl LiveKitClient {
             on_speakers_change,
             AudioBackend::from_env(),
             true,
+            false,
             engine::denoise::NoiseFilter::default(),
         )
         .await
     }
 
     /// As [`Self::connect_with_provider`], choosing the audio engine explicitly, and whether the
-    /// microphone volume is adjusted automatically (`auto_gain`; fixed for the call) and how hard background
+    /// microphone volume is adjusted automatically (`auto_gain`; fixed for the call), whether the player wears
+    /// headphones (`headphones`: no echo cancelling, fixed for the call) and how hard background
     /// noise is filtered (`noise_filter`, mixer engine only; adjustable during the call).
     pub async fn connect_with_backend(
         provider: ConnectInfoProvider,
@@ -251,6 +253,7 @@ impl LiveKitClient {
         on_speakers_change: SpeakersChangeCallback,
         backend: AudioBackend,
         auto_gain: bool,
+        headphones: bool,
         noise_filter: engine::denoise::NoiseFilter,
     ) -> Result<Self, LiveKitError> {
         let audio = match backend {
@@ -267,14 +270,19 @@ impl LiveKitClient {
                 audio
                     .configure_audio_processing(AudioProcessingOptions {
                         auto_gain_control: auto_gain,
+                        echo_cancellation: !headphones,
                         ..Default::default()
                     })
                     .map_err(|err| LiveKitError::Audio(err.to_string()))?;
                 Audio::Platform(audio)
             }
             AudioBackend::Mixer => {
-                let mixer =
-                    MixerAudio::new(tokio::runtime::Handle::current(), auto_gain, noise_filter);
+                let mixer = MixerAudio::new(
+                    tokio::runtime::Handle::current(),
+                    auto_gain,
+                    headphones,
+                    noise_filter,
+                );
                 // The speakers stay open for the whole call; the microphone opens when unmuted.
                 mixer.set_playing(true).map_err(LiveKitError::Audio)?;
                 Audio::Mixer(mixer)

@@ -18,6 +18,11 @@ pub struct AudioPrefs {
     pub mic_gain: Option<f32>,
     /// Adjust the microphone volume automatically; `None` is on. Fixed for the length of a call.
     pub auto_gain: Option<bool>,
+    /// The player wears headphones, so no echo cancelling: WebRTC's echo canceller (and the high-pass it
+    /// forces on) processes the voice at 32 kHz and cuts the top of it, and turns 6 to 12 kHz down while
+    /// others talk (measured 2026-12-11, `examples/voice_spectrum.rs`). `None` is off (cancelling on), which
+    /// is safe for speakers. Fixed for the length of a call.
+    pub headphones: Option<bool>,
     /// Background-noise filter strength (mixer engine only): `off`, `light`, `standard` or `strong`;
     /// `None` is standard.
     pub noise_filter: Option<String>,
@@ -63,6 +68,10 @@ impl AudioPrefs {
 
     pub fn auto_gain_on(&self) -> bool {
         self.auto_gain.unwrap_or(true)
+    }
+
+    pub fn headphones_on(&self) -> bool {
+        self.headphones.unwrap_or(false)
     }
 
     pub fn uses_mixer(&self) -> bool {
