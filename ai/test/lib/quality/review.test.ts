@@ -38,6 +38,46 @@ describe('reviewTale', () => {
     expect(r.text).toContain('The party set out at dawn.');
   });
 
+  describe('takes what it can use from a loose answer (0.8.3: the 10x VM run refused every review)', () => {
+    it('skips a lead-in line', async () => {
+      const r = await reviewTale(
+        createLadder([
+          reviewer('Here are the unsupported sentences:\n- A storm broke over the harbour.'),
+        ]),
+        tale,
+        notes,
+      );
+      expect(r.removed).toEqual(['A storm broke over the harbour.']);
+    });
+
+    it('reads a sentence that comes with its reason', async () => {
+      const r = await reviewTale(
+        createLadder([
+          reviewer('1. "A storm broke over the harbour." — the notes never mention a storm'),
+        ]),
+        tale,
+        notes,
+      );
+      expect(r.removed).toEqual(['A storm broke over the harbour.']);
+    });
+
+    it('cuts the sentences it can find and ignores a line it cannot', async () => {
+      const r = await reviewTale(
+        createLadder([reviewer('A storm broke over the harbour.\nThe dragon burned the hall.')]),
+        tale,
+        notes,
+      );
+      expect(r.removed).toEqual(['A storm broke over the harbour.']);
+    });
+
+    it('takes NONE with an explanation as NONE, without asking again', async () => {
+      const rung = reviewer('NONE. Every fact in the story is in the notes.');
+      const r = await reviewTale(createLadder([rung]), tale, notes);
+      expect(r).toEqual({ text: tale, removed: [] });
+      expect(rung.calls).toHaveLength(1);
+    });
+  });
+
   it('leaves the tale alone when the reviewer answers in prose instead of the list', async () => {
     const r = await reviewTale(
       createLadder([

@@ -29,8 +29,12 @@ function claimsOf(answer: string): string[] {
         .trim(),
     )
     .filter((l) => l !== '');
-  return lines.length === 1 && /^none\.?$/i.test(lines[0]!) ? [] : lines;
+  // NONE, alone or with a word of explanation after it ("NONE. Every fact is in the notes.").
+  return lines.length > 0 && /^none\b/i.test(lines[0]!) ? [] : lines;
 }
+
+/** A sentence of the tale this many words long or more is found inside a longer line (the sentence and its reason). */
+const MIN_WORDS_INSIDE = 3;
 
 export async function reviewTale(
   ladder: Ladder,
@@ -41,16 +45,27 @@ export async function reviewTale(
   const unchanged = { text: tale, removed: [] as string[] };
   const parts = tale.match(SENTENCES) ?? [tale];
   const sentences = parts.filter((p) => plain(p) !== '');
-  const heldBy = (claim: string): string | undefined =>
-    sentences.find((s) => plain(s).includes(plain(claim)) && plain(claim) !== '');
+  // The sentence a listed line names: the line is part of it, or (when a reviewer adds its reason or quotes) it holds it.
+  const heldBy = (claim: string): string | undefined => {
+    const c = plain(claim);
+    if (c === '') return undefined;
+    return sentences.find((s) => {
+      const p = plain(s);
+      return p.includes(c) || (p.split(' ').length >= MIN_WORDS_INSIDE && c.includes(p));
+    });
+  };
 
   let claims: string[];
   try {
+    // Lines that name no sentence of the tale (a lead-in, a paraphrase) are skipped, not a reason to refuse the answer
+    // (0.8.3: all-or-nothing refused every review on the 10x VM run). Refused only when nothing in it can be used.
     const answer = await ladder.ask(buildReviewPrompt(tale, notes), (a) => {
       const listed = claimsOf(a);
-      return listed.every((c) => heldBy(c) !== undefined) ? undefined : 'unreadable';
+      return listed.length === 0 || listed.some((c) => heldBy(c) !== undefined)
+        ? undefined
+        : 'unreadable';
     });
-    claims = claimsOf(answer);
+    claims = claimsOf(answer).filter((c) => heldBy(c) !== undefined);
   } catch {
     return unchanged;
   }

@@ -1584,6 +1584,12 @@ describe('campaign memory (Stage 12 F)', () => {
         expect(local).toHaveLength(0);
       });
 
+      it('never sends the tale review to local CPU, even when every model on the 1080 chokes (0.8.3)', async () => {
+        const { local } = await run(['qwen3.5:9b', 'llama3.1:8b', 'ministral-3:8b']);
+        expect(local.length).toBeGreaterThan(0);
+        expect(local.some((p) => p.startsWith('You are checking a story'))).toBe(false);
+      });
+
       it('reaches local CPU only when every model on the 1080 chokes', async () => {
         const { local } = await run(['qwen3.5:9b', 'llama3.1:8b', 'ministral-3:8b']);
         expect(local.length).toBeGreaterThan(0);

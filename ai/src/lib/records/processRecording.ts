@@ -547,7 +547,11 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
     // The repair ladders (0.8.3): this attempt of the job starts one model later than the one before it, so five attempts
     // are five different things. A remote or cloud backend is the first model, kept as it is, and the local ones follow it.
     const startRung = Math.max(0, job.attempts - 1);
-    const ladderFor = (role: 'scribe' | 'story', later = 0): Ladder | undefined => {
+    const ladderFor = (
+      role: 'scribe' | 'story',
+      later = 0,
+      localAllowed = true,
+    ): Ladder | undefined => {
       const local = deps.rungs?.[role] ?? [];
       if (local.length === 0) return undefined;
       const held = (r: Rung): Rung => ({
@@ -586,7 +590,7 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       // every remote model chokes, the call fails and the job's retry tries the remote again, instead of local CPU.
       const all = [
         ...remote,
-        ...(remote.length > 0 && !settings.fallback.enabled ? [] : local),
+        ...(remote.length > 0 && (!settings.fallback.enabled || !localAllowed) ? [] : local),
       ].map(held);
       // Where this attempt starts, and the reviewer one model further on, stay among the remote's models when there are
       // any: a retry or a second opinion is never a reason to drop to local CPU.
@@ -606,7 +610,8 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
     };
     const scribeLadder = ladderFor('scribe');
     const storyLadder = ladderFor('story');
-    const reviewLadder = ladderFor('story', 1);
+    // The review is optional (a failed one changes nothing), so with a remote it never costs a local CPU run (0.8.3).
+    const reviewLadder = ladderFor('story', 1, false);
     // Names the table knows, so the grounding checks never take the table's own words for inventions.
     const knownNames = [
       ...utterances.map((u) => u.speaker.name),
