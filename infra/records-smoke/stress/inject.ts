@@ -34,6 +34,12 @@ const TYPE_SECONDS = 4;
 const speechSeconds = (text: string): number =>
   (text.split(/\s+/).filter(Boolean).length / WORDS_PER_MINUTE) * 60 + GAP_SECONDS;
 
+/**
+ * Where the (never written) track files are said to be: under the Compose bundle's RECORDINGS_DIR, because the worker
+ * refuses to delete a file outside it, which left `reset` waiting forever (0.8.3). A missing file deletes cleanly.
+ */
+const STRESS_AUDIO_DIR = '/out/stress';
+
 export function buildStageSql(input: StageInput): string {
   const newId = input.newId ?? randomUUID;
   const { campaignId, recordingId, startedAt, speakers, jobId, now } = input;
@@ -129,7 +135,7 @@ export function buildStageSql(input: StageInput): string {
   );
   for (const s of speakers) {
     out.push(
-      `INSERT INTO recording_tracks (id, recording_id, speaker_id, speaker_name, file_path, start_offset_ms, private, transcribed_at) VALUES (${sqlText(trackOf.get(s.name)!)}, ${rid}, ${sqlText(s.accountId)}, ${sqlText(s.name)}, ${sqlText(`/stress/${recordingId}/${s.name}.ogg`)}, 0, false, ${now});`,
+      `INSERT INTO recording_tracks (id, recording_id, speaker_id, speaker_name, file_path, start_offset_ms, private, transcribed_at) VALUES (${sqlText(trackOf.get(s.name)!)}, ${rid}, ${sqlText(s.accountId)}, ${sqlText(s.name)}, ${sqlText(`${STRESS_AUDIO_DIR}/${recordingId}/${s.name}.ogg`)}, 0, false, ${now});`,
     );
   }
   const rows: string[] = [];

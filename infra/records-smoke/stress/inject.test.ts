@@ -120,3 +120,11 @@ test('chat, scene, stinger and loot reach the timeline; absent chat does not', (
     assert.ok(sql.includes(w), w);
   assert.ok(!sql.includes('hush'));
 });
+
+test('track files sit under the recordings folder, so reset can delete the recording (0.8.3)', () => {
+  const sql = buildStageSql({ ...base, events: [dir('start'), say('Dani', 'hello'), dir('stop')] });
+  // The worker refuses to delete a file outside RECORDINGS_DIR (/out in the Compose bundle); the files never exist,
+  // which the delete tolerates.
+  assert.ok(sql.includes(`'/out/stress/r1/Dani.ogg'`));
+  assert.ok(!/'\/stress\//.test(sql));
+});
