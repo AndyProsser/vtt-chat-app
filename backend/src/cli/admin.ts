@@ -938,6 +938,42 @@ async function users(deps: Ctx, command: string | undefined, rest: string[]): Pr
       );
       return 0;
     }
+    case 'delete': {
+      const [email, ...flags] = rest;
+      if (!email) {
+        deps.err('usage: user delete <email> [--yes]');
+        return 2;
+      }
+      const unknown = flags.filter((f) => f !== '--yes');
+      if (unknown.length > 0) throw new SettingError(`unknown option ${unknown[0]}`);
+      const user = await findUser(deps, email);
+      if (user.isAdmin && (await deps.store.listUsers()).filter((u) => u.isAdmin).length <= 1) {
+        throw new SettingError('that is the only Admin; grant Admin to someone else first');
+      }
+      const memberships = await deps.store.listMembershipsForUser(user.id);
+      const dmOf = memberships.filter((m) => m.role === 'dm').map((m) => m.campaignId);
+      if (dmOf.length > 0) {
+        const names = (await deps.store.listCampaignSummaries())
+          .filter((c) => dmOf.includes(c.campaign.id))
+          .map((c) => `"${c.campaign.name}" (${c.campaign.id})`);
+        throw new SettingError(
+          `${user.email} is the DM of ${names.join(', ')}; swap the DM role in the app, or delete the campaign (campaign delete), first`,
+        );
+      }
+      deps.out(
+        `${deps.ui.accent(user.email)} (${user.displayName}): ${plural(memberships.length, 'campaign')} as a player, with their characters, sign-ins and whispers to them. What they wrote in a campaign stays, with no author.`,
+      );
+      if (!flags.includes('--yes')) {
+        deps.out(deps.ui.caution('This cannot be undone. Run it again with --yes to delete it.'));
+        return 2;
+      }
+      await deps.store.deleteUser(user.id);
+      deps.out(deps.ui.done(`deleted the account ${user.email}.`));
+      deps.out(
+        'If they are connected now, they keep their seat until their app reconnects; restart the backend to drop them now.',
+      );
+      return 0;
+    }
     case 'revoke-sessions': {
       const user = await findUser(deps, rest[0]);
       await deps.accounts.revokeAllSessions(user.id);

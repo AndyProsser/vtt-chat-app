@@ -70,6 +70,10 @@ export const SERVER_SECTIONS: HelpSection[] = [
           '(the code box on its Connect screen) when no browser is at hand',
       },
       { usage: 'user revoke-sessions <email>', summary: 'sign that account out on every device' },
+      {
+        usage: 'user delete <email> [--yes]',
+        summary: 'delete an account that DMs no campaign (asks for --yes)',
+      },
     ],
   },
   {

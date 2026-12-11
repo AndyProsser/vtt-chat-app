@@ -94,6 +94,27 @@ export class MemoryStore implements Store {
     if (user) this.data.users.set(userId, { ...user, lastDigestAt: at });
   };
 
+  deleteUser = async (userId: string): Promise<boolean> => {
+    const user = this.data.users.get(userId);
+    if (!user) return false;
+    this.data.users.delete(userId);
+    const drop = <T>(map: Map<string, T>, gone: (row: T) => boolean): void => {
+      for (const [key, row] of map) if (gone(row)) map.delete(key);
+    };
+    drop(this.data.sessions, (s) => s.userId === userId);
+    drop(this.data.magicLinks, (l) => l.email === user.email);
+    drop(this.data.deviceRequests, (r) => r.approvedUserId === userId);
+    drop(this.data.joinRequests, (r) => r.userId === userId);
+    drop(this.data.memberships, (m) => m.userId === userId);
+    drop(this.data.characters, (c) => c.userId === userId);
+    drop(this.data.avatarFiles, (f) => f.userId === userId);
+    drop(this.data.invites, (i) => i.createdBy === userId);
+    this.data.chat = this.data.chat
+      .filter((m) => m.recipientId !== userId)
+      .map((m) => (m.senderId === userId ? { ...m, senderId: null } : m));
+    return true;
+  };
+
   getSession = async (id: string): Promise<Session | undefined> =>
     copyOrUndefined(this.data.sessions.get(id));
   listSessionsForUser = async (userId: string): Promise<Session[]> =>

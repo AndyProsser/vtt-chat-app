@@ -356,6 +356,90 @@ describe('users', () => {
     expect(await run('user revoke-sessions alice@example.com')).toBe(0);
     expect(await accounts.listSessions(alice.id)).toHaveLength(0);
   });
+
+  describe('delete', () => {
+    const campaignDmBy = async (userId: string) => {
+      await store.putCampaign({
+        id: 'camp-1',
+        name: 'Sunken Temple',
+        description: '',
+        createdAt: 1,
+        allowJoin: true,
+        bard: 'tavern',
+      });
+      await store.putMembership({
+        campaignId: 'camp-1',
+        userId,
+        role: 'dm',
+        activeCharacterId: null,
+        suspendedCharacterId: null,
+        joinedAt: 1,
+      });
+      return 'camp-1';
+    };
+    const joinAsPlayer = async (campaignId: string, userId: string) => {
+      await store.putCharacter({
+        id: 'char-1',
+        userId,
+        campaignId,
+        name: 'Pip the Bold',
+        className: null,
+        race: null,
+        level: null,
+        avatarUrl: null,
+        sourceUrl: null,
+        syncedAt: null,
+        sourceAvatar: null,
+        sheet: null,
+      });
+      await store.putMembership({
+        campaignId,
+        userId,
+        role: 'player',
+        activeCharacterId: 'char-1',
+        suspendedCharacterId: null,
+        joinedAt: 1,
+      });
+    };
+
+    it('asks for --yes, then removes a player account with its memberships, characters and sign-ins', async () => {
+      const alice = await register('alice');
+      const pip = await register('pip');
+      const campaignId = await campaignDmBy(alice.id);
+      await joinAsPlayer(campaignId, pip.id);
+      await accounts.signInWithPassword('pip@example.com', 'correct horse battery');
+
+      expect(await run('user delete pip@example.com')).toBe(2);
+      expect(out.join('\n')).toContain('1 campaign as a player');
+      expect(await store.getUser(pip.id)).toBeDefined();
+
+      expect(await run('user delete pip@example.com --yes')).toBe(0);
+      expect(await store.getUser(pip.id)).toBeUndefined();
+      expect(await store.listMembershipsForUser(pip.id)).toHaveLength(0);
+      expect(await store.listCharacters(pip.id, campaignId)).toHaveLength(0);
+      expect(await store.listSessionsForUser(pip.id)).toHaveLength(0);
+      expect(await store.listMemberships(campaignId)).toHaveLength(1);
+    });
+
+    it('refuses the DM of a campaign, naming it', async () => {
+      const alice = await register('alice');
+      await register('bob');
+      await run('user admin bob@example.com grant');
+      await campaignDmBy(alice.id);
+      expect(await run('user delete alice@example.com --yes')).toBe(1);
+      expect(err.join('\n')).toMatch(/is the DM of "/);
+      expect(await store.getUserByEmail('alice@example.com')).toBeDefined();
+    });
+
+    it('refuses the last Admin, an unknown address and an unknown option', async () => {
+      await register('alice');
+      expect(await run('user delete alice@example.com --yes')).toBe(1);
+      expect(err.join('\n')).toContain('only Admin');
+      expect(await run('user delete nobody@example.com --yes')).toBe(1);
+      expect(await run('user delete alice@example.com --force')).toBe(1);
+      expect(await run('user delete')).toBe(2);
+    });
+  });
 });
 
 describe('status', () => {

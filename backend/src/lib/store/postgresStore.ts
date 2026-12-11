@@ -580,6 +580,20 @@ export class PostgresStore implements Store {
     }));
   }
 
+  async deleteUser(userId: string): Promise<boolean> {
+    const user = await this.getUser(userId);
+    if (!user) return false;
+    return this.transaction(async (tx) => {
+      const db = (tx as PostgresStore).db;
+      // The few references with no ON DELETE rule; everything else cascades or is set to null.
+      await db.query('DELETE FROM invites WHERE created_by = $1', [userId]);
+      await db.query('DELETE FROM recall_marks WHERE dm_user_id = $1', [userId]);
+      await db.query('DELETE FROM magic_links WHERE email = $1', [user.email]);
+      const result = await db.query('DELETE FROM users WHERE id = $1', [userId]);
+      return (result.rowCount ?? 0) > 0;
+    });
+  }
+
   async deleteCampaign(campaignId: string): Promise<boolean> {
     // Everything that belongs to it goes by ON DELETE CASCADE.
     const result = await this.db.query('DELETE FROM campaigns WHERE id = $1', [campaignId]);

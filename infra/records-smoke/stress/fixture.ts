@@ -51,7 +51,12 @@ export interface Expect {
   mustHold: string[];
   mustNotHold: string[];
 }
-export interface StressCampaign extends Omit<Campaign, 'glossary' | 'canaries' | 'gmCanaries'> {
+export interface StressCampaign extends Omit<
+  Campaign,
+  'glossary' | 'canaries' | 'gmCanaries' | 'storyteller'
+> {
+  /** The bard for the campaign; left out (the example fixture), the server's default is kept. */
+  storyteller?: string;
   glossary: { term: string; kind: string; aliases: string[] }[];
   /** Words that exist only in the DM's notes (or, for `through`, until the table learns them). */
   gmCanaries: { word: string; through?: number; how: string }[];
