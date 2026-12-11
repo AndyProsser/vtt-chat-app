@@ -17,7 +17,20 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
-## 0.8.3 (in progress), 2026-12-10: AI quality — built and tested; stress-run results below
+## Carried into 0.8.4
+
+Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.
+
+- **Misheard names:** a name like `Pen Hollow` (for Penhallow) still becomes its own memory entry instead of a suggested merge.
+- **Session 8's lost late reveal:** the Aurelio and Thessaly link and Hesper Doyle's fee; the 30-entry memory cap and one model call are the likely cause.
+- **The six checks left to the DM** (merge suggestions, sparse-session honesty, the sword's aliases).
+- **A real Whisper-fed session or live table** on the 0.8.3 code. Everything so far skipped Whisper.
+- **Job controls on the VM:** a cancelled job not holding up the same campaign's later sessions; a cancel during a failover wait or a Claude call. Both only unit-tested.
+- **Table talk in tales:** a phone ringing ("Phone rang, carry on"), dice totals and the DM's name reach the notes and the tales. Seen again on the 2026-12-11 reprocess (chapter 1, the session tale, Wes's and Dani's tales).
+- **Two stress-tool bugs:** creating the cast skips a member whose email is the tail of an existing one (`a@example.com` matches `stress-mira@example.com`); the tool crashes on the example fixture, which sets no character or storyteller.
+- **Deleting an account:** `vtt-admin` has none, so test accounts stay (the VM still holds `jobtest-dm` and `jobtest-player`).
+
+## 0.8.3, released 2026-12-11: AI quality — built and tested; stress-run results below
 
 Design: [the 0.8.3 design](tracker/specs/2026-12-10-0.8.3-ai-quality-design.md). Plan: [the 0.8.3 plan](tracker/plans/2026-12-10-0.8.3-ai-quality.md). Worker-side only; no wire change.
 
