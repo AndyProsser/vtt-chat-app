@@ -19,6 +19,7 @@ jobs:
       - run: tauri-client/scripts/release-version.sh
       - run: infra/get.test.sh
       - run: infra/compose/setup.test.sh
+      - run: infra/compose/vtt-admin.test.sh
       - run: npm run lint
       - run: npm run format:check
       # Build before typecheck: panels-ui imports @vtt-chat-app/shared,

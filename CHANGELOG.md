@@ -30,6 +30,14 @@ model-a,model-b`. A remote that refuses (401, 403, 404) falls back to local stra
 
 - **The Intel Mac build is on demand.** A release now builds Windows, Linux and Apple silicon; the Intel Mac installer (always the slowest build) is built by running the Release workflow by hand with **mac_intel_only**, or for every release by setting the repository variable `BUILD_MAC_INTEL`. Until one is built for a version, an Intel Mac keeps the version it has ([releasing](docs/guides/RELEASING.md)).
 
+### Security
+
+- **`vtt-admin config show` no longer prints a Cloudflare token.** It hid passwords, secrets and keys but not tokens,
+  so `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_TUNNEL_TOKEN` were shown in full. Anything with TOKEN or CREDENTIAL in its
+  name is now hidden too. If you ran `config show` on a server that has one, and the output was shared, logged or
+  screenshotted, rotate the token in Cloudflare. The script is not inside the images, so `vtt-admin update` will not
+  change it: copy the new `infra/compose/vtt-admin` over your server's copy.
+
 ## [0.8.2] - 2026-12-09
 
 **Memory grows.** Campaign memory now learns relations and open threads, every AI call gets a short ranked package
