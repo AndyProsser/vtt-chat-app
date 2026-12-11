@@ -35,8 +35,7 @@ model-a,model-b`. A remote that refuses (401, 403, 404) falls back to local stra
 - **`vtt-admin config show` no longer prints a Cloudflare token.** It hid passwords, secrets and keys but not tokens,
   so `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_TUNNEL_TOKEN` were shown in full. Anything with TOKEN or CREDENTIAL in its
   name is now hidden too. If you ran `config show` on a server that has one, and the output was shared, logged or
-  screenshotted, rotate the token in Cloudflare. The script is not inside the images, so `vtt-admin update` will not
-  change it: copy the new `infra/compose/vtt-admin` over your server's copy.
+  screenshotted, rotate the token in Cloudflare. `vtt-admin update` installs the fixed script.
 
 ## [0.8.2] - 2026-12-09
 
