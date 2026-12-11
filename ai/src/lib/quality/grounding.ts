@@ -7,6 +7,7 @@
  * transcript, so they pass; only names the source never held are caught.
  */
 
+import { splitSentences } from './sentences.js';
 import { QUOTE_GROUNDED_SHARE } from '../../consts/index.js';
 import { NOTE_SECTIONS, emptyNotes, type StructuredNotes } from '../notes.js';
 
@@ -228,7 +229,7 @@ export function ungroundedInTale(tale: string, notes: string, known: readonly st
 
 /** The tale without any sentence that names one of these. */
 export function stripSentencesNaming(tale: string, names: readonly string[]): string {
-  const parts = tale.match(/[^.!?\n]+[.!?]+["”']?\s*|[^.!?\n]+$|\n+/g) ?? [tale];
+  const parts = splitSentences(tale);
   const bad = names.map((n) => n.toLowerCase());
   return parts
     .filter((s) => !bad.some((n) => s.toLowerCase().includes(n)))

@@ -122,3 +122,20 @@ describe('tales', () => {
     );
   });
 });
+
+describe('stripSentencesNaming leaves no fragment behind (0.8.3, the 10x run)', () => {
+  it('cuts a sentence with a question in brackets whole', () => {
+    expect(
+      stripSentencesNaming(
+        'Bran argued they should split the watch (who goes first?) or check doors (trap or no trap?). The dog barked.',
+        ['Bran'],
+      ),
+    ).toBe('The dog barked.');
+  });
+
+  it('keeps the closing mark of an italic quote with its sentence', () => {
+    expect(
+      stripSentencesNaming('Wes waited. *"Who has the rope, Orla?"* Nobody answered.', ['Orla']),
+    ).toBe('Wes waited. Nobody answered.');
+  });
+});

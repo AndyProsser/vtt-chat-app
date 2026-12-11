@@ -222,6 +222,15 @@ describe('prompts', () => {
     expect(bard).toContain('Aria opened the door.');
     expect(bard).not.toContain('--- part'); // one block of notes is shown as it is
     expect(buildStoryPrompt('session', ['a', 'b'], {})).toContain('--- part 2 ---');
+    // 0.8.3: speech in plain quote marks, so the app shows one style (the 10x run had italics, bold and both nested).
+    for (const kind of ['session', 'chapter', 'character'] as const) {
+      expect(
+        buildStoryPrompt(kind, ['a'], {
+          characterName: 'Wes',
+          chapter: { number: 1, of: 2, title: 'The Door' },
+        }),
+      ).toMatch(/plain double quotes.*never in italics/);
+    }
   });
 
   it('never lets a tale run longer than the notes it retells', () => {

@@ -4,6 +4,8 @@
  * 200-word tale full of invented events). The prompt is a request; this is the limit.
  */
 
+import { splitSentences } from './quality/sentences.js';
+
 /** A tale's words: the title heading does not count against it. */
 const bodyWords = (text: string): number => text.split(/\s+/).filter((w) => w !== '').length;
 
@@ -18,7 +20,7 @@ export function trimTaleToWords(text: string, maxWords: number): string {
   if (bodyWords(body) <= maxWords) return text;
 
   // Sentences with the whitespace that follows them, so the original paragraphing survives the cut.
-  const pieces = body.match(/[^.!?…]+(?:[.!?…]+["'”’)]*)?\s*/g) ?? [body];
+  const pieces = splitSentences(body);
   let kept = '';
   let count = 0;
   for (const piece of pieces) {

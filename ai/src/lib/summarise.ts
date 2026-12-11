@@ -30,6 +30,7 @@ import { NOTHING_OF_NOTE, isThin } from './quality/contentGate.js';
 import { missingFromNotes } from './quality/gaps.js';
 import { groundNotes, stripSentencesNaming, ungroundedInTale } from './quality/grounding.js';
 import { reviewTale } from './quality/review.js';
+import { plainQuotes, tidyTaleMarkdown } from './quality/sentences.js';
 import { LadderExhaustedError, type Check, type Ladder } from './quality/ladder.js';
 
 /** How far past its word limit a tale may run before it is cut back (a model rarely lands on the number). */
@@ -374,12 +375,17 @@ export async function writeFromNotes(
       ? options.ladder
         ? stripThinking(await options.ladder.ask(buildChroniclerPrompt(notes, context)))
         : await call(scribe, buildChroniclerPrompt(notes, context))
-      : trimTaleToWords(
-          options.storyLadder
-            ? await groundedTale(options.storyLadder)
-            : tidyTale(await call(bard, buildStoryPrompt(options.kind, notes, context))),
-          // The prompt asks for the limit; a model gets some slack, then the tale is cut to whole sentences.
-          Math.ceil(taleLimit(options.kind, notes, context) * TALE_SLACK),
+      : // After every cut: quotes in plain marks, and no fragment a cut left behind (0.8.3).
+        tidyTaleMarkdown(
+          plainQuotes(
+            trimTaleToWords(
+              options.storyLadder
+                ? await groundedTale(options.storyLadder)
+                : tidyTale(await call(bard, buildStoryPrompt(options.kind, notes, context))),
+              // The prompt asks for the limit; a model gets some slack, then the tale is cut to whole sentences.
+              Math.ceil(taleLimit(options.kind, notes, context) * TALE_SLACK),
+            ),
+          ),
         );
   return { kind: options.kind, text, dmOnly: options.kind === 'dm-only', modelCalls };
 }

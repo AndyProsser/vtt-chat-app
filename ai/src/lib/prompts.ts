@@ -371,7 +371,7 @@ export function buildStoryPrompt(
     ? '- Names of the heroes and the places stay as the notes have them, so the table knows whose tale it is.'
     : '- Keep close to the facts: who did it, what came of it, who won, what was found, and every name stay as the notes have them. Small touches in how it is told are fine (a sound, a gesture, a turn of phrase, a bit of colour), but nothing made up that the notes do not support: no new events, characters, places, creatures, treasure, speeches or outcomes. When unsure, leave it out.';
   const quotes =
-    "- The notes keep memorable quotes. Use one or two where they fit, in the speaker's own words.";
+    '- The notes keep memorable quotes. Use one or two where they fit, in the speaker\'s own words, in plain double quotes ("like this"), never in italics or bold.';
   const content = CONTENT_RULES[context.taleContent ?? 'default'];
   return [
     `You are the bard of a tabletop role-playing group, ${style.title}. ${tale(kind, context, notes)}`,

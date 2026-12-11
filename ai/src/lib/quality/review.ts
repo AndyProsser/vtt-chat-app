@@ -4,13 +4,13 @@
  * or answers badly changes nothing: it can only ever make a tale better.
  */
 
+import { splitSentences } from './sentences.js';
 import { buildReviewPrompt } from '../prompts.js';
 import type { Ladder } from './ladder.js';
 
 /** The share of sentences the review may cut before the tale is written again instead. */
 const REWRITE_SHARE = 0.25;
 
-const SENTENCES = /[^.!?\n]+[.!?]+["”']?\s*|[^.!?\n]+$|\n+/g;
 const plain = (s: string): string =>
   s
     .toLowerCase()
@@ -43,7 +43,7 @@ export async function reviewTale(
   rewrite?: (unsupported: string[]) => Promise<string>,
 ): Promise<{ text: string; removed: string[] }> {
   const unchanged = { text: tale, removed: [] as string[] };
-  const parts = tale.match(SENTENCES) ?? [tale];
+  const parts = splitSentences(tale);
   const sentences = parts.filter((p) => plain(p) !== '');
   // The sentence a listed line names: the line is part of it, or (when a reviewer adds its reason or quotes) it holds it.
   const heldBy = (claim: string): string | undefined => {
