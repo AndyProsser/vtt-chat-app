@@ -407,9 +407,13 @@ export function splitMemoryBatch(batch: readonly string[]): [string[], string[]]
  * older), naming the other; the DM accepts it to fold that entry in, or dismisses it for good. An entry the DM wrote is
  * never the one folded away, and two of them are left alone.
  */
-export function findDuplicateEntries(entries: readonly MemoryEntry[]): MemorySuggestion[] {
-  const unique = [...new Map(entries.map((e) => [e.id, e])).values()];
-  const keepFirst = (a: MemoryEntry, b: MemoryEntry): boolean =>
+/**
+ * The suggestion that folds one of two entries into the other: kept is the DM's own, else the one seen more often, else
+ * the older. Undefined when both are the DM's (never folded either way).
+ */
+export function foldSuggestion(a: MemoryEntry, b: MemoryEntry): MemorySuggestion | undefined {
+  if (a.dmOwned && b.dmOwned) return undefined;
+  const aFirst =
     !!a.dmOwned !== !!b.dmOwned
       ? !!a.dmOwned
       : a.timesSeen !== b.timesSeen
@@ -417,26 +421,31 @@ export function findDuplicateEntries(entries: readonly MemoryEntry[]): MemorySug
         : a.firstSeen !== b.firstSeen
           ? a.firstSeen < b.firstSeen
           : a.name <= b.name;
+  const [keep, fold] = aFirst ? [a, b] : [b, a];
+  return {
+    entryId: keep.id,
+    name: fold.name,
+    kind: fold.kind,
+    aliases: fold.aliases,
+    gist: fold.gist,
+  };
+}
+
+export function findDuplicateEntries(entries: readonly MemoryEntry[]): MemorySuggestion[] {
+  const unique = [...new Map(entries.map((e) => [e.id, e])).values()];
   const out: MemorySuggestion[] = [];
   for (let i = 0; i < unique.length; i++)
     for (let j = i + 1; j < unique.length; j++) {
       const a = unique[i]!;
       const b = unique[j]!;
-      if (a.kind !== b.kind || (a.dmOwned && b.dmOwned)) continue;
+      if (a.kind !== b.kind) continue;
       const alike = [a.name, ...a.aliases].some((x) =>
         [b.name, ...b.aliases].some(
           (y) => keyOf(x) === keyOf(y) || nearMiss(x, y) || sameLetters(x, y),
         ),
       );
-      if (!alike) continue;
-      const [keep, fold] = keepFirst(a, b) ? [a, b] : [b, a];
-      out.push({
-        entryId: keep.id,
-        name: fold.name,
-        kind: fold.kind,
-        aliases: fold.aliases,
-        gist: fold.gist,
-      });
+      const suggestion = alike ? foldSuggestion(a, b) : undefined;
+      if (suggestion) out.push(suggestion);
     }
   return out;
 }

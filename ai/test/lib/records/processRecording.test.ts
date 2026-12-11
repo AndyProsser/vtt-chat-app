@@ -1004,6 +1004,69 @@ describe('campaign memory (Stage 12 F)', () => {
     ]);
   });
 
+  describe('connections across sessions (0.8.3)', () => {
+    const garn = {
+      ...gary,
+      id: 'm-garn',
+      name: 'Garn Ashdown',
+      aliases: ['Old Gravel'],
+      gist: 'Treasurer of the Brass Hand; keeps its ledgers.',
+      timesSeen: 3,
+    };
+    const treasurerLine =
+      'npc | the treasurer | none | Brass Hand treasurer who paid the dockhands in silver.';
+    const connecting = (answer: string | Error, seen: string[] = []) =>
+      handler({
+        localGenerate: async (prompt) => {
+          prompts.push(prompt);
+          if (prompt.startsWith('You look for connections')) {
+            seen.push(prompt);
+            if (answer instanceof Error) throw answer;
+            return answer;
+          }
+          if (prompt.startsWith('You keep the campaign memory')) return treasurerLine;
+          return prompt.startsWith('You are the scribe')
+            ? '## Events\n- The treasurer of the Brass Hand paid the dockhands.'
+            : 'told';
+        },
+      });
+
+    it('suggests that a new entry is an old one under another name', async () => {
+      records.memory.set('camp-1', [garn]);
+      await connecting('1 | same').run(job());
+      expect(records.suggestions.map((x) => [x.entryId, x.name])).toEqual([
+        ['m-garn', 'the treasurer'],
+      ]);
+    });
+
+    it('keeps a link between this session and an older entry', async () => {
+      records.memory.set('camp-1', [garn]);
+      await connecting('1 | related | the treasurer works under Garn Ashdown').run(job());
+      const kept = [...(records.relations.get('camp-1')?.values() ?? [])];
+      expect(kept).toEqual([
+        {
+          from: 'the treasurer',
+          to: 'Garn Ashdown',
+          fact: 'the treasurer works under Garn Ashdown',
+        },
+      ]);
+    });
+
+    it('never shows the connections step an entry only the DM may see', async () => {
+      records.memory.set('camp-1', [{ ...garn, visibility: 'dm' as const }]);
+      const seen: string[] = [];
+      await connecting('1 | same', seen).run(job());
+      expect(seen.join('\n')).not.toContain('Garn Ashdown');
+    });
+
+    it('never costs the memory when it fails', async () => {
+      records.memory.set('camp-1', [garn]);
+      await connecting(new Error('model fell over')).run(job());
+      expect((await records.listMemory('camp-1')).map((e) => e.name)).toContain('the treasurer');
+      expect(records.jobModels.get('j')?.repairs?.counts['connections-failed']).toBe(1);
+    });
+  });
+
   it('holds a near-miss name for the DM instead of making a second entry', async () => {
     records.memory.set('camp-1', [gary]);
     await handlerWith('npc | Gary the Grumpy Gnom | none | Sold a lantern again.').run(job());

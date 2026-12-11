@@ -24,6 +24,7 @@ import {
   planMemoryUpdate,
   buildMemoryPrompt,
   findDuplicateEntries,
+  foldSuggestion,
   packMemoryBatches,
   splitMemoryBatch,
   type MemoryAnswer,
@@ -34,6 +35,12 @@ import {
   resolveRelations,
 } from '../memory.js';
 import { isContextOverflowMessage } from '../providers/errors.js';
+import {
+  buildConnectionsPrompt,
+  parseConnectionsAnswer,
+  pickConnectionPairs,
+  type ConnectionsAnswer,
+} from '../connections.js';
 import { buildMemoryPackage } from '../memoryPackage.js';
 import { groundedFallbackUpdate, missingFromMemory, namedInNotes } from '../quality/gaps.js';
 import { ungroundedInTale } from '../quality/grounding.js';
@@ -352,6 +359,32 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       return out;
     };
 
+    const connect = async (
+      touched: readonly MemoryEntry[],
+      all: readonly MemoryEntry[],
+    ): Promise<ConnectionsAnswer> => {
+      const none: ConnectionsAnswer = { same: [], related: [] };
+      const linked = new Set(knownRelations.map((r) => `${r.fromId}|${r.toId}`));
+      const pairs = pickConnectionPairs(touched, all, linked);
+      if (pairs.length === 0) return none;
+      const prompt = buildConnectionsPrompt(pairs);
+      try {
+        const read = (a: string) => parseConnectionsAnswer(stripThinking(a), pairs);
+        const answer = scribeLadder
+          ? read(await scribeLadder.ask(prompt, (a) => (read(a) ? undefined : 'unreadable')))
+          : read(await models.scribe(prompt));
+        if (!answer) throw new Error('the model did not answer in the connections format');
+        log(
+          `${recording.id}: connections: ${pairs.length} pairs asked, ${answer.same.length} may be the same, ${answer.related.length} linked`,
+        );
+        return answer;
+      } catch (error) {
+        bumpRepair('connections-failed');
+        log(`${recording.id}: connections step skipped: ${String(error)}`);
+        return none;
+      }
+    };
+
     const learn = async (notes: readonly string[]): Promise<void> => {
       // A DM-only entry is never shown to this step, not even by name (a name or alias can be the secret): what the
       // model writes back is saved as the table's. Its answers are still matched against DM entries after parsing
@@ -459,7 +492,13 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       // A relation's ends are matched against every entry there is, the DM's own included (as the update is).
       const everyone = new Map(known.map((e) => [e.id, e]));
       for (const e of changed) everyone.set(e.id, e);
-      const relations = resolveRelations([...everyone.values()], answeredRelations);
+      // The end of the movie (0.8.3): what this session touched, against older entries that look related. A failure
+      // here is counted and logged, never a reason to lose what the session taught.
+      const connected = await connect(changed, [...everyone.values()]);
+      const relations = resolveRelations(
+        [...everyone.values()],
+        [...answeredRelations, ...connected.related],
+      );
       // A session that teaches memory nothing is rare (something of note happens at every table), so it always says
       // why, in the job's repairs where `vtt-admin` shows it (Andy, 2026-12-11).
       if (changed.length === 0 && relations.length === 0) {
@@ -483,7 +522,11 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       const duplicates = findDuplicateEntries([...everyone.values()]);
       await deps.records.saveMemory(recording.campaignId, recording.id, changed, now(), {
         relations,
-        suggestions: [...suggestions, ...duplicates],
+        suggestions: [
+          ...suggestions,
+          ...duplicates,
+          ...connected.same.flatMap(([a, b]) => foldSuggestion(a, b) ?? []),
+        ],
       });
       await deps.records.promoteRecallMarks(marks.markIds, now());
       log(
