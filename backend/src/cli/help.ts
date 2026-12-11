@@ -213,6 +213,17 @@ export const SERVER_SECTIONS: HelpSection[] = [
         summary:
           "let the later sessions of a table go ahead without a failed job (the queue keeps one table's sessions in order)",
       },
+      {
+        usage: 'jobs pause',
+        summary:
+          'start no new AI job (to swap a model or lend the GPU); the job running finishes, deletes and purges still run',
+      },
+      { usage: 'jobs resume', summary: 'end a pause: the worker takes the next job' },
+      {
+        usage: 'jobs clear [--older-than <days>]',
+        summary:
+          'remove done, failed and cancelled jobs older than 7 days (or the days given) from the list; keeps the newest, and a failed session job still holding its table',
+      },
     ],
   },
   {

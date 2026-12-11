@@ -59,7 +59,29 @@ export interface JobQueue {
   blockedBy(id: string): Promise<Job | undefined>;
   get(id: string): Promise<Job | undefined>;
   list(states?: Job['state'][]): Promise<Job[]>;
+  /**
+   * Pauses the queue (0.8.4, `vtt-admin jobs pause`): no worker claims an AI job (processing a session, Recall's
+   * indexing) until `resume`, so the operator can swap a model or lend the GPU to something else. Housekeeping
+   * (deleting and purging recordings) still runs, so `campaign delete` works while paused. A job already running
+   * finishes. Returns when the pause began (the first time, when it was already paused).
+   */
+  pause(now: number): Promise<number>;
+  /** Ends a pause. False when the queue was not paused. */
+  resume(): Promise<boolean>;
+  /** When the pause began, or undefined when the queue is not paused. */
+  pausedSince(): Promise<number | undefined>;
+  /**
+   * Removes finished jobs (done, cancelled, failed) last changed before `before` (0.8.4, `vtt-admin jobs clear`). It
+   * keeps the newest finished job (the status page's "last result") and every failed session job that still holds its
+   * table's later sessions back (not released): that one needs a retry or a release, not hiding. `heldBack` counts those.
+   */
+  clear(before: number): Promise<{ removed: number; heldBack: number }>;
 }
+
+/** Jobs that use no model and keep running while the queue is paused. */
+export const HOUSEKEEPING_JOB_KINDS: readonly string[] = ['purge-recording', 'delete-recording'];
+/** Job states `clear` may remove. */
+const FINISHED = new Set<Job['state']>(['done', 'cancelled', 'failed']);
 
 const ACTIVE = new Set<Job['state']>(['queued', 'running']);
 /** A cancelled job's `lastError`. */
@@ -82,6 +104,7 @@ export interface SessionOf {
 
 export class MemoryJobQueue implements JobQueue {
   readonly jobs = new Map<string, Job>();
+  private paused: number | undefined;
   /**
    * `sessionOf` tells the queue which campaign a recording is in and when it started, so it can order a table's
    * sessions. Without it (a bare queue in a test) nothing is ordered.
@@ -152,7 +175,9 @@ export class MemoryJobQueue implements JobQueue {
     }
     const due = [...this.jobs.values()]
       .filter(
-        (j) => (j.state === 'queued' && j.runAfter <= now && !this.holdingBack(j)) || orphaned(j),
+        (j) =>
+          (this.paused === undefined || HOUSEKEEPING_JOB_KINDS.includes(j.kind)) &&
+          ((j.state === 'queued' && j.runAfter <= now && !this.holdingBack(j)) || orphaned(j)),
       )
       .sort((a, b) => a.createdAt - b.createdAt)[0];
     if (!due) return undefined;
@@ -244,4 +269,34 @@ export class MemoryJobQueue implements JobQueue {
       .filter((j) => !states || states.includes(j.state))
       .sort((a, b) => a.createdAt - b.createdAt)
       .map((j) => ({ ...j }));
+
+  async pause(now: number): Promise<number> {
+    this.paused ??= now;
+    return this.paused;
+  }
+
+  async resume(): Promise<boolean> {
+    const was = this.paused !== undefined;
+    this.paused = undefined;
+    return was;
+  }
+
+  pausedSince = async (): Promise<number | undefined> => this.paused;
+
+  async clear(before: number): Promise<{ removed: number; heldBack: number }> {
+    const finished = [...this.jobs.values()].filter((j) => FINISHED.has(j.state));
+    const newest = finished.sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? 1 : -1))[0];
+    let removed = 0;
+    let heldBack = 0;
+    for (const j of finished) {
+      if (j === newest || j.updatedAt >= before) continue;
+      if (j.state === 'failed' && j.kind === ORDERED_JOB_KIND && !j.released) {
+        heldBack += 1;
+        continue;
+      }
+      this.jobs.delete(j.id);
+      removed += 1;
+    }
+    return { removed, heldBack };
+  }
 }
