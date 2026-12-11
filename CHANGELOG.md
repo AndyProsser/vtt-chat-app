@@ -10,6 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Links to earlier sessions in the DM brief.** After each session the DM brief ends with a "From earlier sessions"
+  section: every person, place, group or thing that night's notes name and that the campaign met before, when it was
+  first met, what was known of it before that night, and up to two of its links to other entries (a link found that
+  night is marked "new tonight"). It is built from campaign memory alone, with no AI call, so it cannot invent a link
+  and adds nothing to processing time. The Chronicler's own words are left exactly as written, and a reprocess replaces
+  the section instead of adding a second one. Recall searches it with the rest of the brief. Nothing for the DM to do.
+
 ### Changed
 
 - **Richer voice.** Your voice is now sent at up to 128 kbps, up from 64 kbps. That matches a Discord server with one boost level, where Discord's default is 64. The DM's soundboard and a character voice sent on its own track also go up to 128 kbps (they were at 48). The app no longer stops sending in quiet moments, which could clip the start of soft words, trailing breaths and quiet background music. Each player uploads at most about 0.13 Mbit/s more, and recordings grow with the better quality.
