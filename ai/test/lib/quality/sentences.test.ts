@@ -25,6 +25,27 @@ describe('splitSentences (0.8.3)', () => {
     expect(parts[0]).toBe('They argued over the rope (who had it? nobody) or the doors. ');
   });
 
+  it('does not end a sentence inside a quote that the sentence goes on after', () => {
+    // From the VM reprocess (2026-12-11): a cut inside the quote left `disaster"—but Wes's ears twitched` behind.
+    const parts = splitSentences(
+      'Joss sighed: "Another split? Total disaster"—but Wes\'s ears twitched. Then rain.',
+    );
+    expect(parts[0]).toBe(
+      'Joss sighed: "Another split? Total disaster"—but Wes\'s ears twitched. ',
+    );
+    expect(splitSentences('“Stop. Now,” she said. Then rain.')[0]).toBe('“Stop. Now,” she said. ');
+  });
+
+  it('still ends a sentence at a closing quote, and forgets an unclosed quote at a new paragraph', () => {
+    expect(splitSentences('She said "Go." Then left.')).toEqual(['She said "Go." ', 'Then left.']);
+    expect(splitSentences('He shouted "Run.\n\nThey ran. Then rain.')).toEqual([
+      'He shouted "Run.',
+      '\n\n',
+      'They ran. ',
+      'Then rain.',
+    ]);
+  });
+
   it('keeps paragraph breaks as their own pieces, and a decimal inside a sentence', () => {
     expect(splitSentences('Rolled 3.5 damage. Done.\n\nNext.')).toEqual([
       'Rolled 3.5 damage. ',

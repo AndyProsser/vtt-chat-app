@@ -22,7 +22,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 ### Changed
 
 - **Tidier tales (0.8.3).** Speech in a tale is now in plain quote marks, not a mix of italics and bold, and cutting an
-  unsupported sentence no longer leaves a fragment behind, such as a stray bullet point or half a bracket.
+  unsupported sentence no longer leaves a fragment behind, such as a stray bullet point, half a bracket or the
+  second half of a quote.
 
 - **Tales and notes repair themselves (0.8.3).** The records worker now checks its own work: a stretch of talk with almost nothing in it is no longer put to the model (which used to invent a story for it), names and quotes the model made up are cut from the notes, and a tale that names someone the notes never held is written again once and then trimmed. When a model aborts, repeats itself or answers badly, the job tries safer settings, then half the text, then the next model in `OLLAMA_FALLBACK_MODELS` (default `llama3.2:3b`, or `llama3.1:8b,qwen3.5:4b` with a GPU), and each retry of a job starts one model later. `vtt-admin jobs list` and `status` say what was repaired and by which model. Nothing changes for players or the DM.
 

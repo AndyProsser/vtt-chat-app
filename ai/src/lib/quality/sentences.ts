@@ -1,7 +1,9 @@
 // Sentences of a tale, for the steps that cut it (grounding, the review, the length cap), and the tidying a tale gets
 // afterwards (0.8.3). The first 10x run showed a plain "ends at . ! ?" split leaving fragments behind: the closing `*` of
 // an italic quote began the next "sentence" (and, at the start of a paragraph, Markdown shows `* ` as a bullet), and a
-// `?` inside brackets cut a sentence in two, leaving ") or check doors" behind.
+// `?` inside brackets cut a sentence in two, leaving ") or check doors" behind. The VM reprocess of the same session
+// (2026-12-11) showed the same inside a quote: `"Another split? Total disaster"—but…` lost its first half and left
+// `disaster"—but…` in the middle of a paragraph. So a sentence ends inside neither brackets nor an open quote.
 
 const END = /[.!?…]/;
 /** What may follow a sentence's last mark and still belong to it: closing quotes, brackets and emphasis. */
@@ -9,13 +11,20 @@ const CLOSER = /["'”’)\]*_]/;
 
 /**
  * The text as sentences, each with the whitespace after it; a run of newlines is a piece of its own, so the pieces join
- * back to the text exactly. A sentence never ends inside brackets, and keeps the quote marks and emphasis that close it.
+ * back to the text exactly. A sentence never ends inside brackets or an open double quote, and keeps the quote marks
+ * and emphasis that close it. Quote state is per paragraph, so one unclosed quote costs at most that paragraph's cuts.
  */
 export function splitSentences(text: string): string[] {
   const pieces: string[] = [];
   let start = 0;
   let depth = 0;
+  let quoted = false;
   let i = 0;
+  const quote = (ch: string) => {
+    if (ch === '"') quoted = !quoted;
+    else if (ch === '“') quoted = true;
+    else if (ch === '”') quoted = false;
+  };
   const cut = (end: number) => {
     if (end > start) pieces.push(text.slice(start, end));
     start = end;
@@ -28,17 +37,20 @@ export function splitSentences(text: string): string[] {
       while (j < text.length && text[j] === '\n') j++;
       cut(j);
       depth = 0;
+      quoted = false;
       i = j;
       continue;
     }
     if (ch === '(' || ch === '[') depth++;
     else if ((ch === ')' || ch === ']') && depth > 0) depth--;
+    else quote(ch);
     if (depth === 0 && END.test(ch)) {
       let j = i + 1;
       while (j < text.length && END.test(text[j] as string)) j++;
-      while (j < text.length && CLOSER.test(text[j] as string)) j++;
-      // Only a mark followed by a space or the end ends a sentence (not 3.5, not "e.g.x").
-      if (j === text.length || text[j] === ' ' || text[j] === '\t' || text[j] === '\n') {
+      while (j < text.length && CLOSER.test(text[j] as string)) quote(text[j++] as string);
+      // Only a mark followed by a space or the end ends a sentence (not 3.5, not "e.g.x"), and not inside a quote.
+      const spaced = j === text.length || text[j] === ' ' || text[j] === '\t' || text[j] === '\n';
+      if (spaced && !quoted) {
         let k = j;
         while (k < text.length && (text[k] === ' ' || text[k] === '\t')) k++;
         cut(k);
