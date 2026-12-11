@@ -175,3 +175,75 @@ describe('createLadder.askSplit', () => {
     expect(log).toHaveBeenLastCalledWith('repair: qwen answered after ministral was refused');
   });
 });
+
+describe('a model that keeps choking is retired for the rest of the job (0.8.3)', () => {
+  const chokes = (model: string): Rung & { calls: number } => {
+    const r = {
+      model,
+      calls: 0,
+      generate: async () => {
+        r.calls += 1;
+        throw new Error(ABORT);
+      },
+    };
+    return r;
+  };
+
+  it('after two asks it gave up on, later asks start on the next model', async () => {
+    const log = vi.fn();
+    const a = chokes('ministral');
+    const ladder = createLadder([a, rung('qwen', [])], { log, retireAfter: 2 });
+    await ladder.ask('p1');
+    await ladder.ask('p2');
+    expect(a.calls).toBe(6);
+    expect(log).toHaveBeenCalledWith(
+      'repair: ministral gave up on 2 asks; this job starts on qwen from now on',
+    );
+    await ladder.ask('p3');
+    await ladder.askSplit(
+      ['x', 'y'],
+      (p) => p,
+      undefined,
+      (xs) => xs.join('|'),
+    );
+    expect(a.calls).toBe(6);
+    expect(ladder.repairs.counts.retired).toBe(1);
+  });
+
+  it('one bad ask is not enough', async () => {
+    const a: Rung & { calls: (Sampling | undefined)[] } = rung('ministral', [
+      new Error(ABORT),
+      new Error(ABORT),
+      new Error(ABORT),
+    ]);
+    const ladder = createLadder([a, rung('qwen', [])], { retireAfter: 2 });
+    await ladder.ask('p1');
+    await ladder.ask('p2');
+    expect(a.calls.length).toBe(4);
+    expect(ladder.repairs.counts.retired).toBe(0);
+  });
+
+  it('never retires past the last model it may retire to (the remote’s last, never onto local CPU)', async () => {
+    const a = chokes('ministral');
+    const b = chokes('qwen');
+    const local = rung('local-cpu', []);
+    const ladder = createLadder([a, b, local], { retireAfter: 2, retireWithin: 2 });
+    for (const p of ['p1', 'p2', 'p3', 'p4']) await ladder.ask(p);
+    // ministral is retired after two asks; qwen, the remote's last model, is always tried again
+    expect(a.calls).toBe(6);
+    expect(b.calls).toBe(12);
+    expect(ladder.repairs.counts.retired).toBe(1);
+  });
+
+  it('a stall gives the model up but never retires it', async () => {
+    const stalls: Rung = {
+      model: 'ministral',
+      generate: async () => {
+        throw new Error('the model stalled');
+      },
+    };
+    const ladder = createLadder([stalls, rung('qwen', [])], { retireAfter: 2 });
+    for (const p of ['p1', 'p2', 'p3']) await ladder.ask(p);
+    expect(ladder.repairs.counts.retired).toBe(0);
+  });
+});

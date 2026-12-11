@@ -127,3 +127,9 @@ export function repairSampling(model: string, base: Sampling, step: number): Sam
  * relations after them, about 40 tokens a line.
  */
 export const MEMORY_ANSWER_TOKENS = 1500;
+
+/**
+ * After a model has been given up on this many asks of one job (every repair step refused), the job's later asks start
+ * on the next model (0.8.3, Andy 2026-12-11: retry a model that chokes once, not one that keeps choking on this session).
+ */
+export const LADDER_RETIRE_AFTER = 2;

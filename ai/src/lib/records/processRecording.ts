@@ -55,6 +55,7 @@ import {
   MEMORY_ANSWER_TOKENS,
   SCRIBE_SAMPLING,
   type Sampling,
+  LADDER_RETIRE_AFTER,
 } from '../../consts/index.js';
 import { contextWindowTokens, estimateTokens } from '../tokenBudget.js';
 import { fitNotes, type FitResult } from '../fitNotes.js';
@@ -588,6 +589,10 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       const first = Math.min(startRung + later, last);
       const ladder = createLadder(all, {
         startRung: first,
+        // A model that chokes on two asks of this job is not asked again in it (0.8.3); with a remote, the start only
+        // moves among the remote's own models.
+        retireAfter: LADDER_RETIRE_AFTER,
+        ...(remote.length > 0 ? { retireWithin: remote.length } : {}),
         base: role === 'scribe' ? SCRIBE_SAMPLING : BARD_SAMPLING,
         log: (line) => log(`${recording.id}: ${line}`),
       });

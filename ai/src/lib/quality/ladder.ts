@@ -20,7 +20,7 @@ export interface Rung {
 export type Failure = 'abort' | 'empty' | 'unreadable' | 'ungrounded' | 'stalled' | 'unavailable';
 
 export interface Repairs {
-  counts: Record<Failure | 'split' | 'rung', number>;
+  counts: Record<Failure | 'split' | 'rung' | 'retired', number>;
   /** The models that produced an accepted answer, in the order they first did. */
   models: string[];
 }
@@ -49,6 +49,18 @@ export interface LadderOptions {
   log?: (line: string) => void;
   /** The everyday sampling of the role this ladder serves, so a repair starts from it (default the scribe's). */
   base?: Sampling;
+  /**
+   * After a model has been given up on this many asks (every sampling step refused or aborted), later asks of this ladder
+   * start on the next model (0.8.3, Andy 2026-12-11: a model that chokes once is retried, one that keeps choking on this
+   * session is not). A stall or a missing model never counts. Default: never.
+   */
+  retireAfter?: number;
+  /**
+   * How many models, from the top, retiring may move the start among: it never starts past the last of them. A remote
+   * backend passes its own model count, so retiring never lands a job on local CPU (that is only reached when every remote
+   * model fails one ask). Default: every model.
+   */
+  retireWithin?: number;
 }
 
 export class LadderExhaustedError extends Error {
@@ -82,21 +94,41 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
       unavailable: 0,
       split: 0,
       rung: 0,
+      retired: 0,
     },
     models: [],
   };
   let last: Error | undefined;
+  /** Where each ask starts: moves down the list as models are retired. */
+  let floor = start;
+  const gaveUp = new Map<number, number>();
+  const retireLimit = Math.min(options.retireWithin ?? rungs.length, rungs.length) - 1;
+  /** Why the last `onRung` gave its model up. */
+  let gaveUpOn: Failure | undefined;
+  const giveUp = (i: number) => {
+    if (options.retireAfter === undefined || gaveUpOn === 'stalled' || gaveUpOn === 'unavailable')
+      return;
+    const n = (gaveUp.get(i) ?? 0) + 1;
+    gaveUp.set(i, n);
+    if (n >= options.retireAfter && i === floor && floor < retireLimit) {
+      floor += 1;
+      repairs.counts.retired += 1;
+      log(
+        `repair: ${rungs[i]!.model} gave up on ${n} asks; this job starts on ${rungs[floor]!.model} from now on`,
+      );
+    }
+  };
 
   const note = (failure: Failure, rung: Rung, step: number) => {
     repairs.counts[failure] += 1;
     log(`repair: ${rung.model} ${failure} (step ${step})`);
   };
   /** Records the model that answered; when it is not where this ask started, says so (0.8.3: a climb that worked was silent). */
-  const used = (i: number) => {
+  const used = (i: number, from: number) => {
     const rung = rungs[i]!;
     if (!repairs.models.includes(rung.model)) repairs.models.push(rung.model);
-    if (i > start) {
-      const refused = rungs.slice(start, i).map((r) => r.model);
+    if (i > from) {
+      const refused = rungs.slice(from, i).map((r) => r.model);
       log(
         `repair: ${rung.model} answered after ${refused.join(', ')} ${refused.length === 1 ? 'was' : 'were'} refused`,
       );
@@ -140,6 +172,7 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
     for (let step = 0; step <= steps; step += 1) {
       const r = await once(rung, prompt, step, check);
       if ('answer' in r) return r.answer;
+      gaveUpOn = r.failure;
       if (r.failure === 'stalled' || r.failure === 'unavailable') break;
     }
     return undefined;
@@ -152,24 +185,27 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
     );
 
   const ask: Ladder['ask'] = async (prompt, check) => {
-    for (let i = start; i < rungs.length; i += 1) {
+    const from = floor;
+    for (let i = from; i < rungs.length; i += 1) {
       const rung = rungs[i]!;
       const answer = await onRung(rung, prompt, check, LAST_STEP);
       if (answer !== undefined) {
-        used(i);
+        used(i, from);
         return answer;
       }
+      giveUp(i);
       if (i + 1 < rungs.length) repairs.counts.rung += 1;
     }
     throw exhausted();
   };
 
   const askSplit: Ladder['askSplit'] = async (parts, build, check, merge) => {
-    for (let i = start; i < rungs.length; i += 1) {
+    const from = floor;
+    for (let i = from; i < rungs.length; i += 1) {
       const rung = rungs[i]!;
       const whole = await onRung(rung, build(parts.join('\n')), check, 1);
       if (whole !== undefined) {
-        used(i);
+        used(i, from);
         return whole;
       }
       if (parts.length >= 2) {
@@ -184,10 +220,11 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
         if (answers.length === halves.length) {
           repairs.counts.split += 1;
           log(`repair: ${rung.model} answered the two halves`);
-          used(i);
+          used(i, from);
           return merge(answers);
         }
       }
+      giveUp(i);
       if (i + 1 < rungs.length) repairs.counts.rung += 1;
     }
     throw exhausted();

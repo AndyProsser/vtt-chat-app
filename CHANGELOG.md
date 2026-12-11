@@ -26,7 +26,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **A remote AI server keeps the work (0.8.3).** With summaries on a remote server (a gaming PC's GPU), a model that
   struggles with a session now hands over to the next model **on that server**, not to the main server's CPU; the tale
   check and a job's retry stay there too. Set the order with `vtt-admin settings set ai.llm.fallback-models
-model-a,model-b`. A remote that refuses (401, 403, 404) falls back to local straight away instead of after the wait.
+model-a,model-b`. A remote that refuses (401, 403, 404) falls back to local straight away instead of after the wait. A model that
+  chokes twice in one session is skipped for the rest of it, rather than retried on every chapter.
 
 - **The Intel Mac build is on demand.** A release now builds Windows, Linux and Apple silicon; the Intel Mac installer (always the slowest build) is built by running the Release workflow by hand with **mac_intel_only**, or for every release by setting the repository variable `BUILD_MAC_INTEL`. Until one is built for a version, an Intel Mac keeps the version it has ([releasing](docs/guides/RELEASING.md)).
 
