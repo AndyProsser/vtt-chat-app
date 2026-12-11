@@ -334,3 +334,67 @@ export function planMemoryUpdate(
   }
   return { changed: [...touched.values()], suggestions: [...suggestions.values()] };
 }
+
+const HEADING = /^#{1,6}\s/;
+
+/**
+ * Halves one chapter's notes at a line. The second half keeps the section heading it was cut from, so "Fennick Roe: a
+ * dockhand" is still read as a person, not as an event. Undefined when there is only one line to give.
+ */
+function halveNote(note: string): [string, string] | undefined {
+  const lines = note.split('\n').filter((l) => l.trim() !== '');
+  // Only content lines count: a heading and one line under it cannot be made smaller.
+  const content = lines.filter((l) => !HEADING.test(l)).length;
+  if (content < 2) return undefined;
+  let seen = 0;
+  let mid = 0;
+  while (seen < Math.ceil(content / 2)) if (!HEADING.test(lines[mid++]!)) seen++;
+  const first = lines.slice(0, mid);
+  const second = lines.slice(mid);
+  const heading = [...first].reverse().find((l) => HEADING.test(l));
+  if (heading && !HEADING.test(second[0]!)) second.unshift(heading);
+  return [first.join('\n'), second.join('\n')];
+}
+
+/**
+ * The memory step's notes in batches small enough for the model's window (0.8.3: a 23,000-word session's notes
+ * overflowed an 8k window, and the session taught memory nothing). Chapters stay in order and are packed as many to a
+ * batch as fit; a chapter too big on its own is cut at its lines. A single line that still does not fit is sent as it
+ * is: the model may manage it, and losing it silently would be worse.
+ */
+export function packMemoryBatches(
+  notes: readonly string[],
+  fits: (batch: readonly string[]) => boolean,
+): string[][] {
+  const pieces: string[] = [];
+  const cut = (note: string): void => {
+    const halves = fits([note]) ? undefined : halveNote(note);
+    if (!halves) pieces.push(note);
+    else halves.forEach(cut);
+  };
+  for (const n of notes) if (n.trim() !== '') cut(n);
+  const batches: string[][] = [];
+  let current: string[] = [];
+  for (const p of pieces) {
+    if (current.length > 0 && !fits([...current, p])) {
+      batches.push(current);
+      current = [];
+    }
+    current.push(p);
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
+}
+
+/**
+ * Halves a batch the model refused as too long: by chapters when it has several, else at the lines of its one chapter.
+ * Undefined when it is a single line and cannot be made smaller.
+ */
+export function splitMemoryBatch(batch: readonly string[]): [string[], string[]] | undefined {
+  if (batch.length > 1) {
+    const mid = Math.ceil(batch.length / 2);
+    return [batch.slice(0, mid), batch.slice(mid)];
+  }
+  const halves = batch[0] === undefined ? undefined : halveNote(batch[0]);
+  return halves ? [[halves[0]], [halves[1]]] : undefined;
+}

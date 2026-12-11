@@ -22,3 +22,14 @@ export function isTransientStatus(status: number): boolean {
 export function isModelAbortMessage(message: string): boolean {
   return /repeat limit|prediction aborted/i.test(message);
 }
+
+/**
+ * The prompt was longer than the model's window (Ollama: "the prompt is longer than the context length"; OpenAI-style
+ * servers: "maximum context length", `context_length_exceeded`). Sending it again unchanged can never work; a caller
+ * that can cut its input in smaller pieces should.
+ */
+export function isContextOverflowMessage(message: string): boolean {
+  return /longer than the context length|maximum context length|context_length_exceeded|context window/i.test(
+    message,
+  );
+}

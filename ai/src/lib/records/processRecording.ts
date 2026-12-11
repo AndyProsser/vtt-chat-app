@@ -23,10 +23,16 @@ import {
   MEMORY_MAX_UPDATES,
   planMemoryUpdate,
   buildMemoryPrompt,
+  packMemoryBatches,
+  splitMemoryBatch,
+  type MemoryAnswer,
+  type MemoryEntry,
+  type MemoryRelation,
   type MemoryUpdate,
   parseMemoryAnswer,
   resolveRelations,
 } from '../memory.js';
+import { isContextOverflowMessage } from '../providers/errors.js';
 import { buildMemoryPackage } from '../memoryPackage.js';
 import { groundedFallbackUpdate, missingFromMemory, namedInNotes } from '../quality/gaps.js';
 import { ungroundedInTale } from '../quality/grounding.js';
@@ -35,8 +41,13 @@ import { mergeNotes, parseNotes, type StructuredNotes } from '../notes.js';
 import { createLadder, type Ladder, type Rung } from '../quality/ladder.js';
 import { buildJobProviders } from '../providers/fromSettings.js';
 import { NOTES_MAX_WORDS } from '../notes.js';
-import { BARD_SAMPLING, CONDENSE_THRESHOLD, SCRIBE_SAMPLING } from '../../consts/index.js';
-import { contextWindowTokens } from '../tokenBudget.js';
+import {
+  BARD_SAMPLING,
+  CONDENSE_THRESHOLD,
+  MEMORY_ANSWER_TOKENS,
+  SCRIBE_SAMPLING,
+} from '../../consts/index.js';
+import { contextWindowTokens, estimateTokens } from '../tokenBudget.js';
 import { fitNotes, type FitResult } from '../fitNotes.js';
 import { buildGapMemoryPrompt, formatNotes, parseStoredNotes } from '../prompts.js';
 import { stripThinking, takeNotes, writeFromNotes, type SummaryModels } from '../summarise.js';
@@ -91,18 +102,33 @@ export interface ProcessRecordingDeps {
  * Privacy (CLAUDE.md §8.4): private tracks are skipped here *and* excluded by the store *and*
  * rejected by a database trigger; the DM-only summary is stored with visibility `dm`.
  */
-/** The job's models with what the repair ladders did added, when they did anything. */
-function withRepairs(models: JobModels, ladders: readonly Ladder[]): JobModels {
-  const counts: Record<string, number> = {};
+/** A prompt too long for the model, as the error (or what caused it, through a ladder) says. */
+function isContextOverflow(error: unknown): boolean {
+  for (let e: unknown = error; e; e = e instanceof Error ? e.cause : undefined)
+    if (isContextOverflowMessage(e instanceof Error ? e.message : String(e))) return true;
+  return false;
+}
+
+/**
+ * The job's models with what the repair ladders did added, when they did anything. `extra` is what the steps around the
+ * ladders repaired (0.8.3: the memory step's batches and splits, and an update it lost).
+ */
+function withRepairs(
+  models: JobModels,
+  ladders: readonly Ladder[],
+  extra: Readonly<Record<string, number>> = {},
+  memory?: string,
+): JobModels {
+  const counts: Record<string, number> = { ...extra };
   const used: string[] = [];
   for (const l of ladders) {
     for (const [k, n] of Object.entries(l.repairs.counts))
       if (n > 0) counts[k] = (counts[k] ?? 0) + n;
     for (const m of l.repairs.models) if (!used.includes(m)) used.push(m);
   }
-  return Object.keys(counts).length === 0
+  return Object.keys(counts).length === 0 && !memory
     ? models
-    : { ...models, repairs: { counts, models: used } };
+    : { ...models, repairs: { counts, models: used, ...(memory ? { memory } : {}) } };
 }
 
 export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHandler {
@@ -116,6 +142,8 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       settings?: AiSettings;
       fellBack: Set<'transcription' | 'llm'>;
       ladders: Ladder[];
+      repairs: Record<string, number>;
+      memoryNote?: string;
     },
     onUsage: (u: {
       model: string;
@@ -131,6 +159,9 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
 
     const settings: AiSettings = await deps.records.getAiSettings();
     seen.settings = settings;
+    const bumpRepair = (what: string, by = 1): void => {
+      seen.repairs[what] = (seen.repairs[what] ?? 0) + by;
+    };
     // Whether this may run the LLM (never Whisper — CLAUDE.md §5) on local CPU if remote is
     // unavailable. `maxLocalMinutes: null` (the default) means no limit: never refused up front,
     // so a slow-but-working job keeps going for as long as it takes — a stuck single call still
@@ -283,12 +314,14 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
     const fillMemoryGaps = async (
       entries: MemoryUpdate[],
       notes: readonly string[],
+      /** What earlier batches of the same session already answered (a long session goes in batches). */
+      earlier: readonly MemoryUpdate[] = [],
     ): Promise<MemoryUpdate[]> => {
       const parsed = notes.map((n) => parseNotes(n)).filter((n): n is StructuredNotes => !!n);
-      let missing = missingFromMemory(namedInNotes(mergeNotes(parsed)), known, entries).slice(
-        0,
-        Math.max(0, MEMORY_MAX_UPDATES - entries.length),
-      );
+      let missing = missingFromMemory(namedInNotes(mergeNotes(parsed)), known, [
+        ...earlier,
+        ...entries,
+      ]).slice(0, Math.max(0, MEMORY_MAX_UPDATES - entries.length));
       if (missing.length === 0) return entries;
       const out = [...entries];
       try {
@@ -311,7 +344,7 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       } catch (error) {
         log(`${recording.id}: memory gap check failed, filling from the notes: ${String(error)}`);
       }
-      missing = missingFromMemory(missing, known, out);
+      missing = missingFromMemory(missing, known, [...earlier, ...out]);
       for (const m of missing)
         if (out.length < MEMORY_MAX_UPDATES) out.push(groundedFallbackUpdate(m));
       return out;
@@ -334,31 +367,88 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       const looked = marks.passages.map(
         (p) => `- ${p.label}: ${p.text.replace(/\s+/g, ' ').trim()}`,
       );
-      const prompt = buildMemoryPrompt(
+      const recalled =
         looked.length > 0
           ? [
-              ...notes,
               `Passages the DM looked up in Recall (they may name someone or something worth keeping):\n${looked.join('\n')}`,
             ]
-          : notes,
-        shown,
-        {
-          campaignName: campaignName ?? undefined,
-        },
+          : [];
+      const context = { campaignName: campaignName ?? undefined };
+      const promptFor = (batch: readonly string[], entries: readonly MemoryEntry[]): string =>
+        buildMemoryPrompt([...batch, ...recalled], entries, context);
+      // A long session's notes do not fit one prompt (0.8.3: 23,000 words overflowed an 8k window and the session
+      // taught memory nothing). They go in batches that leave the answer room, in order, each one shown what the
+      // batches before it learned; a batch the model still refuses as too long is halved and asked again.
+      const batches = packMemoryBatches(
+        notes,
+        (batch) => estimateTokens(promptFor(batch, shown)) + MEMORY_ANSWER_TOKENS <= window,
       );
-      // An answer that is not entries or NONE is asked for once more; after that, this session teaches nothing.
-      const answer = scribeLadder
-        ? parseMemoryAnswer(
-            stripThinking(
-              await scribeLadder.ask(prompt, (a) =>
-                parseMemoryAnswer(stripThinking(a)) ? undefined : 'unreadable',
-              ),
-            ),
-          )
-        : (parseMemoryAnswer(stripThinking(await models.scribe(prompt))) ??
-          parseMemoryAnswer(stripThinking(await models.scribe(prompt))));
-      if (!answer) throw new Error('the model did not answer in the memory format');
-      const entries = scribeLadder ? await fillMemoryGaps(answer.entries, notes) : answer.entries;
+      if (batches.length > 1) bumpRepair('memory-batches', batches.length);
+      const entries: MemoryUpdate[] = [];
+      const answeredRelations: MemoryRelation[] = [];
+      let answered = 0;
+      let skippedBatches = 0;
+      let lastError: unknown;
+      let provisionalId = 0;
+      const shownSoFar = (batch: readonly string[]): MemoryEntry[] => {
+        if (entries.length === 0) return shown;
+        const { changed } = planMemoryUpdate(named, entries, {
+          recordingId: recording.id,
+          now: now(),
+          newId: () => `provisional-${provisionalId++}`,
+        });
+        const merged = new Map(named.map((e) => [e.id, e]));
+        for (const e of changed) merged.set(e.id, e);
+        return buildMemoryPackage({
+          entries: [...merged.values()],
+          relations: [],
+          notes: batch.join('\n'),
+          role: 'update',
+        }).entries;
+      };
+      const askBatch = async (batch: string[]): Promise<void> => {
+        const prompt = promptFor(batch, shownSoFar(batch));
+        let answer: MemoryAnswer | undefined;
+        try {
+          // An answer that is not entries or NONE is asked for once more; after that, this batch teaches nothing.
+          answer = scribeLadder
+            ? parseMemoryAnswer(
+                stripThinking(
+                  await scribeLadder.ask(prompt, (a) =>
+                    parseMemoryAnswer(stripThinking(a)) ? undefined : 'unreadable',
+                  ),
+                ),
+              )
+            : (parseMemoryAnswer(stripThinking(await models.scribe(prompt))) ??
+              parseMemoryAnswer(stripThinking(await models.scribe(prompt))));
+        } catch (error) {
+          const halves = isContextOverflow(error) ? splitMemoryBatch(batch) : undefined;
+          if (halves) {
+            bumpRepair('memory-split');
+            for (const h of halves) await askBatch(h);
+            return;
+          }
+          lastError = error;
+          bumpRepair('memory-skipped');
+          skippedBatches++;
+          log(`${recording.id}: one part of the memory step failed: ${String(error)}`);
+          return;
+        }
+        if (!answer) {
+          lastError = new Error('the model did not answer in the memory format');
+          bumpRepair('memory-skipped');
+          skippedBatches++;
+          return;
+        }
+        answered++;
+        entries.push(
+          ...(scribeLadder ? await fillMemoryGaps(answer.entries, batch, entries) : answer.entries),
+        );
+        answeredRelations.push(...answer.relations);
+      };
+      for (const b of batches) await askBatch(b);
+      if (answered === 0)
+        throw lastError ?? new Error('the model did not answer in the memory format');
       const { changed, suggestions } = planMemoryUpdate(known, entries, {
         recordingId: recording.id,
         now: now(),
@@ -367,7 +457,25 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       // A relation's ends are matched against every entry there is, the DM's own included (as the update is).
       const everyone = new Map(known.map((e) => [e.id, e]));
       for (const e of changed) everyone.set(e.id, e);
-      const relations = resolveRelations([...everyone.values()], answer.relations);
+      const relations = resolveRelations([...everyone.values()], answeredRelations);
+      // A session that teaches memory nothing is rare (something of note happens at every table), so it always says
+      // why, in the job's repairs where `vtt-admin` shows it (Andy, 2026-12-11).
+      if (changed.length === 0 && relations.length === 0) {
+        const thin = notes.every((n) =>
+          /^(nothing of note\.?)?$/i.test(n.replace(/^#.*$/gm, '').trim()),
+        );
+        const reason = thin
+          ? 'the notes held nothing of note (a short or quiet session)'
+          : suggestions.length > 0
+            ? `every name it found is waiting for the DM to check (${suggestions.length} near-miss names)`
+            : skippedBatches > 0
+              ? `${skippedBatches} of ${batches.length} parts of the session could not be read`
+              : 'the model found nothing new or changed to keep';
+        bumpRepair('memory-empty');
+        seen.memoryNote = `taught memory nothing: ${reason}`;
+        log(`${recording.id}: WARNING campaign memory learned nothing: ${reason}`);
+      } else if (skippedBatches > 0)
+        seen.memoryNote = `${skippedBatches} of ${batches.length} parts of the session taught memory nothing (their model calls failed)`;
       await deps.records.saveMemory(recording.campaignId, recording.id, changed, now(), {
         relations,
         suggestions,
@@ -607,6 +715,9 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       !(await deps.records.memoryApplied(recording.id))
     ) {
       await learn(await sessionNotes(session.context)).catch((error: unknown) => {
+        // Never silent (0.8.3): the job's repairs say so, and `vtt-admin` shows it.
+        bumpRepair('memory-lost');
+        seen.memoryNote = `memory not updated: ${String(error).slice(0, 200)}`;
         log(`${recording.id}: campaign memory not updated: ${String(error)}`);
       });
     }
@@ -645,9 +756,12 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         settings?: AiSettings;
         fellBack: Set<'transcription' | 'llm'>;
         ladders: Ladder[];
+        repairs: Record<string, number>;
+        memoryNote?: string;
       } = {
         fellBack: new Set(),
         ladders: [],
+        repairs: {},
       };
       try {
         await runJob(job, seen, onUsage);
@@ -663,6 +777,8 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
                   [...seen.fellBack],
                 ),
                 seen.ladders,
+                seen.repairs,
+                seen.memoryNote,
               ),
             )
             .catch((error: unknown) => {

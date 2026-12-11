@@ -245,9 +245,25 @@ export async function readback(
       for (const [k, n] of Object.entries(JSON.parse(raw) as Record<string, number>))
         counts[k] = (counts[k] ?? 0) + n;
   }
-  const repairs = Object.entries(counts)
-    .map(([k, n]) => `${k} ${n}`)
-    .join(', ');
+  // Why this stage's session taught memory nothing, when it did not (0.8.3): it should be rare, so it is shown.
+  const thisStage = state.stagesLoaded.find((x) => x.n === stage);
+  const memoryNote = thisStage
+    ? (
+        await target
+          .sql(
+            `select coalesce(models->'repairs'->>'memory','') from jobs where recording_id = '${thisStage.recordingId}' and kind = 'process-recording' order by created_at desc limit 1`,
+          )
+          .catch(() => '')
+      ).trim()
+    : '';
+  const repairs = [
+    Object.entries(counts)
+      .map(([k, n]) => `${k} ${n}`)
+      .join(', '),
+    ...(memoryNote ? [`(session ${stage}: ${memoryNote})`] : []),
+  ]
+    .filter((x) => x !== '')
+    .join(' ');
   return {
     scriptText,
     repairs,

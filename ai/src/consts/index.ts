@@ -121,3 +121,9 @@ export function repairSampling(model: string, base: Sampling, step: number): Sam
       }
     : { temperature: 0.3, presencePenalty: base.presencePenalty, repeatPenalty: 1.35, topP: 0.9 };
 }
+
+/**
+ * Tokens the memory step keeps free for its answer when it sizes its batches (0.8.3): up to 30 entry lines and the
+ * relations after them, about 40 tokens a line.
+ */
+export const MEMORY_ANSWER_TOKENS = 1500;

@@ -508,7 +508,13 @@ What it showed, and what changed:
   first and last seen, and how many sessions. After a session's tales are written, one scribe-model call (`buildMemoryPrompt`)
   gets the session's notes and the known entries the notes mention (plus open quests), up to 40, and answers one line per new or
   changed entry (`kind | name | other names | gist`, or `NONE`); `parseMemoryUpdate` is forgiving and `applyMemoryUpdate` matches
-  by name or any alias (whole words, any case) so "Gary" updates "Gary the Grumpy Gnome". **Reading:** the tale and the brief get the
+  by name or any alias (whole words, any case) so "Gary" updates "Gary the Grumpy Gnome". **Long sessions (0.8.3):** when
+  the notes would not fit the model's window with room for the answer (`MEMORY_ANSWER_TOKENS`), the step runs over batches
+  of chapters in order, each shown what the batches before it learned, and saves once; a batch the model still refuses as
+  too long is halved (by chapters, then at lines, keeping the section heading) and asked again. Why: the 10x stress run's
+  23,000-word sessions overflowed an 8k window and taught memory nothing, silently. A session that teaches memory nothing
+  now always says why in the job's repairs (`vtt-admin` shows it): the notes held nothing of note, every name is waiting
+  for the DM as a near-miss, parts could not be read, or the model found nothing new; a failed step says so with its error. **Reading:** the tale and the brief get the
   entries _their_ notes mention, at most 12 (the brief also the open quests), from **earlier** sessions only (an entry a
   reprocessed recording first taught itself is left out, so it is not "met before"); the bard is told to refer back only where
   the notes show the party meeting or recalling it again. The scribe never sees memory. **Failure:** it never fails a job whose

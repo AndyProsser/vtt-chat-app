@@ -212,7 +212,8 @@ describe('process-recording handler', () => {
 
   it('records which models did the job, so a tale can be traced to the model that wrote it', async () => {
     await handler({ localModelNames: { llm: 'qwen3:8b', story: 'gemma3:12b' } }).run(job());
-    expect(records.jobModels.get('j')).toEqual({
+    // (This fake answers the memory step with nothing it can read, which the repairs now say: see "says why" below.)
+    expect(records.jobModels.get('j')).toMatchObject({
       transcription: 'Whisper (local)',
       scribe: 'qwen3:8b (local)',
       bard: 'gemma3:12b (local)',
@@ -1283,11 +1284,173 @@ describe('campaign memory (Stage 12 F)', () => {
       expect((await records.listMemory('camp-1')).map((e) => e.name)).toContain('Fennick Roe');
     });
 
+    describe('a long session (0.8.3, the 10x stress run)', () => {
+      const cast = Array.from(
+        { length: 40 },
+        (_, i) => `Person Number${String.fromCharCode(65 + (i % 26))}${i}`,
+      );
+      const longNotes = `## Non-player characters\n${cast.map((n) => `- ${n}: a dockhand who saw the fire on the quay.`).join('\n')}`;
+      const longTalk = cast
+        .map((n) => `${n} is a dockhand who saw the fire on the quay.`)
+        .join(' ');
+      const memoryRung = (seen: string[], tooLong: (prompt: string) => boolean): Rung => ({
+        model: 'qwen',
+        generate: async (prompt) => {
+          if (prompt.startsWith('You keep the campaign memory')) {
+            if (tooLong(prompt))
+              throw new Error(
+                'ollama request failed with status 400: {"error":"the prompt is longer than the context length currently available to the model"}',
+              );
+            seen.push(prompt);
+            return cast
+              .filter((n) => prompt.includes(`- ${n}:`))
+              .slice(0, 30)
+              .map((n) => `npc | ${n} | none | A dockhand who saw the fire.`)
+              .join('\n');
+          }
+          return prompt.startsWith('You are the scribe') ? longNotes : 'Told.';
+        },
+      });
+
+      it('splits the memory step when the model says the prompt is too long, and learns every person', async () => {
+        const seen: string[] = [];
+        const model = memoryRung(
+          seen,
+          (p) => cast.filter((n) => p.includes(`- ${n}:`)).length > 12,
+        );
+        await handler({
+          transcribeAudioFile: async () => say(longTalk),
+          rungs: { scribe: [model], story: [model] },
+        }).run(job());
+        const names = (await records.listMemory('camp-1')).map((e) => e.name);
+        expect(names).toEqual(expect.arrayContaining(cast));
+        expect(seen.length).toBeGreaterThan(1);
+        expect(records.jobModels.get('j')?.repairs?.counts['memory-split']).toBeGreaterThan(0);
+      });
+
+      it('shows a later part what the earlier parts learned, so it keeps it', async () => {
+        const asked: string[] = [];
+        const notes =
+          '## Non-player characters\n- Fennick Roe: a dockhand who saw the fire on the quay.\n- Hesper Doyle: a guildmaster who hired the party.\n- Fennick Roe: drank at the inn.';
+        const model: Rung = {
+          model: 'qwen',
+          generate: async (prompt) => {
+            if (prompt.startsWith('You keep the campaign memory')) {
+              if ((prompt.match(/^- (Fennick Roe|Hesper Doyle):/gm) ?? []).length > 2)
+                throw new Error('the prompt is longer than the context length currently available');
+              asked.push(prompt);
+              return prompt.includes('Hesper Doyle: a guildmaster')
+                ? 'npc | Fennick Roe | none | A dockhand who saw the fire on the quay.\nnpc | Hesper Doyle | none | A guildmaster who hired the party.'
+                : 'NONE';
+            }
+            return prompt.startsWith('You are the scribe') ? notes : 'Told.';
+          },
+        };
+        await handler({
+          transcribeAudioFile: async () =>
+            say(
+              'Fennick Roe is a dockhand who saw the fire on the quay. Hesper Doyle is a guildmaster who hired the party. Fennick Roe drank at the inn. '.repeat(
+                4,
+              ),
+            ),
+          rungs: { scribe: [model], story: [model] },
+        }).run(job());
+        const fennick = (await records.listMemory('camp-1')).find((e) => e.name === 'Fennick Roe');
+        expect(fennick?.gist).toContain('saw the fire');
+        const later = asked.find((p) => p.includes('- Fennick Roe: drank at the inn.'));
+        expect(later).toMatch(/Already in the memory[\s\S]*Fennick Roe[^\n]*saw the fire/);
+      });
+
+      it('sends no memory prompt bigger than the window allows', async () => {
+        records.aiSettings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.llm.context', '2400');
+        const seen: string[] = [];
+        await handler({
+          transcribeAudioFile: async () => say(longTalk),
+          rungs: { scribe: [memoryRung(seen, () => false)], story: [memoryRung([], () => false)] },
+        }).run(job());
+        expect(seen.length).toBeGreaterThan(1);
+        for (const p of seen) expect(Math.ceil(p.length / 3.5)).toBeLessThanOrEqual(2400);
+        const names = (await records.listMemory('camp-1')).map((e) => e.name);
+        expect(names).toEqual(expect.arrayContaining(cast));
+      });
+
+      it('records a memory update it could not make, so the operator sees it', async () => {
+        const model = memoryRung([], () => true);
+        await handler({
+          transcribeAudioFile: async () => say(longTalk),
+          rungs: { scribe: [model], story: [model] },
+        }).run(job());
+        expect((await records.getRecording(REC))?.status).toBe('processed');
+        expect(records.jobModels.get('j')?.repairs?.counts['memory-lost']).toBe(1);
+      });
+    });
+
+    describe('a session that teaches memory nothing says why (0.8.3)', () => {
+      const quiet = (memory: string, notes: string): Rung => ({
+        model: 'qwen',
+        generate: async (prompt) =>
+          prompt.startsWith('You keep the campaign memory')
+            ? memory
+            : prompt.startsWith('You are the scribe')
+              ? notes
+              : 'Told.',
+      });
+
+      it('when the model found nothing to keep', async () => {
+        const m = quiet('NONE', '## Events\n- The party rested and mended their gear.');
+        await handler({
+          transcribeAudioFile: async () => say(talk),
+          rungs: { scribe: [m], story: [m] },
+        }).run(job());
+        const r = records.jobModels.get('j')?.repairs;
+        expect(r?.counts['memory-empty']).toBe(1);
+        expect(r?.memory).toMatch(/taught memory nothing: the model found nothing new/);
+      });
+
+      it('when the notes held nothing of note', async () => {
+        const m = quiet('NONE', 'Nothing of note.');
+        await handler({
+          transcribeAudioFile: async () => say('Hi all.'),
+          rungs: { scribe: [m], story: [m] },
+        }).run(job());
+        expect(records.jobModels.get('j')?.repairs?.memory).toMatch(/nothing of note/);
+      });
+
+      it('when the memory step failed, with the error', async () => {
+        const m = quiet('I cannot do that.', '## Events\n- The party rested.');
+        await handler({
+          transcribeAudioFile: async () => say(talk),
+          rungs: { scribe: [m], story: [m] },
+        }).run(job());
+        const r = records.jobModels.get('j')?.repairs;
+        expect(r?.counts['memory-lost']).toBe(1);
+        expect(r?.memory).toMatch(/^memory not updated: /);
+      });
+
+      it('says nothing when memory learned something', async () => {
+        const m = quiet(
+          'npc | Hesper Doyle | none | Hired the party.',
+          '## Non-player characters\n- Hesper Doyle: hired the party at the Weavers Hall.',
+        );
+        await handler({
+          transcribeAudioFile: async () => say(talk),
+          rungs: { scribe: [m], story: [m] },
+        }).run(job());
+        expect(records.jobModels.get('j')?.repairs?.memory).toBeUndefined();
+      });
+    });
+
     it('records nothing about repairs when nothing needed repairing', async () => {
-      const good: string[] = [];
+      const good: Rung = {
+        model: 'llama',
+        generate: async (prompt) =>
+          prompt.startsWith('You keep the campaign memory')
+            ? 'npc | Hesper Doyle | none | Hired the party at the Weavers Hall.'
+            : answer(prompt),
+      };
       await handler({
         transcribeAudioFile: async () => say(dockTalk),
-        rungs: { scribe: [working(good)], story: [working(good)] },
+        rungs: { scribe: [good], story: [good] },
       }).run(job());
       expect(records.jobModels.get('j')?.repairs).toBeUndefined();
     });

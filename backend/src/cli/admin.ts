@@ -1050,7 +1050,9 @@ function modelsLine(models: Job['models']): string {
   const repaired = fixed
     ? ` — repaired itself: ${fixed}${models.repairs?.models.length ? ` (answered by ${models.repairs.models.join(', ')})` : ''}`
     : '';
-  return `${models.transcription}, ${writer}${fell}${repaired}`;
+  // Why memory learned nothing (0.8.3): rare enough that an operator should see it without reading the logs.
+  const memory = models.repairs?.memory ? ` — ${models.repairs.memory}` : '';
+  return `${models.transcription}, ${writer}${fell}${repaired}${memory}`;
 }
 
 const TEST_USAGE =

@@ -102,7 +102,12 @@ export interface JobModels {
   /** What moved to the local backend because the remote one could not be reached. */
   fellBack?: ('transcription' | 'llm')[];
   /** What the repair ladder did (0.8.3): how often a model was refused or aborted and what was done, and which models answered. */
-  repairs?: { counts: Record<string, number>; models: string[] };
+  repairs?: {
+    counts: Record<string, number>;
+    models: string[];
+    /** Why the memory step taught nothing, or lost part of the session (0.8.3); absent when it learned normally. */
+    memory?: string;
+  };
 }
 
 export interface Job {
