@@ -10,6 +10,16 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Links to earlier sessions in the DM brief.** After each session the DM brief ends with a "From earlier sessions"
+  section: every person, place, group or thing that night's notes name and that the campaign met before, when it was
+  first met, what was known of it before that night, and up to two of its links to other entries (a link found that
+  night is marked "new tonight"). It is built from campaign memory alone, with no AI call, so it cannot invent a link
+  and adds nothing to processing time. The Chronicler's own words are left exactly as written, and a reprocess replaces
+  the section instead of adding a second one. Recall searches it with the rest of the brief. Nothing for the DM to do.
+- **"I use headphones" (Settings → Audio).** Switch it on if you wear headphones or a headset. It turns echo cancelling off, which was cutting the crisp top off everyone's voice, the main cause of the "thin" sound in early tests. Leave it off on speakers, or the table hears itself echo. Takes effect the next time you join voice.
+
 ### Changed
 
 - **Tales leave the real world out.** A phone ringing, a break, the Game Master or the players as people no longer
@@ -18,6 +28,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
   A campaign whose world has phones or computers (its memory or the DM's notes use the word) keeps them. Dice and rules
   are only asked to be told as what they did, not cut. The scribe's notes and the DM's brief are unchanged, so the DM
   still sees that the table stopped for a call. Takes effect for sessions processed or reprocessed after the update.
+- **Natural and Broadcast voice tones are a little brighter**, to give back some of the top end the noise filter takes away.
+- **Richer voice.** Your voice is now sent at up to 128 kbps, up from 64 kbps. That matches a Discord server with one boost level, where Discord's default is 64. The DM's soundboard and a character voice sent on its own track also go up to 128 kbps (they were at 48). The app no longer stops sending in quiet moments, which could clip the start of soft words, trailing breaths and quiet background music. Each player uploads at most about 0.13 Mbit/s more, and recordings grow with the better quality.
+- **Clearer sound on 44.1 kHz headsets** (common for Bluetooth and some USB headsets). Converting between the headset's rate and the call's now keeps the top of the voice instead of dulling it, both for your microphone and for what you hear. Headsets that run at 48 kHz are unchanged.
+
+### Fixed
+
+- **The Light noise filter no longer makes voices thin and phasey.** Light blends the filtered voice with the original, but the filter's output runs 10 ms late, and the two were mixed out of step. That cut deep notches every 100 Hz, a hollow "car radio" sound with a faint echo. They are now lined up. Standard and Strong were not affected.
 
 ## [0.8.3] - 2026-12-11
 

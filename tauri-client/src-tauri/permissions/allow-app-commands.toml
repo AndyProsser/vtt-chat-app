@@ -66,6 +66,7 @@ commands.allow = [
   "audio_engine_set",
   "mic_gain_set",
   "auto_gain_set",
+  "headphones_set",
   "noise_filter_set",
   "voice_preset_set",
   "voice_catalog",

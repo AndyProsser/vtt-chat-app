@@ -167,6 +167,7 @@ pub fn run() {
             commands::audio_engine_set,
             commands::mic_gain_set,
             commands::auto_gain_set,
+            commands::headphones_set,
             commands::noise_filter_set,
             commands::voice_preset_set,
             commands::voice_catalog,

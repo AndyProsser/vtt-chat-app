@@ -515,7 +515,15 @@ What it showed, and what changed:
   23,000-word sessions overflowed an 8k window and taught memory nothing, silently. A session that teaches memory nothing
   now always says why in the job's repairs (`vtt-admin` shows it): the notes held nothing of note, every name is waiting
   for the DM as a near-miss, parts could not be read, or the model found nothing new; a failed step says so with its error. **Reading:** the tale and the brief get the
-  **Connections across sessions (0.8.3).** Memory is the thing a one-session tool cannot do, so after each session it
+  entries _their_ notes mention, at most 12 (the brief also the open quests), from **earlier** sessions only (an entry a
+  reprocessed recording first taught itself is left out, so it is not "met before"); the bard is told to refer back only where
+  the notes show the party meeting or recalling it again. The scribe never sees memory. **Failure:** it never fails a job whose
+  tales are written; an unreadable answer is asked for once more, then logged, and the next run tries again. **Once per
+  session:** `campaign_memory_applied` marks a recording (no foreign key, like the entries, so deleting a session does not
+  unlearn the campaign). **Privacy:** it is built from the notes, so only from what was said and typed at the table; the
+  DM's own notes are not an input. **Limits:** travels in a `.vttcampaign` export; the models will get names wrong, so
+  `vtt-admin memory forget` exists; the DM cannot yet read or correct it in the app. Switch: `ai.memory.enabled`.
+- **Connections across sessions (0.8.3).** Memory is the thing a one-session tool cannot do, so after each session it
   looks back: (1) a **duplicate sweep** compares every entry with every other, no model, and catches a misheard name
   that became its own entry (a spaces-ignored, one-letter-off rule: "Pen Hollow" for "Penhallow"); (2) a
   **connections pass** pairs each entry this session touched with up to three older ones that share telling words
@@ -526,14 +534,12 @@ What it showed, and what changed:
   never reach the model. Why suggestions and not merges: a wrong merge corrupts the memory, a missed one only waits,
   and the planned visual map is where the DM tidies them. Later: embedding-based candidates (the Recall model) for
   pairs that share no words.
-  entries _their_ notes mention, at most 12 (the brief also the open quests), from **earlier** sessions only (an entry a
-  reprocessed recording first taught itself is left out, so it is not "met before"); the bard is told to refer back only where
-  the notes show the party meeting or recalling it again. The scribe never sees memory. **Failure:** it never fails a job whose
-  tales are written; an unreadable answer is asked for once more, then logged, and the next run tries again. **Once per
-  session:** `campaign_memory_applied` marks a recording (no foreign key, like the entries, so deleting a session does not
-  unlearn the campaign). **Privacy:** it is built from the notes, so only from what was said and typed at the table; the
-  DM's own notes are not an input. **Limits:** travels in a `.vttcampaign` export; the models will get names wrong, so
-  `vtt-admin memory forget` exists; the DM cannot yet read or correct it in the app. Switch: `ai.memory.enabled`.
+- **Links to earlier sessions in the DM brief (0.8.4, Andy 2026-12-11: the DM benefits most).** After the memory step,
+  the brief gets a `## From earlier sessions` section, appended to the Chronicler's text and never mixed into it: the
+  entries (at most 8) that the stored notes name and an earlier session met, with the first-met date, the gist as it was
+  before tonight and up to two links (new tonight marked). No model call: a small Chronicler often leaves the memory it is
+  given unused (C3 in READINESS: 8 of 12 callbacks connected), and a list built from memory cannot invent a link. A
+  re-run replaces the section; a failure only logs. DM-only entries are included, since the brief is the DM's.
 - 280 words of clean TTS: a difference of one point is three words. Compare rows, do not predict a real table.
 
 | Summary model on CPU (2014 desktop, one summary of the scene) | Time      | Judged                                                             |

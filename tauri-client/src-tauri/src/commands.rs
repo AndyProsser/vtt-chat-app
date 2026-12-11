@@ -95,6 +95,7 @@ pub async fn connect_voice(app: &AppHandle, url: &str, token: &str) -> Result<()
             speakers_callback.clone(),
             backend,
             prefs.auto_gain_on(),
+            prefs.headphones_on(),
             prefs.noise_filter_level(),
         )
     };
@@ -410,6 +411,7 @@ pub fn audio_engine(app: AppHandle, state: State<'_, SharedClient>) -> serde_jso
         "active": active,
         "micGain": prefs.mic_gain.unwrap_or(1.0),
         "autoGain": prefs.auto_gain_on(),
+        "headphones": prefs.headphones_on(),
         "noiseFilter": prefs.noise_filter_level().name(),
         "voicePreset": prefs.voice_preset_level().name(),
         "volumes": prefs.volumes,
@@ -475,6 +477,16 @@ pub fn auto_gain_set(app: AppHandle, on: bool) -> Result<(), String> {
     let dir = crate::account::data_dir(&app).ok_or("no place to save the choice")?;
     let mut prefs = crate::audio_prefs::AudioPrefs::load(&dir);
     prefs.auto_gain = Some(on);
+    prefs.save(&dir).map_err(|e| e.to_string())
+}
+
+/// Says whether the player wears headphones (echo cancelling off). Takes effect the next time the player
+/// joins voice.
+#[tauri::command]
+pub fn headphones_set(app: AppHandle, on: bool) -> Result<(), String> {
+    let dir = crate::account::data_dir(&app).ok_or("no place to save the choice")?;
+    let mut prefs = crate::audio_prefs::AudioPrefs::load(&dir);
+    prefs.headphones = Some(on);
     prefs.save(&dir).map_err(|e| e.to_string())
 }
 

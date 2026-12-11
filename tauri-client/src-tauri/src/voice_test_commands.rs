@@ -29,6 +29,7 @@ pub fn voice_test_record(
             output: prefs.output.clone(),
             mic_gain: prefs.mic_gain.unwrap_or(1.0),
             auto_gain: prefs.auto_gain_on(),
+            headphones: prefs.headphones_on(),
             noise_filter: prefs.noise_filter_level(),
         },
     )

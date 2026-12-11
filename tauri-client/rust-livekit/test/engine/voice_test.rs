@@ -77,6 +77,7 @@ fn voice_test_records_and_plays_back() {
             output: None,
             mic_gain: 1.0,
             auto_gain: true,
+            headphones: false,
             noise_filter: NoiseFilter::Standard,
         },
     )

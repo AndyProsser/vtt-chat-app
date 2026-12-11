@@ -35,13 +35,13 @@ fn gain_at(preset: VoicePreset, hz: f32) -> f32 {
 }
 
 #[test]
-fn natural_adds_body_and_a_soft_top() {
+fn natural_adds_body_and_gives_back_a_little_air() {
     assert!(gain_at(VoicePreset::from_name("natural").unwrap(), 100.0) >= 1.5);
     assert!(gain_at(VoicePreset::from_name("natural").unwrap(), 250.0) >= 2.0);
-    assert!(
-        gain_at(VoicePreset::from_name("natural").unwrap(), 12_000.0) < 0.0,
-        "the top is no longer lifted"
-    );
+    // The noise filter takes 2 to 6 dB off the top of a voice (examples/voice_spectrum.rs, 2026-12-11);
+    // Natural gives some of it back, gently, without becoming brighter than it is deep.
+    let air = gain_at(VoicePreset::from_name("natural").unwrap(), 12_000.0);
+    assert!((0.5..=2.5).contains(&air), "{air:.1} dB at 12 kHz");
 }
 
 #[test]

@@ -18,6 +18,7 @@ import {
   audioDevices,
   audioEngineSet,
   autoGainSet,
+  headphonesSet,
   micGainSet,
   soundboardMonitorSet,
   noiseFilterSet,
@@ -65,6 +66,7 @@ export function AudioSection() {
   const [chosen, setChosen] = useState<'mixer' | 'platform'>();
   const [gain, setGain] = useState<number>();
   const [auto, setAuto] = useState<boolean>();
+  const [phones, setPhones] = useState<boolean>();
   const [filter, setFilter] = useState<NoiseFilterLevel>();
   const [tone, setTone] = useState<string>();
   // The voice test is tucked away until asked for: the icon before Voice tone shows and hides it.
@@ -218,6 +220,21 @@ export function AudioSection() {
             <span className="vtt-muted">
               Keeps quiet and loud talkers at a similar level. Switch it off to set the volume
               yourself. Takes effect the next time you join voice.
+            </span>
+            <SettingRow label="I use headphones">
+              <Switch
+                aria-label="I use headphones"
+                checked={phones ?? engine.headphones}
+                onCheckedChange={(on) => {
+                  setPhones(on);
+                  void headphonesSet(on).catch((e: unknown) => setError(accountErrorMessage(e)));
+                }}
+              />
+            </SettingRow>
+            <span className="vtt-muted">
+              Turns echo cancelling off, which keeps the crisp top of your voice. Only for
+              headphones or a headset: on speakers, others would hear themselves echo. Takes effect
+              the next time you join voice.
             </span>
             {running && (
               <SettingRow label="Microphone volume">

@@ -124,6 +124,10 @@ pub struct Denoiser {
     /// The first block RNNoise returns is a fade-in from nothing; it is dropped, so there is one block
     /// (10 ms) of silence-then-voice at the start of a call rather than a click.
     first: bool,
+    /// The previous input block. RNNoise's output is one block (10 ms) late, so `Light` blends its
+    /// filtered sound with this, not with the current block: blending with the current block made a
+    /// 10 ms comb filter (deep notches every 100 Hz, from 50 Hz up), a thin, phasey "car radio" sound.
+    previous: Vec<f32>,
     hum: Vec<Notch>,
 }
 
@@ -136,6 +140,7 @@ impl Denoiser {
             gate: 1.0,
             pending: std::collections::VecDeque::new(),
             first: true,
+            previous: vec![0.0; BLOCK],
             hum: HUM_HZ.iter().map(|f| Notch::new(*f, 48_000.0)).collect(),
         }
     }
@@ -155,6 +160,7 @@ impl Denoiser {
     pub fn process(&mut self, block: &[f32]) -> Vec<f32> {
         debug_assert_eq!(block.len(), BLOCK);
         if self.level == NoiseFilter::Off {
+            self.previous.copy_from_slice(block);
             return block.to_vec();
         }
         // Hum first, so the network is not asked to judge a steady tone.
@@ -164,11 +170,13 @@ impl Denoiser {
             .collect();
         let mut clean = vec![0.0f32; BLOCK];
         let speech = self.state.process_frame(&mut clean, &input);
+        // The dry sound in step with RNNoise's output, which is one block late.
+        let dry = std::mem::replace(&mut self.previous, block.to_vec());
         if std::mem::take(&mut self.first) {
             return block.to_vec();
         }
         let wet = self.level.wet();
-        let mixed: Vec<f32> = block
+        let mixed: Vec<f32> = dry
             .iter()
             .zip(&clean)
             .map(|(dry, wetted)| wet * (wetted / SCALE) + (1.0 - wet) * dry)

@@ -407,6 +407,8 @@ export interface AudioEngineState {
   micGain: number;
   /** Adjust the microphone volume automatically (chosen for the next call). */
   autoGain: boolean;
+  /** The player wears headphones: no echo cancelling, so the top of the voice is kept (next call). */
+  headphones: boolean;
   /** Background-noise filter strength (new engine only). */
   noiseFilter: NoiseFilterLevel;
   /** The tone of your voice as others hear it (new engine only). */
@@ -418,7 +420,6 @@ export const audioEngineSet = (engine: 'mixer' | 'platform') =>
   invoke<void>('audio_engine_set', { engine });
 /** Microphone volume, 0 to 4 (new engine only). */
 export const micGainSet = (gain: number) => invoke<void>('mic_gain_set', { gain });
-/** Automatic microphone volume on or off; takes effect the next time you join voice. */
 /** Background-noise filter strength; saved, and applied now if the new engine is in a call. */
 export const noiseFilterSet = (level: NoiseFilterLevel) =>
   invoke<void>('noise_filter_set', { level });
@@ -430,7 +431,10 @@ export const voiceTestPlay = (preset: string) => invoke<void>('voice_test_play',
 export const voiceTestStop = () => invoke<void>('voice_test_stop');
 export const voiceTestClear = () => invoke<void>('voice_test_clear');
 export const voiceTestStatus = () => invoke<VoiceTestStatus>('voice_test_status');
+/** Automatic microphone volume on or off; takes effect the next time you join voice. */
 export const autoGainSet = (on: boolean) => invoke<void>('auto_gain_set', { on });
+/** Headphones on or off (echo cancelling off or on); takes effect the next time you join voice. */
+export const headphonesSet = (on: boolean) => invoke<void>('headphones_set', { on });
 /** The microphone's level right now, 0 to 1, or `null` when the new engine is not running. */
 export const micLevel = () => invoke<number | null>('mic_level');
 /** One person's volume, 0 to 2 (new engine only). */

@@ -10,6 +10,10 @@ fn an_old_file_without_the_new_fields_still_loads() {
         prefs.auto_gain_on(),
         "automatic volume is on unless switched off"
     );
+    assert!(
+        !prefs.headphones_on(),
+        "echo cancelling stays on unless the player says headphones"
+    );
 }
 
 #[test]
@@ -57,6 +61,7 @@ fn engine_gain_and_volumes_round_trip() {
         engine: Some("mixer".into()),
         mic_gain: Some(1.5),
         auto_gain: Some(false),
+        headphones: Some(true),
         noise_filter: Some("strong".into()),
         voice_preset: Some("warm".into()),
         ..Default::default()
@@ -66,6 +71,7 @@ fn engine_gain_and_volumes_round_trip() {
     assert_eq!(back, prefs);
     assert!(back.uses_mixer());
     assert!(!back.auto_gain_on());
+    assert!(back.headphones_on());
     assert_eq!(
         back.noise_filter_level(),
         rust_livekit::engine::denoise::NoiseFilter::Strong

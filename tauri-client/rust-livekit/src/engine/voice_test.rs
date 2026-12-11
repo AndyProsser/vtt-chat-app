@@ -52,6 +52,8 @@ pub struct TestSettings {
     pub output: Option<String>,
     pub mic_gain: f32,
     pub auto_gain: bool,
+    /// No echo cancelling (the player wears headphones).
+    pub headphones: bool,
     pub noise_filter: NoiseFilter,
 }
 
@@ -171,6 +173,7 @@ impl VoiceTest {
         let duplex = Duplex::new(
             // The same processing as a call: WebRTC's noise suppression only when RNNoise is off.
             ProcessingOptions {
+                echo_cancellation: !settings.headphones,
                 gain_control: settings.auto_gain,
                 noise_suppression: settings.noise_filter == NoiseFilter::Off,
                 ..Default::default()
