@@ -152,3 +152,58 @@ fn speech_next_to_the_microphone_survives_while_the_speakers_are_cancelled() {
         rms(&got)
     );
 }
+
+/// The level of a steady tone after `seconds` through `options`, relative to what went in (dB), over the
+/// last second. Nothing is played on the speakers.
+fn tone_gain_db(options: ProcessingOptions, hz: f32, seconds: usize) -> f32 {
+    let mut p = Processing::new(options);
+    let mut t = 0usize;
+    let (mut input, mut output) = (Vec::new(), Vec::new());
+    for _ in 0..seconds * 100 {
+        let block: Vec<f32> = (0..BLOCK)
+            .map(|_| {
+                t += 1;
+                0.2 * (2.0 * std::f32::consts::PI * hz * t as f32 / 48_000.0).sin()
+            })
+            .collect();
+        p.played(&[0.0; BLOCK]);
+        output.extend(p.clean(&block));
+        input.extend(block);
+    }
+    let last = input.len() - 48_000;
+    20.0 * (rms(&output[last..]) / rms(&input[last..])).log10()
+}
+
+fn headphones() -> ProcessingOptions {
+    ProcessingOptions {
+        echo_cancellation: false,
+        noise_suppression: false,
+        gain_control: false,
+        high_pass: true,
+    }
+}
+
+#[test]
+fn with_headphones_the_top_of_the_voice_is_kept() {
+    // The echo canceller makes WebRTC work at 32 kHz inside, which removes everything above about 12 kHz.
+    // Without it (and with our own high-pass) a 16 kHz tone passes untouched.
+    let kept = tone_gain_db(headphones(), 16_000.0, 2);
+    assert!(kept > -1.0, "with headphones: {kept:.1} dB");
+    let cancelled = tone_gain_db(
+        ProcessingOptions {
+            echo_cancellation: true,
+            ..headphones()
+        },
+        16_000.0,
+        2,
+    );
+    assert!(cancelled < -6.0, "with echo cancelling: {cancelled:.1} dB");
+}
+
+#[test]
+fn our_high_pass_takes_out_rumble_and_leaves_the_voice() {
+    let rumble = tone_gain_db(headphones(), 30.0, 2);
+    assert!(rumble < -12.0, "30 Hz: {rumble:.1} dB");
+    let voice = tone_gain_db(headphones(), 300.0, 2);
+    assert!(voice.abs() < 1.0, "300 Hz: {voice:.1} dB");
+}

@@ -30,8 +30,49 @@ impl Default for ProcessingOptions {
 
 /// One canceller shared by the capture side (`clean`) and the playback side (`played`). 10 ms mono
 /// blocks at 48 kHz in, the same out.
+///
+/// WebRTC's processing runs at 32 kHz inside whenever its echo canceller, high-pass or noise suppression is
+/// on, so everything above about 12 kHz is lost (-18 dB at 18 kHz, measured with `examples/voice_spectrum.rs`
+/// on 2026-12-11); gain control alone leaves the full band alone. So without echo cancelling (headphones) the
+/// high-pass is ours, a Butterworth at [`HIGH_PASS_HZ`], and WebRTC sees only gain control.
 pub struct Processing {
     apm: AudioProcessingModule,
+    high_pass: Option<HighPass>,
+}
+
+/// Our own high-pass: what WebRTC's does (take out rumble, desk thumps and breath pops), at the full band.
+pub const HIGH_PASS_HZ: f32 = 80.0;
+
+/// A second-order Butterworth high-pass (Q 0.707).
+struct HighPass {
+    b: [f32; 3],
+    a: [f32; 2],
+    z: [f32; 2],
+}
+
+impl HighPass {
+    fn new(cutoff_hz: f32) -> Self {
+        let w0 = 2.0 * std::f32::consts::PI * cutoff_hz / SAMPLE_RATE as f32;
+        let alpha = w0.sin() / (2.0 * std::f32::consts::FRAC_1_SQRT_2);
+        let cos = w0.cos();
+        let a0 = 1.0 + alpha;
+        Self {
+            b: [
+                (1.0 + cos) / 2.0 / a0,
+                -(1.0 + cos) / a0,
+                (1.0 + cos) / 2.0 / a0,
+            ],
+            a: [-2.0 * cos / a0, (1.0 - alpha) / a0],
+            z: [0.0; 2],
+        }
+    }
+
+    fn process(&mut self, x: f32) -> f32 {
+        let y = self.b[0] * x + self.z[0];
+        self.z[0] = self.b[1] * x - self.a[0] * y + self.z[1];
+        self.z[1] = self.b[2] * x - self.a[1] * y;
+        y
+    }
 }
 
 fn to_i16(block: &[f32]) -> Vec<i16> {
@@ -43,13 +84,16 @@ fn to_i16(block: &[f32]) -> Vec<i16> {
 
 impl Processing {
     pub fn new(options: ProcessingOptions) -> Self {
+        // The echo canceller forces WebRTC's high-pass on anyway; without it, ours keeps the full band.
+        let own_high_pass = options.high_pass && !options.echo_cancellation;
         Self {
             apm: AudioProcessingModule::new(
                 options.echo_cancellation,
                 options.gain_control,
-                options.high_pass,
+                options.high_pass && !own_high_pass,
                 options.noise_suppression,
             ),
+            high_pass: own_high_pass.then(|| HighPass::new(HIGH_PASS_HZ)),
         }
     }
 
@@ -71,7 +115,10 @@ impl Processing {
     /// A block from the microphone, returned with echo, noise and (optionally) level problems removed.
     pub fn clean(&mut self, block: &[f32]) -> Vec<f32> {
         debug_assert_eq!(block.len(), BLOCK);
-        let mut samples = to_i16(block);
+        let mut samples = match &mut self.high_pass {
+            Some(filter) => to_i16(&block.iter().map(|s| filter.process(*s)).collect::<Vec<_>>()),
+            None => to_i16(block),
+        };
         let _ = self.apm.process_stream(&mut samples, SAMPLE_RATE as i32, 1);
         samples
             .iter()

@@ -17,6 +17,7 @@ function reply(command: string): unknown {
         active: null,
         micGain: 1,
         autoGain: true,
+        headphones: false,
         noiseFilter: 'standard',
         voicePreset: 'natural',
         volumes: {},
@@ -127,5 +128,24 @@ describe('Settings → Audio: the voice test behind an icon', () => {
     await settle();
     expect(state.calls).toContain('voice_test_stop');
     expect(state.phase).toBe('idle');
+  });
+});
+
+describe('Settings → Audio: headphones', () => {
+  it('starts off and saves the choice when switched on', async () => {
+    await act(async () =>
+      root.render(
+        <Theme>
+          <AudioSection />
+        </Theme>,
+      ),
+    );
+    await settle();
+    const phones = host.querySelector('[aria-label="I use headphones"]') as HTMLButtonElement;
+    expect(phones.getAttribute('aria-checked')).toBe('false');
+    await act(async () => phones.click());
+    await settle();
+    expect(state.calls).toContain('headphones_set');
+    expect(phones.getAttribute('aria-checked')).toBe('true');
   });
 });

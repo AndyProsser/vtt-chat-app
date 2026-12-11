@@ -40,6 +40,7 @@ async fn mixer_client(url: &str, token: &str) -> LiveKitClient {
         Arc::new(|_| {}),
         AudioBackend::Mixer,
         true,
+        false,
         crate::engine::denoise::NoiseFilter::Off,
     )
     .await
