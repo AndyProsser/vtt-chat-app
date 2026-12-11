@@ -28,6 +28,14 @@ const entry = (over: Partial<MemoryEntry> = {}): MemoryEntry => ({
 });
 
 describe('parseMemoryUpdate', () => {
+  it('drops the "also" a model copies from the memory lines into other names (0.8.4)', () => {
+    expect(
+      parseMemoryUpdate(
+        'npc | Brother Aurelio | also Friar Aurelio, also Magistrate Corvane Thessaly | Fled.',
+      )?.[0]?.aliases,
+    ).toEqual(['Friar Aurelio', 'Magistrate Corvane Thessaly']);
+  });
+
   it('reads kind | name | aliases | gist lines, forgiving bullets and quoting', () => {
     const out = parseMemoryUpdate(
       'Entries:\n- npc | **Lord Ravenshade** | Ravenshade, the Lord | Rules Blackstone Keep.\n2. place | Blackstone Keep | none | A fortress.\nquest | Find the caravan | n/a | The party took it up.',
@@ -84,6 +92,31 @@ describe('applyMemoryUpdate', () => {
       lastSeen: 100,
     });
     expect(out[0]!.timesSeen).toBe(entry().timesSeen + 1);
+  });
+
+  it('holds what the session said of a DM’s entry as a proposed gist, only when it says something new (0.8.4)', () => {
+    const mine = { ...entry(), dmOwned: true, gist: 'The DM’s words.' };
+    const [news] = applyMemoryUpdate(
+      [mine],
+      [{ kind: 'npc', name: 'Gary', aliases: [], gist: 'Promised 400 gold for the Ledger.' }],
+      ctx,
+    );
+    expect(news).toMatchObject({
+      gist: 'The DM’s words.',
+      proposedGist: 'Promised 400 gold for the Ledger.',
+    });
+    const [same] = applyMemoryUpdate(
+      [mine],
+      [{ kind: 'npc', name: 'Gary', aliases: [], gist: 'The DM’s words.' }],
+      ctx,
+    );
+    expect(same!.proposedGist).toBeUndefined();
+    const [learned] = applyMemoryUpdate(
+      [entry()],
+      [{ kind: 'npc', name: 'Gary', aliases: [], gist: 'Sold a lantern.' }],
+      ctx,
+    );
+    expect(learned!.proposedGist).toBeUndefined();
   });
 
   it('updates a known entry by name or alias and counts the session once', () => {

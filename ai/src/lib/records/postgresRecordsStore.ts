@@ -613,6 +613,10 @@ export class PostgresRecordsStore implements RecordsStore {
         const seen = `last_seen = $3, times_seen = $4, last_recording_id = $5`;
         const text = `aliases = CASE WHEN dm_owned THEN aliases ELSE $6::jsonb END,
                       gist = CASE WHEN dm_owned THEN gist ELSE $7 END`;
+        // What the session would have said of a DM's entry waits for the DM as a suggested update (0.8.4).
+        const pending = `pending_gist = CASE WHEN dm_owned AND $8::text IS NOT NULL THEN $8 ELSE pending_gist END,
+                         pending_gist_recording_id = CASE WHEN dm_owned AND $8::text IS NOT NULL THEN $5
+                                                          ELSE pending_gist_recording_id END`;
         const args = [
           e.id,
           campaignId,
@@ -623,8 +627,8 @@ export class PostgresRecordsStore implements RecordsStore {
           e.gist,
         ];
         const updated = await client.query(
-          `UPDATE glossary_terms SET ${seen}, ${text} WHERE id = $1 AND campaign_id = $2`,
-          args,
+          `UPDATE glossary_terms SET ${seen}, ${text}, ${pending} WHERE id = $1 AND campaign_id = $2`,
+          [...args, e.proposedGist?.slice(0, 400) ?? null],
         );
         if ((updated.rowCount ?? 0) > 0) continue;
         // New to memory. A same-spelled glossary term (any case) of a kind memory skips is the one meant.
