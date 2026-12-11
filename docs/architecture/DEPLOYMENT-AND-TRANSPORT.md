@@ -312,7 +312,10 @@ summary-only kind of its own through Anthropic's SDK, opt-in, with its key in `.
   session, or when the remote stops answering. A fallback model the remote does not have is skipped.
   A model that has choked on **two** asks of one job is not asked again in that job: later chapters start on the next
   remote model, and the log says `ministral-3:8b gave up on 2 asks; this job starts on qwen3.5:9b from now on`. It
-  never moves the start onto local CPU, and a stall or a missing model does not count. When a later model answers after
+  never moves the start onto local CPU, and a stall or a missing model does not count. With the fallback switched off
+  (`ai.fallback.enabled false`, right for a server whose CPU cannot run an LLM at a useful speed), even every remote
+  model choking never reaches local CPU: the job fails that attempt and retries on the remote. With it off, prompts are
+  also sized to the remote's own context window rather than capped at local's 8k. When a later model answers after
   a climb, the log says which (`qwen3.5:9b answered after ministral-3:8b was refused`).
 
 ```mermaid

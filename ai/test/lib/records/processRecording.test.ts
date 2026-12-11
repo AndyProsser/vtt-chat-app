@@ -1564,6 +1564,26 @@ describe('campaign memory (Stage 12 F)', () => {
         expect(local).toHaveLength(0);
       });
 
+      it('never reaches local CPU with the fallback off, even when every model on the 1080 chokes (0.8.3)', async () => {
+        const settings = setAiSetting(remoteSettings(), 'ai.fallback.enabled', 'false');
+        records.aiSettings = settings;
+        const asked: { model: string; temperature: number; prompt: string }[] = [];
+        const local: string[] = [];
+        await handler({
+          transcribeAudioFile: async () => say(talk),
+          rungs: { scribe: [working(local)], story: [working(local)] },
+          buildProviders: (_s, d) =>
+            buildJobProviders(settings, {
+              ...d,
+              fetchImpl: gpu(['qwen3.5:9b', 'llama3.1:8b', 'ministral-3:8b'], asked),
+            }),
+        })
+          .run({ ...job(), attempts: 1 })
+          .catch(() => undefined);
+        expect(asked.length).toBeGreaterThan(0);
+        expect(local).toHaveLength(0);
+      });
+
       it('reaches local CPU only when every model on the 1080 chokes', async () => {
         const { local } = await run(['qwen3.5:9b', 'llama3.1:8b', 'ministral-3:8b']);
         expect(local.length).toBeGreaterThan(0);

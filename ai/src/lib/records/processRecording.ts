@@ -582,7 +582,12 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
                     (role === 'scribe' ? models.scribe : models.bard)(prompt),
                 },
               ];
-      const all = [...remote, ...local].map(held);
+      // With the fallback off the operator has said "wait for the remote, never local" (a slow CPU would take days): when
+      // every remote model chokes, the call fails and the job's retry tries the remote again, instead of local CPU.
+      const all = [
+        ...remote,
+        ...(remote.length > 0 && !settings.fallback.enabled ? [] : local),
+      ].map(held);
       // Where this attempt starts, and the reviewer one model further on, stay among the remote's models when there are
       // any: a retry or a second opinion is never a reason to drop to local CPU.
       const last = remote.length > 0 ? remote.length - 1 : all.length - 1;
