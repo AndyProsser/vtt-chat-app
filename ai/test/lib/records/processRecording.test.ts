@@ -1067,6 +1067,33 @@ describe('campaign memory (Stage 12 F)', () => {
     });
   });
 
+  describe('links to earlier sessions in the DM brief (0.8.4)', () => {
+    it('adds a "From earlier sessions" section after the Chronicler’s own words, with no extra model call', async () => {
+      records.memory.set('camp-1', [gary]);
+      records.recordings.set('rec-0', {
+        id: 'rec-0',
+        campaignId: 'camp-1',
+        startedAt: Date.UTC(2026, 10, 21, 19),
+        stoppedAt: Date.UTC(2026, 10, 21, 22),
+        status: 'processed',
+      });
+      await handlerWith('npc | Mabel Thrupp | none | Ferries the party.').run(job());
+      const calls = prompts.length;
+      const brief = (await records.getSummary(REC, 'dm-only', ''))!.text;
+      expect(brief.startsWith('told')).toBe(true);
+      expect(brief).toContain('## From earlier sessions');
+      expect(brief).toContain(
+        '- **Gary the Grumpy Gnome** (person, first met 21 Nov): Sells lanterns in Dunmere and owes the party a favour.',
+      );
+      expect(prompts).toHaveLength(calls);
+    });
+
+    it('leaves the brief as the Chronicler wrote it when memory is off or nothing comes back', async () => {
+      await handlerWith('npc | Mabel Thrupp | none | Ferries the party.').run(job());
+      expect((await records.getSummary(REC, 'dm-only', ''))!.text).toBe('told');
+    });
+  });
+
   it('holds a near-miss name for the DM instead of making a second entry', async () => {
     records.memory.set('camp-1', [gary]);
     await handlerWith('npc | Gary the Grumpy Gnom | none | Sold a lantern again.').run(job());

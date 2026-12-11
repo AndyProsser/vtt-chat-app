@@ -10,6 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Links to earlier sessions in the DM brief.** After each session the DM brief ends with a "From earlier sessions"
+  section: every person, place, group or thing that night's notes name and that the campaign met before, when it was
+  first met, what was known of it before that night, and up to two of its links to other entries (a link found that
+  night is marked "new tonight"). It is built from campaign memory alone, with no AI call, so it cannot invent a link
+  and adds nothing to processing time. The Chronicler's own words are left exactly as written, and a reprocess replaces
+  the section instead of adding a second one. Recall searches it with the rest of the brief. Nothing for the DM to do.
+
 ## [0.8.3] - 2026-12-11
 
 **Better tales from long sessions.** The records worker now checks its own notes, tales and memory against what was

@@ -42,6 +42,7 @@ import {
   type ConnectionsAnswer,
 } from '../connections.js';
 import { buildMemoryPackage } from '../memoryPackage.js';
+import { addEarlierLinksToBrief, NO_SPEECH_TEXT } from './briefLinks.js';
 import { groundedFallbackUpdate, missingFromMemory, namedInNotes } from '../quality/gaps.js';
 import { ungroundedInTale } from '../quality/grounding.js';
 import { keyOf, nearMiss } from '../names.js';
@@ -755,7 +756,7 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
           kind,
           subject,
           visibility,
-          text: 'No speech or typed chat was detected in this recording.',
+          text: NO_SPEECH_TEXT,
           modelCalls: 0,
           createdAt: now(),
         });
@@ -802,6 +803,25 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         seen.memoryNote = `memory not updated: ${String(error).slice(0, 200)}`;
         log(`${recording.id}: campaign memory not updated: ${String(error)}`);
       });
+    }
+
+    // Cross-session links in the DM's brief (0.8.4): built from memory as this session left it, no model call. Never
+    // a reason to fail a job whose brief is written; the Chronicler's own words are left as they are.
+    const briefPlan = plan.find((p) => p.kind === 'dm-only');
+    if (memoryOn && briefPlan && utterances.length > 0) {
+      await addEarlierLinksToBrief(deps.records, {
+        recordingId: recording.id,
+        campaignId: recording.campaignId,
+        subject: briefPlan.subject,
+        known,
+        knownRelations,
+      })
+        .then((n) => {
+          if (n > 0) log(`${recording.id}: DM brief: ${n} links to earlier sessions`);
+        })
+        .catch((error: unknown) => {
+          log(`${recording.id}: DM brief: links to earlier sessions not added: ${String(error)}`);
+        });
     }
 
     await deps.records.setRecordingStatus(recording.id, 'processed');
