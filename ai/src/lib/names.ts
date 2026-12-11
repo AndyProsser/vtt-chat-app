@@ -86,17 +86,49 @@ const SAME_LETTERS_MIN = 8;
 /**
  * Two spellings with the same letters give or take one, spaces ignored: "Pen Hollow" for "Penhallow", which the
  * per-word rule of {@link nearMiss} cannot see because the words do not line up (0.8.3, the stress run's misheard name).
+ * One may also match a run of the other's words (0.8.4): "Pen Hollow" for "Ser Alaric Penhallow", the surname misheard
+ * on its own, or "Alaric Pen Hollow" for it without the title. The letters compared must be at least eight long.
  */
 export function sameLetters(a: string, b: string): boolean {
   return sameLettersKeys(keyOf(a), keyOf(b));
 }
 
+/** The letters of every run of one or more neighbouring words, spaces dropped: "ser alaric" gives ser, alaric, seralaric. */
+function wordRuns(key: string): string[] {
+  const words = key.split(' ');
+  const runs: string[] = [];
+  for (let i = 0; i < words.length; i++)
+    for (let j = i + 1; j <= words.length; j++) runs.push(words.slice(i, j).join(''));
+  return runs;
+}
+
+/** Whether `whole` and `run` are the same letters, one letter off at most, both long enough to compare. */
+function oneOff(whole: string, run: string): boolean {
+  if (whole.length < SAME_LETTERS_MIN || run.length < SAME_LETTERS_MIN) return false;
+  // One letter off can only be one length off: a cheap test first, since the sweep compares every pair of entries.
+  if (Math.abs(whole.length - run.length) > 1) return false;
+  return editDistance(whole, run) <= 1;
+}
+
 /** {@link sameLetters} on two names already made keys. */
 export function sameLettersKeys(keyA: string, keyB: string): boolean {
+  if (keyA === '' || keyB === '' || keyA === keyB) return false;
   const ka = keyA.replace(/ /g, '');
   const kb = keyB.replace(/ /g, '');
+  if (ka === kb) return true;
   if (ka.length < SAME_LETTERS_MIN || kb.length < SAME_LETTERS_MIN) return false;
-  // One letter off can only be one length off: a cheap test first, since the sweep compares every pair of entries.
-  if (Math.abs(ka.length - kb.length) > 1) return false;
-  return editDistance(ka, kb) <= 1;
+  return wordRuns(keyB).some((r) => oneOff(ka, r)) || wordRuns(keyA).some((r) => oneOff(kb, r));
+}
+
+/**
+ * The one test for "probably the same name under another spelling", shared by the per-session memory update and the
+ * sweep over every entry, so a name the sweep would fold is never made a new entry in the first place (0.8.4).
+ */
+export function alikeKeys(keyA: string, keyB: string): boolean {
+  return nearMissKeys(keyA, keyB) || sameLettersKeys(keyA, keyB);
+}
+
+/** {@link alikeKeys} on two names. */
+export function alike(a: string, b: string): boolean {
+  return alikeKeys(keyOf(a), keyOf(b));
 }

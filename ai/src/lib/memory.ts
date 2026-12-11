@@ -7,7 +7,7 @@
  * five sessions later works by name or alias, and a CPU-only server only ever puts a few hundred words of it in a prompt.
  */
 
-import { keyOf, namesOf, nearMiss, nearMissKeys, sameLettersKeys } from './names.js';
+import { alike, alikeKeys, keyOf, namesOf } from './names.js';
 
 export const MEMORY_KINDS = [
   'npc',
@@ -282,7 +282,7 @@ export function planMemoryUpdate(
       .find((e) => e !== undefined);
     if (!match) {
       const near = known.find((e) =>
-        [e.name, ...e.aliases].some((n) => [u.name, ...u.aliases].some((m) => nearMiss(n, m))),
+        [e.name, ...e.aliases].some((n) => [u.name, ...u.aliases].some((m) => alike(n, m))),
       );
       if (near) {
         const key = `${near.id}|${keyOf(u.name)}`;
@@ -441,9 +441,7 @@ export function findDuplicateEntries(entries: readonly MemoryEntry[]): MemorySug
       const a = unique[i]!;
       const b = unique[j]!;
       if (a.kind !== b.kind) continue;
-      const alike = keys[i]!.some((x) =>
-        keys[j]!.some((y) => x === y || nearMissKeys(x, y) || sameLettersKeys(x, y)),
-      );
+      const alike = keys[i]!.some((x) => keys[j]!.some((y) => x === y || alikeKeys(x, y)));
       const suggestion = alike ? foldSuggestion(a, b) : undefined;
       if (suggestion) out.push(suggestion);
     }

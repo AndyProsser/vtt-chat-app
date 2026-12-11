@@ -34,6 +34,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **A misheard name waits for the DM instead of becoming a new person.** When the transcript mishears part of a
+  known name ("Pen Hollow" or "Alaric Pen Hollow" for Ser Alaric Penhallow), campaign memory now holds it as a
+  suggested merge on the known entry, as it already did for one-letter slips, instead of making a second entry first.
 - **The Light noise filter no longer makes voices thin and phasey.** Light blends the filtered voice with the original, but the filter's output runs 10 ms late, and the two were mixed out of step. That cut deep notches every 100 Hz, a hollow "car radio" sound with a faint echo. They are now lined up. Standard and Strong were not affected.
 
 ## [0.8.3] - 2026-12-11
