@@ -17,6 +17,11 @@ CLOUDFLARE_API_TOKEN=token-should-hide
 CLOUDFLARE_TUNNEL_TOKEN=tunnel-should-hide
 SMTP_CREDENTIALS=creds-should-hide
 DATABASE_URL=postgres://vtt:url-pw-should-hide@postgres:5432/vtt
+R2_SECRET_KEY=digit-should-hide
+export S3_ACCESS_KEY=export-should-hide
+  OIDC_CLIENT_SECRET=indent-should-hide
+smtp_password=lower-should-hide
+OAUTH_PRIVATE_PEM=private-should-hide
 ENV
 
 shown=$("$tmp/vtt-admin" config show)

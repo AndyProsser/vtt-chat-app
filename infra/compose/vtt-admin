@@ -60,9 +60,10 @@ case ${1:-} in
   config)
     case ${2:-show} in
       show)
-        # Secrets are hidden (any name with PASS, SECRET, KEY, TOKEN or CREDENTIAL in it, and a password inside a URL);
+        # Secrets are hidden (any name with PASS, SECRET, KEY, TOKEN, CREDENTIAL, AUTH or PRIVATE in it, any case, digits
+        # and a leading `export` allowed, and a password inside a URL);
         # everything else is shown as written. TOKEN was missing until 0.8.3, so a Cloudflare token was shown in full.
-        sed -E 's/^([A-Z_]*(PASS|SECRET|KEY|TOKEN|CREDENTIAL)[A-Z_]*)=.*/\1=(hidden)/; s#(://[^:/@]*:)[^@]*@#\1(hidden)@#' .env
+        sed -E 's/^([[:space:]]*(export[[:space:]]+)?[A-Za-z0-9_]*(PASS|SECRET|KEY|TOKEN|CREDENTIAL|AUTH|PRIVATE)[A-Za-z0-9_]*)=.*/\1=(hidden)/I; s#(://[^:/@]*:)[^@]*@#\1(hidden)@#' .env
         ;;
       set)
         key=${3:-} val=${4:-}
