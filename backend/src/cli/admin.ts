@@ -271,6 +271,10 @@ function settingValues(s: InstanceSettings): [string, string | null][] {
     ['ai.llm.url', s.ai.llm.url],
     ['ai.llm.model', s.ai.llm.model],
     ['ai.llm.context', s.ai.llm.context === null ? 'none' : String(s.ai.llm.context)],
+    [
+      'ai.llm.fallback-models',
+      s.ai.llm.fallbackModels.length === 0 ? 'none' : s.ai.llm.fallbackModels.join(', '),
+    ],
     ['ai.fallback.enabled', String(s.ai.fallback.enabled)],
     ['ai.fallback.after-seconds', String(s.ai.fallback.afterSeconds)],
     ['ai.fallback.retry-seconds', String(s.ai.fallback.retrySeconds)],

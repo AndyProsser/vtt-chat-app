@@ -182,6 +182,22 @@ describe('settings', () => {
     expect(await run('settings set ai.llm.context -1')).not.toBe(0);
   });
 
+  it('sets and shows ai.llm.fallback-models, or "none" by default (0.8.3)', async () => {
+    out.length = 0;
+    await run('settings show');
+    expect(out.join('\n')).toMatch(/ai\.llm\.fallback-models\s+none/);
+    out.length = 0;
+    expect(await run('settings set ai.llm.fallback-models qwen3.5:9b,llama3.1:8b')).toBe(0);
+    expect(out.join('\n')).toContain('qwen3.5:9b, llama3.1:8b');
+    expect((await store.getSettings()).ai.llm.fallbackModels).toEqual([
+      'qwen3.5:9b',
+      'llama3.1:8b',
+    ]);
+    out.length = 0;
+    await run('settings show');
+    expect(out.join('\n')).toMatch(/ai\.llm\.fallback-models\s+qwen3\.5:9b, llama3\.1:8b/);
+  });
+
   it('sets the tale length and content, and turns storytellers off but never the Tavern Bard', async () => {
     expect(await run('settings set ai.tale.length short')).toBe(0);
     expect(await run('settings set ai.tale.content clean')).toBe(0);
