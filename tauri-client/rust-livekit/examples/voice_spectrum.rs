@@ -121,20 +121,27 @@ fn report(name: &str, input: &[f32], output: &[f32]) {
 }
 
 fn blocks(input: &[f32], mut f: impl FnMut(&[f32]) -> Vec<f32>) -> Vec<f32> {
-    input.chunks_exact(BLOCK).flat_map(|b| f(b)).collect()
+    input
+        .as_chunks::<BLOCK>()
+        .0
+        .iter()
+        .flat_map(|b| f(b.as_slice()))
+        .collect()
 }
 
 fn apm(input: &[f32], options: ProcessingOptions, render: Option<&[f32]>) -> Vec<f32> {
     let mut p = Processing::new(options);
     p.set_delay_ms(20);
     input
-        .chunks_exact(BLOCK)
+        .as_chunks::<BLOCK>()
+        .0
+        .iter()
         .enumerate()
         .flat_map(|(i, block)| {
             let played =
                 render.map_or(vec![0.0; BLOCK], |r| r[i * BLOCK..(i + 1) * BLOCK].to_vec());
             p.played(&played);
-            p.clean(block)
+            p.clean(block.as_slice())
         })
         .collect()
 }
@@ -199,6 +206,15 @@ fn main() {
             &input,
             &apm(&input, agc, Some(&other)),
         );
+        let gain_only = ProcessingOptions {
+            gain_control: true,
+            ..off
+        };
+        report(
+            "APM auto gain only (no echo canc.)",
+            &input,
+            &apm(&input, gain_only, Some(&other)),
+        );
         let ns = ProcessingOptions {
             noise_suppression: true,
             ..aec
@@ -229,5 +245,10 @@ fn main() {
         let mut t = VoiceTone::new(VoicePreset::default());
         let full = blocks(&cleaned, |b| t.process(&d.process(b)));
         report("default chain (AEC+AGC+RNN+tone)", &input, &full);
+        let cleaned = apm(&input, gain_only, Some(&other));
+        let mut d = Denoiser::new(NoiseFilter::Standard);
+        let mut t = VoiceTone::new(VoicePreset::default());
+        let full = blocks(&cleaned, |b| t.process(&d.process(b)));
+        report("headphones chain (AGC+RNN+tone)", &input, &full);
     }
 }
