@@ -400,6 +400,46 @@ describe('glossary entries carry memory (protocol 6, row 4)', () => {
     ).toBe(404);
   });
 
+  it('accepting a suggestion that names another entry the sessions made folds that entry in (0.8.3)', async () => {
+    const alaric = await learned({ term: 'Ser Alaric Penhallow', aliases: ['Alaric'] });
+    const dup = await learned({ term: 'Ser Alaric Pen Hollow', aliases: ['Pen Hollow'] });
+    const osric = await learned({ term: 'Osric', aliases: [] });
+    await table.putGlossaryRelation({
+      id: backend.newId(),
+      campaignId: campaign,
+      fromId: dup,
+      toId: osric,
+      fact: 'arrested him at the quay',
+      firstRecordingId: null,
+      lastRecordingId: null,
+    });
+    const spelling = await nearMiss(alaric, 'Ser Alaric Pen Hollow');
+    const res = await call('POST', `${gm()}/glossary/${alaric}/pending`, dm.token, {
+      accept: true,
+      suggestionId: spelling,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.term.aliases).toEqual(
+      expect.arrayContaining(['Alaric', 'Ser Alaric Pen Hollow', 'Pen Hollow']),
+    );
+    expect(await table.getGlossaryTerm(dup)).toBeUndefined();
+    const relations = await table.listGlossaryRelations(campaign);
+    expect(relations.map((r) => [r.fromId, r.toId, r.fact])).toEqual([
+      [alaric, osric, 'arrested him at the quay'],
+    ]);
+  });
+
+  it('never folds in an entry the DM wrote themselves; the name only becomes another way to say it', async () => {
+    const alaric = await learned({ term: 'Ser Alaric Penhallow', aliases: [] });
+    const mine = await learned({ term: 'Ser Alaric Pen Hollow', aliases: [], dmOwned: true });
+    const spelling = await nearMiss(alaric, 'Ser Alaric Pen Hollow');
+    await call('POST', `${gm()}/glossary/${alaric}/pending`, dm.token, {
+      accept: true,
+      suggestionId: spelling,
+    });
+    expect(await table.getGlossaryTerm(mine)).toBeDefined();
+  });
+
   it('dismisses a near-miss spelling without changing the entry, and refuses players and strangers', async () => {
     const mabel = await learned({ aliases: [] });
     const other = await learned({ term: 'Osric', aliases: [] });

@@ -357,6 +357,39 @@ export class GmNotesService {
         next = { ...current, aliases: [...current.aliases, open.name] };
       }
     }
+    // The suggestion may name another entry the sessions made (0.8.3: a misheard name that became its own entry, found
+    // later by the worker's duplicate sweep). Accepting it folds that entry in: its other names, its links and how often
+    // it was seen move here, and it goes. An entry the DM wrote is never folded away; its name only becomes an alias.
+    const fold = accept
+      ? (await this.deps.table.listGlossary(campaignId)).find(
+          (t) =>
+            t.id !== current.id && !t.dmOwned && t.term.toLowerCase() === open.name.toLowerCase(),
+        )
+      : undefined;
+    if (fold) {
+      const names = new Set([next.term, ...next.aliases].map((n) => n.toLowerCase()));
+      const extra = fold.aliases.filter((a) => !names.has(a.toLowerCase()));
+      next = {
+        ...next,
+        aliases: [...next.aliases, ...extra].slice(0, GLOSSARY_ALIASES_MAX),
+        ...(next.timesSeen !== undefined || fold.timesSeen !== undefined
+          ? { timesSeen: (next.timesSeen ?? 0) + (fold.timesSeen ?? 0) }
+          : {}),
+      };
+      const relations = await this.deps.table.listGlossaryRelations(campaignId);
+      const pairs = new Set(relations.map((r) => `${r.fromId}|${r.toId}`));
+      for (const r of relations) {
+        if (r.fromId !== fold.id && r.toId !== fold.id) continue;
+        const fromId = r.fromId === fold.id ? current.id : r.fromId;
+        const toId = r.toId === fold.id ? current.id : r.toId;
+        if (fromId !== toId && !pairs.has(`${fromId}|${toId}`)) {
+          await this.deps.table.putGlossaryRelation({ ...r, id: this.newId(), fromId, toId });
+          pairs.add(`${fromId}|${toId}`);
+        }
+        await this.deps.table.deleteGlossaryRelation(campaignId, r.id);
+      }
+      await this.deps.table.deleteGlossaryTerm(fold.id);
+    }
     await this.deps.table.closeGlossarySuggestion(
       campaignId,
       suggestionId,

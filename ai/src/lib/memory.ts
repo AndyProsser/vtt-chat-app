@@ -7,7 +7,7 @@
  * five sessions later works by name or alias, and a CPU-only server only ever puts a few hundred words of it in a prompt.
  */
 
-import { keyOf, namesOf, nearMiss } from './names.js';
+import { keyOf, namesOf, nearMiss, sameLetters } from './names.js';
 
 export const MEMORY_KINDS = [
   'npc',
@@ -397,4 +397,46 @@ export function splitMemoryBatch(batch: readonly string[]): [string[], string[]]
   }
   const halves = batch[0] === undefined ? undefined : halveNote(batch[0]);
   return halves ? [[halves[0]], [halves[1]]] : undefined;
+}
+
+/**
+ * Entries that are probably one thing under two spellings (0.8.3): a misheard name that became its own entry ("Ser
+ * Alaric Pen Hollow" beside "Ser Alaric Penhallow"). The per-session check only compares a *new* name with the entries;
+ * this compares the entries with each other, after every session, so a duplicate made once is caught later. No model
+ * call. Each pair becomes one suggestion on the entry to keep (the DM's own, else the one seen more often, else the
+ * older), naming the other; the DM accepts it to fold that entry in, or dismisses it for good. An entry the DM wrote is
+ * never the one folded away, and two of them are left alone.
+ */
+export function findDuplicateEntries(entries: readonly MemoryEntry[]): MemorySuggestion[] {
+  const unique = [...new Map(entries.map((e) => [e.id, e])).values()];
+  const keepFirst = (a: MemoryEntry, b: MemoryEntry): boolean =>
+    !!a.dmOwned !== !!b.dmOwned
+      ? !!a.dmOwned
+      : a.timesSeen !== b.timesSeen
+        ? a.timesSeen > b.timesSeen
+        : a.firstSeen !== b.firstSeen
+          ? a.firstSeen < b.firstSeen
+          : a.name <= b.name;
+  const out: MemorySuggestion[] = [];
+  for (let i = 0; i < unique.length; i++)
+    for (let j = i + 1; j < unique.length; j++) {
+      const a = unique[i]!;
+      const b = unique[j]!;
+      if (a.kind !== b.kind || (a.dmOwned && b.dmOwned)) continue;
+      const alike = [a.name, ...a.aliases].some((x) =>
+        [b.name, ...b.aliases].some(
+          (y) => keyOf(x) === keyOf(y) || nearMiss(x, y) || sameLetters(x, y),
+        ),
+      );
+      if (!alike) continue;
+      const [keep, fold] = keepFirst(a, b) ? [a, b] : [b, a];
+      out.push({
+        entryId: keep.id,
+        name: fold.name,
+        kind: fold.kind,
+        aliases: fold.aliases,
+        gist: fold.gist,
+      });
+    }
+  return out;
 }

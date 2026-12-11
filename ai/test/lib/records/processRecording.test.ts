@@ -982,6 +982,28 @@ describe('campaign memory (Stage 12 F)', () => {
     );
   });
 
+  it('catches a duplicate made in an earlier session, and suggests folding it in (0.8.3)', async () => {
+    const alaric = {
+      ...gary,
+      id: 'm-alaric',
+      name: 'Ser Alaric Penhallow',
+      aliases: [],
+      timesSeen: 3,
+    };
+    const misheard = {
+      ...gary,
+      id: 'm-pen',
+      name: 'Ser Alaric Pen Hollow',
+      aliases: [],
+      timesSeen: 1,
+    };
+    records.memory.set('camp-1', [alaric, misheard]);
+    await handlerWith('npc | Mabel Thrupp | none | Ferries the party.').run(job());
+    expect(records.suggestions.map((x) => [x.entryId, x.name])).toEqual([
+      ['m-alaric', 'Ser Alaric Pen Hollow'],
+    ]);
+  });
+
   it('holds a near-miss name for the DM instead of making a second entry', async () => {
     records.memory.set('camp-1', [gary]);
     await handlerWith('npc | Gary the Grumpy Gnom | none | Sold a lantern again.').run(job());

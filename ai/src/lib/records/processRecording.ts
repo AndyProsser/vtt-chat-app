@@ -23,6 +23,7 @@ import {
   MEMORY_MAX_UPDATES,
   planMemoryUpdate,
   buildMemoryPrompt,
+  findDuplicateEntries,
   packMemoryBatches,
   splitMemoryBatch,
   type MemoryAnswer,
@@ -477,9 +478,12 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         log(`${recording.id}: WARNING campaign memory learned nothing: ${reason}`);
       } else if (skippedBatches > 0)
         seen.memoryNote = `${skippedBatches} of ${batches.length} parts of the session taught memory nothing (their model calls failed)`;
+      // Duplicates made in earlier sessions (0.8.3): every entry against every other, no model call. The store keeps one
+      // suggestion per entry and name, so a pair already offered (or dismissed) is not offered again.
+      const duplicates = findDuplicateEntries([...everyone.values()]);
       await deps.records.saveMemory(recording.campaignId, recording.id, changed, now(), {
         relations,
-        suggestions,
+        suggestions: [...suggestions, ...duplicates],
       });
       await deps.records.promoteRecallMarks(marks.markIds, now());
       log(

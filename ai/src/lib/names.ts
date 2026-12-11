@@ -35,7 +35,7 @@ export const mentions = (
     new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(n)}(?![\\p{L}\\p{N}])`, 'iu').test(text),
   );
 
-const editDistance = (a: string, b: string): number => {
+export const editDistance = (a: string, b: string): number => {
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const row = [i];
@@ -74,4 +74,18 @@ export function nearMiss(a: string, b: string): boolean {
     );
   const [short, long] = ta.length < tb.length ? [ta, tb] : [tb, ta];
   return short.every((w) => w.length >= 4 && long.includes(w));
+}
+
+/** The shortest a name, without its spaces, must be for {@link sameLetters} to compare it: short names collide. */
+const SAME_LETTERS_MIN = 8;
+
+/**
+ * Two spellings with the same letters give or take one, spaces ignored: "Pen Hollow" for "Penhallow", which the
+ * per-word rule of {@link nearMiss} cannot see because the words do not line up (0.8.3, the stress run's misheard name).
+ */
+export function sameLetters(a: string, b: string): boolean {
+  const ka = keyOf(a).replace(/ /g, '');
+  const kb = keyOf(b).replace(/ /g, '');
+  if (ka.length < SAME_LETTERS_MIN || kb.length < SAME_LETTERS_MIN) return false;
+  return editDistance(ka, kb) <= 1;
 }

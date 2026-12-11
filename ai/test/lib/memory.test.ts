@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyMemoryUpdate,
   buildMemoryPrompt,
+  findDuplicateEntries,
   MEMORY_GIST_MAX_WORDS,
   memoryLine,
   parseMemoryAnswer,
@@ -261,5 +262,52 @@ describe('near-miss names', () => {
         ctx,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('findDuplicateEntries (0.8.3: a misheard name made its own entry)', () => {
+  const alaric = entry({
+    id: 'a',
+    name: 'Ser Alaric Penhallow',
+    aliases: ['Alaric'],
+    timesSeen: 4,
+  });
+  const misheard = entry({
+    id: 'b',
+    name: 'Ser Alaric Pen Hollow',
+    aliases: [],
+    timesSeen: 1,
+    gist: 'Captain.',
+  });
+
+  it('suggests the misheard entry as another name of the one seen more often', () => {
+    expect(findDuplicateEntries([misheard, alaric])).toEqual([
+      { entryId: 'a', name: 'Ser Alaric Pen Hollow', kind: 'npc', aliases: [], gist: 'Captain.' },
+    ]);
+  });
+
+  it('matches near spellings the per-word rule misses (spaces moved, one letter off)', () => {
+    const a = entry({ id: 'a', name: 'Penhallow', aliases: [], timesSeen: 2 });
+    const b = entry({ id: 'b', name: 'Pen Hollow', aliases: [], timesSeen: 1 });
+    expect(findDuplicateEntries([a, b]).map((s) => [s.entryId, s.name])).toEqual([
+      ['a', 'Pen Hollow'],
+    ]);
+  });
+
+  it('leaves different people alone, and different kinds', () => {
+    const fennick = entry({ id: 'f', name: 'Fennick Roe', aliases: [] });
+    const orla = entry({ id: 'o', name: 'Orla Roe', aliases: [] });
+    const sword = entry({ id: 's', kind: 'item', name: 'Ser Alaric Penhallows', aliases: [] });
+    expect(findDuplicateEntries([fennick, orla, alaric, sword])).toEqual([]);
+  });
+
+  it('never suggests folding away an entry the DM wrote', () => {
+    const mine = { ...misheard, dmOwned: true, timesSeen: 1 };
+    const out = findDuplicateEntries([mine, { ...alaric, timesSeen: 9 }]);
+    expect(out.map((s) => s.entryId)).toEqual(['b']);
+  });
+
+  it('names each pair once', () => {
+    expect(findDuplicateEntries([alaric, misheard, alaric])).toHaveLength(1);
   });
 });
