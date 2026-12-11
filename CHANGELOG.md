@@ -10,6 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **Tales leave the real world out.** A phone ringing, a break, the Game Master or the players as people no longer
+  turn up in the session, chapter and character tales. The storyteller is told to keep to the story, and any sentence
+  that still mentions a phone, a computer, the Game Master (by role or by name), the players or a bathroom break is cut.
+  A campaign whose world has phones or computers (its memory or the DM's notes use the word) keeps them. Dice and rules
+  are only asked to be told as what they did, not cut. The scribe's notes and the DM's brief are unchanged, so the DM
+  still sees that the table stopped for a call. Takes effect for sessions processed or reprocessed after the update.
+
 ## [0.8.3] - 2026-12-11
 
 **Better tales from long sessions.** The records worker now checks its own notes, tales and memory against what was

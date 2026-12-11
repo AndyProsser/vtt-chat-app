@@ -570,6 +570,15 @@ flowchart LR
 - **The bard** never sees the transcript, only the notes. It may embellish _how_ a thing happened and may not change
   _what_ happened, who did it, or a name. Fumbles are told as proudly as feats. An unresolved thread ends the tale with
   "Next time:"; an empty one is removed.
+- **Tales stay inside the story (0.8.4).** The table's own life (a phone ringing, a break, the Game Master or the
+  players as people) is not part of a tale. The bard is told so, and after it writes, any sentence with a plainly
+  real-world word (phone, computer, Game Master or the GM's name, the players, a bathroom break) is cut
+  (`ai/src/lib/quality/tableTalk.ts`, word list in `ai/src/consts/tableTalk.ts`). Why a cut and not just the prompt:
+  the prompt alone already said "ignore table chatter" and "Phone rang, carry on" still reached four tales of one
+  session. Dice and rules words are left to the prompt, because a sentence about a roll is usually a real event and
+  cutting it would lose the event. A word the campaign's own memory or the GM's notes use is never cut, so a modern or
+  sci-fi game keeps its phones and computers. The scribe's notes and the DM's brief are not filtered: the DM may want
+  to know the table stopped for a call.
 - **The DM's summary is not a tale**: a plain brief from the same notes (what happened, secrets, hooks,
   promises, preparation), written by the scribe.
 - **Notes are taken once and shared.** With chapters, each chapter is noted once and the session's notes are the
