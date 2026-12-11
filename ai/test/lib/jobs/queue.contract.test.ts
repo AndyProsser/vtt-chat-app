@@ -163,6 +163,64 @@ function queueContract(
       expect(await q.get(job.id)).toMatchObject({ state: 'failed', attempts: 2 });
     });
 
+    describe('cancel (0.8.3)', () => {
+      it('cancels a queued job: it is never claimed, and is kept as cancelled', async () => {
+        const a = await q.enqueue({ kind: 'k' }, 1000);
+        expect((await q.cancel(a.id, 1001))?.state).toBe('cancelled');
+        expect(await q.claim(2000, 60_000)).toBeUndefined();
+        expect(await q.get(a.id)).toMatchObject({
+          state: 'cancelled',
+          lastError: 'cancelled by the operator',
+        });
+      });
+
+      it("keeps a cancelled running job's lease, so the CLI can tell a worker still stopping it from none", async () => {
+        const a = await q.enqueue({ kind: 'k' }, 1000);
+        await q.claim(1000, 60_000, 'w1');
+        await q.cancel(a.id, 1001);
+        expect(await q.get(a.id)).toMatchObject({ lockedUntil: 61_000, lockedBy: 'w1' });
+        await q.extendLease(a.id, 2000, 60_000); // no longer renewed once cancelled
+        expect((await q.get(a.id))?.lockedUntil).toBe(61_000);
+      });
+
+      it('cancels a running job, and its worker finishing or failing it later changes nothing', async () => {
+        const a = await q.enqueue({ kind: 'k' }, 1000);
+        await q.claim(1001, 60_000);
+        expect((await q.cancel(a.id, 1002))?.state).toBe('cancelled');
+        await q.complete(a.id, 1003);
+        expect((await q.get(a.id))?.state).toBe('cancelled');
+        expect((await q.fail(a.id, 'aborted', 1004, 1004)).state).toBe('cancelled');
+        expect(await q.claim(5000, 60_000)).toBeUndefined();
+      });
+
+      it('leaves a finished job alone', async () => {
+        const a = await q.enqueue({ kind: 'k' }, 1000);
+        await q.claim(1001, 60_000);
+        await q.complete(a.id, 1002);
+        expect(await q.cancel(a.id, 1003)).toBeUndefined();
+        expect((await q.get(a.id))?.state).toBe('done');
+      });
+
+      it('lets a fresh job be queued for the same work once one is cancelled', async () => {
+        const a = await q.enqueue({ kind: 'k' }, 1000);
+        await q.cancel(a.id, 1001);
+        const b = await q.enqueue({ kind: 'k' }, 1002);
+        expect(b.id).not.toBe(a.id);
+        expect(b.state).toBe('queued');
+      });
+    });
+
+    it('keeps the latest progress line of a job (0.8.3, jobs show)', async () => {
+      const a = await q.enqueue({ kind: 'k' }, 1000);
+      await q.claim(1001, 60_000);
+      await q.setProgress(a.id, 'taking notes (part 3)', 1002);
+      await q.setProgress(a.id, 'writing session summary', 1003);
+      expect(await q.get(a.id)).toMatchObject({
+        progress: 'writing session summary',
+        progressAt: 1003,
+      });
+    });
+
     it('lists by state', async () => {
       const a = await q.enqueue({ kind: 'a' }, 1000);
       await q.enqueue({ kind: 'b' }, 1001);

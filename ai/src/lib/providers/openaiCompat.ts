@@ -8,6 +8,7 @@ import {
   type Sampling,
 } from '../../consts/index.js';
 import type { GenerateText, Segment, TranscribeWav } from '../../types/index.js';
+import { cancelledError, withJobSignal } from '../jobs/jobContext.js';
 import { isNonSpeech } from '../whisperJson.js';
 import {
   isModelAbortMessage,
@@ -103,9 +104,12 @@ async function post(
         ...(options.apiKey ? { Authorization: `Bearer ${options.apiKey}` } : {}),
       },
       body: payload,
-      signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS),
+      signal: withJobSignal(AbortSignal.timeout(options.timeoutMs ?? DEFAULT_PROVIDER_TIMEOUT_MS)),
     });
   } catch (error) {
+    // The operator cancelled the job: say so, never "cannot reach" (which would send the failover into its wait).
+    const cancelled = cancelledError();
+    if (cancelled) throw cancelled;
     // Connection refused, DNS failure, reset, timeout: the backend is not there right now.
     throw new ProviderUnavailableError(`cannot reach ${options.baseUrl}${route}`, { cause: error });
   }
@@ -123,6 +127,8 @@ async function post(
   try {
     return await response.json();
   } catch (error) {
+    const cancelled = cancelledError();
+    if (cancelled) throw cancelled;
     throw new Error(`${route} returned a body that is not JSON`, { cause: error });
   }
 }

@@ -53,6 +53,12 @@ function orderingContract(name: string, make: () => Promise<Harness>): void {
       void j2;
     });
 
+    it('does not hold the later session behind a cancelled one (0.8.3: the operator chose to stop it)', async () => {
+      const { j1, j2 } = await two();
+      await h.q.cancel(j1.id, 3500);
+      expect((await h.q.claim(4000, 60_000))?.id).toBe(j2.id);
+    });
+
     it('holds the later session behind a job that failed for good, until it is retried or released', async () => {
       const { j1, j2 } = await two();
       await h.q.claim(4000, 60_000);

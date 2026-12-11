@@ -1,3 +1,4 @@
+import { currentJobSignal, withJobSignal } from '../jobs/jobContext.js';
 import { DEFAULT_FALLBACK_AFTER_MS, DEFAULT_RETRY_INTERVAL_MS } from '../../consts/index.js';
 import { ProviderUnavailableError, ProviderUnusableError } from './errors.js';
 
@@ -85,7 +86,8 @@ export function createFailover<I, O>(
         // Never sleep past the deadline: a 30 s retry interval must not turn a 2 s timeout into 30 s.
         const untilDeadline =
           fallback && fallbackAfterMs !== undefined ? fallbackAfterMs - waited : Infinity;
-        await sleep(Math.max(1, Math.min(retryIntervalMs, untilDeadline)), options.signal);
+        const signal = options.signal ? withJobSignal(options.signal) : currentJobSignal();
+        await sleep(Math.max(1, Math.min(retryIntervalMs, untilDeadline)), signal);
       }
     }
   };

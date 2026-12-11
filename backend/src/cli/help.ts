@@ -106,10 +106,11 @@ export const SERVER_SECTIONS: HelpSection[] = [
           'is still here',
       },
       {
-        usage: 'campaign delete <id> [--yes]',
+        usage: 'campaign delete <id> [--yes] [--cancel-jobs]',
         summary:
           'remove a campaign for good: its sessions and audio (via the worker), chat, handouts and ' +
-          'their files. Without --yes it only shows what would go',
+          'their files. Without --yes it only shows what would go; --cancel-jobs stops any of its ' +
+          'recordings still being processed instead of refusing',
       },
     ],
   },
@@ -189,8 +190,22 @@ export const SERVER_SECTIONS: HelpSection[] = [
     title: 'Records pipeline jobs',
     commands: [
       {
-        usage: 'jobs list [queued|running|done|failed]',
+        usage: 'jobs list [queued|running|done|failed|cancelled]',
         summary: 'records-pipeline jobs, newest last',
+      },
+      {
+        usage: 'jobs show <job-id>',
+        summary: 'one job in full: its recording, tries, what it is doing now, models, last error',
+      },
+      {
+        usage: 'jobs cancel <job-id>',
+        summary:
+          'stop a queued or running job within a few seconds; its recording is marked failed (unless already processed)',
+      },
+      {
+        usage: 'jobs restart <job-id>',
+        summary:
+          'cancel a job if it is still going, then queue it again from the start with the current settings',
       },
       { usage: 'jobs retry <job-id>', summary: 'put a failed job back in the queue' },
       {

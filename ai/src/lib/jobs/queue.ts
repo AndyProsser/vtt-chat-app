@@ -40,6 +40,14 @@ export interface JobQueue {
   complete(id: string, now: number): Promise<void>;
   /** Back to queued at `retryAt`, or failed for good if no attempts remain. Returns the new state. */
   fail(id: string, error: string, now: number, retryAt: number): Promise<Job>;
+  /**
+   * Stops a queued or running job for good (0.8.3, `vtt-admin jobs cancel`): it is never claimed again, a running one's
+   * worker notices and aborts (see worker.ts), and its worker completing or failing it afterwards changes nothing.
+   * Returns the cancelled job, or undefined when there is no queued or running job with that id.
+   */
+  cancel(id: string, now: number): Promise<Job | undefined>;
+  /** What the job is doing now, in a line (the worker's latest progress message), for `jobs show`. */
+  setProgress(id: string, progress: string, now: number): Promise<void>;
   /** Puts a failed job back in the queue with a fresh set of attempts (Admin CLI). */
   retry(id: string, now: number): Promise<Job | undefined>;
   /**
@@ -54,6 +62,14 @@ export interface JobQueue {
 }
 
 const ACTIVE = new Set<Job['state']>(['queued', 'running']);
+/** A cancelled job's `lastError`. */
+export const CANCELLED_MESSAGE = 'cancelled by the operator';
+/** The longest progress line kept. */
+/** The worker's last progress line on a job it stopped because it was cancelled: the CLI waits for it. */
+export const CANCEL_STOPPED = 'stopped: cancelled by the operator';
+/** The same, when the job had already done its work as the cancel arrived (a processed recording stays processed). */
+export const CANCEL_TOO_LATE = 'cancelled after it had finished its work';
+export const PROGRESS_MAX = 300;
 /** The only kind of job that is ordered within a table. */
 export const ORDERED_JOB_KIND = 'process-recording';
 /** A job in one of these states holds later sessions of its table back (unless released). */
@@ -158,18 +174,37 @@ export class MemoryJobQueue implements JobQueue {
 
   async complete(id: string, now: number): Promise<void> {
     const j = this.jobs.get(id);
-    if (j) Object.assign(j, { state: 'done', lockedUntil: null, lastError: null, updatedAt: now });
+    if (j && j.state !== 'cancelled')
+      Object.assign(j, { state: 'done', lockedUntil: null, lastError: null, updatedAt: now });
   }
 
   async fail(id: string, error: string, now: number, retryAt: number): Promise<Job> {
     const j = this.jobs.get(id);
     if (!j) throw new Error(`no job ${id}`);
+    if (j.state === 'cancelled') return { ...j };
     j.lastError = error;
     j.lockedUntil = null;
     j.updatedAt = now;
     if (j.attempts >= j.maxAttempts) j.state = 'failed';
     else Object.assign(j, { state: 'queued', runAfter: retryAt });
     return { ...j };
+  }
+
+  async cancel(id: string, now: number): Promise<Job | undefined> {
+    const j = this.jobs.get(id);
+    if (!j || !ACTIVE.has(j.state)) return undefined;
+    Object.assign(j, {
+      state: 'cancelled',
+      // The lease stays: until it lapses, a worker may still be stopping the job (the CLI waits on it).
+      lastError: CANCELLED_MESSAGE,
+      updatedAt: now,
+    });
+    return { ...j };
+  }
+
+  async setProgress(id: string, progress: string, now: number): Promise<void> {
+    const j = this.jobs.get(id);
+    if (j) Object.assign(j, { progress: progress.slice(0, PROGRESS_MAX), progressAt: now });
   }
 
   async release(id: string): Promise<Job | undefined> {

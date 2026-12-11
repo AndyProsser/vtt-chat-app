@@ -10,6 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Stop or restart a summary job (0.8.3).** `vtt-admin jobs cancel <id>` stops a queued or running job within a few
+  seconds, abandoning the model call in progress, and marks its recording failed. `jobs restart <id>` cancels it if needed
+  and queues it again from the start with the current settings. `jobs show <id>` shows one job in full, including what it
+  is doing right now, so a slow job can be told from a stuck one. `campaign delete <id> --yes --cancel-jobs` deletes a
+  campaign whose sessions are still being processed, instead of refusing. A cancelled job does not hold up the table's
+  later sessions. The database update runs on its own when the server starts.
+
 ### Changed
 
 - **Tales and notes repair themselves (0.8.3).** The records worker now checks its own work: a stretch of talk with almost nothing in it is no longer put to the model (which used to invent a story for it), names and quotes the model made up are cut from the notes, and a tale that names someone the notes never held is written again once and then trimmed. When a model aborts, repeats itself or answers badly, the job tries safer settings, then half the text, then the next model in `OLLAMA_FALLBACK_MODELS` (default `llama3.2:3b`, or `llama3.1:8b,qwen3.5:4b` with a GPU), and each retry of a job starts one model later. `vtt-admin jobs list` and `status` say what was repaired and by which model. Nothing changes for players or the DM.

@@ -92,7 +92,8 @@ export interface SearchHit {
   snippet: string;
 }
 
-export type JobState = 'queued' | 'running' | 'done' | 'failed';
+/** `cancelled` (0.8.3): the operator stopped it (`vtt-admin jobs cancel`); never claimed again, holds nothing back. */
+export type JobState = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 
 /** Which models a job used, as people read them ("qwen3:8b (remote)"): see `describeJobModels`. */
 export interface JobModels {
@@ -130,6 +131,9 @@ export interface Job {
   lastError: string | null;
   /** The operator released this failed job from the order rule, so later sessions of its table no longer wait for it. */
   released?: boolean;
+  /** The latest thing the worker said it was doing ("taking notes (part 3)"), for `jobs show` (0.8.3). */
+  progress?: string | null;
+  progressAt?: number | null;
   createdAt: number;
   updatedAt: number;
 }

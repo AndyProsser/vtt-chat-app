@@ -8,6 +8,7 @@ import {
   type Sampling,
 } from '../consts/index.js';
 import type { GenerateText } from '../types/index.js';
+import { cancelledError, withJobSignal } from './jobs/jobContext.js';
 import { longFetch } from './longFetch.js';
 
 export interface OllamaOptions {
@@ -93,7 +94,7 @@ export function createOllamaGenerate(options: OllamaOptions): GenerateText {
             ...(numCtx ? { num_ctx: numCtx } : {}),
           },
         }),
-        signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), quiet.signal]),
+        signal: withJobSignal(AbortSignal.any([AbortSignal.timeout(timeoutMs), quiet.signal])),
       });
       if (!response.ok) {
         const detail = (await response.text().catch(() => '')).slice(0, 300);
@@ -137,6 +138,8 @@ export function createOllamaGenerate(options: OllamaOptions): GenerateText {
       if (!sawResponse) throw new Error('ollama response had no "response" text');
       return text;
     } catch (error) {
+      const cancelled = cancelledError();
+      if (cancelled) throw cancelled;
       if (quiet.signal.aborted) throw stalled();
       // `AbortSignal.timeout` rejects with a `TimeoutError` whose own message ("The operation was
       // aborted due to timeout") says nothing about which timeout or why: name it, so a job's

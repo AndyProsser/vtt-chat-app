@@ -31,6 +31,7 @@
  *
  *   node ai/dist/cli/worker.js [--once]     --once: drain the queue, then exit
  */
+import { reportJobProgress } from '../lib/jobs/jobContext.js';
 import {
   BARD_SAMPLING,
   DEFAULT_OLLAMA_URL,
@@ -112,7 +113,11 @@ async function main(): Promise<void> {
   const localUrl = process.env.WHISPER_LOCAL_URL;
   const modelPath = localUrl ? '' : required('WHISPER_MODEL');
   const threads = process.env.WHISPER_THREADS ? Number(process.env.WHISPER_THREADS) : undefined;
-  const log = (line: string): void => console.log(`${new Date().toISOString()} ${line}`);
+  // Inside a job, each line is also that job's latest progress (`vtt-admin jobs show`); outside one it is only logged.
+  const log = (line: string): void => {
+    console.log(`${new Date().toISOString()} ${line}`);
+    reportJobProgress(line);
+  };
 
   const once = process.argv.includes('--once');
   const abort = new AbortController();

@@ -12,6 +12,8 @@ import {
 } from '@vtt-chat-app/shared';
 
 import {
+  CANCEL_STOPPED,
+  CANCEL_TOO_LATE,
   CLAUDE_CONTEXT_WINDOWS,
   contextWindowTokens,
   DELETE_RECORDING_JOB,
@@ -132,6 +134,8 @@ export interface AdminDeps {
   sleep?: (ms: number) => Promise<void>;
   /** How long `campaign delete` waits for the worker (seconds). */
   campaignDeleteWaitSeconds?: number;
+  /** How long `jobs cancel` / `jobs restart` wait for the worker to let go of a cancelled job (seconds). */
+  jobStopWaitSeconds?: number;
   out: (line: string) => void;
   err: (line: string) => void;
 }
@@ -372,6 +376,7 @@ function paintState(ui: Ui, state: string): string {
   if (['running', 'processing'].includes(state)) return ui.accent(state);
   if (state === 'recording') return ui.bold(ui.bad(state));
   if (state === 'failed') return ui.bold(ui.bad(state));
+  if (state === 'cancelled') return ui.dim(state);
   return ui.warn(state);
 }
 
@@ -1024,7 +1029,7 @@ async function signupRequests(
   }
 }
 
-const JOB_STATES = ['queued', 'running', 'done', 'failed'] as const;
+const JOB_STATES = ['queued', 'running', 'done', 'failed', 'cancelled'] as const;
 
 /** "claude-sonnet-5-5 112k in / 9k out, about $0.31" for a job that used Claude or OpenAI; empty for one that ran locally. */
 function cloudUsage(usage: Job['usage']): string {
@@ -1163,9 +1168,164 @@ async function selfTests(deps: Ctx, sub: string | undefined, rest: string[]): Pr
   return testExitCode(all);
 }
 
+/**
+ * Waits for the worker to let go of a cancelled job (0.8.3): its last word on the job, or a lease nobody renews (no
+ * worker holds it, or the one that did is gone). Returns the job once it has let go, or undefined when the wait ran out.
+ */
+async function waitForStop(deps: Ctx, id: string): Promise<Job | undefined> {
+  const now = deps.now ?? Date.now;
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const limit = (deps.jobStopWaitSeconds ?? 60) * 1000;
+  for (let waited = 0; ; waited += 2000) {
+    const job = await deps.jobs.get(id);
+    if (!job) return undefined;
+    const lettingGo = job.progress === CANCEL_STOPPED || job.progress === CANCEL_TOO_LATE;
+    if (lettingGo || job.lockedUntil === null || job.lockedUntil <= now()) return job;
+    if (waited >= limit) return undefined;
+    await sleep(2000);
+  }
+}
+
+/**
+ * Cancels a queued or running job and waits for the worker to stop it. A recording whose processing was cancelled is
+ * marked failed (by the worker, or here when no worker held the job), unless it had already been processed.
+ */
+async function cancelJob(deps: Ctx, job: Job): Promise<'stopped' | 'too-late' | 'still-running'> {
+  const now = deps.now ?? Date.now;
+  await deps.jobs.cancel(job.id, now());
+  const stopped = await waitForStop(deps, job.id);
+  if (!stopped) return 'still-running';
+  if (stopped.progress === CANCEL_TOO_LATE) return 'too-late';
+  if (job.kind === PROCESS_RECORDING_JOB && job.recordingId) {
+    await deps.records.setRecordingStatus(job.recordingId, 'failed');
+  }
+  return 'stopped';
+}
+
 async function jobs(deps: Ctx, command: string | undefined, rest: string[]): Promise<number> {
   const now = deps.now ?? Date.now;
   switch (command) {
+    case 'show': {
+      const id = rest[0];
+      if (!id) {
+        deps.err('usage: jobs show <job-id>');
+        return 2;
+      }
+      const job = await deps.jobs.get(id);
+      if (!job) throw new SettingError('no job with that id (see: jobs list)');
+      const { ui } = deps;
+      const ago = (ms: number) => `${duration((now() - ms) / 1000)} ago`;
+      const holder = job.state === 'queued' ? await deps.jobs.blockedBy(job.id) : undefined;
+      const rows: [string, string][] = [
+        ['kind', job.kind],
+        ['state', paintState(ui, job.state)],
+        ...(job.recordingId ? ([['recording', job.recordingId]] as [string, string][]) : []),
+        ...(job.campaignId ? ([['campaign', job.campaignId]] as [string, string][]) : []),
+        ['tries', `${job.attempts}/${job.maxAttempts}`],
+        ['queued', `${stamp(job.createdAt)} (${ago(job.createdAt)})`],
+        ['last change', `${stamp(job.updatedAt)} (${ago(job.updatedAt)})`],
+      ];
+      if (job.progress) {
+        rows.push([
+          'doing',
+          `${job.progress}${job.progressAt ? ui.dim(`  (${ago(job.progressAt)})`) : ''}`,
+        ]);
+      }
+      if (holder)
+        rows.push(['waiting for', `an earlier session's job ${holder.id} (${holder.state})`]);
+      if (job.models) rows.push(['models', modelsLine(job.models)]);
+      if (job.usage) rows.push(['cloud AI', cloudUsage(job.usage)]);
+      if (job.lastError) rows.push(['last error', ui.bad(job.lastError)]);
+      if (job.released)
+        rows.push(['order rule', ui.dim('released: later sessions do not wait for it')]);
+      deps.out(ui.title(`job ${job.id}`));
+      deps.out('');
+      ui.pairs(rows).forEach(deps.out);
+      if (job.state === 'queued' || job.state === 'running') {
+        deps.out('');
+        deps.out(`  ${ui.hint(`vtt-admin jobs cancel ${job.id}`)}`);
+      }
+      return 0;
+    }
+    case 'cancel': {
+      const id = rest[0];
+      if (!id) {
+        deps.err('usage: jobs cancel <job-id>');
+        return 2;
+      }
+      const job = await deps.jobs.get(id);
+      if (!job || (job.state !== 'queued' && job.state !== 'running')) {
+        throw new SettingError('no queued or running job with that id (see: jobs list)');
+      }
+      if (job.state === 'running')
+        deps.out(`cancelling job ${job.id}, waiting for the worker to stop it...`);
+      const result = await cancelJob(deps, job);
+      if (result === 'still-running') {
+        deps.out(
+          deps.ui.caution(
+            `job ${job.id} is cancelled, but the worker has not stopped it yet; it stops at its next check (see: jobs show ${job.id})`,
+          ),
+        );
+      } else if (result === 'too-late') {
+        deps.out(
+          deps.ui.done(
+            `job ${job.id} is cancelled, but it had already finished its work, which stays done`,
+          ),
+        );
+      } else {
+        deps.out(
+          deps.ui.done(
+            `job ${job.id} is cancelled and stopped. \`jobs restart ${job.id}\` runs it again from the start`,
+          ),
+        );
+      }
+      return 0;
+    }
+    case 'restart': {
+      const id = rest[0];
+      if (!id) {
+        deps.err('usage: jobs restart <job-id>');
+        return 2;
+      }
+      const job = await deps.jobs.get(id);
+      if (!job) throw new SettingError('no job with that id (see: jobs list)');
+      if (job.state === 'done') {
+        throw new SettingError(
+          job.kind === PROCESS_RECORDING_JOB && job.recordingId
+            ? `that job is done; to process the recording again: vtt-admin recording reprocess ${job.recordingId}`
+            : 'that job is done; there is nothing to restart',
+        );
+      }
+      if (job.state === 'queued' || job.state === 'running' || job.state === 'cancelled') {
+        if (job.state === 'running')
+          deps.out(`cancelling job ${job.id}, waiting for the worker to stop it...`);
+        if (job.state !== 'cancelled') await deps.jobs.cancel(job.id, now());
+        if (!(await waitForStop(deps, job.id))) {
+          deps.err(
+            `job ${job.id} is cancelled, but the worker has not stopped it yet, so nothing new was queued; run the same command again in a minute`,
+          );
+          return 1;
+        }
+      }
+      const fresh = await deps.jobs.enqueue(
+        {
+          kind: job.kind,
+          ...(job.recordingId ? { recordingId: job.recordingId } : {}),
+          ...(job.campaignId ? { campaignId: job.campaignId } : {}),
+          maxAttempts: job.maxAttempts,
+        },
+        now(),
+      );
+      if (job.kind === PROCESS_RECORDING_JOB && job.recordingId) {
+        await deps.records.setRecordingStatus(job.recordingId, 'stopped');
+      }
+      deps.out(
+        deps.ui.done(
+          `job ${job.id} is replaced by job ${fresh.id}, queued to run from the start with the current settings`,
+        ),
+      );
+      return 0;
+    }
     case 'list': {
       const state = rest[0];
       if (state !== undefined && !(JOB_STATES as readonly string[]).includes(state)) {
@@ -1720,19 +1880,36 @@ async function campaigns(deps: Ctx, command: string | undefined, rest: string[])
     case 'delete': {
       const [id, ...flags] = rest;
       if (!id) {
-        deps.err('usage: campaign delete <campaign-id> [--yes]');
+        deps.err('usage: campaign delete <campaign-id> [--yes] [--cancel-jobs]');
         return 2;
       }
-      const unknown = flags.filter((f) => f !== '--yes');
+      const unknown = flags.filter((f) => f !== '--yes' && f !== '--cancel-jobs');
       if (unknown.length > 0) throw new SettingError(`unknown option ${unknown[0]}`);
       const found = (await deps.store.listCampaignSummaries()).find((c) => c.campaign.id === id);
       if (!found) throw new SettingError('no campaign with that id (see: campaign list)');
       const recordings = await deps.records.listRecordingsForCampaign(id);
-      const live = recordings.filter((r) => r.status === 'recording' || r.status === 'processing');
-      if (live.length > 0) {
+      const recordingNow = recordings.filter((r) => r.status === 'recording');
+      if (recordingNow.length > 0) {
         throw new SettingError(
-          `${live.length} recording(s) of that campaign are still in progress or being processed; wait for them (see: jobs list)`,
+          'that campaign is recording now (in progress); stop the recording first',
         );
+      }
+      const processing = new Set(
+        recordings.filter((r) => r.status === 'processing').map((r) => r.id),
+      );
+      // Jobs still to process one of its recordings: cancelled with --cancel-jobs (0.8.3), otherwise waited for.
+      const pending = (await deps.jobs.list(['queued', 'running'])).filter(
+        (j) =>
+          j.kind === PROCESS_RECORDING_JOB &&
+          j.recordingId &&
+          recordings.some((r) => r.id === j.recordingId),
+      );
+      if (processing.size > 0 || pending.length > 0) {
+        if (!flags.includes('--cancel-jobs')) {
+          throw new SettingError(
+            `${Math.max(processing.size, pending.length)} recording(s) of that campaign are still being processed; wait for them (see: jobs list), or add --cancel-jobs to stop them`,
+          );
+        }
       }
       deps.out(
         `"${deps.ui.bold(found.campaign.name)}": ${found.members} member(s), ${recordings.length} recording(s) with their audio, transcripts and summaries, plus its chat, handouts, loot and schedule.`,
@@ -1740,6 +1917,15 @@ async function campaigns(deps: Ctx, command: string | undefined, rest: string[])
       if (!flags.includes('--yes')) {
         deps.out(deps.ui.caution('This cannot be undone. Run it again with --yes to delete it.'));
         return 2;
+      }
+      for (const job of pending) {
+        deps.out(`cancelling job ${job.id}, waiting for the worker to stop it...`);
+        if ((await cancelJob(deps, job)) === 'still-running') {
+          deps.err(
+            `the worker has not stopped job ${job.id} yet. Nothing was deleted; run the same command again in a minute.`,
+          );
+          return 1;
+        }
       }
       const now = (deps.now ?? Date.now)();
       for (const r of recordings) {

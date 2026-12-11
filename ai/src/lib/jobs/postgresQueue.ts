@@ -2,7 +2,7 @@ import type pg from 'pg';
 
 import type { Job } from '../../types/index.js';
 import type { EnqueueInput, JobQueue } from './queue.js';
-import { ORDERED_JOB_KIND } from './queue.js';
+import { CANCELLED_MESSAGE, ORDERED_JOB_KIND, PROGRESS_MAX } from './queue.js';
 
 /**
  * The rule that keeps one table's sessions in order (see the contract in queue.ts): true for a row `jq` whose
@@ -34,6 +34,8 @@ const toJob = (r: Row): Job => ({
   released: (r.order_released as boolean | undefined) ?? false,
   usage: (r.usage as Job['usage']) ?? null,
   models: (r.models as Job['models']) ?? null,
+  progress: (r.progress as string | null) ?? null,
+  progressAt: r.progress_at === null || r.progress_at === undefined ? null : Number(r.progress_at),
   createdAt: r.created_at as number,
   updatedAt: r.updated_at as number,
 });
@@ -120,7 +122,8 @@ export class PostgresJobQueue implements JobQueue {
 
   async complete(id: string, now: number): Promise<void> {
     await this.pool.query(
-      `UPDATE jobs SET state = 'done', locked_until = NULL, locked_by = NULL, last_error = NULL, updated_at = $2 WHERE id = $1`,
+      `UPDATE jobs SET state = 'done', locked_until = NULL, locked_by = NULL, last_error = NULL, updated_at = $2
+       WHERE id = $1 AND state <> 'cancelled'`,
       [id, now],
     );
   }
@@ -130,11 +133,14 @@ export class PostgresJobQueue implements JobQueue {
       `UPDATE jobs SET last_error = $2, locked_until = NULL, locked_by = NULL, updated_at = $3,
          state = CASE WHEN attempts >= max_attempts THEN 'failed' ELSE 'queued' END,
          run_after = CASE WHEN attempts >= max_attempts THEN run_after ELSE $4 END
-       WHERE id = $1 RETURNING *`,
+       WHERE id = $1 AND state <> 'cancelled' RETURNING *`,
       [id, error.slice(0, 2000), now, retryAt],
     );
-    if (!rows[0]) throw new Error(`no job ${id}`);
-    return toJob(rows[0]);
+    if (rows[0]) return toJob(rows[0]);
+    // A cancelled job keeps its state, whatever its worker says afterwards.
+    const kept = await this.get(id);
+    if (!kept) throw new Error(`no job ${id}`);
+    return kept;
   }
 
   async retry(id: string, now: number): Promise<Job | undefined> {
@@ -144,6 +150,28 @@ export class PostgresJobQueue implements JobQueue {
       [id, now],
     );
     return rows[0] ? toJob(rows[0]) : undefined;
+  }
+
+  async cancel(id: string, now: number): Promise<Job | undefined> {
+    try {
+      const { rows } = await this.pool.query<Row>(
+        `UPDATE jobs SET state = 'cancelled', last_error = $3, updated_at = $2
+         WHERE id = $1 AND state IN ('queued', 'running') RETURNING *`,
+        [id, now, CANCELLED_MESSAGE],
+      );
+      return rows[0] ? toJob(rows[0]) : undefined;
+    } catch (error) {
+      if ((error as { code?: string }).code === '22P02') return undefined; // not a UUID
+      throw error;
+    }
+  }
+
+  async setProgress(id: string, progress: string, now: number): Promise<void> {
+    await this.pool.query('UPDATE jobs SET progress = $2, progress_at = $3 WHERE id = $1', [
+      id,
+      progress.slice(0, PROGRESS_MAX),
+      now,
+    ]);
   }
 
   async release(id: string): Promise<Job | undefined> {

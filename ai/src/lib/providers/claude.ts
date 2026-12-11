@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 
 import { DEFAULT_CLAUDE_MODEL, DEFAULT_PROVIDER_TIMEOUT_MS } from '../../consts/index.js';
 import type { GenerateText } from '../../types/index.js';
+import { cancelledError, currentJobSignal } from '../jobs/jobContext.js';
 import { isTransientStatus, ProviderUnavailableError } from './errors.js';
 
 export interface ClaudeOptions {
@@ -37,13 +38,18 @@ export function createClaudeGenerate(options: ClaudeOptions): GenerateText {
   return async (prompt) => {
     let response;
     try {
-      response = await client.messages.create({
-        model,
-        max_tokens: MAX_OUTPUT_TOKENS,
-        output_config: { effort: 'low' },
-        messages: [{ role: 'user', content: prompt }],
-      });
+      response = await client.messages.create(
+        {
+          model,
+          max_tokens: MAX_OUTPUT_TOKENS,
+          output_config: { effort: 'low' },
+          messages: [{ role: 'user', content: prompt }],
+        },
+        { signal: currentJobSignal() },
+      );
     } catch (error) {
+      const cancelled = cancelledError();
+      if (cancelled) throw cancelled;
       if (error instanceof Anthropic.APIConnectionError) {
         throw new ProviderUnavailableError('cannot reach the Anthropic API', { cause: error });
       }

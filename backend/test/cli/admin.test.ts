@@ -1,6 +1,8 @@
 import {
   MemoryJobQueue,
   MemoryRecordsStore,
+  CANCEL_STOPPED,
+  CANCEL_TOO_LATE,
   PROCESS_RECORDING_JOB,
   type LocalAiStatus,
   type OllamaContextStatus,
@@ -814,6 +816,159 @@ describe('jobs and recordings', () => {
     expect(await run(`jobs retry ${job.id}`)).toBe(1);
   });
 
+  /** A running job on a live lease (the tests' clock reads 1 000). */
+  const running = async (recordingId = 'r1') => {
+    const job = await jobs.enqueue({ kind: PROCESS_RECORDING_JOB, recordingId }, 1);
+    await jobs.claim(1, 60_000);
+    return job;
+  };
+  /** The worker, simulated: it notices the cancel the first time the command waits, and lets go of the job. */
+  const workerLetsGo =
+    (id: () => string, word = CANCEL_STOPPED) =>
+    async () => {
+      await jobs.setProgress(id(), word, 2);
+      if (word === CANCEL_STOPPED) await records.setRecordingStatus('r1', 'failed');
+    };
+
+  describe('cancel (0.8.3)', () => {
+    it('cancels a queued job at once and marks its recording failed, as no worker holds it', async () => {
+      await rec('r1');
+      const job = await jobs.enqueue({ kind: PROCESS_RECORDING_JOB, recordingId: 'r1' }, 1);
+      expect(await run(`jobs cancel ${job.id}`)).toBe(0);
+      expect((await jobs.get(job.id))?.state).toBe('cancelled');
+      expect((await records.getRecording('r1'))?.status).toBe('failed');
+      expect(out.join('\n')).toMatch(/cancelled/);
+    });
+
+    it('cancels a running job and waits for the worker to let go of it', async () => {
+      await rec('r1');
+      const job = await running();
+      let waits = 0;
+      const code = await run(`jobs cancel ${job.id}`, [], {
+        sleep: async () => {
+          waits++;
+          await workerLetsGo(() => job.id)();
+        },
+      });
+      expect(code).toBe(0);
+      expect(waits).toBeGreaterThan(0);
+      expect((await jobs.get(job.id))?.state).toBe('cancelled');
+      expect(out.join('\n')).toMatch(/stopped/);
+    });
+
+    it('leaves a recording processed when the job had finished its work as the cancel arrived', async () => {
+      await rec('r1');
+      const job = await running();
+      await records.setRecordingStatus('r1', 'processed');
+      await run(`jobs cancel ${job.id}`, [], {
+        sleep: workerLetsGo(() => job.id, CANCEL_TOO_LATE),
+      });
+      expect((await records.getRecording('r1'))?.status).toBe('processed');
+      expect(out.join('\n')).toMatch(/already finished/);
+    });
+
+    it('says so, and still counts the cancel, when the worker does not let go in time', async () => {
+      const job = await running();
+      const code = await run(`jobs cancel ${job.id}`, [], {
+        sleep: async () => undefined,
+        jobStopWaitSeconds: 4,
+      });
+      expect(code).toBe(0);
+      expect((await jobs.get(job.id))?.state).toBe('cancelled');
+      expect(out.join('\n')).toMatch(/has not stopped it yet/);
+    });
+
+    it('refuses a job that is not queued or running, an unknown one, and no id', async () => {
+      const job = await jobs.enqueue({ kind: 'k' }, 1);
+      await jobs.claim(1, 60_000);
+      await jobs.complete(job.id, 2);
+      expect(await run(`jobs cancel ${job.id}`)).toBe(1);
+      expect(await run('jobs cancel nope')).toBe(1);
+      expect(await run('jobs cancel')).toBe(2);
+    });
+
+    it('lists cancelled jobs', async () => {
+      const job = await jobs.enqueue({ kind: 'k' }, 1);
+      await jobs.cancel(job.id, 2);
+      expect(await run('jobs list cancelled')).toBe(0);
+      expect(out.join('\n')).toContain(job.id);
+    });
+  });
+
+  describe('restart (0.8.3)', () => {
+    it('queues a failed job again as a new job, from the start, and the recording back to stopped', async () => {
+      await rec('r1', 'failed');
+      const job = await jobs.enqueue(
+        { kind: PROCESS_RECORDING_JOB, recordingId: 'r1', maxAttempts: 1 },
+        1,
+      );
+      await jobs.claim(2, 1000);
+      await jobs.fail(job.id, 'whisper down', 3, 4);
+      expect(await run(`jobs restart ${job.id}`)).toBe(0);
+      const queued = await jobs.list(['queued']);
+      expect(queued).toHaveLength(1);
+      expect(queued[0]?.id).not.toBe(job.id);
+      expect(queued[0]?.recordingId).toBe('r1');
+      expect(queued[0]?.kind).toBe(PROCESS_RECORDING_JOB);
+      expect((await records.getRecording('r1'))?.status).toBe('stopped');
+      expect(out.join('\n')).toContain(queued[0]!.id);
+    });
+
+    it('cancels a running job, waits for the worker to let go, then queues a new one', async () => {
+      await rec('r1');
+      const job = await running();
+      const code = await run(`jobs restart ${job.id}`, [], { sleep: workerLetsGo(() => job.id) });
+      expect(code).toBe(0);
+      expect((await jobs.get(job.id))?.state).toBe('cancelled');
+      expect(await jobs.list(['queued'])).toHaveLength(1);
+      expect((await records.getRecording('r1'))?.status).toBe('stopped');
+    });
+
+    it('queues nothing while the old job may still be running', async () => {
+      const job = await running();
+      const code = await run(`jobs restart ${job.id}`, [], {
+        sleep: async () => undefined,
+        jobStopWaitSeconds: 4,
+      });
+      expect(code).toBe(1);
+      expect(await jobs.list(['queued'])).toHaveLength(0);
+      expect(err.join('\n')).toMatch(/run the same command again/);
+    });
+
+    it('sends a finished job to recording reprocess instead', async () => {
+      const job = await jobs.enqueue({ kind: PROCESS_RECORDING_JOB, recordingId: 'r1' }, 1);
+      await jobs.claim(1, 60_000);
+      await jobs.complete(job.id, 2);
+      expect(await run(`jobs restart ${job.id}`)).toBe(1);
+      expect(err.join('\n')).toMatch(/recording reprocess/);
+      expect(await run('jobs restart')).toBe(2);
+    });
+  });
+
+  describe('show (0.8.3)', () => {
+    it('shows one job: its recording, state, tries, what it is doing now, its models and last error', async () => {
+      await rec('r1');
+      const job = await running();
+      await jobs.setProgress(job.id, 'r1: taking notes (part 2)', 900);
+      jobs.jobs.get(job.id)!.models = { transcription: 'large-v3-turbo (remote)' };
+      jobs.jobs.get(job.id)!.lastError = 'ollama stalled';
+      expect(await run(`jobs show ${job.id}`)).toBe(0);
+      const text = out.join('\n');
+      expect(text).toContain(job.id);
+      expect(text).toContain('r1');
+      expect(text).toContain('running');
+      expect(text).toContain('taking notes (part 2)');
+      expect(text).toContain('large-v3-turbo (remote)');
+      expect(text).toContain('ollama stalled');
+      expect(text).toMatch(/1\/5/);
+    });
+
+    it('refuses an unknown job and no id', async () => {
+      expect(await run('jobs show nope')).toBe(1);
+      expect(await run('jobs show')).toBe(2);
+    });
+  });
+
   it('lists recordings with their status and track count', async () => {
     await rec('r1');
     await run('recording list');
@@ -1264,6 +1419,46 @@ describe('campaigns', () => {
     expect(err.join('\n')).toMatch(/in progress/);
     expect(await run('campaign delete nope --yes')).toBe(1);
     expect(await store.getCampaign('camp-1')).toBeDefined();
+  });
+
+  it('with --cancel-jobs, cancels the jobs of recordings being processed, then deletes (0.8.3)', async () => {
+    await setup();
+    await records.putRecording({
+      id: 'r1',
+      campaignId: 'camp-1',
+      startedAt: 1,
+      stoppedAt: 2,
+      status: 'processing',
+    });
+    const job = await jobs.enqueue({ kind: PROCESS_RECORDING_JOB, recordingId: 'r1' }, 1);
+    await jobs.claim(1, 60_000);
+    expect(await run('campaign delete camp-1 --yes')).toBe(1);
+    expect(err.join('\n')).toMatch(/--cancel-jobs/);
+    const code = await run('campaign delete camp-1 --yes --cancel-jobs', [], {
+      // The worker, simulated: it lets go of the cancelled job, then removes the recording.
+      sleep: async () => {
+        if ((await jobs.get(job.id))?.progress !== CANCEL_STOPPED) {
+          await jobs.setProgress(job.id, CANCEL_STOPPED, 2);
+          await records.setRecordingStatus('r1', 'failed');
+          return;
+        }
+        const next = (await jobs.list(['queued']))[0];
+        if (next?.recordingId) {
+          await records.deleteRecording(next.recordingId);
+          await jobs.complete(next.id, 5);
+        }
+      },
+    });
+    expect(code).toBe(0);
+    expect((await jobs.get(job.id))?.state).toBe('cancelled');
+    expect(await store.getCampaign('camp-1')).toBeUndefined();
+  });
+
+  it('refuses a live recording even with --cancel-jobs', async () => {
+    await setup();
+    await rec('r1', 'recording');
+    expect(await run('campaign delete camp-1 --yes --cancel-jobs')).toBe(1);
+    expect(err.join('\n')).toMatch(/in progress/);
   });
 
   it('deletes a campaign with no recordings at once', async () => {

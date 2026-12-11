@@ -1,5 +1,6 @@
 import type { Job } from '../../types/index.js';
-import type { JobQueue } from './queue.js';
+import { JobCancelledError, runInJob } from './jobContext.js';
+import { CANCEL_STOPPED, CANCEL_TOO_LATE, CANCELLED_MESSAGE, type JobQueue } from './queue.js';
 
 export interface JobHandler {
   run: (job: Job) => Promise<void>;
@@ -17,6 +18,8 @@ export interface WorkerOptions {
   workerId?: string;
   /** A running job must heartbeat inside this window or another worker may take it. */
   leaseMs?: number;
+  /** How often a running job checks whether it was cancelled, and saves its latest progress line (default 5 s). */
+  cancelPollMs?: number;
   /** Idle wait when the queue is empty. */
   pollMs?: number;
   now?: () => number;
@@ -80,11 +83,52 @@ export async function processNext(options: WorkerOptions): Promise<boolean> {
     },
     Math.max(1000, Math.floor(leaseMs / 3)),
   );
+  // Cancelling (0.8.3): every few seconds the job is looked up; once the operator has cancelled it, its signal aborts the
+  // model call in progress. The same tick saves the latest progress line, so a chatty job costs one write per tick.
+  const cancel = new AbortController();
+  let progress: string | undefined;
+  let saved: string | undefined;
+  const tick = async () => {
+    const latest = await queue.get(job.id).catch(() => undefined);
+    if (latest?.state === 'cancelled' && !cancel.signal.aborted)
+      cancel.abort(new JobCancelledError());
+    if (progress !== undefined && progress !== saved) {
+      saved = progress;
+      await queue.setProgress(job.id, progress, now()).catch(() => undefined);
+    }
+  };
+  let ticking: Promise<void> = Promise.resolve();
+  // Set when the job was cancelled: written last, once no tick can overwrite it, so the CLI knows the job let go.
+  let lastWord: string | undefined;
+  const poll = setInterval(() => {
+    ticking = tick();
+  }, options.cancelPollMs ?? 5000);
   try {
-    await handler.run(job);
-    await queue.complete(job.id, now());
-    log(`job ${job.id} done`);
+    await runInJob(
+      {
+        signal: cancel.signal,
+        progress: (line) => {
+          progress = line;
+        },
+      },
+      () => handler.run(job),
+    );
+    await tick();
+    if (cancel.signal.aborted) {
+      // Cancelled as it finished: the work is done (a processed recording stays processed); the job stays cancelled.
+      log(`job ${job.id} was cancelled, but had already finished its work`);
+      lastWord = CANCEL_TOO_LATE;
+    } else {
+      await queue.complete(job.id, now());
+      log(`job ${job.id} done`);
+    }
   } catch (error) {
+    if (cancel.signal.aborted) {
+      log(`job ${job.id} cancelled by the operator`);
+      lastWord = CANCEL_STOPPED;
+      await handler.onGiveUp?.(job, CANCELLED_MESSAGE).catch(() => undefined);
+      return true;
+    }
     const message = error instanceof Error ? error.message : String(error);
     const after = await queue.fail(job.id, message, now(), now() + retryDelayMs(job.attempts));
     if (after.state === 'failed') {
@@ -97,6 +141,9 @@ export async function processNext(options: WorkerOptions): Promise<boolean> {
     }
   } finally {
     clearInterval(heartbeat);
+    clearInterval(poll);
+    await ticking;
+    if (lastWord) await queue.setProgress(job.id, lastWord, now()).catch(() => undefined);
   }
   return true;
 }

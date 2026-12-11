@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { CANCEL_STOPPED } from '../../../src/lib/jobs/queue.js';
 import { MemoryJobQueue } from '../../../src/lib/jobs/queue.js';
+import {
+  currentJobSignal,
+  JobCancelledError,
+  reportJobProgress,
+} from '../../../src/lib/jobs/jobContext.js';
 import {
   processNext,
   resolveWorkerId,
@@ -102,5 +108,85 @@ describe('runWorker', () => {
     });
     expect(ran).toEqual(['a']);
     expect(sleeps).toBe(1);
+  });
+});
+
+describe('a cancelled job (0.8.3)', () => {
+  /** A model call that only ends when the job's signal aborts it, the way a long CPU generation would. */
+  const hangUntilCancelled = () =>
+    new Promise<void>((_resolve, reject) => {
+      const signal = currentJobSignal();
+      if (!signal) return reject(new Error('no job signal'));
+      signal.addEventListener('abort', () => reject(signal.reason as Error));
+    });
+
+  it('aborts the call in progress, stays cancelled and marks its work given up', async () => {
+    const queue = new MemoryJobQueue();
+    const job = await queue.enqueue({ kind: 'k' }, 0);
+    const onGiveUp = vi.fn(async () => undefined);
+    const lines: string[] = [];
+    const run = processNext({
+      queue,
+      handlers: { k: { run: hangUntilCancelled, onGiveUp } },
+      cancelPollMs: 10,
+      log: (l) => lines.push(l),
+    });
+    await new Promise((r) => setTimeout(r, 30));
+    await queue.cancel(job.id, Date.now());
+    expect(await run).toBe(true);
+    expect((await queue.get(job.id))?.state).toBe('cancelled');
+    expect(onGiveUp).toHaveBeenCalledWith(
+      expect.objectContaining({ id: job.id }),
+      'cancelled by the operator',
+    );
+    expect(lines.some((l) => l.includes('cancelled'))).toBe(true);
+    // The CLI waits for this line to know the worker has let go of the job.
+    expect((await queue.get(job.id))?.progress).toBe(CANCEL_STOPPED);
+  });
+
+  it('tells a JobCancelledError apart from any other failure', async () => {
+    const queue = new MemoryJobQueue();
+    const job = await queue.enqueue({ kind: 'k' }, 0);
+    let seen: unknown;
+    const p = processNext({
+      queue,
+      handlers: {
+        k: {
+          run: async () => {
+            try {
+              await hangUntilCancelled();
+            } catch (e) {
+              seen = e;
+              throw e;
+            }
+          },
+        },
+      },
+      cancelPollMs: 10,
+    });
+    await new Promise((r) => setTimeout(r, 30));
+    await queue.cancel(job.id, Date.now());
+    await p;
+    expect(seen).toBeInstanceOf(JobCancelledError);
+  });
+
+  it('keeps the latest progress line of the running job, and only of it', async () => {
+    const queue = new MemoryJobQueue();
+    const job = await queue.enqueue({ kind: 'k' }, 0);
+    await processNext({
+      queue,
+      handlers: {
+        k: {
+          run: async () => {
+            reportJobProgress('taking notes (part 1)');
+            reportJobProgress('taking notes (part 2)');
+            await new Promise((r) => setTimeout(r, 30));
+          },
+        },
+      },
+      cancelPollMs: 10,
+    });
+    expect((await queue.get(job.id))?.progress).toBe('taking notes (part 2)');
+    reportJobProgress('outside any job'); // no job: a no-op, never an error
   });
 });
