@@ -91,8 +91,16 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
     repairs.counts[failure] += 1;
     log(`repair: ${rung.model} ${failure} (step ${step})`);
   };
-  const used = (rung: Rung) => {
+  /** Records the model that answered; when it is not where this ask started, says so (0.8.3: a climb that worked was silent). */
+  const used = (i: number) => {
+    const rung = rungs[i]!;
     if (!repairs.models.includes(rung.model)) repairs.models.push(rung.model);
+    if (i > start) {
+      const refused = rungs.slice(start, i).map((r) => r.model);
+      log(
+        `repair: ${rung.model} answered after ${refused.join(', ')} ${refused.length === 1 ? 'was' : 'were'} refused`,
+      );
+    }
   };
 
   /** One call on one model at one sampling step: the answer, or why it was refused. Throws what is not the model's doing. */
@@ -148,7 +156,7 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
       const rung = rungs[i]!;
       const answer = await onRung(rung, prompt, check, LAST_STEP);
       if (answer !== undefined) {
-        used(rung);
+        used(i);
         return answer;
       }
       if (i + 1 < rungs.length) repairs.counts.rung += 1;
@@ -161,7 +169,7 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
       const rung = rungs[i]!;
       const whole = await onRung(rung, build(parts.join('\n')), check, 1);
       if (whole !== undefined) {
-        used(rung);
+        used(i);
         return whole;
       }
       if (parts.length >= 2) {
@@ -176,7 +184,7 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
         if (answers.length === halves.length) {
           repairs.counts.split += 1;
           log(`repair: ${rung.model} answered the two halves`);
-          used(rung);
+          used(i);
           return merge(answers);
         }
       }

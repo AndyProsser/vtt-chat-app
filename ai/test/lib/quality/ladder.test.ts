@@ -104,6 +104,16 @@ describe('createLadder.ask', () => {
     expect(ladder.repairs.counts.unavailable).toBe(1);
   });
 
+  it('says which model answered when it is not the first one tried (0.8.3)', async () => {
+    const log = vi.fn();
+    const a = rung('ministral', [new Error(ABORT), new Error(ABORT), new Error(ABORT)]);
+    await createLadder([a, rung('qwen', ['ok'])], { log }).ask('p');
+    expect(log).toHaveBeenLastCalledWith('repair: qwen answered after ministral was refused');
+    log.mockClear();
+    await createLadder([rung('ministral', ['ok']), rung('qwen', [])], { log }).ask('p');
+    expect(log).not.toHaveBeenCalled();
+  });
+
   it('logs what it did', async () => {
     const log = vi.fn();
     await createLadder([rung('qwen', [new Error(ABORT), 'ok'])], { log }).ask('p');
@@ -146,5 +156,22 @@ describe('createLadder.askSplit', () => {
       xs.join('|'),
     );
     expect(out).toBe('whole');
+  });
+
+  it('says which model answered when it is not the first one tried (0.8.3)', async () => {
+    const log = vi.fn();
+    const a: Rung = {
+      model: 'ministral',
+      generate: async () => {
+        throw new Error(ABORT);
+      },
+    };
+    await createLadder([a, rung('qwen', ['whole'])], { log }).askSplit(
+      ['x', 'y'],
+      build,
+      undefined,
+      (xs) => xs.join('|'),
+    );
+    expect(log).toHaveBeenLastCalledWith('repair: qwen answered after ministral was refused');
   });
 });
