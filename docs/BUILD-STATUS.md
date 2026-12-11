@@ -17,6 +17,16 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.4 in progress: links to earlier sessions in the DM brief (built and unit-tested; not run on the VM)
+
+The DM brief ends with a "From earlier sessions" section, built from campaign memory with no model call
+(`ai/src/lib/earlierLinks.ts`, wired in by `ai/src/lib/records/briefLinks.ts` after the memory step). It lists, at most 8,
+the entries tonight's stored notes name that an earlier session met (a return after a gap first, then the rarely seen,
+then the notes' order), each with its first-met date, its gist from before tonight and up to two links, new ones marked.
+**Tested:** 11 unit tests and 2 job tests (the section is added with no extra model call; nothing is added when memory
+knows nothing). **Not yet:** run on the VM or read by Andy on a real campaign; the first-met date is the recording's start
+in UTC.
+
 ## Carried into 0.8.4
 
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.
