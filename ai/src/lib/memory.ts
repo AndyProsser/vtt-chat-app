@@ -7,7 +7,7 @@
  * five sessions later works by name or alias, and a CPU-only server only ever puts a few hundred words of it in a prompt.
  */
 
-import { keyOf, namesOf, nearMiss, sameLetters } from './names.js';
+import { keyOf, namesOf, nearMiss, nearMissKeys, sameLettersKeys } from './names.js';
 
 export const MEMORY_KINDS = [
   'npc',
@@ -433,16 +433,16 @@ export function foldSuggestion(a: MemoryEntry, b: MemoryEntry): MemorySuggestion
 
 export function findDuplicateEntries(entries: readonly MemoryEntry[]): MemorySuggestion[] {
   const unique = [...new Map(entries.map((e) => [e.id, e])).values()];
+  // Each entry's names as keys, once: the sweep compares every pair, so this is most of its cost.
+  const keys = unique.map((e) => [e.name, ...e.aliases].map(keyOf).filter((k) => k !== ''));
   const out: MemorySuggestion[] = [];
   for (let i = 0; i < unique.length; i++)
     for (let j = i + 1; j < unique.length; j++) {
       const a = unique[i]!;
       const b = unique[j]!;
       if (a.kind !== b.kind) continue;
-      const alike = [a.name, ...a.aliases].some((x) =>
-        [b.name, ...b.aliases].some(
-          (y) => keyOf(x) === keyOf(y) || nearMiss(x, y) || sameLetters(x, y),
-        ),
+      const alike = keys[i]!.some((x) =>
+        keys[j]!.some((y) => x === y || nearMissKeys(x, y) || sameLettersKeys(x, y)),
       );
       const suggestion = alike ? foldSuggestion(a, b) : undefined;
       if (suggestion) out.push(suggestion);

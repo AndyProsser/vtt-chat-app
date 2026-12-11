@@ -59,8 +59,11 @@ const FUZZY_WORD_LENGTH = 5;
  * each ("Osric" for "Osric Fennwater"). Never for identical names, which are plain matches.
  */
 export function nearMiss(a: string, b: string): boolean {
-  const ka = keyOf(a);
-  const kb = keyOf(b);
+  return nearMissKeys(keyOf(a), keyOf(b));
+}
+
+/** {@link nearMiss} on two names already made keys ({@link keyOf}): for callers comparing many pairs. */
+export function nearMissKeys(ka: string, kb: string): boolean {
   if (ka === '' || kb === '' || ka === kb) return false;
   const ta = ka.split(' ');
   const tb = kb.split(' ');
@@ -70,6 +73,7 @@ export function nearMiss(a: string, b: string): boolean {
         w === tb[i] ||
         (w.length >= FUZZY_WORD_LENGTH &&
           tb[i]!.length >= FUZZY_WORD_LENGTH &&
+          Math.abs(w.length - tb[i]!.length) <= 1 &&
           editDistance(w, tb[i]!) <= 1),
     );
   const [short, long] = ta.length < tb.length ? [ta, tb] : [tb, ta];
@@ -84,8 +88,15 @@ const SAME_LETTERS_MIN = 8;
  * per-word rule of {@link nearMiss} cannot see because the words do not line up (0.8.3, the stress run's misheard name).
  */
 export function sameLetters(a: string, b: string): boolean {
-  const ka = keyOf(a).replace(/ /g, '');
-  const kb = keyOf(b).replace(/ /g, '');
+  return sameLettersKeys(keyOf(a), keyOf(b));
+}
+
+/** {@link sameLetters} on two names already made keys. */
+export function sameLettersKeys(keyA: string, keyB: string): boolean {
+  const ka = keyA.replace(/ /g, '');
+  const kb = keyB.replace(/ /g, '');
   if (ka.length < SAME_LETTERS_MIN || kb.length < SAME_LETTERS_MIN) return false;
+  // One letter off can only be one length off: a cheap test first, since the sweep compares every pair of entries.
+  if (Math.abs(ka.length - kb.length) > 1) return false;
   return editDistance(ka, kb) <= 1;
 }
