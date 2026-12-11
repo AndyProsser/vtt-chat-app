@@ -11,7 +11,7 @@
 //! (128 points per input sample, linear between points). Its cut-off sits at 92 % of the lower of the two
 //! Nyquist frequencies (about 20.3 kHz for 44.1 ↔ 48 kHz; the window's transition band starts lower, around 18 kHz), so it both smooths going up and removes
 //! aliasing going down. Cost: about 36 multiply-adds per output sample, around 2 M a second for one
-//! direction at 48 kHz: well under the echo canceller's. Delay: about 16 input samples (0.4 ms at 44.1 kHz).
+//! direction at 48 kHz: well under the echo canceller's. Delay: a fixed 19 input samples (0.4 ms at 44.1 kHz).
 //! Most devices run at 48 kHz and skip all of this.
 
 /// Zero crossings of the sinc on each side of the centre, at the filter's cut-off.
@@ -50,8 +50,12 @@ impl Rate {
         Self {
             step,
             passthrough,
-            // History of zeros, so the first output already has a full window behind it.
-            pending: vec![0.0; if passthrough { 0 } else { half }],
+            // Zeros for a full window of history and of look-ahead, so the very first input already produces
+            // output. Without the look-ahead zeros the first call would come back short and the speakers would
+            // ask the mixer for an extra block, which with no audio queued in reserve ran a stream dry and
+            // restarted its pre-roll (caught by `a_44_1k_output_gets_the_right_amount_of_audio`). The cost is
+            // a fixed delay of `half` input samples (about 0.4 ms), the same at every point in the stream.
+            pending: vec![0.0; if passthrough { 0 } else { 2 * half }],
             pos: half as f64,
             half,
             table,

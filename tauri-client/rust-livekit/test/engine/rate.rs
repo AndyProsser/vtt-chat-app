@@ -22,8 +22,8 @@ fn the_output_length_follows_the_ratio_over_many_irregular_chunks() {
     for chunk in input.chunks(441 + 7) {
         r.process(chunk, &mut out);
     }
-    // The filter holds back its look-ahead (about 18 input samples) until more input arrives.
-    assert!((out.len() as i64 - 48_000).abs() <= 24, "{}", out.len());
+    // Primed with its look-ahead, so nothing is held back.
+    assert!((out.len() as i64 - 48_000).abs() <= 3, "{}", out.len());
 }
 
 #[test]
@@ -49,11 +49,15 @@ fn a_tone_keeps_its_frequency_going_down_and_up() {
     // 441 Hz at 44.1k is exactly 100 samples a cycle; at 48k it is 108.8 samples a cycle.
     let mut out = Vec::new();
     Rate::new(44_100, 48_000).process(&sine(44_100, 441.0, 44_100.0), &mut out);
-    let crossings = out.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count();
+    // The first few samples are the filter's lead-in (near-zero values whose sign means nothing): skip them.
+    let crossings = out[50..]
+        .windows(2)
+        .filter(|w| w[0] <= 0.0 && w[1] > 0.0)
+        .count();
     assert!((crossings as i64 - 441).abs() <= 2, "{crossings}");
     let mut down = Vec::new();
     Rate::new(48_000, 16_000).process(&sine(48_000, 441.0, 48_000.0), &mut down);
-    let crossings = down
+    let crossings = down[50..]
         .windows(2)
         .filter(|w| w[0] <= 0.0 && w[1] > 0.0)
         .count();
@@ -93,15 +97,31 @@ fn a_steady_level_passes_exactly() {
 }
 
 #[test]
-fn the_output_is_in_step_with_the_input() {
-    // No time shift: a tone resampled up lines up with the same tone made at the new rate.
+fn each_block_comes_out_whole_from_the_first() {
+    // The speakers ask for one block at a time; a resampler that held back look-ahead would come back short on
+    // the first one and make them ask for an extra block the mixer may not have yet.
+    let mut r = Rate::new(48_000, 44_100);
+    for _ in 0..10 {
+        let mut out = Vec::new();
+        r.process(&[0.2; 480], &mut out);
+        assert!((440..=442).contains(&out.len()), "{}", out.len());
+    }
+}
+
+#[test]
+fn the_delay_is_fixed_and_small() {
+    // A tone resampled up lines up with the same tone made at the new rate, shifted by the filter's delay.
+    let mut r = Rate::new(44_100, 48_000);
+    let delay_out = r.half as f64 * 48_000.0 / 44_100.0;
+    assert!(delay_out < 25.0, "{delay_out}");
     let mut out = Vec::new();
-    Rate::new(44_100, 48_000).process(&sine(44_100, 441.0, 44_100.0), &mut out);
-    let reference = sine(out.len(), 441.0, 48_000.0);
-    let worst = out[1_000..40_000]
-        .iter()
-        .zip(&reference[1_000..40_000])
-        .map(|(a, b)| (a - b).abs())
+    r.process(&sine(44_100, 441.0, 44_100.0), &mut out);
+    let worst = (1_000..40_000)
+        .map(|i| {
+            let t = (i as f64 - delay_out) / 48_000.0;
+            let want = (2.0 * std::f64::consts::PI * 441.0 * t).sin() as f32;
+            (out[i] - want).abs()
+        })
         .fold(0.0f32, f32::max);
     assert!(worst < 0.01, "{worst}");
 }
