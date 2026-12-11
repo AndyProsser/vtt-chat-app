@@ -22,6 +22,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Tales leave the real world out.** A phone ringing, a break, the Game Master or the players as people no longer
+  turn up in the session, chapter and character tales. The storyteller is told to keep to the story, and any sentence
+  that still mentions a phone, a computer, the Game Master (by role or by name), the players or a bathroom break is cut.
+  A campaign whose world has phones or computers (its memory or the DM's notes use the word) keeps them. Dice and rules
+  are only asked to be told as what they did, not cut. The scribe's notes and the DM's brief are unchanged, so the DM
+  still sees that the table stopped for a call. Takes effect for sessions processed or reprocessed after the update.
 - **Natural and Broadcast voice tones are a little brighter**, to give back some of the top end the noise filter takes away.
 - **Richer voice.** Your voice is now sent at up to 128 kbps, up from 64 kbps. That matches a Discord server with one boost level, where Discord's default is 64. The DM's soundboard and a character voice sent on its own track also go up to 128 kbps (they were at 48). The app no longer stops sending in quiet moments, which could clip the start of soft words, trailing breaths and quiet background music. Each player uploads at most about 0.13 Mbit/s more, and recordings grow with the better quality.
 - **Clearer sound on 44.1 kHz headsets** (common for Bluetooth and some USB headsets). Converting between the headset's rate and the call's now keeps the top of the voice instead of dulling it, both for your microphone and for what you hear. Headsets that run at 48 kHz are unchanged.

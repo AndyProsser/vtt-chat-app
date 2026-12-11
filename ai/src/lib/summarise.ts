@@ -31,6 +31,7 @@ import { missingFromNotes } from './quality/gaps.js';
 import { groundNotes, stripSentencesNaming, ungroundedInTale } from './quality/grounding.js';
 import { reviewTale } from './quality/review.js';
 import { plainQuotes, tidyTaleMarkdown } from './quality/sentences.js';
+import { stripTableTalk } from './quality/tableTalk.js';
 import { LadderExhaustedError, type Check, type Ladder } from './quality/ladder.js';
 
 /** How far past its word limit a tale may run before it is cut back (a model rarely lands on the number). */
@@ -72,6 +73,14 @@ export function stripThinking(text: string): string {
 /** A bard with nothing left unresolved sometimes still writes the closing "Next time:" and stops; drop the stub. */
 export function tidyTale(text: string): string {
   return text.replace(/\n+\s*\**Next time:?\**:?\s*$/i, '').trim();
+}
+
+/** A tale with its real-world sentences cut; the campaign's memory and the GM's notes say what its own world holds. */
+function withoutTableTalk(tale: string, context: SummaryContext): string {
+  return stripTableTalk(tale, {
+    ...(context.gameMaster ? { gameMaster: context.gameMaster } : {}),
+    world: [...(context.memory ?? []), ...(context.gmNotes ? [context.gmNotes] : [])],
+  }).text;
 }
 
 export interface SummaryModels {
@@ -379,9 +388,13 @@ export async function writeFromNotes(
         tidyTaleMarkdown(
           plainQuotes(
             trimTaleToWords(
-              options.storyLadder
-                ? await groundedTale(options.storyLadder)
-                : tidyTale(await call(bard, buildStoryPrompt(options.kind, notes, context))),
+              // Table talk (a phone ringing, the Game Master by name) is cut before the length cap (0.8.4).
+              withoutTableTalk(
+                options.storyLadder
+                  ? await groundedTale(options.storyLadder)
+                  : tidyTale(await call(bard, buildStoryPrompt(options.kind, notes, context))),
+                context,
+              ),
               // The prompt asks for the limit; a model gets some slack, then the tale is cut to whole sentences.
               Math.ceil(taleLimit(options.kind, notes, context) * TALE_SLACK),
             ),

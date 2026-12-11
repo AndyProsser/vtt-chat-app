@@ -18,7 +18,7 @@ const GROUND_RULES = [
   'Speech was transcribed automatically, so expect misspelled names; keep the spelling the speakers most often used.',
   'Each line names who spoke or typed it; keep every action and line with the person who did or said it.',
   'Lines marked "(typed)" were typed into the table chat instead of spoken; treat them as part of the game.',
-  'Ignore table chatter that is not about the game (food, breaks, technical problems).',
+  'Ignore table chatter that is not about the game (food, breaks, a phone ringing, someone stepping away, technical problems, life outside the game).',
 ].join('\n- ');
 
 /**
@@ -310,7 +310,7 @@ const STYLES: Record<BardId, { title: string; how: string[]; secrets?: true }> =
     title: 'the Dry Historian',
     how: [
       '- Write like a historical record: even, measured, past tense, in whole formal sentences ("On the third day within the keep, the party met and bested a beholder"). No exclamation marks, no jokes, no flourishes.',
-      '- Embellish almost nothing. Where the notes give a roll, a quote or a number, the record may keep it.',
+      '- Embellish almost nothing. Where the notes give a quote or a number from the world (a toll, a count of foes), the record may keep it.',
       '- A fumble is recorded as exactly what it was, without comment.',
     ],
   },
@@ -381,6 +381,7 @@ export function buildStoryPrompt(
       closeness,
       quotes,
       "- Rarely, and only when the notes name the language being spoken, set the foreign words as a link, [the words](lang:<language>), for example [Khazad ul barak](lang:dwarvish), using the language's plain name (dwarvish, elvish, goblin, orc, and so on). It is a way of showing the words in that language's lettering; it adds nothing to the story, and nothing else is ever put in a link.",
+      "- Tell only the story, inside its world. The people at the table are not in it: leave out the Game Master, the players, phones and calls, breaks, food and drink at the table, technical trouble, and anything else from their real lives, even where the notes mention it. Dice and rules are not told as the table's talk (no totals, modifiers or rule names): a roll that mattered is told by what it did in the world, and a natural 20 or a natural 1 may be named as one.",
       '- Tell the moments that mattered and the people who made them. Not everyone in the notes belongs in the tale: a character or creature who did little may be left out or pass in a clause. Never list who was present, and never give someone a moment just to include them.',
       ...(chaos
         ? [
