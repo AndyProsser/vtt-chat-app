@@ -158,6 +158,20 @@ fn hum(seconds: usize, base: f32) -> Vec<f32> {
 }
 
 #[test]
+fn light_blends_the_dry_sound_in_step_with_the_filtered_one() {
+    // RNNoise answers one block (480 samples) late. Light is 60% filtered and 40% dry; blending the dry
+    // block of *now* made a 10 ms comb filter (notches 14 dB deep every 100 Hz), heard as a thin, phasey
+    // voice. Aligned, Light minus 60% of Standard (the same filter, fully wet) is the input 480 samples late.
+    let voice = speech(2);
+    let light = run(NoiseFilter::Light, &voice);
+    let standard = run(NoiseFilter::Standard, &voice);
+    let worst = (BLOCK * 2..voice.len())
+        .map(|i| (light[i] - 0.6 * standard[i] - 0.4 * voice[i - BLOCK]).abs())
+        .fold(0.0f32, f32::max);
+    assert!(worst < 1e-4, "{worst}");
+}
+
+#[test]
 fn mains_hum_is_taken_out_at_both_50_and_60_hz() {
     for base in [50.0, 60.0, 100.0, 120.0] {
         let signal = hum(3, base);

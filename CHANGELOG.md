@@ -24,6 +24,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **Richer voice.** Your voice is now sent at up to 128 kbps, up from 64 kbps. That matches a Discord server with one boost level, where Discord's default is 64. The DM's soundboard and a character voice sent on its own track also go up to 128 kbps (they were at 48). The app no longer stops sending in quiet moments, which could clip the start of soft words, trailing breaths and quiet background music. Each player uploads at most about 0.13 Mbit/s more, and recordings grow with the better quality.
 - **Clearer sound on 44.1 kHz headsets** (common for Bluetooth and some USB headsets). Converting between the headset's rate and the call's now keeps the top of the voice instead of dulling it, both for your microphone and for what you hear. Headsets that run at 48 kHz are unchanged.
 
+### Fixed
+
+- **The Light noise filter no longer makes voices thin and phasey.** Light blends the filtered voice with the original, but the filter's output runs 10 ms late, and the two were mixed out of step. That cut deep notches every 100 Hz, a hollow "car radio" sound with a faint echo. They are now lined up. Standard and Strong were not affected.
+
 ## [0.8.3] - 2026-12-11
 
 **Better tales from long sessions.** The records worker now checks its own notes, tales and memory against what was
