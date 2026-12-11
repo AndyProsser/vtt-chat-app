@@ -87,6 +87,27 @@ About 5 hours in all. Time grows far slower than length (10x the words, about 2.
   `nameSuggestions` list), so `suggested` checks were matched against the whole glossary and may have been caught too
   easily in both earlier runs. A misheard-name plant held as a suggested merge now counts as caught.
 
+**Small local model for supervising and small tasks: measured 2026-12-11, not suitable on the dev VM, parked.** The idea
+(Andy): a small model on the server's CPU takes short tasks off the remote GPU and makes supervisory calls. Benchmark:
+the connections question over 12 pairs from the stress campaign with known answers (same / related / none, including a
+homonym, a false claim, a replacement and a rename), one call, real prompt and parser:
+
+| Model            | Where    | Right | Wrong "same" | Time             | Speed                                |
+| ---------------- | -------- | ----- | ------------ | ---------------- | ------------------------------------ |
+| `ministral-3:8b` | 1080 GPU | 8/12  | 0            | 4 s (+17 s load) | 33 tokens/s                          |
+| `qwen3.5:4b`     | VM CPU   | 6/12  | 0            | 273 s            | prompt 3 tokens/s, answer 2 tokens/s |
+| `llama3.2:3b`    | VM CPU   | 5/12  | 3            | 591 s            | answer 0.3–0.7 tokens/s              |
+
+The VM's Xeon E5645 has no AVX, FMA or F16C, which llama.cpp relies on, so reading even an 800-token prompt takes about
+4 minutes: too slow for a supervisor, and slower than the 1080 queue it would relieve. The small models were also worse
+judges: `qwen3.5:4b` mostly answered "none", and `llama3.2:3b` merged three pairs that are not the same (a key and a
+chest, a quay and a guild, a clerk and a sword), which in the memory would be the worst kind of mistake. The supervising
+stays in code (the sticky ladder above). Revisit only on a server with AVX2, or as a small model on the remote GPU.
+
+**The same CPU makes the local fallback a poor safety net on this VM:** an 8B model would write well under 1 token a
+second, so a session that fell back to local would take days. On a server like this, `ai.fallback.enabled false` (wait
+for the remote) is the better setting.
+
 ## 0.8.2, released 2026-12-09: memory grows (built and tested; the memory system not yet run end to end)
 
 - **Run by Andy:** dev builds `0.8.2-dev.1` to `dev.3` on the dev VM (server on dev.3 from 2026-12-09) and the desktop
