@@ -1344,7 +1344,9 @@ export class Hub {
           { only: (state) => state.auth != null && dms.has(state.auth.user.id) },
         ),
       )
-      .catch((error: unknown) => console.error('[realtime] could not announce a lore import', error));
+      .catch((error: unknown) =>
+        console.error('[realtime] could not announce a lore import', error),
+      );
   }
 
   // ---- Recall's state (row 3) ----

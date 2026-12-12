@@ -286,6 +286,16 @@ Three hardening changes for 0.5.2, each chosen so a deployment that worked befor
   LiveKit's signalling needs a signed token anyway), and Valkey without a password (loopback only; a password touches
   LiveKit, Egress and every existing install's generated config, for a threat that needs a shell on the server).
 
+### Logs are rotated (2026-12-12)
+
+Docker's default `json-file` driver keeps every line a container prints, with no limit. On a server left running for
+months that slowly fills the disk (LiveKit and Egress at info level, the worker's progress lines), and a full disk
+stops Postgres and the recorder. Every service in `compose.yml` therefore uses the `x-logging` anchor: the `local`
+driver, which compresses, with at most **5 files of 20 MB per container** (about 100 MB each before compression).
+`docker compose logs` and `vtt-admin` read them as before. A container keeps the driver it was created with, so an
+existing install switches the next time `docker compose up -d` recreates it. `setup.test.sh` fails if a service is
+added without it. The native install logs to journald, which is capped by default (10% of the file system).
+
 ### AI backends: local or remote
 
 Decided 2026-11-07. Whisper and the LLM are provider interfaces, each independently **local**,

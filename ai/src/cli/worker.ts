@@ -132,7 +132,9 @@ async function main(): Promise<void> {
           log,
           // Postgres dropped the connection holding the lock: finish the job in hand and exit, to be restarted.
           onLost: (error) => {
-            log(`lost the database connection that keeps this the only worker (${error.message}); stopping`);
+            log(
+              `lost the database connection that keeps this the only worker (${error.message}); stopping`,
+            );
             abort.abort();
           },
         });
@@ -470,7 +472,10 @@ async function main(): Promise<void> {
 
 // A promise nothing caught must not end a transcription hours in: log it and carry on (Node's default is to exit).
 process.on('unhandledRejection', (reason) => {
-  console.error(`${new Date().toISOString()} BUG: a promise failed and nothing caught it; still running`, reason);
+  console.error(
+    `${new Date().toISOString()} BUG: a promise failed and nothing caught it; still running`,
+    reason,
+  );
 });
 
 main().catch((error: unknown) => {

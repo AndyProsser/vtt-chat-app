@@ -49,7 +49,10 @@ const apply = (event: SyncEvent) => act(async () => useTableStore.getState().app
 describe('useChatMembers', () => {
   it('does not redraw the chat when someone mutes, goes away, leaves voice or comes online', async () => {
     await apply({ t: 'audio.update', d: { userId: 'p1', inVoice: true, muted: true } });
-    await apply({ t: 'audio.update', d: { userId: 'p1', inVoice: true, muted: true, status: 'away' } });
+    await apply({
+      t: 'audio.update',
+      d: { userId: 'p1', inVoice: true, muted: true, status: 'away' },
+    });
     await apply({ t: 'audio.update', d: { userId: 'dm', inVoice: false, muted: true } });
     await apply({ t: 'presence.update', d: { userId: 'p1', online: false } });
     // the store did change each time (the rail needs it) ...

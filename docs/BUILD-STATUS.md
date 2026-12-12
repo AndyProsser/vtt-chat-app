@@ -17,6 +17,28 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.4 in progress: 24/7 fixes from the code review (built and unit-tested; not run on the VM)
+
+From the 2026-12-12 review of the whole codebase for a server left running (report in the project files,
+`reviews/2026-12-12-24x7-review.md`). Fixed:
+
+- **Players dropping out of long recordings.** Capture was gated on the start cue's 30-minute acknowledgement, so after
+  a pause and resume, an aside's end or a voice reconnect past 30 minutes, nobody was captured again. Capture now asks
+  whether the player heard this recording's cue at all (`AckStore.heard`). **Tested:** reproduced first (3 failing tests
+  in `capture.test.ts`), then fixed; `ackStore.test.ts`. **Not yet:** a real session with a break past 30 minutes.
+- **A restart mid-session ended the recording.** With people still in voice it now carries on (paused if it was), the
+  apps replay the start cue as they reconnect, and running egresses are adopted, not doubled. **Tested:** 6 unit tests
+  ("while people are still at the table") and `recordingState.test.ts`. **Not yet:** drilled with a real LiveKit, Egress
+  and `kill -9` of the backend (`infra/records-smoke/restart-drill.sh` still drills the close path).
+- **A dropped database connection crashed the backend and the worker** (no `'error'` listener on `pg.Pool`, and three
+  uncaught promises). Both pools log and reconnect, the worker's lock connection stops the worker cleanly, and an
+  unhandled rejection is logged instead of exiting. **Tested:** unit tests that emit the error. **Not yet:** restarting
+  Postgres under a running stack.
+- **Docker logs grew forever.** Every Compose service uses the rotated `local` driver (5 × 20 MB). **Checked:**
+  `docker compose config` and `setup.test.sh`'s new check. **Not yet:** applied on the VM.
+- **Chat redrew every line on any mute or presence change.** The chat now selects only names, roles and pictures.
+  **Tested:** a hook test that fails with the old selector.
+
 ## 0.8.4 in progress: links to earlier sessions in the DM brief (built and unit-tested; not run on the VM)
 
 The DM brief ends with a "From earlier sessions" section, built from campaign memory with no model call

@@ -272,6 +272,13 @@ The **server** owns the recording state (an id plus a status) and the per-player
 4. After every snapshot _or replay_, the server sends `recording.state`: the current state (`IN-PROGRESS` or `PAUSED`) and whether **this viewer** has already acknowledged. A late joiner gets `acknowledged: false`, so they hear the start cue before being captured. A quick reconnect gets `acknowledged: true`, so nothing replays. A reconnect after the expiry gets `false` again.
 5. The DM is told who has acknowledged (`recording.ack.update`, DM only).
 
+**Two uses, two answers (fixed 2026-12-12).** The expiring acknowledgement only decides whether a rejoining app
+**replays the cue**. Whether a player's audio may be **captured** asks a different question: have they heard *this
+recording's* start cue at all (`AckStore.heard`, forgotten when the recording stops). Capture used to ask the expiring
+one, and since a resume, the end of an aside or a voice reconnect each start a new file without anyone hearing the cue
+again, every player dropped out of the recording once 30 minutes had passed. Found in the 24/7 review, reproduced in
+`capture.test.ts` ("past the start cue's 30-minute replay window").
+
 The acknowledgement lives on the **server** (in memory now; Valkey with a TTL is the plan), not in a file on the player's machine: nothing for a player to lose or fake, and it works across their devices. If a cue can't be played (no speakers), the gate opens anyway so the player isn't locked out of voice, but no acknowledgement is sent — the DM can see they haven't heard it.
 
 What is _not_ built: the durable record of each recording (start/stop/pause timestamps as session bookmarks), the link to LiveKit Egress, and everything downstream of it (the records work). Today a recording is a flag and an id in memory.
@@ -368,9 +375,22 @@ On startup, for each recording the database still calls `recording` that this pr
    failure is loud. A recording with no egress on record is also marked `failed`.
 
 After that the DM starts a new recording; the clients, which read state from the server, now truthfully see none.
-**Not handled:** carrying on recording across a restart without a gap (it would need the consent
-acknowledgements, which are also in memory, to survive too), and a restart while paused (the paused flag is
-memory too; the recording is recovered the same way).
+
+**Carrying on instead (2026-12-12).** Closing the recording meant a crash or an update mid-session quietly left the
+rest of the evening unrecorded, while the table, whose voice runs through LiveKit and never noticed the restart, carried
+on playing. Now, before step 1, if **anyone is still publishing audio in the room**, the recording carries on:
+
+- the server's recording flag comes back (`RecordingState.restore`), **paused if the timeline's last word was a
+  pause**; the "quiet" auto-pause clock starts again at the restart, since who spoke last was in the old memory;
+- the egresses still running keep writing (they are adopted by track, so no second file starts), files that ended
+  while the backend was away become tracks, and an `interrupted` event marks the gap in the timeline;
+- the acknowledgements were in memory, so each app that reconnects is told `acknowledged: false` and **plays the start
+  cue again**; anyone not already being written is captured only after that. Consent stays visible.
+
+When nobody is in voice any more it is closed as above. Wired in `index.ts` (`onResumed`); without that hook (the
+drill below) recovery closes as before. Files LiveKit still lists that were already tracks (a pause ends every file)
+are no longer registered a second time. **Unit-tested only** (`capture.test.ts`, "while people are still at the
+table"); not yet drilled against a real LiveKit with a real `kill -9`.
 
 Drilled against a real LiveKit server and a real Egress with `infra/records-smoke/restart-drill.sh`: a speaker is
 recorded, the process "restarts", recovery stops the egress and keeps a playable file. It passed on

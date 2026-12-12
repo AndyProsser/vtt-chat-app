@@ -48,6 +48,19 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **Long sessions stay recorded after a break.** After the first half hour, a recording that was paused and resumed
+  (including the automatic pause when the table goes quiet), a private aside that ended, or a player whose voice
+  reconnected could quietly stop capturing everyone for the rest of the session. Everyone who heard the start cue is
+  now recorded until the recording stops. Recordings from before the update are not affected.
+- **A server restart during a session no longer ends the recording.** While people are still in voice, the recording
+  carries on after the server comes back (paused if it was paused). Every app plays the start cue again as it reconnects,
+  and anyone new is captured only once they have heard it. When nobody is left in voice it is closed and processed as before.
+- **The server no longer stops when the database drops a connection.** A database restart or a dropped idle connection
+  used to stop the backend (dropping chat and ending the recording until it restarted) and the records worker. Both now log it and reconnect.
+- **Server logs no longer grow forever (Docker Compose).** Every container's log is now rotated: at most five 20 MB files
+  each. Operators: it takes effect the next time the stack is started with `docker compose up -d`.
+- **Chat stays smooth with a busy table.** Someone muting, going away or coming online no longer redraws every line of
+  chat in the desktop app.
 - **The memory stress tool** (for developers) now creates a cast member whose address is the tail of an existing one
   (`a@example.com` beside `stress-mira@example.com`), and sets up a fixture with no characters or storyteller, such as
   the committed example, instead of crashing.

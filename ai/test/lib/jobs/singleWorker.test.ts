@@ -97,7 +97,9 @@ describe('one worker per database', () => {
     const lock = await tryBecomeOnlyWorker(pool, (e) => lost.push(e.message));
     expect(lock.held).toBe(true);
     // Postgres restarted: the held connection errors. With no listener this would throw.
-    expect(() => state.clients[0]!.emit('error', new Error('terminating connection'))).not.toThrow();
+    expect(() =>
+      state.clients[0]!.emit('error', new Error('terminating connection')),
+    ).not.toThrow();
     expect(lost).toEqual(['terminating connection']);
   });
 });

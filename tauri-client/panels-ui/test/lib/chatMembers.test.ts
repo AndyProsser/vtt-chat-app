@@ -19,7 +19,9 @@ describe('chatMembersKey', () => {
   it('ignores presence, voice and mute', () => {
     const key = chatMembersKey([pat]);
     expect(
-      chatMembersKey([{ ...pat, online: false, inVoice: false, muted: true, status: 'away', via: 'web' }]),
+      chatMembersKey([
+        { ...pat, online: false, inVoice: false, muted: true, status: 'away', via: 'web' },
+      ]),
     ).toBe(key);
   });
 

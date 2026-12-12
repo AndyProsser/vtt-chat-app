@@ -49,7 +49,9 @@ export function createPool(connectionString: string, extra: pg.PoolConfig = {}):
   // listener Node treats it as an uncaught error and the whole process exits, taking live voice and an open recording
   // with it. The pool has already discarded that connection and opens a new one for the next query.
   pool.on('error', (error) =>
-    console.error(`[backend] database connection lost (the next query reconnects): ${error.message}`),
+    console.error(
+      `[backend] database connection lost (the next query reconnects): ${error.message}`,
+    ),
   );
   return pool;
 }
