@@ -107,7 +107,17 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
       return out;
     };
     const write = async (campaignId: string, scope: PassageScope, drafts: Draft[]) => {
-      const vectors = await embed(drafts.map((d) => d.text));
+      // Text already embedded by this model in this scope keeps its vector: only new or changed text goes to the model.
+      const known = embedder
+        ? await deps.passages.knownEmbeddings(campaignId, scope, model)
+        : new Map<string, number[]>();
+      const fresh = [...new Set(drafts.map((d) => d.text).filter((t) => !known.has(t)))];
+      const made = await embed(fresh);
+      fresh.forEach((t, i) => {
+        const v = made[i];
+        if (v) known.set(t, v);
+      });
+      const vectors = drafts.map((d) => known.get(d.text) ?? null);
       await deps.passages.replace(
         campaignId,
         scope,

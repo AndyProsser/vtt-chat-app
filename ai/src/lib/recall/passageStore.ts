@@ -76,6 +76,15 @@ export interface PassageStore {
   /** A passage and the text of up to two passages either side of it in the same source. */
   context(id: string): Promise<{ passage: Passage; before: string[]; after: string[] } | undefined>;
   missingEmbeddings(campaignId: string, limit: number): Promise<{ id: string; text: string }[]>;
+  /**
+   * The vectors already stored in this scope by this model, by passage text: a re-index reuses them and embeds only
+   * new or changed text (second review, 2026-12-12: every notes edit re-embedded every PDF of the campaign).
+   */
+  knownEmbeddings(
+    campaignId: string,
+    scope: PassageScope,
+    model: string,
+  ): Promise<Map<string, number[]>>;
   setEmbeddings(rows: { id: string; embedding: number[]; model: string }[]): Promise<void>;
 }
 
@@ -282,6 +291,14 @@ export class MemoryPassageStore implements PassageStore {
     };
   }
 
+  async knownEmbeddings(campaignId: string, scope: PassageScope, model: string) {
+    const out = new Map<string, number[]>();
+    for (const p of this.rows)
+      if (inScope(p, campaignId, scope) && p.model === model && p.embedding)
+        out.set(p.text, p.embedding);
+    return out;
+  }
+
   async missingEmbeddings(campaignId: string, limit: number) {
     return this.rows
       .filter((p) => p.campaignId === campaignId && p.embedding === null)
@@ -455,12 +472,12 @@ export class PostgresPassageStore implements PassageStore {
            WHERE ${where} AND model = $7 AND embedding IS NOT NULL
            ORDER BY embedding OPERATOR(public.<=>) $6::public.vector LIMIT $4) v`;
     }
-    const { rows } = await this.pool.query<{ v: string[]; f: string[] }>(
-      `WITH v AS (${vectorCte}), f AS (${text})
+    const sql = `WITH v AS (${vectorCte}), f AS (${text})
        SELECT (SELECT coalesce(array_agg(id ORDER BY rn), '{}') FROM v) AS v,
-              (SELECT coalesce(array_agg(id ORDER BY rn), '{}') FROM f) AS f`,
-      args,
-    );
+              (SELECT coalesce(array_agg(id ORDER BY rn), '{}') FROM f) AS f`;
+    const { rows } = vector
+      ? await withIterativeScan(this.pool, (q) => q.query<{ v: string[]; f: string[] }>(sql, args))
+      : await this.pool.query<{ v: string[]; f: string[] }>(sql, args);
     return { vector: rows[0]!.v, text: rows[0]!.f };
   }
 
@@ -501,6 +518,17 @@ export class PostgresPassageStore implements PassageStore {
     };
   }
 
+  async knownEmbeddings(campaignId: string, scope: PassageScope, model: string) {
+    const { rows } = await this.pool.query<{ text: string; embedding: string }>(
+      `SELECT DISTINCT ON (text) text, embedding::text AS embedding FROM recall_passages
+        WHERE campaign_id = $1 AND source = $2
+          AND ($3::uuid IS NULL OR recording_id = $3::uuid) AND ($4::text IS NULL OR ref = $4::text)
+          AND model = $5 AND embedding IS NOT NULL`,
+      [campaignId, scope.source, scope.recordingId ?? null, scope.ref ?? null, model],
+    );
+    return new Map(rows.map((r) => [r.text, JSON.parse(r.embedding) as number[]]));
+  }
+
   async missingEmbeddings(campaignId: string, limit: number) {
     const { rows } = await this.pool.query<{ id: string; text: string }>(
       'SELECT id, text FROM recall_passages WHERE campaign_id = $1 AND embedding IS NULL ORDER BY created_at, id LIMIT $2',
@@ -515,5 +543,31 @@ export class PostgresPassageStore implements PassageStore {
         'UPDATE recall_passages SET embedding = $2::public.vector, model = $3 WHERE id = $1',
         [r.id, vec(r.embedding), r.model],
       );
+  }
+}
+
+/**
+ * Runs a nearest-neighbour query with pgvector's iterative index scan on (second review, 2026-12-12). The HNSW index
+ * covers every campaign; without this it hands back its best 40 across all of them and the campaign filter runs after,
+ * so a smaller campaign could get few or no matches by meaning. With it, the scan keeps going until the filter is met.
+ * Settings are local to the transaction. Needs pgvector 0.8 (the bundle pins 0.8.7).
+ */
+export async function withIterativeScan<T>(
+  pool: pg.Pool,
+  work: (client: pg.PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SET LOCAL hnsw.iterative_scan = relaxed_order');
+    await client.query('SET LOCAL hnsw.ef_search = 100');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
   }
 }

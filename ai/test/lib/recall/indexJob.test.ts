@@ -123,6 +123,22 @@ const all = async (passages: MemoryPassageStore, campaignId = 'c1') => {
 };
 
 describe('the index-passages job', () => {
+  it('re-indexing unchanged files reuses their vectors and embeds only what changed', async () => {
+    const { handler, sources, embedded } = setup();
+    const { INDEX_FILES_JOB } = await import('../../../src/lib/recall/indexJob.js');
+    await handler.run(job({ kind: INDEX_FILES_JOB, campaignId: 'c1' }));
+    const first = embedded.length;
+    expect(first).toBeGreaterThan(0);
+    await handler.run(job({ kind: INDEX_FILES_JOB, campaignId: 'c1' }));
+    expect(embedded.length).toBe(first); // nothing changed: nothing embedded
+    sources.campaigns.get('c1')!.dmNotes += '\n\n## Places\n\nThe lighthouse is dark.';
+    await handler.run(job({ kind: INDEX_FILES_JOB, campaignId: 'c1' }));
+    const added = embedded.slice(first);
+    expect(added.length).toBeGreaterThan(0);
+    expect(added.length).toBeLessThan(first);
+    expect(added.some((t) => t.includes('lighthouse'))).toBe(true);
+  });
+
   it('indexes a recording: transcript windows for the table, notes for the table, the brief for the DM', async () => {
     const { handler, passages } = setup();
     await handler.run(job({ recordingId: 'r1' }));

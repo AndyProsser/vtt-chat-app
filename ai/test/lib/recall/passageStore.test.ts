@@ -103,6 +103,40 @@ describe.each(harnesses)('the %s passage store', (_name, open) => {
     return rec;
   }
 
+  it('finds a small campaign\u2019s passages by meaning even when a bigger one fills the nearest matches', async () => {
+    // A big campaign whose 300 passages all sit right on the query; the small one's only passage is further off.
+    const big = await h.campaign();
+    await h.store.replace(
+      big,
+      { source: 'chat' },
+      Array.from({ length: 300 }, (_, i) =>
+        input(big, { source: 'chat', ref: `m${i}`, text: `big ${i}`, embedding: axis(1) }),
+      ),
+    );
+    await h.store.replace(campaign, { source: 'chat' }, [
+      input(campaign, { source: 'chat', ref: 'only', text: 'small', embedding: axis(2) }),
+    ]);
+    const r = await h.store.hybrid(campaign, 'nothing', axis(1), MODEL, {});
+    expect(r.vector).toHaveLength(1);
+  });
+
+  it('hands back stored vectors by text, only for this scope and model', async () => {
+    const rec = await seed([{ text: 'Osric sold a map', embedding: axis(3) }]);
+    const known = await h.store.knownEmbeddings(
+      campaign,
+      { source: 'transcript', recordingId: rec },
+      MODEL,
+    );
+    const round = (v: number[] | undefined) => v?.map((x) => Math.round(x * 1e5));
+    expect(round(known.get('Osric sold a map'))).toEqual(round(axis(3)));
+    expect(known.size).toBe(31);
+    expect((await h.store.knownEmbeddings(campaign, { source: 'tale' }, MODEL)).size).toBe(0);
+    expect(
+      (await h.store.knownEmbeddings(campaign, { source: 'transcript', recordingId: rec }, 'other'))
+        .size,
+    ).toBe(0);
+  });
+
   it('finds a rare name through full-text', async () => {
     await seed([{ text: 'Osric, he said his name was. Smelled of onions.', embedding: axis(3) }]);
     const r = await h.store.hybrid(campaign, 'Osric', null, MODEL, {});
