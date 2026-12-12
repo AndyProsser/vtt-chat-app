@@ -33,3 +33,6 @@ Each half is independent: offload Whisper, the LLM, or both. The server's own CP
 - **Ollama may already be installed on the machine** (it often is). Then run only Whisper and point `ai.llm.url` at the host install.
 - **The GPU is shared with whatever else the machine does.** Whisper stops its server after a minute idle, and Ollama unloads its model
   after `OLLAMA_KEEP_ALIVE`, so the card is free between sessions; during processing it is not.
+- **Check the model fits the card.** One that does not is split between GPU and CPU and runs far slower, silently. `ollama ps`
+  should say `100% GPU`; if not, `OLLAMA_KV_CACHE_TYPE=q8_0` (with `OLLAMA_FLASH_ATTENTION=1`) is the cheapest fix. See the
+  [AI tuning guide](../../../docs/guides/AI-TUNING.md).

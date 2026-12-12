@@ -12,6 +12,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **AI tuning guide for operators** (`docs/guides/AI-TUNING.md`): where processing time goes, how to check the
+  model runs fully on the GPU, the 8-bit KV cache, the context window, picking models and a reviewer, and how to measure a
+  change.
 - **Moments in the tale.** The tales now look for the moments a table remembers: a natural 20 that saved the party, a
   natural 1 on an easy task, a spell that went wrong, a line someone said. They are told as part of the story, and a
   memorable line is set apart as a quote, so it stands out and is easy to find in History and Recall. A quiet session
