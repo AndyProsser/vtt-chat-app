@@ -53,6 +53,7 @@ import {
   PostgresTableStore,
   RowPruner,
 } from './lib/index.js';
+import { logValkeyOutages } from './lib/valkeyLog.js';
 import {
   MemoryRecordsStore,
   PostgresJobQueue,
@@ -100,6 +101,8 @@ if (isEntryPoint) {
   let valkey: Valkey | undefined;
   if (config.valkeyUrl !== undefined) {
     valkey = new Valkey(config.valkeyUrl);
+    // It reconnects by itself; without a listener every retry prints an "Unhandled error event" (valkeyLog.ts).
+    logValkeyOutages(valkey);
     replay = new ValkeyReplayBuffer(keyValueFromRedisClient(valkey as unknown as RedisClientLike));
   } else {
     console.warn('[backend] VALKEY_URL not set: replay buffer is in-memory, lost on restart');
