@@ -73,6 +73,12 @@ const isEntryPoint =
   process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isEntryPoint) {
+  // A promise somebody forgot to catch must not take the server down: Node's default for an unhandled rejection is to
+  // exit, which ends every live voice connection and any open recording. Log it loudly instead and keep serving; the
+  // stack names the place to fix. (A thrown, uncaught exception still exits: the process state is then unknown.)
+  process.on('unhandledRejection', (reason) => {
+    console.error('[backend] BUG: a promise failed and nothing caught it; still running', reason);
+  });
   const config = loadConfig();
   let store: Store;
   let pool: pg.Pool | undefined;

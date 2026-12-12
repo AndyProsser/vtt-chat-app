@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+
 import type pg from 'pg';
 import { describe, expect, it } from 'vitest';
 
@@ -9,11 +11,18 @@ import {
 
 /** A pool whose database grants the advisory lock to one holder at a time, like Postgres does. */
 function fakePool() {
-  const state = { holder: undefined as symbol | undefined, released: 0, queries: [] as string[] };
+  const state = {
+    holder: undefined as symbol | undefined,
+    released: 0,
+    queries: [] as string[],
+    clients: [] as EventEmitter[],
+  };
   const pool = {
     connect: async () => {
       const me = Symbol('connection');
-      return {
+      const client = new EventEmitter();
+      state.clients.push(client);
+      return Object.assign(client, {
         query: async (text: string, values: unknown[]) => {
           state.queries.push(text);
           expect(values).toEqual([WORKER_LOCK_KEY]);
@@ -30,7 +39,7 @@ function fakePool() {
         release: () => {
           state.released += 1;
         },
-      };
+      });
     },
   } as unknown as pg.Pool;
   return { pool, state };
@@ -80,5 +89,15 @@ describe('one worker per database', () => {
       sleep: async () => abort.abort(),
     });
     expect(lock).toBeUndefined();
+  });
+
+  it('a lost lock connection is reported instead of crashing the worker', async () => {
+    const { pool, state } = fakePool();
+    const lost: string[] = [];
+    const lock = await tryBecomeOnlyWorker(pool, (e) => lost.push(e.message));
+    expect(lock.held).toBe(true);
+    // Postgres restarted: the held connection errors. With no listener this would throw.
+    expect(() => state.clients[0]!.emit('error', new Error('terminating connection'))).not.toThrow();
+    expect(lost).toEqual(['terminating connection']);
   });
 });

@@ -43,7 +43,7 @@ type Row = Record<string, unknown>;
 
 /** BIGINT arrives as a string by default; epoch milliseconds fit a JS number exactly. */
 export function createPool(connectionString: string, extra: pg.PoolConfig = {}): pg.Pool {
-  return new pg.Pool({
+  const pool = new pg.Pool({
     connectionString,
     ...extra,
     types: {
@@ -51,6 +51,13 @@ export function createPool(connectionString: string, extra: pg.PoolConfig = {}):
         oid === 20 ? (v: string) => Number(v) : pg.types.getTypeParser(oid, format),
     },
   });
+  // An idle connection that Postgres drops (a restart, a network blip, an idle timeout) is reported here. Without a
+  // listener Node treats it as an uncaught error and the whole process exits, taking live voice and an open recording
+  // with it. The pool has already discarded that connection and opens a new one for the next query.
+  pool.on('error', (error) =>
+    console.error(`[worker] database connection lost (the next query reconnects): ${error.message}`),
+  );
+  return pool;
 }
 
 const toRecording = (r: Row): Recording => ({

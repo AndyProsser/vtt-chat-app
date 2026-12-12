@@ -1335,14 +1335,16 @@ export class Hub {
 
   /** A lore import moved on (row 5): to the table's DM connections only. */
   announceLoreState(campaignId: string, importId: string, status: string): void {
-    void this.dmUserIds(campaignId).then((dms) =>
-      this.broadcast(
-        campaignId,
-        'lore.state',
-        { campaignId, importId, status },
-        { only: (state) => state.auth != null && dms.has(state.auth.user.id) },
-      ),
-    );
+    void this.dmUserIds(campaignId)
+      .then((dms) =>
+        this.broadcast(
+          campaignId,
+          'lore.state',
+          { campaignId, importId, status },
+          { only: (state) => state.auth != null && dms.has(state.auth.user.id) },
+        ),
+      )
+      .catch((error: unknown) => console.error('[realtime] could not announce a lore import', error));
   }
 
   // ---- Recall's state (row 3) ----

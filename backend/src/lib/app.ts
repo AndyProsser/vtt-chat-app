@@ -435,27 +435,37 @@ export function createApp({
         ...(realtime?.announceHandoutShown
           ? {
               onShown: (campaignId, handout, audience) => {
-                void store.listMemberships(campaignId).then((ms) =>
-                  realtime.announceHandoutShown?.(
-                    campaignId,
-                    handout,
-                    audience,
-                    ms.filter((m) => m.role === 'dm').map((m) => m.userId),
-                  ),
-                );
+                void store
+                  .listMemberships(campaignId)
+                  .then((ms) =>
+                    realtime.announceHandoutShown?.(
+                      campaignId,
+                      handout,
+                      audience,
+                      ms.filter((m) => m.role === 'dm').map((m) => m.userId),
+                    ),
+                  )
+                  .catch((error: unknown) =>
+                    console.error('[backend] could not announce the handout', error),
+                  );
               },
             }
           : {}),
         ...(realtime?.announceHandoutChanged
           ? {
               onChanged: (campaignId, handout) => {
-                void store.listMemberships(campaignId).then((ms) =>
-                  realtime.announceHandoutChanged?.(
-                    campaignId,
-                    handout,
-                    ms.filter((m) => m.role === 'dm').map((m) => m.userId),
-                  ),
-                );
+                void store
+                  .listMemberships(campaignId)
+                  .then((ms) =>
+                    realtime.announceHandoutChanged?.(
+                      campaignId,
+                      handout,
+                      ms.filter((m) => m.role === 'dm').map((m) => m.userId),
+                    ),
+                  )
+                  .catch((error: unknown) =>
+                    console.error('[backend] could not announce the handout change', error),
+                  );
               },
             }
           : {}),

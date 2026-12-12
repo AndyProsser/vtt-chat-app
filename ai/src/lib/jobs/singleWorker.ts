@@ -14,14 +14,24 @@ export interface WorkerLock {
   release(): Promise<void>;
 }
 
-/** Tries once to become the only worker. The connection that holds the lock is kept until `release`. */
-export async function tryBecomeOnlyWorker(pool: pg.Pool): Promise<WorkerLock> {
+/**
+ * Tries once to become the only worker. The connection that holds the lock is kept until `release`.
+ *
+ * That connection is checked out for the worker's whole life, so the pool's own error listener does not cover it. If
+ * Postgres drops it (a restart), the lock is gone too: `onLost` is told, so the worker can stop cleanly and the service
+ * manager starts a fresh one, instead of Node exiting on an unhandled 'error' event.
+ */
+export async function tryBecomeOnlyWorker(
+  pool: pg.Pool,
+  onLost?: (error: Error) => void,
+): Promise<WorkerLock> {
   const client = await pool.connect();
   try {
     const { rows } = await client.query<{ ok: boolean }>('SELECT pg_try_advisory_lock($1) AS ok', [
       WORKER_LOCK_KEY,
     ]);
     if (rows[0]?.ok === true) {
+      client.on('error', (error: Error) => onLost?.(error));
       return {
         held: true,
         release: async () => {
@@ -52,6 +62,8 @@ export async function waitToBeOnlyWorker(
     pollMs?: number;
     log: (line: string) => void;
     sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+    /** The lock's connection was lost after it was taken (see {@link tryBecomeOnlyWorker}). */
+    onLost?: (error: Error) => void;
   },
 ): Promise<WorkerLock | undefined> {
   const sleep =
@@ -66,7 +78,7 @@ export async function waitToBeOnlyWorker(
       }));
   let announced = false;
   while (!options.signal?.aborted) {
-    const lock = await tryBecomeOnlyWorker(pool);
+    const lock = await tryBecomeOnlyWorker(pool, options.onLost);
     if (lock.held) {
       if (announced) options.log('the other worker has stopped: this one takes over');
       return lock;

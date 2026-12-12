@@ -127,7 +127,15 @@ async function main(): Promise<void> {
   const onlyWorker =
     once || process.env.ALLOW_MULTIPLE_WORKERS === '1'
       ? undefined
-      : await waitToBeOnlyWorker(pool, { signal: abort.signal, log });
+      : await waitToBeOnlyWorker(pool, {
+          signal: abort.signal,
+          log,
+          // Postgres dropped the connection holding the lock: finish the job in hand and exit, to be restarted.
+          onLost: (error) => {
+            log(`lost the database connection that keeps this the only worker (${error.message}); stopping`);
+            abort.abort();
+          },
+        });
   if (!once && process.env.ALLOW_MULTIPLE_WORKERS !== '1' && !onlyWorker) {
     await pool.end();
     return;
@@ -459,6 +467,11 @@ async function main(): Promise<void> {
     await pool.end();
   }
 }
+
+// A promise nothing caught must not end a transcription hours in: log it and carry on (Node's default is to exit).
+process.on('unhandledRejection', (reason) => {
+  console.error(`${new Date().toISOString()} BUG: a promise failed and nothing caught it; still running`, reason);
+});
 
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);

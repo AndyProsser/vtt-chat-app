@@ -37,7 +37,7 @@ const INVALID_TEXT_REPRESENTATION = '22P02';
 const parseBigint = (value: string): number => Number(value);
 
 export function createPool(connectionString: string, extra: pg.PoolConfig = {}): pg.Pool {
-  return new pg.Pool({
+  const pool = new pg.Pool({
     connectionString,
     ...extra,
     types: {
@@ -45,6 +45,13 @@ export function createPool(connectionString: string, extra: pg.PoolConfig = {}):
         oid === BIGINT_OID ? parseBigint : pg.types.getTypeParser(oid, format),
     },
   });
+  // An idle connection that Postgres drops (a restart, a network blip, an idle timeout) is reported here. Without a
+  // listener Node treats it as an uncaught error and the whole process exits, taking live voice and an open recording
+  // with it. The pool has already discarded that connection and opens a new one for the next query.
+  pool.on('error', (error) =>
+    console.error(`[backend] database connection lost (the next query reconnects): ${error.message}`),
+  );
+  return pool;
 }
 
 const nullable = <T>(value: T | null | undefined): T | null => value ?? null;
