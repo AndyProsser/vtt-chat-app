@@ -48,6 +48,18 @@ describe('RecordingState start time', () => {
     expect(state.stop('c')).toMatchObject({ recordingId: 'kept', event: 'STOPPED' });
   });
 
+  it('lets only one of two tables starting at the same moment past a limit of one', async () => {
+    let n = 0;
+    const state = new RecordingState(() => `rec-${++n}`);
+    const slowSave = () => new Promise<void>((r) => setTimeout(r, 5));
+    const results = await Promise.allSettled([
+      state.change('c1', 'start', slowSave, { maxTables: 1 }),
+      state.change('c2', 'start', slowSave, { maxTables: 1 }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(state.activeCount()).toBe(1);
+  });
+
   it('saves a change before it counts, and undoes it when the save fails', async () => {
     let n = 0;
     const state = new RecordingState(

@@ -306,17 +306,14 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
     }
 
     await deps.beforeRecordingChange?.();
-    if (body.action === 'start' && !recording.current(campaignId)) {
-      // The operator's cap on tables recording at once (`recording.max-tables`; 0 = no limit). Only a start is refused.
-      const limit = (await store.getSettings()).maxRecordingTables;
-      if (limit > 0 && recording.activeCount() >= limit)
-        throw new DomainError(
-          'conflict',
-          `this server is already recording ${recording.activeCount()} table${recording.activeCount() === 1 ? '' : 's'}, the most its operator allows at once; try again when one stops`,
-        );
-    }
+    // The operator's cap on tables recording at once (`recording.max-tables`; 0 = no limit). Only a start is refused,
+    // and the check is made where the slot is taken, so two DMs pressing start together cannot both pass it.
+    const maxTables =
+      body.action === 'start' ? (await store.getSettings()).maxRecordingTables : 0;
     // Saved before anyone is told; a failed save undoes the change and the DM is told to try again.
-    const change = await recording.change(campaignId, body.action, deps.persistRecording);
+    const change = await recording.change(campaignId, body.action, deps.persistRecording, {
+      maxTables,
+    });
     onRecordingChanged?.(change);
     res.json({ recordingId: change.recordingId, event: change.event });
   });

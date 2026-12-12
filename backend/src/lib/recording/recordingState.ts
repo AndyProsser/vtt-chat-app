@@ -63,10 +63,11 @@ export class RecordingState {
     campaignId: string,
     action: 'start' | 'pause' | 'resume' | 'stop',
     persist?: (change: RecordingChange) => Promise<void>,
+    options: { maxTables?: number } = {},
   ): Promise<RecordingChange> {
     const run = async (): Promise<RecordingChange> => {
       const before = this.entry(campaignId);
-      const change = this[action](campaignId);
+      const change = action === 'start' ? this.start(campaignId, options) : this[action](campaignId);
       if (persist) {
         try {
           await persist(change);
@@ -86,9 +87,21 @@ export class RecordingState {
     return next;
   }
 
-  start(campaignId: string): RecordingChange {
+  /**
+   * `maxTables` is the operator's cap on tables recording at once (0 or absent: none). Checked here, in the same
+   * synchronous step that takes the slot, so two tables starting at the same moment cannot both pass it (second review).
+   */
+  start(campaignId: string, options: { maxTables?: number } = {}): RecordingChange {
     if (this.active.has(campaignId)) {
       throw new DomainError('conflict', 'this campaign is already being recorded');
+    }
+    const limit = options.maxTables ?? 0;
+    if (limit > 0 && this.active.size >= limit) {
+      const n = this.active.size;
+      throw new DomainError(
+        'conflict',
+        `this server is already recording ${n} table${n === 1 ? '' : 's'}, the most its operator allows at once; try again when one stops`,
+      );
     }
     const recordingId = this.newId();
     const startedAt = this.now();

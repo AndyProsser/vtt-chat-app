@@ -404,13 +404,14 @@ export class MemoryStore implements Store {
   listChat = async (
     campaignId: string,
     viewerId: string,
-    options: { before?: number; limit: number },
+    options: { before?: number; limit: number; whispersOnly?: boolean },
   ): Promise<ChatMessage[]> =>
     this.data.chat
       .filter(
         (m) =>
           m.campaignId === campaignId &&
           (m.recipientId === null || m.recipientId === viewerId || m.senderId === viewerId) &&
+          (!options.whispersOnly || m.recipientId !== null) &&
           (options.before === undefined || m.at < options.before),
       )
       .sort((a, b) => a.at - b.at)

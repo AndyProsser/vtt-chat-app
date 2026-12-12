@@ -53,6 +53,9 @@ export interface Connection {
 }
 
 /** Close codes (4000–4999 is the application range). */
+/** How long the DM ids for link stats are kept (see `Hub.statsAudience`). */
+const STATS_AUDIENCE_MS = 30_000;
+
 export const CloseCode = {
   BadRequest: 4400,
   Unauthorized: 4401,
@@ -165,6 +168,8 @@ export class Hub {
   private readonly startedAt: number;
   /** When each person last had no connection to a campaign (`campaign:user`), for "how long has the DM been away". */
   private readonly lastOnline = new Map<string, number>();
+  /** The DM ids for link stats, per campaign, briefly (see `statsAudience`). */
+  private readonly dmCache = new Map<string, { ids: Set<string>; until: number }>();
   private readonly emptyTimers = new Map<string, ReturnType<typeof setTimeout>>();
   /** When anyone at a table last started or stopped speaking, for the quiet rules. */
   private readonly lastSpoke = new Map<string, number>();
@@ -275,15 +280,19 @@ export class Hub {
    * device being seen, so a player who leaves the app running stays signed in.
    */
   async recheckSessions(): Promise<void> {
+    // One failed check (the database blinked) skips only that connection, not everyone after it (second review);
+    // the first such error is passed on once every connection has been looked at.
+    let failure: unknown;
     for (const state of [...this.connections.values()]) {
       if (!state.auth) continue;
       try {
         await this.options.accounts.authenticate(state.auth.token, { ping: true });
       } catch (error) {
         if (error instanceof DomainError) this.drop(state, 'session revoked');
-        else throw error;
+        else failure ??= error;
       }
     }
+    if (failure !== undefined) throw failure;
   }
 
   /**
@@ -563,6 +572,7 @@ export class Hub {
 
   /** Tells a campaign's subscribers that roles/characters changed (e.g. after a DM swap). */
   async announceRosterChanged(campaignId: string): Promise<void> {
+    this.dmCache.delete(campaignId); // a DM swap or a new member: the link stats audience is read afresh
     this.broadcast(campaignId, 'roster.changed', { campaignId });
     // And the roster itself, so a changed character or role shows up without a reconnect. Each
     // viewer gets their own view (link stats are the DM's alone).
@@ -863,7 +873,7 @@ export class Hub {
     };
     if (!this.presence.setStats(data.campaignId, auth.user.id, stats)) return;
 
-    const dmIds = await this.dmUserIds(data.campaignId);
+    const dmIds = await this.statsAudience(data.campaignId);
     this.broadcast(
       data.campaignId,
       'stats.update',
@@ -1086,7 +1096,11 @@ export class Hub {
 
   /** This viewer's recent whispers (sent or received), oldest first. Never anyone else's. */
   private async recentWhispers(campaignId: string, viewerId: string) {
-    const lines = await this.options.store.listChat(campaignId, viewerId, { limit: 200 });
+    // Whispers only, read as such: picking them out of the newest 200 lines lost them at a busy table (second review).
+    const lines = await this.options.store.listChat(campaignId, viewerId, {
+      limit: 50,
+      whispersOnly: true,
+    });
     const names = new Map<string, string>();
     const nameOf = async (userId: string | null): Promise<string> => {
       if (userId === null) return 'unknown';
@@ -1097,7 +1111,7 @@ export class Hub {
       names.set(userId, name);
       return name;
     };
-    const whispers: ChatMessage[] = lines.filter((m) => m.recipientId !== null).slice(-50);
+    const whispers: ChatMessage[] = lines;
     return Promise.all(
       whispers.map(async (m) => ({
         id: m.id,
@@ -1536,6 +1550,19 @@ export class Hub {
       graceSeconds: Math.round(this.graceMs / 1000),
       acknowledged: await this.acks.hasAcked(campaignId, current.recordingId, viewerId),
     };
+  }
+
+  /**
+   * Who gets link stats (the DM), kept for {@link STATS_AUDIENCE_MS}: every player's app reports every 5 s, and each
+   * report read the membership list (second review). Only for stats: a DM swap may send a few seconds of link numbers
+   * to the old DM. Anything private (replays, acks) still reads the list every time.
+   */
+  private async statsAudience(campaignId: string): Promise<Set<string>> {
+    const kept = this.dmCache.get(campaignId);
+    if (kept && kept.until > this.now()) return kept.ids;
+    const ids = await this.dmUserIds(campaignId);
+    this.dmCache.set(campaignId, { ids, until: this.now() + STATS_AUDIENCE_MS });
+    return ids;
   }
 
   private async dmUserIds(campaignId: string): Promise<Set<string>> {

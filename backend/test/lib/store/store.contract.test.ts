@@ -318,6 +318,44 @@ describe(`Store contract (${backend.kind})`, () => {
     ]);
   });
 
+  it('lists only the viewer\u2019s whispers when asked, however much table chat came after', async () => {
+    const c = campaign();
+    await store.putCampaign(c);
+    const person = async (name: string) => {
+      const id = backend.newId();
+      await store.putUser({
+        id,
+        email: `${id}@example.test`,
+        displayName: name,
+        passwordHash: null,
+        isAdmin: false,
+        consentVersion: '1',
+        consentAt: 1,
+        createdAt: 1,
+      });
+      return id;
+    };
+    const ann = await person('Ann');
+    const bo = await person('Bo');
+    const cy = await person('Cy');
+    const line = (text: string, at: number, senderId: string, recipientId: string | null) =>
+      store.putChatMessage({
+        id: backend.newId(),
+        campaignId: c.id,
+        senderId,
+        senderName: 'x',
+        recipientId,
+        text,
+        at,
+        kind: 'chat',
+      });
+    await line('to bo', 1, ann, bo);
+    await line('between others', 2, ann, cy);
+    for (let i = 0; i < 30; i += 1) await line(`public ${i}`, 10 + i, ann, null);
+    const mine = await store.listChat(c.id, bo, { limit: 5, whispersOnly: true });
+    expect(mine.map((m) => m.text)).toEqual(['to bo']);
+  });
+
   it('upserts: a second put replaces the first', async () => {
     const c = campaign();
     await store.putCampaign(c);

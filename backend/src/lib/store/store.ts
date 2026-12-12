@@ -155,12 +155,12 @@ export interface Store {
   /**
    * The newest `limit` messages **this viewer may see** (the table's, plus whispers they sent or
    * received), oldest first, optionally only those before `before`. The viewer filter lives here so
-   * no caller can forget it.
+   * no caller can forget it. `whispersOnly` keeps only the viewer's whispers (a reconnect's catch-up).
    */
   listChat(
     campaignId: string,
     viewerId: string,
-    options: { before?: number; limit: number },
+    options: { before?: number; limit: number; whispersOnly?: boolean },
   ): Promise<ChatMessage[]>;
   /** When this person last read this table's chat (epoch ms), or `undefined` if never recorded. */
   getChatReadAt(userId: string, campaignId: string): Promise<number | undefined>;

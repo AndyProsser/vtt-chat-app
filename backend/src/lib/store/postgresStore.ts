@@ -786,7 +786,7 @@ export class PostgresStore implements Store {
   listChat(
     campaignId: string,
     viewerId: string,
-    options: { before?: number; limit: number },
+    options: { before?: number; limit: number; whispersOnly?: boolean },
   ): Promise<ChatMessage[]> {
     // Newest `limit` the viewer may see, returned oldest first. The visibility rule is the WHERE clause.
     return this.many(
@@ -796,10 +796,11 @@ export class PostgresStore implements Store {
           WHERE campaign_id = $1
             AND (recipient_id IS NULL OR recipient_id = $2 OR sender_id = $2)
             AND ($3::bigint IS NULL OR at < $3)
+            AND (NOT $5::boolean OR recipient_id IS NOT NULL)
           ORDER BY at DESC, id DESC
           LIMIT $4) newest
         ORDER BY at, id`,
-      [campaignId, viewerId, options.before ?? null, options.limit],
+      [campaignId, viewerId, options.before ?? null, options.limit, options.whispersOnly === true],
     );
   }
 

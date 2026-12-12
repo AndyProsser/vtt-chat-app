@@ -22,6 +22,7 @@ import {
   migrate,
   PostgresStore,
   createPool,
+  failureLog,
   SERVER_POOL,
   keyValueFromRedisClient,
   ValkeyReplayBuffer,
@@ -337,12 +338,15 @@ if (isEntryPoint) {
     sendToUser: (id, t, d) => hub.sendToUser(id, t, d),
   });
   relay.start();
+  // Background tasks log their failures, at most once an hour each, instead of swallowing them (second review).
+  const relayFailed = failureLog('pushing notifications');
+  const remindersFailed = failureLog('session reminders');
   const reminders = new ScheduleService({
     store,
     schedule,
-    onNotified: () => void relay.flush().catch(() => undefined),
+    onNotified: () => void relay.flush().catch(relayFailed),
   });
-  setInterval(() => void reminders.sendDueReminders().catch(() => undefined), 60_000).unref();
+  setInterval(() => void reminders.sendDueReminders().catch(remindersFailed), 60_000).unref();
   // Forgotten recordings pause and stop themselves (0.8.1).
   setInterval(
     () =>
@@ -358,7 +362,7 @@ if (isEntryPoint) {
       void sweeper
         .sweep()
         .then((n) => n > 0 && console.log(`[backend] removed ${n} unused portrait(s)`))
-        .catch(() => undefined);
+        .catch(failureLog('removing unused portraits'));
     setTimeout(sweep, 60_000).unref();
     setInterval(sweep, 24 * 3_600_000).unref();
     // Likewise the pictures and PDFs of handouts that are gone (a deleted campaign leaves its files behind).
@@ -367,7 +371,7 @@ if (isEntryPoint) {
       void handoutSweeper
         .sweep()
         .then((n) => n > 0 && console.log(`[backend] removed ${n} unused handout file(s)`))
-        .catch(() => undefined);
+        .catch(failureLog('removing unused handout files'));
     setTimeout(sweepHandouts, 90_000).unref();
     setInterval(sweepHandouts, 24 * 3_600_000).unref();
   }
@@ -421,7 +425,8 @@ if (isEntryPoint) {
       void Promise.resolve(hub.announceRosterChanged(campaignId)).catch(() => undefined),
   });
   if (ddb.enabled) {
-    setInterval(() => void ddb.syncDue().catch(() => undefined), 3_600_000).unref();
+    const ddbFailed = failureLog('D&D Beyond sync');
+    setInterval(() => void ddb.syncDue().catch(ddbFailed), 3_600_000).unref();
     console.log(
       `[backend] D&D Beyond sync on: linked characters refresh every ${config.ddbSync.intervalHours} h`,
     );
@@ -464,7 +469,8 @@ if (isEntryPoint) {
       hour: config.digest.hour,
     });
     // Hourly: it only does anything once the slot (default Friday 08:00) has passed and an account is owed one.
-    setInterval(() => void digest.run().catch(() => undefined), 3_600_000).unref();
+    const digestFailed = failureLog('weekly digest');
+    setInterval(() => void digest.run().catch(digestFailed), 3_600_000).unref();
   }
   const app = createApp({
     config,
@@ -488,7 +494,7 @@ if (isEntryPoint) {
     lore,
     sounds,
     schedule,
-    onNotified: () => void relay.flush().catch(() => undefined),
+    onNotified: () => void relay.flush().catch(relayFailed),
     ...(media ? { media } : {}),
   });
   const server = createServer(app);
