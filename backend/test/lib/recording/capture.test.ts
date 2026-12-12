@@ -575,6 +575,71 @@ describe('RecordingCapture', () => {
     ]);
   });
 
+  describe('past the start cue\u2019s 30-minute replay window (a long session)', () => {
+    const LATER = 31 * 60_000;
+
+    it('keeps recording everyone after a pause and resume, without asking them to hear the cue again', async () => {
+      publish('ann');
+      publish('bo');
+      capture.onRecordingChange(change('STARTED'));
+      await capture.idle();
+      await ack('ann');
+      await ack('bo');
+      time += LATER;
+      capture.onRecordingChange(change('PAUSED'));
+      await capture.idle();
+      time += 10 * 60_000;
+      capture.onRecordingChange(change('RESUMED'));
+      await capture.idle();
+      expect(recorder.started).toHaveLength(4);
+    });
+
+    it('keeps recording the DM and the player once a private aside ends', async () => {
+      capture.onRecordingChange(change('STARTED'));
+      await capture.idle();
+      for (const who of ['dm', 'ann']) publish(who);
+      for (const who of ['dm', 'ann']) await ack(who);
+      time += LATER;
+      capture.onPartyState(CAMPAIGN, {
+        parties: [],
+        assignments: {},
+        aside: { dmId: 'dm', playerId: 'ann' },
+      });
+      await capture.idle();
+      time += 60_000;
+      capture.onPartyState(CAMPAIGN, { parties: [], assignments: {}, aside: null });
+      await capture.idle();
+      expect(recorder.started).toHaveLength(4);
+    });
+
+    it('records a player whose voice reconnected (a new track) without a new acknowledgement', async () => {
+      publish('ann');
+      capture.onRecordingChange(change('STARTED'));
+      await capture.idle();
+      await ack('ann');
+      time += LATER;
+      // ann's voice drops and comes back: the old file ends, a new track is published
+      recorder.tracks = [];
+      recorder.finish('eg-1');
+      publish('ann');
+      capture.onAck(CAMPAIGN);
+      await capture.idle();
+      expect(recorder.started).toHaveLength(2);
+    });
+
+    it('still never records someone who has not heard this recording\u2019s start cue', async () => {
+      publish('ann');
+      capture.onRecordingChange(change('STARTED'));
+      await capture.idle();
+      await acks.ack(CAMPAIGN, 'an-earlier-recording', 'ann');
+      time += LATER;
+      capture.onRecordingChange(change('PAUSED'));
+      capture.onRecordingChange(change('RESUMED'));
+      await capture.idle();
+      expect(recorder.started).toHaveLength(0);
+    });
+  });
+
   it('registers a file that ended by itself when the speaker left', async () => {
     publish('alice');
     capture.onRecordingChange(change('STARTED'));

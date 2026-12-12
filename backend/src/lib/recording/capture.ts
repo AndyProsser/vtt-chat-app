@@ -635,6 +635,7 @@ export class RecordingCapture {
       { kind: PROCESS_RECORDING_JOB, recordingId: live.recordingId },
       this.now(),
     );
+    await this.deps.acks.forget(campaignId, live.recordingId);
     this.log(`recording ${live.recordingId} stopped; processing queued`);
   }
 
@@ -651,8 +652,10 @@ export class RecordingCapture {
     for (const track of tracks) {
       if (live.segments.has(track.trackSid)) continue;
       if (aside?.has(track.identity)) continue; // a private aside: not recorded
-      // The consent rule: not captured until this player has heard the start cue.
-      if (!(await this.deps.acks.hasAcked(campaignId, live.recordingId, track.identity))) continue;
+      // The consent rule: not captured until this player has heard this recording's start cue. `heard`, not the
+      // expiring `hasAcked`: a resume, an aside's end or a voice reconnect starts a new file, and nobody hears the
+      // cue again for those, so an expired answer would drop them from the rest of the session.
+      if (!(await this.deps.acks.heard(campaignId, live.recordingId, track.identity))) continue;
       const filepath = `${this.deps.dir.replace(/\/+$/, '')}/${live.recordingId}/${track.identity}${track.effects ? '-effects' : ''}@{time}`;
       const egressId = await this.deps.recorder.start(campaignId, track.trackSid, filepath);
       live.segments.set(track.trackSid, {
