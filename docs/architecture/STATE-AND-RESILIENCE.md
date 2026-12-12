@@ -69,6 +69,8 @@ Players leave the tray app hidden ~90% of the time. So:
 - **Audio, auto-rejoin, recording-cue playback and hotkeys are Rust-owned** and work identically whether or not any webview exists.
 - A panel opening hydrates from a snapshot (below), exactly as after a reconnect. A panel must never depend on having been mounted earlier.
 - Idle means idle: no intervals, no `requestAnimationFrame`, no running CSS animation while hidden.
+- "Hidden" includes **minimised**: `lib/pageVisibility.ts` counts a minimised Tauri window as hidden as well as a page whose `visibilityState` is `hidden`, because a webview (WebView2 in particular) does not always mark itself hidden when minimised. Timers use `isPageVisible` / `watchPageVisibility`, never `document.visibilityState` directly (2026-12-12).
+- **A panic must not cascade.** Rust code takes a `std::sync::Mutex` with `lock().unwrap_or_else(|e| e.into_inner())`, never `lock().unwrap()`: one panic while holding a lock would otherwise make every later user of it panic too (2026-12-12).
 
 ## Recovery Contract
 

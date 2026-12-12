@@ -17,7 +17,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
-## 0.8.4 in progress: 24/7 fixes from the code review (built and unit-tested; not run on the VM)
+## 0.8.4 in progress: 24/7 fixes from the code review (built and unit-tested; not run on the VM; Rust not compiled)
 
 From the 2026-12-12 review of the whole codebase for a server left running (report in the project files,
 `reviews/2026-12-12-24x7-review.md`). Fixed:
@@ -26,10 +26,32 @@ From the 2026-12-12 review of the whole codebase for a server left running (repo
   a pause and resume, an aside's end or a voice reconnect past 30 minutes, nobody was captured again. Capture now asks
   whether the player heard this recording's cue at all (`AckStore.heard`). **Tested:** reproduced first (3 failing tests
   in `capture.test.ts`), then fixed; `ackStore.test.ts`. **Not yet:** a real session with a break past 30 minutes.
-- **A restart mid-session ended the recording.** With people still in voice it now carries on (paused if it was), the
-  apps replay the start cue as they reconnect, and running egresses are adopted, not doubled. **Tested:** 6 unit tests
-  ("while people are still at the table") and `recordingState.test.ts`. **Not yet:** drilled with a real LiveKit, Egress
-  and `kill -9` of the backend (`infra/records-smoke/restart-drill.sh` still drills the close path).
+- **Recording state was held in memory only, and a restart ended the recording.** Each change is now saved
+  (`recordings` + `recording_events`) before it is announced, and undone if the save fails; who heard the cue is saved in
+  `recording_consents` (migration 0069). On startup a recording carries on only if every egress kept writing; otherwise
+  it comes back paused with a chat notice, and a stop cut short is finished. **Tested:** `capture.test.ts` ("after a
+  restart › from the saved state", 6 tests; "stopping, failure-safe"), `recordingState.test.ts`,
+  `recordingPersist.test.ts`, `ackStore.test.ts`. **Not yet:** the Postgres contract tests (no database in the cloud
+  session), and a drill with a real LiveKit, Egress and `kill -9` of the backend (`restart-drill.sh` drills the close path).
+- **Stopping was not failure-safe.** All files end in parallel, each is registered only once saved, and the stop is
+  retried every 5 s (and after a restart) until complete. **Tested:** unit tests with LiveKit failing then answering.
+- **Sign-in per address** (60 in 15 min across any accounts), **ffmpeg and whisper-cli time limits and cancel**, and
+  Whisper windows cut with `-ss` before `-i` (same first sample, about 150× faster on a 1 h file). **Tested:** http test,
+  `ai/test/lib/tool.test.ts` (with real ffmpeg).
+- **Tables that only grew.** `RowPruner` runs daily from the backend (sessions 90 days, magic links 7, read notifications
+  90, finished jobs 30; never a session the offline limit still accepts) and `last_seen_at` is written at most once a
+  minute. **Tested:** `rowPruner.test.ts`, domain tests (memory store). **Not yet:** the Postgres `DELETE`s against a real
+  database.
+- **No scheduled backups.** `--keep N`, `--schedule daily|weekly|off` (cron file + journal), `.partial` until complete.
+  **Tested:** `infra/backup-native.test.sh` (stand-in `pg_dump`, now in CI) and the cron file written and removed here.
+  **Not yet:** a scheduled run on the VM.
+- **Smaller items.** Roster built once (members read in parallel); session detail keeps its chapter plan
+  (`chapterCache.test.ts`); uploads ask DM-only before reading the body and handout/GM-notes files stream from disk
+  (`handoutRoutes.test.ts`, `mediaStorage.test.ts`); Valkey errors logged once a minute (`valkeyLog.test.ts`); a minimised
+  window counts as hidden (`pageVisibility.test.ts`; **not yet** seen on Windows/WebView2).
+- **Rust lock poisoning.** All 111 `.lock().unwrap()` in `src-tauri` and `rust-livekit` recover the guard instead
+  (`unwrap_or_else(|e| e.into_inner())`, the audio engine's existing idiom). **Not compiled** in the cloud session
+  (webrtc-sys): needs `cargo build`, clippy and `cargo test` on the dev PC.
 - **A dropped database connection crashed the backend and the worker** (no `'error'` listener on `pg.Pool`, and three
   uncaught promises). Both pools log and reconnect, the worker's lock connection stops the worker cleanly, and an
   unhandled rejection is logged instead of exiting. **Tested:** unit tests that emit the error. **Not yet:** restarting

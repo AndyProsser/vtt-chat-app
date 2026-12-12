@@ -52,13 +52,38 @@ the GitHub release notes and refuses to build a release without one. How to writ
   (including the automatic pause when the table goes quiet), a private aside that ended, or a player whose voice
   reconnected could quietly stop capturing everyone for the rest of the session. Everyone who heard the start cue is
   now recorded until the recording stops. Recordings from before the update are not affected.
-- **A server restart during a session no longer ends the recording.** While people are still in voice, the recording
-  carries on after the server comes back (paused if it was paused). Every app plays the start cue again as it reconnects,
-  and anyone new is captured only once they have heard it. When nobody is left in voice it is closed and processed as before.
+- **A server restart during a session no longer ends the recording.** The recording's state (started, paused, resumed,
+  stopped) and who heard the start cue are now saved in the database before anything changes, and read back when the
+  server starts. If every player's audio kept being written while the server was away, the recording simply carries
+  on. If any of it stopped, it comes back **paused**, with a note in the table's chat; everything said before is kept,
+  and the DM resumes when ready. A paused recording stays paused. Every app plays the start cue again as it reconnects,
+  and nobody new is recorded before they hear it. If the DM can't change the recording because the database is down,
+  the app says so instead of showing a state that was never saved.
+- **Stopping a recording can't be left half done.** All audio files end at once, and if the server or LiveKit fails
+  part-way the stop is retried (also after a restart) until every file is kept and the session goes off to processing.
 - **The server no longer stops when the database drops a connection.** A database restart or a dropped idle connection
   used to stop the backend (dropping chat and ending the recording until it restarted) and the records worker. Both now log it and reconnect.
 - **Server logs no longer grow forever (Docker Compose).** Every container's log is now rotated: at most five 20 MB files
   each. Operators: it takes effect the next time the stack is started with `docker compose up -d`.
+- **Sign-in can't be used to slow the server down.** One address trying many different accounts is now limited too
+  (60 attempts in 15 minutes), not just each account.
+- **A stuck ffmpeg or Whisper no longer holds up processing forever.** Each run has a time limit (an hour for
+  transcribing, less for the rest) and stops at once when the job is cancelled. Cutting the pieces Whisper listens to
+  again is also much faster on long sessions.
+- **The database stays lean on a server that runs for years.** Sign-ins revoked or unused for 90 days, sign-in links a
+  week past expiry, notifications read 90 days ago and finished AI jobs older than 30 days are now removed daily. A
+  signed-in app no longer rewrites its sign-in on every request (at most once a minute).
+- **Scheduled backups (operators).** `backup.sh` and `backup-native.sh` take `--keep N` (keep only the newest N) and
+  `--schedule daily|weekly|off` (04:00, keeping 4 unless told otherwise; the output goes to the system journal). A backup
+  that fails part-way is never left looking complete. See the Operator Guide, "Back up and restore".
+- **Large uploads and downloads use less server memory.** A player's upload to a DM-only place (handouts, GM notes,
+  lore) is refused before it is read, and handout and GM-notes files are sent as they are read from disk.
+- **Opening a session in History is lighter.** The server no longer reads the whole transcript every time someone
+  opens a session, and a change to who is at the table is worked out once for everyone.
+- **A Valkey restart no longer floods the server log**: one line a minute while it is down, and one when it is back.
+- **A minimised window stops its timers** (the microphone meter, clocks) on every system, as a closed one already did.
+- **The desktop app recovers from an internal error instead of failing on and on.** One fault inside the audio engine
+  or the app shell no longer makes every later use of the same part fail.
 - **Chat stays smooth with a busy table.** Someone muting, going away or coming online no longer redraws every line of
   chat in the desktop app.
 - **The memory stress tool** (for developers) now creates a cast member whose address is the tail of an existing one

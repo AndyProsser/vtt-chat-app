@@ -108,7 +108,8 @@ operator can switch on; the system must work with all of them off.
 
 - **Audio never routes through the backend or a webview.** `rust-livekit` talks to the LiveKit SFU
   directly over WebRTC. The backend issues tokens and holds metadata.
-- **Recording state is server truth.** It lives in room/session metadata owned by the backend;
+- **Recording state is server truth.** It is saved in Postgres (`recordings`, `recording_events`,
+  `recording_consents`) before any change is announced, and restored from there after a restart;
   clients render it and play the consent cue from it. See [RECORDING-AND-SUMMARIES.md](RECORDING-AND-SUMMARIES.md).
 - **Clients are caches.** Domain state is replaced wholesale from snapshots on reconnect — see
   [STATE-AND-RESILIENCE.md](STATE-AND-RESILIENCE.md).

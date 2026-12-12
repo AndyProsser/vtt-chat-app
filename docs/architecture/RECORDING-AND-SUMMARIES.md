@@ -279,9 +279,13 @@ one, and since a resume, the end of an aside or a voice reconnect each start a n
 again, every player dropped out of the recording once 30 minutes had passed. Found in the 24/7 review, reproduced in
 `capture.test.ts` ("past the start cue's 30-minute replay window").
 
-The acknowledgement lives on the **server** (in memory now; Valkey with a TTL is the plan), not in a file on the player's machine: nothing for a player to lose or fake, and it works across their devices. If a cue can't be played (no speakers), the gate opens anyway so the player isn't locked out of voice, but no acknowledgement is sent — the DM can see they haven't heard it.
+**Who heard the cue is saved (2026-12-12).** `heard` is written to `recording_consents` (one row per recording and
+player, migration 0069) as the acknowledgement arrives, and read back after a restart. It is part of the recording's
+audit trail: who was told, and when. The expiring replay answer stays in memory, so after a restart every app plays the
+start cue again as it reconnects (consent stays visible); the saved answer only decides who may be captured.
 
-What is _not_ built: the durable record of each recording (start/stop/pause timestamps as session bookmarks), the link to LiveKit Egress, and everything downstream of it (the records work). Today a recording is a flag and an id in memory.
+The acknowledgement lives on the **server** (the replay answer in memory, who heard it in Postgres), not in a file on the player's machine: nothing for a player to lose or fake, and it works across their devices. If a cue can't be played (no speakers), the gate opens anyway so the player isn't locked out of voice, but no acknowledgement is sent — the DM can see they haven't heard it.
+
 
 ### Still open
 
@@ -356,41 +360,42 @@ what retention removes, and the text is kept for good.
 - **Not built:** the DM warning on any rule but the disk one (the age rule, `RECORDING_RETENTION_DAYS`, is the
   operator's explicit setting and still deletes without a notice).
 
-## When the server restarts mid-recording (built and drilled 2026-11-10)
+## When the server restarts mid-recording (reworked 2026-12-12)
 
-Recording state lives in the backend's memory, but Egress is a separate process and **keeps writing**
-when the backend goes away. Before this was handled, a restart had two bad outcomes: the app showed
-"not recording" while every voice was still being captured (a consent problem, principle 4), and the audio
-already captured was never registered or processed (a lost recording).
+**The state is saved before it counts.** A recording's state (started, paused, resumed, stopped) is part of the
+campaign's audit trail and the boundary marker for chat, the session log and what the AI processes, so it is not held
+in memory alone (Andy, 2026-12-12). `RecordingState.change` applies a change, **saves it** (`RecordingCapture.persist`:
+the `recordings` row on start, then a `recording_events` row at the change's own time), and only then is it announced
+to anyone. If the save fails the change is undone and the DM's request fails, so the apps never show a state the
+database does not hold. Changes to one campaign are taken one at a time.
 
-On startup, for each recording the database still calls `recording` that this process knows nothing about,
-`RecordingCapture.recoverInterrupted()`:
+**On startup**, for each recording the database still calls `recording`, `RecordingCapture.recoverInterrupted()`
+reads its events and asks LiveKit about its egresses (picked out by the path each was started with,
+`<dir>/<recordingId>/<speaker>@{time}`). Egress is a separate process, so it may have kept writing while the backend
+was away, or it may have failed too:
 
-1. asks LiveKit for the room's track egresses and picks this recording's out by the path each was started
-   with (`<dir>/<recordingId>/<speaker>@{time}`, so no new table or column is needed);
-2. stops every one still running and waits for its file;
-3. keeps the files as tracks, closes the recording as `stopped` (events `interrupted`, `stopped`) and queues
-   processing, so what was said up to the restart is transcribed and summarised like any recording;
-4. only if LiveKit **cannot be asked** does it mark the recording `failed` and log `could not recover`, so the
-   failure is loud. A recording with no egress on record is also marked `failed`.
+| What the saved state and LiveKit say | What happens |
+| --- | --- |
+| The last event is `stopped` (the stop was cut short) | The stop is finished: leftover egresses are stopped, their files kept, the recording closed and queued for processing. |
+| Running, and **every** file it was writing is still being written | It **carries on**. The flag comes back (`RecordingState.restore`), the running files are adopted (no second file), and an `interrupted` event marks the gap. |
+| Running, but any file stopped, or LiveKit cannot be asked | It comes back **paused** (an `interrupted` and a `paused` event at the restart), files that ended become tracks, and the table's chat says: "The server restarted and the recording is paused: what was said before is kept. The DM can resume it." Resuming starts new files for everyone who heard the cue. |
+| It was paused | It comes back paused. |
 
-After that the DM starts a new recording; the clients, which read state from the server, now truthfully see none.
+So the recording only continues by itself if recording never stopped during the outage. A pause keeps everything
+before it, and the DM decides whether to go on. The "quiet" auto-pause clock starts again at the restart. Who heard
+the start cue is read back from `recording_consents`, so nobody already being recorded drops out, and nobody new is
+captured before they hear the cue.
 
-**Carrying on instead (2026-12-12).** Closing the recording meant a crash or an update mid-session quietly left the
-rest of the evening unrecorded, while the table, whose voice runs through LiveKit and never noticed the restart, carried
-on playing. Now, before step 1, if **anyone is still publishing audio in the room**, the recording carries on:
+**Stopping is failure-safe.** A stop ends every file at once (in parallel), registers each file only after it is
+saved, and keeps the recording `recording` in the database until every file is in. If LiveKit or the database fails
+part-way, the stop is retried on the next tick (every 5 s), and after a restart from the saved `stopped` event, so a
+stop is never half done. One file that fails is logged and skipped rather than holding the rest back.
 
-- the server's recording flag comes back (`RecordingState.restore`), **paused if the timeline's last word was a
-  pause**; the "quiet" auto-pause clock starts again at the restart, since who spoke last was in the old memory;
-- the egresses still running keep writing (they are adopted by track, so no second file starts), files that ended
-  while the backend was away become tracks, and an `interrupted` event marks the gap in the timeline;
-- the acknowledgements were in memory, so each app that reconnects is told `acknowledged: false` and **plays the start
-  cue again**; anyone not already being written is captured only after that. Consent stays visible.
-
-When nobody is in voice any more it is closed as above. Wired in `index.ts` (`onResumed`); without that hook (the
-drill below) recovery closes as before. Files LiveKit still lists that were already tracks (a pause ends every file)
-are no longer registered a second time. **Unit-tested only** (`capture.test.ts`, "while people are still at the
-table"); not yet drilled against a real LiveKit with a real `kill -9`.
+Without the `onRestored` hook (the drill below) recovery closes the recording as it did before: stop every egress, keep
+the files, close and process it, or mark it `failed` if LiveKit cannot be asked. **Unit-tested only**
+(`capture.test.ts`, "after a restart › from the saved state"; `recordingState.test.ts`; `recordingPersist.test.ts`);
+the Postgres side (`recording_consents`, the saved events) has contract tests that need a database, and none of it has
+been drilled against a real LiveKit with a real `kill -9` yet.
 
 Drilled against a real LiveKit server and a real Egress with `infra/records-smoke/restart-drill.sh`: a speaker is
 recorded, the process "restarts", recovery stops the egress and keeps a playable file. It passed on
