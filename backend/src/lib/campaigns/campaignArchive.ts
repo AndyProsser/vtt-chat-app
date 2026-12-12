@@ -136,6 +136,14 @@ export const TABLES: readonly TableSpec[] = [
     refs: ['recording_id'],
     drop: ['id'],
   },
+  // Who heard each recording's start cue (0.8.4): part of the recording's audit trail, so it travels with it.
+  {
+    name: 'recording_consents',
+    where: IN_CAMPAIGN_RECORDINGS,
+    order: 'recording_id, user_id',
+    refs: ['recording_id'],
+    userText: ['user_id'],
+  },
   {
     name: 'transcript_segments',
     where: `track_id IN (SELECT t.id FROM recording_tracks t JOIN recordings r ON r.id = t.recording_id WHERE r.campaign_id = $1)`,
