@@ -37,7 +37,11 @@ export function useCampaignQuery<T>(path: string, refreshOn: string[]): Query<T>
     const prefixes = key.split('|').filter(Boolean);
     if (prefixes.length === 0) return;
     // A burst of events is one refresh, and a hidden window fetches nothing until it is shown (refreshGate.ts).
-    const gate = createRefreshGate({ reload, isVisible: () => isPageVisible(), delayMs: REFRESH_COALESCE_MS });
+    const gate = createRefreshGate({
+      reload,
+      isVisible: () => isPageVisible(),
+      delayMs: REFRESH_COALESCE_MS,
+    });
     const unwatch = watchPageVisibility(document, (visible) => visible && gate.shown());
     const unlisten = onSyncEvent((e) => {
       if (prefixes.some((p) => e.t.startsWith(p))) gate.poke();

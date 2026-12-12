@@ -902,7 +902,9 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       // The DM is told, unless the operator cancelled it on purpose (second review, 2026-12-12).
       if (error !== CANCELLED_MESSAGE)
         await deps.records.notifyProcessingFailed?.(job.recordingId, now()).catch((e: unknown) => {
-          log(`${job.recordingId}: could not store the "processing failed" notification: ${String(e)}`);
+          log(
+            `${job.recordingId}: could not store the "processing failed" notification: ${String(e)}`,
+          );
         });
     },
   };

@@ -67,7 +67,8 @@ export class RecordingState {
   ): Promise<RecordingChange> {
     const run = async (): Promise<RecordingChange> => {
       const before = this.entry(campaignId);
-      const change = action === 'start' ? this.start(campaignId, options) : this[action](campaignId);
+      const change =
+        action === 'start' ? this.start(campaignId, options) : this[action](campaignId);
       if (persist) {
         try {
           await persist(change);

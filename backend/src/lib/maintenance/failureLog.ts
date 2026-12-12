@@ -19,7 +19,9 @@ export function failureLog(
       return;
     }
     const more = missed > 0 ? ` (and ${missed} more since the last line)` : '';
-    log(`[backend] ${task} failed: ${error instanceof Error ? error.message : String(error)}${more}`);
+    log(
+      `[backend] ${task} failed: ${error instanceof Error ? error.message : String(error)}${more}`,
+    );
     lastLogged = t;
     missed = 0;
   };

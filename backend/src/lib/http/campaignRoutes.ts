@@ -308,8 +308,7 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
     await deps.beforeRecordingChange?.();
     // The operator's cap on tables recording at once (`recording.max-tables`; 0 = no limit). Only a start is refused,
     // and the check is made where the slot is taken, so two DMs pressing start together cannot both pass it.
-    const maxTables =
-      body.action === 'start' ? (await store.getSettings()).maxRecordingTables : 0;
+    const maxTables = body.action === 'start' ? (await store.getSettings()).maxRecordingTables : 0;
     // Saved before anyone is told; a failed save undoes the change and the DM is told to try again.
     const change = await recording.change(campaignId, body.action, deps.persistRecording, {
       maxTables,

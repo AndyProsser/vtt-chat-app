@@ -53,7 +53,9 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('PostgresRecordsStore', () => {
       modelCalls: 1,
       createdAt: 3,
     });
-    await store.putSummary(summary('session', `  # The Drowned Crypt\n${'long tale '.repeat(500)}`));
+    await store.putSummary(
+      summary('session', `  # The Drowned Crypt\n${'long tale '.repeat(500)}`),
+    );
     await store.putSummary(summary('dm-only', 'brief'));
     const heads = await store.listSummaryHeads([recordingId, randomUUID()]);
     expect(heads.map((h) => h.kind).sort()).toEqual(['dm-only', 'session']);
