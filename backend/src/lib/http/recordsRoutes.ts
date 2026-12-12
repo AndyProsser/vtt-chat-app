@@ -4,7 +4,6 @@ import {
   DELETE_RECORDING_JOB,
   mergeTimeline,
   mergeTranscripts,
-  planChapters,
   type JobQueue,
   type RecordsStore,
   type StoredSummary,
@@ -23,6 +22,7 @@ import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
 import type { CampaignSearch } from '../search/campaignSearch.js';
 import type { Store } from '../store/store.js';
+import { ChapterCache } from './chapterCache.js';
 import { historyHit } from './historyHits.js';
 import { authOf, requireAuth } from './middleware.js';
 
@@ -87,6 +87,7 @@ const summaryView = (s: StoredSummary) => ({
 export function recordsRoutes(deps: RecordsRouteDeps): Router {
   const { store, records } = deps;
   const router = Router({ mergeParams: true });
+  const chapterCache = new ChapterCache(records);
   router.use(requireAuth(deps.accounts));
 
   async function membership(req: { params: object }, userId: string) {
@@ -228,21 +229,14 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
   router.get('/:recordingId', async (req, res) => {
     const { campaignId, isDm } = await membership(req, authOf(res).user.id);
     const recording = await ownRecording(campaignId, param(req.params.recordingId));
-    const [events, summaries, transcripts] = await Promise.all([
+    const [events, summaries] = await Promise.all([
       records.listRecordingEvents(recording.id),
       records.listSummaries(recording.id),
-      records.listTranscripts(recording.id),
     ]);
     // The chapters as the worker cut them (a pause or a scene change starts one), so a chapter summary can be
-    // shown under its scene's name. The same function the worker used: numbers and titles agree.
-    const chapters = planChapters({
-      events,
-      startedAt: recording.startedAt,
-      utterances: mergeTimeline(
-        mergeTranscripts(transcripts),
-        chatUtterances(events, recording.startedAt),
-      ),
-    });
+    // shown under its scene's name. The same function the worker used: numbers and titles agree. Kept between
+    // requests, as working them out reads the whole transcript (chapterCache.ts).
+    const chapters = await chapterCache.chapters(recording, events);
     const title = new Map(chapters.map((c) => [String(c.number), c.title]));
     res.json({
       recording: {
