@@ -2,12 +2,13 @@ import { MemoryJobQueue, MemoryRecordsStore, PROCESS_RECORDING_JOB } from '@vtt-
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MemoryAckStore } from '../../../src/lib/recording/ackStore.js';
+import { MemoryConsentStore } from '../../../src/lib/recording/consentStore.js';
 import {
   RecordingCapture,
   type CaptureDeps,
   type EgressResult,
   type OrphanEgress,
-  type ResumedRecording,
+  type RestoredRecording,
   type RecorderTrack,
   type TrackRecorder,
 } from '../../../src/lib/recording/capture.js';
@@ -23,6 +24,9 @@ class FakeRecorder implements TrackRecorder {
   results = new Map<string, EgressResult>();
   failListing = false;
   failEgress = new Set<string>();
+  /** Egresses LiveKit cannot answer about (an API error). */
+  failResult = new Set<string>();
+  stops: string[] = [];
   n = 0;
   constructor(private readonly clock: () => number) {}
 
@@ -37,6 +41,7 @@ class FakeRecorder implements TrackRecorder {
     return egressId;
   }
   async stop(egressId: string): Promise<void> {
+    this.stops.push(egressId);
     this.finish(egressId);
   }
   /** The speaker left: the egress ends by itself. */
@@ -55,6 +60,7 @@ class FakeRecorder implements TrackRecorder {
     );
   }
   async result(egressId: string): Promise<EgressResult> {
+    if (this.failResult.has(egressId)) throw new Error('livekit api error');
     return this.results.get(egressId) ?? { state: 'failed', error: 'unknown egress' };
   }
   /** What LiveKit still knows after a backend restart: every egress it was asked to start. */
@@ -75,11 +81,16 @@ let acks: MemoryAckStore;
 let capture: RecordingCapture;
 let log: string[];
 
-const change = (event: 'STARTED' | 'PAUSED' | 'RESUMED' | 'STOPPED') => ({
-  campaignId: CAMPAIGN,
-  recordingId: REC,
-  event,
-});
+let recStartedAt = 0;
+const change = (event: 'STARTED' | 'PAUSED' | 'RESUMED' | 'STOPPED') => {
+  if (event === 'STARTED') recStartedAt = time;
+  return { campaignId: CAMPAIGN, recordingId: REC, event, startedAt: recStartedAt, at: time };
+};
+/** What the server does on a change: save it (awaited), then let capture follow it. */
+async function record(c: RecordingCapture, ch: ReturnType<typeof change>): Promise<void> {
+  await c.persist(ch);
+  c.onRecordingChange(ch);
+}
 const publish = (identity: string) =>
   recorder.tracks.push({ identity, trackSid: `sid-${identity}-${recorder.tracks.length}` });
 
@@ -129,7 +140,7 @@ async function ack(user: string): Promise<void> {
 
 describe('RecordingCapture', () => {
   it('writes a durable recording row and a "started" bookmark', async () => {
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     expect(await records.getRecording(REC)).toMatchObject({
       campaignId: CAMPAIGN,
@@ -140,7 +151,7 @@ describe('RecordingCapture', () => {
   });
 
   it("notes scene changes with their name and ambience in the recording's timeline, with the offset of when they happened", async () => {
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     time += 2_000;
     capture.onTableEvent(CAMPAIGN, 'scene.started', {
@@ -174,7 +185,7 @@ describe('RecordingCapture', () => {
         ...extra,
       });
     // Off (the default): nothing about individual sounds, scenes still noted.
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     play('door', 'oneshot');
     capture.onTableEvent(CAMPAIGN, 'sound.stop', { playId: null });
@@ -203,7 +214,7 @@ describe('RecordingCapture', () => {
 
   it('never notes a sound played to chosen people only', async () => {
     capture = makeCapture({ cues: new Set(['scene', 'sounds']) });
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     capture.onTableEvent(
       CAMPAIGN,
@@ -217,7 +228,7 @@ describe('RecordingCapture', () => {
 
   it("notes the DM's character voice once per change, by name, and party splits and merges by member names (when the operator turned them on)", async () => {
     capture = makeCapture({ cues: new Set(['scene', 'voice', 'groups']) });
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     time += 5_000;
     capture.onVoiceEffect(CAMPAIGN, 'dm', 'Dragon');
@@ -255,7 +266,7 @@ describe('RecordingCapture', () => {
   });
 
   it('never records a private aside: the DM\u2019s and the player\u2019s files stop and are not restarted until it ends', async () => {
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     for (const who of ['dm', 'ann', 'bo']) publish(who);
     for (const who of ['dm', 'ann', 'bo']) await ack(who);
@@ -291,7 +302,7 @@ describe('RecordingCapture', () => {
       assignments: {},
       aside: { dmId: 'dm', playerId: 'ann' },
     });
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     for (const who of ['dm', 'ann', 'bo']) publish(who);
     for (const who of ['dm', 'ann', 'bo']) await ack(who);
@@ -300,7 +311,7 @@ describe('RecordingCapture', () => {
 
   it('notes only scene changes unless the operator chose more cues', async () => {
     capture = makeCapture();
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     capture.onTableEvent(CAMPAIGN, 'scene.started', { sceneId: 's1', name: 'The Crypt' });
     capture.onTableEvent(CAMPAIGN, 'sound.play', { soundId: 'door' });
@@ -312,7 +323,7 @@ describe('RecordingCapture', () => {
       'scene',
     ]);
     capture = makeCapture({ cues: new Set() });
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     capture.onTableEvent(CAMPAIGN, 'scene.started', { sceneId: 's2', name: 'Silent' });
     await capture.idle();
@@ -324,8 +335,8 @@ describe('RecordingCapture', () => {
   it('does not log scenes, voices or groups while nothing is recording or while the recording is paused', async () => {
     capture = makeCapture({ cues: new Set(['scene', 'voice', 'groups', 'sounds']) });
     capture.onTableEvent(CAMPAIGN, 'scene.started', { sceneId: 's0', name: 'Before' });
-    capture.onRecordingChange(change('STARTED'));
-    capture.onRecordingChange(change('PAUSED'));
+    await record(capture, change('STARTED'));
+    await record(capture, change('PAUSED'));
     await capture.idle();
     capture.onTableEvent(CAMPAIGN, 'scene.started', { sceneId: 's1', name: 'Paused' });
     capture.onVoiceEffect(CAMPAIGN, 'dm', 'giant');
@@ -339,7 +350,7 @@ describe('RecordingCapture', () => {
 
   it('does not record a player until they have acknowledged the start cue', async () => {
     publish('alice');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     expect(recorder.started).toHaveLength(0);
     await ack('alice');
@@ -350,7 +361,7 @@ describe('RecordingCapture', () => {
   it('records only the acknowledged speakers when several are publishing', async () => {
     publish('alice');
     publish('bob');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     await ack('alice');
     expect(recorder.started).toHaveLength(1);
@@ -359,7 +370,7 @@ describe('RecordingCapture', () => {
   });
 
   it('captures a late joiner only after they ack, and never twice', async () => {
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     publish('late');
     capture.onAck(CAMPAIGN); // a timer tick: published but not acknowledged
@@ -373,14 +384,14 @@ describe('RecordingCapture', () => {
 
   it('turns every file into a track on stop, with names and offsets, and queues one job', async () => {
     publish('alice');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     await ack('alice'); // egress starts at t=1_000_000
     time += 5_000;
     publish('bob');
     await ack('bob'); // egress starts at t=1_005_000
     time += 60_000;
-    capture.onRecordingChange(change('STOPPED'));
+    await record(capture, change('STOPPED'));
     await capture.idle();
 
     const tracks = await records.listTracks(REC);
@@ -402,10 +413,10 @@ describe('RecordingCapture', () => {
   it('keeps a sound-effects track as a private file that is never transcribed', async () => {
     publish('dm');
     recorder.tracks.push({ identity: 'dm', trackSid: 'sid-effects', effects: true });
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     await ack('dm');
-    capture.onRecordingChange(change('STOPPED'));
+    await record(capture, change('STOPPED'));
     await capture.idle();
     const tracks = await records.listTracks(REC);
     const effects = tracks.find((t) => t.speakerName === 'Sound effects');
@@ -423,15 +434,15 @@ describe('RecordingCapture', () => {
     });
     capture.onChat(CAMPAIGN, line('before')); // nothing is recording yet
     await capture.idle();
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     time += 1000;
     capture.onChat(CAMPAIGN, line('during'));
-    capture.onRecordingChange(change('PAUSED'));
+    await record(capture, change('PAUSED'));
     await capture.idle();
     time += 1000;
     capture.onChat(CAMPAIGN, line('while paused'));
-    capture.onRecordingChange(change('STOPPED'));
+    await record(capture, change('STOPPED'));
     await capture.idle();
     capture.onChat(CAMPAIGN, line('after'));
     await capture.idle();
@@ -457,14 +468,14 @@ describe('RecordingCapture', () => {
     });
     capture.onLoot(CAMPAIGN, 'dropped', item()); // nothing is recording yet
     await capture.idle();
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     capture.onLoot(CAMPAIGN, 'dropped', item());
     capture.onLoot(CAMPAIGN, 'claimed', item({ claimedBy: 'alice', claimedFor: 'assigned' }));
     capture.onLoot(CAMPAIGN, 'claimed', item({ claimedBy: 'bob', claimedFor: 'party' }));
     capture.onLoot(CAMPAIGN, 'claimed', item({ claimedBy: 'bob', claimedFor: 'self' }));
     capture.onLoot(CAMPAIGN, 'claimed', item({ claimedBy: null, claimedFor: null }));
-    capture.onRecordingChange(change('PAUSED'));
+    await record(capture, change('PAUSED'));
     await capture.idle();
     capture.onLoot(
       CAMPAIGN,
@@ -486,7 +497,7 @@ describe('RecordingCapture', () => {
       }),
     );
     capture.onLoot(CAMPAIGN, 'removed', item());
-    capture.onRecordingChange(change('STOPPED'));
+    await record(capture, change('STOPPED'));
     await capture.idle();
     capture.onLoot(CAMPAIGN, 'dropped', item()); // after the stop
     await capture.idle();
@@ -524,7 +535,7 @@ describe('RecordingCapture', () => {
       at: time,
       ...(kind ? { kind } : {}),
     });
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     capture.onChat(CAMPAIGN, line('Aria is running late zebra', 'ooc'));
     capture.onChat(CAMPAIGN, line('plain zebra'));
@@ -546,11 +557,11 @@ describe('RecordingCapture', () => {
 
   it('pause ends the files and resume starts new ones: a speaker gets one track per stretch', async () => {
     publish('alice');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     await ack('alice');
     time += 10_000;
-    capture.onRecordingChange(change('PAUSED'));
+    await record(capture, change('PAUSED'));
     await capture.idle();
     expect(await records.listTracks(REC)).toHaveLength(1);
 
@@ -559,11 +570,11 @@ describe('RecordingCapture', () => {
     await capture.idle();
     expect(recorder.started).toHaveLength(1);
 
-    capture.onRecordingChange(change('RESUMED'));
+    await record(capture, change('RESUMED'));
     await capture.idle();
     expect(recorder.started).toHaveLength(2);
     time += 10_000;
-    capture.onRecordingChange(change('STOPPED'));
+    await record(capture, change('STOPPED'));
     await capture.idle();
 
     const tracks = await records.listTracks(REC);
@@ -582,21 +593,21 @@ describe('RecordingCapture', () => {
     it('keeps recording everyone after a pause and resume, without asking them to hear the cue again', async () => {
       publish('ann');
       publish('bo');
-      capture.onRecordingChange(change('STARTED'));
+      await record(capture, change('STARTED'));
       await capture.idle();
       await ack('ann');
       await ack('bo');
       time += LATER;
-      capture.onRecordingChange(change('PAUSED'));
+      await record(capture, change('PAUSED'));
       await capture.idle();
       time += 10 * 60_000;
-      capture.onRecordingChange(change('RESUMED'));
+      await record(capture, change('RESUMED'));
       await capture.idle();
       expect(recorder.started).toHaveLength(4);
     });
 
     it('keeps recording the DM and the player once a private aside ends', async () => {
-      capture.onRecordingChange(change('STARTED'));
+      await record(capture, change('STARTED'));
       await capture.idle();
       for (const who of ['dm', 'ann']) publish(who);
       for (const who of ['dm', 'ann']) await ack(who);
@@ -615,7 +626,7 @@ describe('RecordingCapture', () => {
 
     it('records a player whose voice reconnected (a new track) without a new acknowledgement', async () => {
       publish('ann');
-      capture.onRecordingChange(change('STARTED'));
+      await record(capture, change('STARTED'));
       await capture.idle();
       await ack('ann');
       time += LATER;
@@ -630,20 +641,63 @@ describe('RecordingCapture', () => {
 
     it('still never records someone who has not heard this recording\u2019s start cue', async () => {
       publish('ann');
-      capture.onRecordingChange(change('STARTED'));
+      await record(capture, change('STARTED'));
       await capture.idle();
       await acks.ack(CAMPAIGN, 'an-earlier-recording', 'ann');
       time += LATER;
-      capture.onRecordingChange(change('PAUSED'));
-      capture.onRecordingChange(change('RESUMED'));
+      await record(capture, change('PAUSED'));
+      await record(capture, change('RESUMED'));
       await capture.idle();
       expect(recorder.started).toHaveLength(0);
     });
   });
 
+  describe('stopping, failure-safe', () => {
+    async function twoSpeakers() {
+      publish('ann');
+      publish('bo');
+      await record(capture, change('STARTED'));
+      await capture.idle();
+      await ack('ann');
+      await ack('bo');
+    }
+
+    it('asks every file to stop at once, before waiting for any', async () => {
+      await twoSpeakers();
+      const stopsWhenFirstAsked: number[] = [];
+      const result = recorder.result.bind(recorder);
+      recorder.result = async (id) => {
+        stopsWhenFirstAsked.push(recorder.stops.length);
+        return result(id);
+      };
+      await record(capture, change('STOPPED'));
+      await capture.idle();
+      expect(stopsWhenFirstAsked[0]).toBe(2);
+    });
+
+    it('keeps the stop going until LiveKit answers: nothing left recording, and processing is always queued', async () => {
+      await twoSpeakers();
+      recorder.failResult.add('eg-2');
+      await record(capture, change('STOPPED'));
+      await capture.idle();
+      // both were asked to stop; ann's file is kept; bo's is not known yet, so the recording is not closed
+      expect(recorder.stops.sort()).toEqual(['eg-1', 'eg-2']);
+      expect((await records.listTracks(REC)).map((t) => t.speakerId)).toEqual(['ann']);
+      expect((await records.getRecording(REC))?.status).toBe('recording');
+      expect(await jobs.list()).toHaveLength(0);
+      expect(log.join('\n')).toContain('the stop is retried');
+      recorder.failResult.clear();
+      capture.tick();
+      await capture.idle();
+      expect((await records.listTracks(REC)).map((t) => t.speakerId).sort()).toEqual(['ann', 'bo']);
+      expect((await records.getRecording(REC))?.status).toBe('stopped');
+      expect(await jobs.list(['queued'])).toHaveLength(1);
+    });
+  });
+
   it('registers a file that ended by itself when the speaker left', async () => {
     publish('alice');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     await ack('alice');
     recorder.tracks = []; // alice leaves; Egress finishes the file on its own
@@ -656,10 +710,10 @@ describe('RecordingCapture', () => {
   it('survives a failed egress: no track for it, the recording still stops and is processed', async () => {
     publish('alice');
     recorder.failEgress.add('sid-alice-0');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     await ack('alice');
-    capture.onRecordingChange(change('STOPPED'));
+    await record(capture, change('STOPPED'));
     await capture.idle();
     expect(await records.listTracks(REC)).toHaveLength(0);
     expect(log.join('\n')).toContain('failed: disk full');
@@ -670,7 +724,7 @@ describe('RecordingCapture', () => {
   it('survives LiveKit being unreachable, and recovers on the next check', async () => {
     publish('alice');
     recorder.failListing = true;
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     expect(log.join('\n')).toContain('livekit unreachable');
     expect(await records.getRecording(REC)).toBeDefined(); // the recording itself is intact
@@ -680,16 +734,16 @@ describe('RecordingCapture', () => {
   });
 
   it('queues the job even when nothing was captured', async () => {
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
-    capture.onRecordingChange(change('STOPPED'));
+    await record(capture, change('STOPPED'));
     await capture.idle();
     expect(await jobs.list(['queued'])).toHaveLength(1);
   });
 
   it('ignores events for a campaign it is not recording', async () => {
-    capture.onRecordingChange(change('PAUSED'));
-    capture.onRecordingChange(change('STOPPED'));
+    await record(capture, change('PAUSED'));
+    await record(capture, change('STOPPED'));
     capture.onAck('other');
     await capture.idle();
     expect(await jobs.list()).toHaveLength(0);
@@ -734,7 +788,7 @@ describe('RecordingCapture', () => {
       });
 
     async function recordingWithTwoSpeakers() {
-      capture.onRecordingChange(change('STARTED'));
+      await record(capture, change('STARTED'));
       await capture.idle();
       publish('ann');
       publish('bo');
@@ -768,23 +822,32 @@ describe('RecordingCapture', () => {
       expect(log.some((l) => l.includes('interrupted by a restart'))).toBe(true);
     });
 
-    describe('while people are still at the table', () => {
-      let resumed: ResumedRecording[];
+    describe('from the saved state (onRestored)', () => {
+      let restored: RestoredRecording[];
       let fresh: RecordingCapture;
+      let consents: MemoryConsentStore;
+      beforeEach(() => {
+        // who heard the start cue is saved with the recording, so it outlives the process
+        consents = new MemoryConsentStore();
+        acks = new MemoryAckStore({ now: () => time, consents });
+        capture = makeCapture();
+      });
       const restart = async () => {
-        resumed = [];
-        // the old process's memory is gone: nobody has acknowledged anything
-        acks = new MemoryAckStore({ now: () => time });
-        fresh = restarted({ acks, onResumed: (r) => resumed.push(r) });
-        return fresh.recoverInterrupted();
+        restored = [];
+        // a new process: memory is empty, the database and LiveKit are as they were
+        acks = new MemoryAckStore({ now: () => time, consents });
+        fresh = restarted({ acks, onRestored: (r) => restored.push(r) });
+        const closed = await fresh.recoverInterrupted();
+        await fresh.idle();
+        return closed;
       };
+      const events = async () => (await records.listRecordingEvents(REC)).map((e) => e.event);
 
-      it('carries the recording on: running files keep writing, the flag comes back, nothing is closed', async () => {
+      it('carries on recording when every file kept writing through the outage', async () => {
         await recordingWithTwoSpeakers();
         time += 60 * 60_000;
         expect(await restart()).toBe(0);
-        await fresh.idle();
-        expect(resumed).toEqual([
+        expect(restored).toEqual([
           {
             campaignId: CAMPAIGN,
             recordingId: REC,
@@ -792,31 +855,27 @@ describe('RecordingCapture', () => {
             paused: false,
             pausedAt: 0,
             capturingSince: time,
+            why: 'carried-on',
           },
         ]);
         expect([...recorder.results.values()].map((r) => r.state)).toEqual(['active', 'active']);
         expect((await records.getRecording(REC))?.status).toBe('recording');
         expect(await jobs.list()).toHaveLength(0);
-        expect(log.some((l) => l.includes('carries on'))).toBe(true);
-        // the timeline marks the gap
-        expect((await records.listRecordingEvents(REC)).map((e) => e.event)).toEqual([
-          'started',
-          'interrupted',
-        ]);
+        expect(await events()).toEqual(['started', 'interrupted']);
       });
 
-      it('does not start a second file for anyone already being written, and waits for a newcomer to hear the cue', async () => {
+      it('carrying on, starts no second file and still waits for a newcomer to hear the cue', async () => {
         await recordingWithTwoSpeakers();
         await restart();
         publish('cy');
         fresh.onAck(CAMPAIGN);
         await fresh.idle();
-        expect(recorder.started).toHaveLength(2); // ann and bo carry on; cy has not heard the cue
+        expect(recorder.started).toHaveLength(2);
         await acks.ack(CAMPAIGN, REC, 'cy');
         fresh.onAck(CAMPAIGN);
         await fresh.idle();
         expect(recorder.started).toHaveLength(3);
-        fresh.onRecordingChange(change('STOPPED'));
+        await record(fresh, change('STOPPED'));
         await fresh.idle();
         expect((await records.listTracks(REC)).map((t) => t.speakerId).sort()).toEqual([
           'ann',
@@ -826,43 +885,82 @@ describe('RecordingCapture', () => {
         expect(await jobs.list(['queued'])).toHaveLength(1);
       });
 
-      it('comes back paused if it was paused, without registering its files twice', async () => {
+      it('comes back paused when a file stopped during the outage, keeps what was said, and resumes for those who heard the cue', async () => {
+        await recordingWithTwoSpeakers();
+        recorder.finish('eg-2'); // bo's file ended while the server was down
+        time += 60_000;
+        expect(await restart()).toBe(0);
+        expect(restored[0]).toMatchObject({
+          paused: true,
+          pausedAt: time,
+          why: 'paused-by-restart',
+        });
+        expect(await events()).toEqual(['started', 'interrupted', 'paused']);
+        // nothing goes on recording while it says paused: ann's file is stopped, both are kept
+        expect(recorder.results.get('eg-1')?.state).toBe('complete');
+        expect((await records.listTracks(REC)).map((t) => t.speakerId).sort()).toEqual([
+          'ann',
+          'bo',
+        ]);
+        // the DM resumes: new files for both, from the saved record of who heard the cue
+        time += 60_000;
+        await record(fresh, change('RESUMED'));
+        await fresh.idle();
+        expect(recorder.started).toHaveLength(4);
+        expect(await events()).toEqual(['started', 'interrupted', 'paused', 'resumed']);
+      });
+
+      it('stays paused if it was paused, without registering its files twice', async () => {
         await recordingWithTwoSpeakers();
         time += 5_000;
-        capture.onRecordingChange(change('PAUSED'));
+        await record(capture, change('PAUSED'));
         await capture.idle();
         const pausedAt = time;
         expect(await records.listTracks(REC)).toHaveLength(2);
         time += 60_000;
         await restart();
-        await fresh.idle();
-        expect(resumed[0]).toMatchObject({ paused: true, pausedAt });
+        expect(restored[0]).toMatchObject({ paused: true, pausedAt, why: 'was-paused' });
+        expect(await events()).toEqual(['started', 'paused', 'interrupted']);
         expect(await records.listTracks(REC)).toHaveLength(2);
       });
 
-      it('collects a file that ended while the backend was away', async () => {
+      it('comes back paused when LiveKit cannot be asked, and stops the leftover files once it answers', async () => {
         await recordingWithTwoSpeakers();
-        recorder.tracks = recorder.tracks.filter((t) => t.identity !== 'bo');
-        recorder.finish('eg-2'); // bo left during the restart
+        recorder.failListing = true;
         await restart();
+        expect(restored[0]).toMatchObject({ paused: true, why: 'paused-by-restart' });
+        expect([...recorder.results.values()].map((r) => r.state)).toEqual(['active', 'active']);
+        recorder.failListing = false;
+        fresh.tick();
         await fresh.idle();
-        expect((await records.listTracks(REC)).map((t) => t.speakerId)).toEqual(['bo']);
-        expect(recorder.results.get('eg-1')).toEqual({ state: 'active' });
+        expect([...recorder.results.values()].map((r) => r.state)).toEqual([
+          'complete',
+          'complete',
+        ]);
+        expect(await records.listTracks(REC)).toHaveLength(2);
       });
 
-      it('closes it the usual way once nobody is left in voice', async () => {
+      it('finishes a stop the restart cut short: files kept, closed, processing queued', async () => {
         await recordingWithTwoSpeakers();
-        recorder.tracks = [];
+        time += 10_000;
+        await capture.persist(change('STOPPED')); // saved, then the server went down before finishing
+        const stoppedAt = time;
+        time += 60_000;
         expect(await restart()).toBe(1);
-        expect(resumed).toEqual([]);
-        expect((await records.getRecording(REC))?.status).toBe('stopped');
-        expect(await jobs.list()).toHaveLength(1);
+        expect(restored).toEqual([]);
+        expect([...recorder.results.values()].map((r) => r.state)).toEqual([
+          'complete',
+          'complete',
+        ]);
+        expect(await records.listTracks(REC)).toHaveLength(2);
+        expect(await records.getRecording(REC)).toMatchObject({ status: 'stopped', stoppedAt });
+        expect(await jobs.list(['queued'])).toHaveLength(1);
       });
     });
 
     it('closing a paused recording does not register its files twice', async () => {
       await recordingWithTwoSpeakers();
-      capture.onRecordingChange(change('PAUSED'));
+      await record(capture, change('PAUSED'));
       await capture.idle();
       expect(await records.listTracks(REC)).toHaveLength(2);
       expect(await restarted().recoverInterrupted()).toBe(1);
@@ -938,7 +1036,7 @@ describe('purging earlier audio when a session starts', () => {
   it('queues a purge for this campaign’s earlier processed recordings, and logs it', async () => {
     withRule(true);
     await seed(OLD, CAMPAIGN, 'processed');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     expect(await purgeJobs()).toEqual([OLD]);
     expect(log.some((l) => l.includes(OLD))).toBe(true);
@@ -947,7 +1045,7 @@ describe('purging earlier audio when a session starts', () => {
   it('does nothing when the setting is off (the default) or absent', async () => {
     withRule(false);
     await seed(OLD, CAMPAIGN, 'processed');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     expect(await purgeJobs()).toEqual([]);
   });
@@ -959,7 +1057,7 @@ describe('purging earlier audio when a session starts', () => {
     await seed('r-fail', CAMPAIGN, 'failed');
     await seed('r-gone', CAMPAIGN, 'processed', 5);
     await seed('r-other', 'camp-2', 'processed');
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     expect(await purgeJobs()).toEqual([]);
   });
@@ -978,7 +1076,7 @@ describe('purging earlier audio when a session starts', () => {
       now: () => time,
       log: (l) => log.push(l),
     });
-    capture.onRecordingChange(change('STARTED'));
+    await record(capture, change('STARTED'));
     await capture.idle();
     expect((await records.getRecording(REC))?.status).toBe('recording');
     expect(log.some((l) => l.includes('failed'))).toBe(true);

@@ -47,4 +47,48 @@ describe('RecordingState start time', () => {
     expect(state.current('c')?.recordingId).toBe('kept');
     expect(state.stop('c')).toMatchObject({ recordingId: 'kept', event: 'STOPPED' });
   });
+
+  it('saves a change before it counts, and undoes it when the save fails', async () => {
+    let n = 0;
+    const state = new RecordingState(
+      () => `r${++n}`,
+      () => 1000,
+    );
+    const saved: string[] = [];
+    await state.change('c', 'start', async (ch) => void saved.push(ch.event));
+    expect(state.current('c')?.status).toBe('IN-PROGRESS');
+    await expect(
+      state.change('c', 'pause', async () => {
+        throw new Error('database down');
+      }),
+    ).rejects.toThrow('database down');
+    expect(state.current('c')?.status).toBe('IN-PROGRESS'); // undone
+    await expect(
+      state.change('d', 'start', async () => {
+        throw new Error('database down');
+      }),
+    ).rejects.toThrow();
+    expect(state.current('d')).toBeNull();
+    expect(saved).toEqual(['STARTED']);
+  });
+
+  it('runs one change at a time per table, so a failed save never undoes a later change', async () => {
+    const state = new RecordingState(
+      () => 'r',
+      () => 1000,
+    );
+    await state.change('c', 'start');
+    let fail!: (e: Error) => void;
+    const pausing = state.change(
+      'c',
+      'pause',
+      () => new Promise<void>((_resolve, reject) => (fail = reject)),
+    );
+    const stopping = state.change('c', 'stop');
+    await Promise.resolve();
+    fail(new Error('database down'));
+    await expect(pausing).rejects.toThrow();
+    expect((await stopping).event).toBe('STOPPED');
+    expect(state.current('c')).toBeNull();
+  });
 });

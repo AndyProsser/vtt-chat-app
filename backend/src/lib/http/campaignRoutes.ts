@@ -55,6 +55,8 @@ export interface CampaignRouteDeps {
   recording: RecordingState;
   /** Called after a recording change, so every client can play its local cue. */
   onRecordingChanged?: (change: RecordingChange) => void;
+  /** Saves a recording change to the database before it is announced (2026-12-12). */
+  persistRecording?: (change: RecordingChange) => Promise<void>;
   /** Awaited just before a recording change is made, so what the apps are told about where it is processed is current. */
   beforeRecordingChange?: () => Promise<void>;
   /** Makes a character from a D&D Beyond link in one step (the sync, when the operator has it on). */
@@ -313,7 +315,8 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
           `this server is already recording ${recording.activeCount()} table${recording.activeCount() === 1 ? '' : 's'}, the most its operator allows at once; try again when one stops`,
         );
     }
-    const change = recording[body.action](campaignId);
+    // Saved before anyone is told; a failed save undoes the change and the DM is told to try again.
+    const change = await recording.change(campaignId, body.action, deps.persistRecording);
     onRecordingChanged?.(change);
     res.json({ recordingId: change.recordingId, event: change.event });
   });

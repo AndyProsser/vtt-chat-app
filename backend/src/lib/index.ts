@@ -27,6 +27,7 @@ export * from './realtime/wsServer.js';
 export * from './realtime/valkeyReplayBuffer.js';
 export * from './media/mediaStorage.js';
 export * from './recording/ackStore.js';
+export * from './recording/consentStore.js';
 export * from './recording/capture.js';
 export * from './recording/liveKitRecorder.js';
 export * from './recording/recordingState.js';

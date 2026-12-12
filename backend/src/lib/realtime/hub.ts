@@ -82,6 +82,8 @@ export interface HubOptions {
   acks?: AckStore;
   /** Told after every recording change and every acknowledgement (the audio capture follows these). */
   onRecordingChange?: (change: RecordingChange) => void;
+  /** Saves a recording change before it is announced, also the ones the rules make by themselves (2026-12-12). */
+  persistRecording?: (change: RecordingChange) => Promise<void>;
   onRecordingAck?: (campaignId: string, recordingId: string, userId: string) => void;
   /** Told about every soundboard frame sent to a table, for the recording's timeline. */
   onTableEvent?: (
@@ -333,7 +335,14 @@ export class Hub {
         this.now(),
       );
       if (!due) continue;
-      const change = this.recording[due.action](campaignId);
+      let change: RecordingChange;
+      try {
+        change = await this.recording.change(campaignId, due.action, this.options.persistRecording);
+      } catch (error) {
+        // Not saved, so not made: the rule fires again on the next check.
+        console.error(`[recording] ${campaignId}: could not ${due.action} by itself`, error);
+        continue;
+      }
       console.warn(`[recording] ${campaignId}: ${change.event} by itself (${due.reason})`);
       this.announceRecording(change);
       const dms = await this.dmUserIds(campaignId);

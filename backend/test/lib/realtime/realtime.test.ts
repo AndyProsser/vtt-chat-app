@@ -846,6 +846,7 @@ describe('RecordingState', () => {
       recordingId: 'rec-1',
       event: 'STARTED',
       startedAt: expect.any(Number),
+      at: expect.any(Number),
     });
     expect(recording.current('c')).toEqual({
       recordingId: 'rec-1',

@@ -126,6 +126,8 @@ export interface AppDeps {
   };
   /** Shared with the realtime hub so REST changes and snapshots agree. Defaults to a fresh one. */
   recording?: RecordingState;
+  /** Saves each recording change before it is announced (audio capture's `persist`). */
+  persistRecording?: (change: RecordingChange) => Promise<void>;
   /** A campaign's recorded history (transcripts, summaries, search). Omit to leave those routes off. */
   records?: RecordsStore;
   /** The worker's job queue, so the DM can have a recording's raw audio deleted. */
@@ -167,6 +169,7 @@ export function createApp({
   sender,
   realtime,
   recording,
+  persistRecording,
   records,
   jobs,
   table,
@@ -344,6 +347,7 @@ export function createApp({
       },
       inviteLimiter,
       recording: recording ?? new RecordingState(),
+      ...(persistRecording ? { persistRecording } : {}),
       recordingGraceMs: (config.recordingGraceSeconds ?? 30) * 1000,
       ...(realtime?.dmAwayMs ? { dmAwayMs: (id: string) => realtime.dmAwayMs!(id) } : {}),
       ...(realtime

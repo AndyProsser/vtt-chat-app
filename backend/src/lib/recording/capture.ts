@@ -29,14 +29,19 @@ export interface OrphanEgress {
   trackSid?: string;
 }
 
-/** A recording that was open when the backend stopped and carries on after the restart (see `recoverInterrupted`). */
-export interface ResumedRecording {
+/**
+ * A recording that was open when the backend stopped, put back after the restart (see `recoverInterrupted`).
+ * `why`: `carried-on` (audio capture never stopped, so it is still recording), `was-paused` (it was paused, and stays so),
+ * `paused-by-restart` (capture stopped during the outage, or could not be checked: it comes back paused for the DM to resume).
+ */
+export interface RestoredRecording {
   campaignId: string;
   recordingId: string;
   startedAt: number;
   paused: boolean;
   pausedAt: number;
   capturingSince: number;
+  why: 'carried-on' | 'was-paused' | 'paused-by-restart';
 }
 
 export interface EgressResult {
@@ -85,10 +90,10 @@ export interface CaptureDeps {
   newId?: () => string;
   log?: (line: string) => void;
   /**
-   * Carry an interrupted recording on after a restart while people are still in its voice room (2026-12-12). Called
-   * with what the server's recording flag needs back. Absent: every interrupted recording is closed and processed.
+   * Put an interrupted recording back after a restart (2026-12-12): the saved state is the truth, and the server's
+   * recording flag is restored from it. Absent: every interrupted recording is closed and processed (the drill, tests).
    */
-  onResumed?: (recording: ResumedRecording) => void;
+  onRestored?: (recording: RestoredRecording) => void;
   /** How long to wait for an egress to finish writing after it is stopped. */
   finalizeTimeoutMs?: number;
   pollMs?: number;
@@ -105,6 +110,10 @@ interface Live {
   recordingId: string;
   startedAt: number;
   capturing: boolean;
+  /** LiveKit could not be asked what kept running during a restart: ask again, and stop this recording's leftovers. */
+  sweep?: boolean;
+  /** When it was stopped (the saved `stopped` event), while its files are being finished. */
+  stoppedAt?: number;
   /** Tracks being written right now, by track sid. */
   segments: Map<string, Segment>;
   /** Loops running that were noted by name, so their stop can be named. */
@@ -114,6 +123,9 @@ interface Live {
   /** The DM's character voice as last noted. */
   voice: string;
 }
+
+/** The timeline events that change whether a recording is capturing. */
+const STATE_EVENTS = new Set(['started', 'paused', 'resumed', 'stopped']);
 
 const UNSHOWABLE =
   // eslint-disable-next-line no-control-regex
@@ -141,6 +153,8 @@ export function cleanCueText(value: unknown, max = 80): string {
  */
 export class RecordingCapture {
   private readonly live = new Map<string, Live>();
+  /** Recordings that were stopped but whose files and processing job are not all done yet: retried on every tick. */
+  private readonly stopping = new Map<string, { campaignId: string; live: Live }>();
   private readonly chains = new Map<string, Promise<void>>();
   /** Per table, the people in a private aside right now (the DM and one player): never captured while it lasts. */
   private readonly asides = new Map<string, Set<string>>();
@@ -157,19 +171,19 @@ export class RecordingCapture {
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   }
 
-  /** Call from the realtime layer on every recording change. */
+  /** Call from the realtime layer on every recording change, once {@link persist} has saved it. */
   onRecordingChange(change: RecordingChange): void {
-    const { campaignId, recordingId } = change;
+    const { campaignId } = change;
     this.enqueue(campaignId, async () => {
       switch (change.event) {
         case 'STARTED':
-          return this.started(campaignId, recordingId);
+          return this.started(change);
         case 'PAUSED':
           return this.paused(campaignId);
         case 'RESUMED':
           return this.resumed(campaignId);
         case 'STOPPED':
-          return this.stopped(campaignId);
+          return this.stopped(campaignId, change.at);
       }
     });
   }
@@ -469,12 +483,41 @@ export class RecordingCapture {
     this.enqueue(campaignId, () => this.reconcile(campaignId));
   }
 
-  /** Re-checks every live recording on a timer. */
+  /** Re-checks every live recording, and retries every unfinished stop, on a timer. */
   startTicking(intervalMs = 5000): void {
-    this.timer ??= setInterval(() => {
-      for (const campaignId of this.live.keys()) this.onAck(campaignId);
-    }, intervalMs);
+    this.timer ??= setInterval(() => this.tick(), intervalMs);
     this.timer.unref();
+  }
+
+  /** One timer tick (exposed for tests). */
+  tick(): void {
+    for (const campaignId of this.live.keys()) this.onAck(campaignId);
+    for (const [recordingId, { campaignId }] of this.stopping)
+      this.enqueue(campaignId, () => this.finishStop(recordingId));
+  }
+
+  /**
+   * Saves a recording change **before** anyone is told of it (2026-12-12): the server's recording state is part of the
+   * audit trail and the boundary of a session's chat, timeline and processing, so it lives in the database, not only in
+   * memory. Awaited by whoever made the change; if it fails the change is undone and refused. A stop keeps the status
+   * `recording` until its files are finished and processing is queued, so a restart in between finishes the stop.
+   */
+  async persist(change: RecordingChange): Promise<void> {
+    const { records } = this.deps;
+    const { campaignId, recordingId } = change;
+    if (change.event === 'STARTED')
+      await records.putRecording({
+        id: recordingId,
+        campaignId,
+        startedAt: change.startedAt,
+        stoppedAt: null,
+        status: 'recording',
+      });
+    await records.addRecordingEvent({
+      recordingId,
+      at: change.at,
+      event: change.event.toLowerCase() as 'started' | 'paused' | 'resumed' | 'stopped',
+    });
   }
 
   /** Stops the timer and waits for work in flight. */
@@ -490,109 +533,161 @@ export class RecordingCapture {
   }
 
   /**
-   * A recording the database says is running, but this process knows nothing about, was cut off by a
-   * restart. Two things must not happen: the egresses it started must not keep recording invisibly (the
-   * app would show "not recording" while the server still captured every voice), and the audio already
-   * captured must not be lost. So each one's egresses are stopped, their files kept as tracks, the
-   * recording is closed as stopped and processing is queued. Only when LiveKit cannot be asked is the
-   * recording marked failed, loudly, as before.
-   */
-  /**
-   * After a restart: every recording the database still calls "recording". If people are still in its voice room (a
-   * backend restart does not drop LiveKit voice) and `onResumed` is set, it carries on: the egresses still running keep
-   * writing, the recording flag comes back, and each app that reconnects hears the start cue again before anyone new is
-   * captured. Otherwise it is closed: what was written becomes tracks and processing is queued. Returns how many were
-   * closed.
+   * After a restart: every recording the database still calls "recording". **The saved timeline is the truth**
+   * (2026-12-12): the server's recording flag is put back from it (`onRestored`), and LiveKit is asked what kept writing.
+   *
+   * - Its last word was `stopped`: the stop is finished (files become tracks, processing is queued), retried until done.
+   * - It was paused: it comes back paused.
+   * - It was recording and **every file kept writing** through the outage: it carries on recording.
+   * - It was recording but **a file stopped** (or none was running, or LiveKit cannot be asked): it comes back **paused**,
+   *   with what was captured kept, so nothing is recorded that nobody chose to resume. The DM resumes it, and new files
+   *   start for everyone who heard its start cue (saved with it, so the restart did not forget them).
+   *
+   * Without `onRestored` every interrupted recording is closed and processed, as before. Returns how many were closed.
    */
   async recoverInterrupted(): Promise<number> {
-    let n = 0;
+    let closed = 0;
     for (const r of await this.deps.records.listRecordings(1000)) {
-      if (r.status !== 'recording' || this.live.has(r.campaignId)) continue;
-      if (await this.resumeOne(r.id, r.campaignId, r.startedAt)) continue;
-      n += 1;
-      await this.recoverOne(r.id, r.campaignId, r.startedAt);
+      if (r.status !== 'recording' || this.live.has(r.campaignId) || this.stopping.has(r.id))
+        continue;
+      const events = await this.deps.records.listRecordingEvents(r.id);
+      const stop = [...events].reverse().find((e) => STATE_EVENTS.has(e.event));
+      if (stop?.event === 'stopped') {
+        closed += 1;
+        this.log(
+          `recording ${r.id} was being stopped when the server went down; finishing the stop`,
+        );
+        const live: Live = {
+          ...this.blankLive(r.id, r.startedAt, false),
+          sweep: true,
+          stoppedAt: stop.at,
+        };
+        this.stopping.set(r.id, { campaignId: r.campaignId, live });
+        this.enqueue(r.campaignId, () => this.finishStop(r.id));
+        continue;
+      }
+      if (!this.deps.onRestored) {
+        closed += 1;
+        await this.recoverOne(r.id, r.campaignId, r.startedAt);
+        continue;
+      }
+      await this.restoreOne(r.id, r.campaignId, r.startedAt, events);
     }
-    return n;
+    return closed;
   }
 
-  /** Carries an interrupted recording on, if anyone is still at the table. True when it did. */
-  private async resumeOne(
-    recordingId: string,
-    campaignId: string,
-    startedAt: number,
-  ): Promise<boolean> {
-    if (!this.deps.onResumed) return false;
-    let found: OrphanEgress[];
-    try {
-      if ((await this.deps.recorder.listAudioTracks(campaignId)).length === 0) return false;
-      found = (await this.deps.recorder.orphans?.(campaignId)) ?? [];
-    } catch {
-      return false; // LiveKit cannot be asked: close it the usual way, which says so
-    }
-    const { records } = this.deps;
-    // Paused or not, as the timeline last said.
-    let paused = false;
-    let pausedAt = 0;
-    for (const e of await records.listRecordingEvents(recordingId)) {
-      if (e.event === 'paused') {
-        paused = true;
-        pausedAt = e.at;
-      } else if (e.event === 'resumed') paused = false;
-    }
-    // The "quiet" rule's clock starts again now: who spoke last was in the old process's memory, and counting from the
-    // last resume would pause a lively table seconds after the restart.
-    const capturingSince = this.now();
-    const live: Live = {
+  private blankLive(recordingId: string, startedAt: number, capturing: boolean): Live {
+    return {
       recordingId,
       startedAt,
-      capturing: !paused,
-      segments: new Map(
-        (await this.notYetTracks(recordingId, found)).map(
-          (o) => [o.trackSid ?? o.egressId, o] as const,
-        ),
-      ),
+      capturing,
+      segments: new Map(),
       loops: new Map(),
       groups: '',
       voice: 'normal',
     };
+  }
+
+  /** Puts one interrupted recording back: carrying on, or paused (see {@link recoverInterrupted}). */
+  private async restoreOne(
+    recordingId: string,
+    campaignId: string,
+    startedAt: number,
+    events: { event: string; at: number }[],
+  ): Promise<void> {
+    const { records } = this.deps;
+    let wasPaused = false;
+    let pausedAt = 0;
+    for (const e of events) {
+      if (e.event === 'paused') {
+        wasPaused = true;
+        pausedAt = e.at;
+      } else if (e.event === 'resumed' || e.event === 'started') wasPaused = false;
+    }
+    let found: { orphan: OrphanEgress; state: EgressResult['state'] }[] = [];
+    let unknown = false;
+    try {
+      found = await this.notYetTracks(
+        recordingId,
+        (await this.deps.recorder.orphans?.(campaignId)) ?? [],
+      );
+    } catch (error) {
+      unknown = true;
+      this.log(
+        `recording ${recordingId}: LiveKit cannot be asked what kept running: ${String(error)}`,
+      );
+    }
+    const running = found.filter((f) => f.state === 'active').length;
+    const carryOn = !wasPaused && !unknown && running > 0 && running === found.length;
+    const live: Live = { ...this.blankLive(recordingId, startedAt, carryOn), sweep: unknown };
+    for (const { orphan } of found) live.segments.set(orphan.trackSid ?? orphan.egressId, orphan);
     this.live.set(campaignId, live);
-    await records.addRecordingEvent({ recordingId, at: this.now(), event: 'interrupted' });
+
+    const now = this.now();
+    await records.addRecordingEvent({ recordingId, at: now, event: 'interrupted' });
+    let why: RestoredRecording['why'] = carryOn ? 'carried-on' : 'was-paused';
+    if (!carryOn && !wasPaused) {
+      // Capture did not survive the outage: pause it on the record, so the timeline and the apps agree.
+      why = 'paused-by-restart';
+      pausedAt = now;
+      await records.addRecordingEvent({ recordingId, at: now, event: 'paused' });
+    }
     this.log(
-      `recording ${recordingId} was interrupted by a restart; people are still at the table, so it carries on` +
-        ` (${live.segments.size} file(s) kept${paused ? ', paused' : ''})`,
+      `recording ${recordingId} was interrupted by a restart: ` +
+        (carryOn
+          ? `all ${running} file(s) kept writing, so it carries on`
+          : why === 'was-paused'
+            ? 'it was paused and stays paused'
+            : unknown
+              ? 'LiveKit cannot be asked, so it is paused (its leftover files are stopped once LiveKit answers)'
+              : `${found.length - running} of ${found.length} file(s) stopped during the outage, so it is paused until the DM resumes it`),
     );
-    this.deps.onResumed({ campaignId, recordingId, startedAt, paused, pausedAt, capturingSince });
-    // Files that ended while the backend was away become tracks now; the running ones are collected later as usual.
+    this.deps.onRestored?.({
+      campaignId,
+      recordingId,
+      startedAt,
+      paused: !carryOn,
+      pausedAt,
+      // The "quiet" rule's clock starts again now: who spoke last was in the old process's memory.
+      capturingSince: now,
+      why,
+    });
+    // Paused: the files still running are stopped and every finished one becomes a track. Carrying on: nothing to do yet.
     this.enqueue(campaignId, () => this.reconcile(campaignId));
-    return true;
   }
 
   /**
-   * This recording's egresses that are still running, or that finished without becoming a track yet. LiveKit also lists
-   * the ones that ended before the restart (a pause ends every file) and were already registered: those are left out, so
-   * no file becomes two tracks.
+   * This recording's egresses that are still running, or that finished without becoming a track yet, with their state.
+   * LiveKit also lists the ones that ended before the restart (a pause ends every file) and were already registered:
+   * those are left out, so no file becomes two tracks.
    */
-  private async notYetTracks(recordingId: string, found: OrphanEgress[]): Promise<OrphanEgress[]> {
+  private async notYetTracks(
+    recordingId: string,
+    found: OrphanEgress[],
+  ): Promise<{ orphan: OrphanEgress; state: EgressResult['state'] }[]> {
     const mine = found.filter((o) => o.recordingId === recordingId);
     if (mine.length === 0) return [];
     const registered = new Set(
       (await this.deps.records.listTracks(recordingId)).map((t) => t.filePath),
     );
-    const out: OrphanEgress[] = [];
-    for (const o of mine) {
-      const result = await this.deps.recorder.result(o.egressId).catch(() => undefined);
-      if (result?.state === 'complete' && result.file && registered.has(result.file)) continue;
-      out.push(o);
+    const out: { orphan: OrphanEgress; state: EgressResult['state'] }[] = [];
+    for (const orphan of mine) {
+      const result = await this.deps.recorder.result(orphan.egressId);
+      if (result.state === 'complete' && result.file && registered.has(result.file)) continue;
+      out.push({ orphan, state: result.state });
     }
     return out;
   }
 
+  /** The old close-on-restart path, kept for a capture with no `onRestored` (the restart drill). */
   private async recoverOne(recordingId: string, campaignId: string, startedAt: number) {
     const { records } = this.deps;
     this.log(`recording ${recordingId} was interrupted by a restart`);
-    let found: OrphanEgress[];
+    let mine: OrphanEgress[];
     try {
-      found = (await this.deps.recorder.orphans?.(campaignId)) ?? [];
+      mine = (
+        await this.notYetTracks(recordingId, (await this.deps.recorder.orphans?.(campaignId)) ?? [])
+      ).map((f) => f.orphan);
     } catch (error) {
       this.log(
         `could not recover recording ${recordingId}: ${error instanceof Error ? error.message : String(error)}`,
@@ -601,21 +696,13 @@ export class RecordingCapture {
       await records.addRecordingEvent({ recordingId, at: this.now(), event: 'interrupted' });
       return;
     }
-    const mine = await this.notYetTracks(recordingId, found);
     if (mine.length === 0 && (await records.listTracks(recordingId)).length === 0) {
       await records.setRecordingStatus(recordingId, 'failed');
       await records.addRecordingEvent({ recordingId, at: this.now(), event: 'interrupted' });
       return;
     }
-    const live: Live = {
-      recordingId,
-      startedAt,
-      capturing: false,
-      segments: new Map(mine.map((o) => [o.egressId, o])),
-      loops: new Map(),
-      groups: '',
-      voice: 'normal',
-    };
+    const live = this.blankLive(recordingId, startedAt, false);
+    for (const o of mine) live.segments.set(o.egressId, o);
     await records.addRecordingEvent({ recordingId, at: this.now(), event: 'interrupted' });
     await this.finishSegments(campaignId, live, true);
     await records.addRecordingEvent({ recordingId, at: this.now(), event: 'stopped' });
@@ -646,32 +733,9 @@ export class RecordingCapture {
     });
   }
 
-  private async event(
-    recordingId: string,
-    event: 'started' | 'paused' | 'resumed' | 'stopped',
-  ): Promise<void> {
-    await this.deps.records.addRecordingEvent({ recordingId, at: this.now(), event });
-  }
-
-  private async started(campaignId: string, recordingId: string): Promise<void> {
-    const startedAt = this.now();
-    await this.deps.records.putRecording({
-      id: recordingId,
-      campaignId,
-      startedAt,
-      stoppedAt: null,
-      status: 'recording',
-    });
-    await this.event(recordingId, 'started');
-    this.live.set(campaignId, {
-      recordingId,
-      startedAt,
-      capturing: true,
-      segments: new Map(),
-      loops: new Map(),
-      groups: '',
-      voice: 'normal',
-    });
+  private async started(change: RecordingChange): Promise<void> {
+    const { campaignId, recordingId } = change;
+    this.live.set(campaignId, this.blankLive(recordingId, change.startedAt, true));
     await this.purgeEarlierAudio(campaignId, recordingId);
     await this.reconcile(campaignId);
   }
@@ -702,7 +766,6 @@ export class RecordingCapture {
     const live = this.live.get(campaignId);
     if (!live) return;
     live.capturing = false;
-    await this.event(live.recordingId, 'paused');
     await this.finishSegments(campaignId, live, true);
   }
 
@@ -710,38 +773,77 @@ export class RecordingCapture {
     const live = this.live.get(campaignId);
     if (!live) return;
     live.capturing = true;
-    await this.event(live.recordingId, 'resumed');
     await this.reconcile(campaignId);
   }
 
-  private async stopped(campaignId: string): Promise<void> {
+  /**
+   * Stopped: every file is asked to stop and finished, then the recording is closed and processing queued. Failure-safe
+   * (2026-12-12): if LiveKit or the database fails part way, the stop is kept and retried on every tick until it is
+   * done, so no file goes on recording after the stop cue and the job is always queued.
+   */
+  private async stopped(campaignId: string, at: number): Promise<void> {
     const live = this.live.get(campaignId);
     if (!live) return;
     live.capturing = false;
+    live.stoppedAt = at;
     this.live.delete(campaignId);
+    this.stopping.set(live.recordingId, { campaignId, live });
+    await this.finishStop(live.recordingId);
+  }
+
+  private async finishStop(recordingId: string): Promise<void> {
+    const entry = this.stopping.get(recordingId);
+    if (!entry) return;
+    const { campaignId, live } = entry;
+    if (live.sweep) await this.sweep(campaignId, live);
     await this.finishSegments(campaignId, live, true);
-    await this.event(live.recordingId, 'stopped');
+    if (live.sweep || live.segments.size > 0)
+      throw new Error(
+        `recording ${recordingId}: ${live.segments.size} file(s) not finished yet; the stop is retried`,
+      );
     await this.deps.records.putRecording({
-      id: live.recordingId,
+      id: recordingId,
       campaignId,
       startedAt: live.startedAt,
-      stoppedAt: this.now(),
+      stoppedAt: live.stoppedAt ?? this.now(),
       status: 'stopped',
     });
-    await this.deps.jobs.enqueue(
-      { kind: PROCESS_RECORDING_JOB, recordingId: live.recordingId },
-      this.now(),
+    await this.deps.jobs.enqueue({ kind: PROCESS_RECORDING_JOB, recordingId }, this.now());
+    this.stopping.delete(recordingId);
+    await this.deps.acks.forget(campaignId, recordingId);
+    this.log(`recording ${recordingId} stopped; processing queued`);
+  }
+
+  /**
+   * Asks LiveKit again for this recording's files left from before a restart it could not be asked about then, and takes
+   * them in to be stopped and finished: they belong to the stretch before the restart, which ended with it.
+   */
+  private async sweep(campaignId: string, live: Live): Promise<void> {
+    const found = await this.notYetTracks(
+      live.recordingId,
+      (await this.deps.recorder.orphans?.(campaignId)) ?? [],
     );
-    await this.deps.acks.forget(campaignId, live.recordingId);
-    this.log(`recording ${live.recordingId} stopped; processing queued`);
+    const known = new Set([...live.segments.values()].map((s) => s.egressId));
+    const left = found.filter(({ orphan }) => !known.has(orphan.egressId));
+    for (const { orphan, state } of left) {
+      if (state === 'active') await this.deps.recorder.stop(orphan.egressId).catch(() => undefined);
+      live.segments.set(`left:${orphan.egressId}`, orphan);
+    }
+    live.sweep = false;
+    if (left.length > 0)
+      this.log(
+        `recording ${live.recordingId}: found ${left.length} file(s) from before the restart`,
+      );
   }
 
   /** Starts a file for every acknowledged speaker who is publishing and isn't being recorded yet. */
   private async reconcile(campaignId: string): Promise<void> {
     const live = this.live.get(campaignId);
     if (!live) return;
-    // Files that ended by themselves (the speaker left): register them and forget the segment.
-    await this.finishSegments(campaignId, live, false);
+    if (live.sweep) await this.sweep(campaignId, live);
+    // Files that ended by themselves (the speaker left): register them and forget the segment. While not capturing
+    // (paused, or put back paused after a restart), any file still running is asked to stop again.
+    await this.finishSegments(campaignId, live, !live.capturing, undefined, false);
     if (!live.capturing) return;
 
     const tracks = await this.deps.recorder.listAudioTracks(campaignId);
@@ -765,29 +867,43 @@ export class RecordingCapture {
   }
 
   /**
-   * Turns finished egresses into `recording_tracks` rows. With `stopAll`, first asks every active
-   * egress to stop and waits for its file; otherwise only collects the ones that already ended. `only` limits it to those speakers.
+   * Turns finished egresses into `recording_tracks` rows. With `stopAll`, first asks **every** active egress to stop at
+   * once (not one after another, each waiting its turn), then, with `wait`, waits for their files; otherwise only
+   * collects the ones that already ended. `only` limits it to those speakers. One egress LiveKit cannot answer about is
+   * logged and left for a later tick; it never stops the others being finished.
    */
   private async finishSegments(
     campaignId: string,
     live: Live,
     stopAll: boolean,
     only?: ReadonlySet<string>,
+    wait = true,
   ): Promise<void> {
     const timeout = this.deps.finalizeTimeoutMs ?? 5 * 60_000;
     const poll = this.deps.pollMs ?? 500;
-    for (const [sid, segment] of [...live.segments]) {
-      if (only && !only.has(segment.identity)) continue;
-      if (stopAll) await this.deps.recorder.stop(segment.egressId).catch(() => undefined);
-      const deadline = this.now() + timeout;
-      let result = await this.deps.recorder.result(segment.egressId);
-      while (stopAll && result.state === 'active' && this.now() < deadline) {
-        await this.sleep(poll);
+    const mine = [...live.segments].filter(([, s]) => !only || only.has(s.identity));
+    if (stopAll)
+      await Promise.all(
+        mine.map(([, s]) => this.deps.recorder.stop(s.egressId).catch(() => undefined)),
+      );
+    const deadline = this.now() + timeout;
+    for (const [sid, segment] of mine) {
+      let result: EgressResult;
+      try {
         result = await this.deps.recorder.result(segment.egressId);
+        while (stopAll && wait && result.state === 'active' && this.now() < deadline) {
+          await this.sleep(poll);
+          result = await this.deps.recorder.result(segment.egressId);
+        }
+      } catch (error) {
+        this.log(
+          `recording ${live.recordingId}: could not ask about ${segment.identity}'s file (tried again later): ${String(error)}`,
+        );
+        continue;
       }
       if (result.state === 'active') continue; // still running; collect it on a later tick
-      live.segments.delete(sid);
       if (result.state === 'failed' || !result.file) {
+        live.segments.delete(sid);
         this.log(
           `recording ${live.recordingId}: egress for ${segment.identity} failed: ${result.error ?? 'no file'}`,
         );
@@ -806,6 +922,7 @@ export class RecordingCapture {
         private: segment.effects,
         transcribedAt: null,
       });
+      live.segments.delete(sid); // only once its track is saved, so a failed save is retried
     }
   }
 }

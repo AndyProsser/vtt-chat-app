@@ -15,6 +15,17 @@ export interface RecordingChange {
   event: RecordingEvent;
   /** Epoch ms (server clock) when the recording started; the same for every change of one recording. */
   startedAt: number;
+  /** Epoch ms (server clock) of this change: what the saved timeline records. */
+  at: number;
+}
+
+/** What is kept of one open recording: enough to put it back after a failed save or a restart. */
+export interface RecordingEntry {
+  recordingId: string;
+  paused: boolean;
+  startedAt: number;
+  pausedAt: number;
+  capturingSince: number;
 }
 
 interface Active {
@@ -35,11 +46,45 @@ interface Active {
  */
 export class RecordingState {
   private readonly active = new Map<string, Active>();
+  /** One change at a time per campaign, so a failed save can never undo a later change. */
+  private readonly changing = new Map<string, Promise<unknown>>();
 
   constructor(
     private readonly newId: () => string = randomUUID,
     private readonly now: () => number = Date.now,
   ) {}
+
+  /**
+   * Makes a change and saves it (2026-12-12) before anyone is told: `persist` writes it to the database. If saving fails
+   * the change is undone and the error thrown, so memory never claims what the record does not hold. Changes to one
+   * campaign run one at a time.
+   */
+  change(
+    campaignId: string,
+    action: 'start' | 'pause' | 'resume' | 'stop',
+    persist?: (change: RecordingChange) => Promise<void>,
+  ): Promise<RecordingChange> {
+    const run = async (): Promise<RecordingChange> => {
+      const before = this.entry(campaignId);
+      const change = this[action](campaignId);
+      if (persist) {
+        try {
+          await persist(change);
+        } catch (error) {
+          this.reset(campaignId, before);
+          throw error;
+        }
+      }
+      return change;
+    };
+    const next = (this.changing.get(campaignId) ?? Promise.resolve()).then(run, run);
+    const settled = next.catch(() => undefined);
+    this.changing.set(campaignId, settled);
+    void settled.then(() => {
+      if (this.changing.get(campaignId) === settled) this.changing.delete(campaignId);
+    });
+    return next;
+  }
 
   start(campaignId: string): RecordingChange {
     if (this.active.has(campaignId)) {
@@ -54,7 +99,7 @@ export class RecordingState {
       pausedAt: 0,
       capturingSince: startedAt,
     });
-    return { campaignId, recordingId, event: 'STARTED', startedAt };
+    return { campaignId, recordingId, event: 'STARTED', startedAt, at: startedAt };
   }
 
   pause(campaignId: string): RecordingChange {
@@ -67,6 +112,7 @@ export class RecordingState {
       recordingId: recording.id,
       event: 'PAUSED',
       startedAt: recording.startedAt,
+      at: recording.pausedAt,
     };
   }
 
@@ -80,6 +126,7 @@ export class RecordingState {
       recordingId: recording.id,
       event: 'RESUMED',
       startedAt: recording.startedAt,
+      at: recording.capturingSince,
     };
   }
 
@@ -91,6 +138,7 @@ export class RecordingState {
       recordingId: recording.id,
       event: 'STOPPED',
       startedAt: recording.startedAt,
+      at: this.now(),
     };
   }
 
@@ -98,17 +146,31 @@ export class RecordingState {
    * Puts back a recording that was open when the server restarted and carries on (capture.ts, `recoverInterrupted`).
    * Nobody is told: every app learns the state when it reconnects, as after any restart.
    */
-  restore(
-    campaignId: string,
-    recording: {
-      recordingId: string;
-      startedAt: number;
-      paused: boolean;
-      pausedAt: number;
-      capturingSince: number;
-    },
-  ): void {
+  restore(campaignId: string, recording: RecordingEntry): void {
     if (this.active.has(campaignId)) return;
+    this.reset(campaignId, recording);
+  }
+
+  /** A copy of the open recording's entry, to put back with {@link reset} if saving a change fails. */
+  entry(campaignId: string): RecordingEntry | undefined {
+    const r = this.active.get(campaignId);
+    return r
+      ? {
+          recordingId: r.id,
+          paused: r.paused,
+          startedAt: r.startedAt,
+          pausedAt: r.pausedAt,
+          capturingSince: r.capturingSince,
+        }
+      : undefined;
+  }
+
+  /** Puts a campaign's entry back as it was (`undefined`: not recording). */
+  reset(campaignId: string, recording: RecordingEntry | undefined): void {
+    if (!recording) {
+      this.active.delete(campaignId);
+      return;
+    }
     this.active.set(campaignId, {
       id: recording.recordingId,
       paused: recording.paused,

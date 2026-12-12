@@ -5,6 +5,7 @@ export * from './lib/index.js';
 import { processingLocation } from '@vtt-chat-app/shared';
 import { UsageCounter } from './lib/usage/usageCounter.js';
 import { PostgresUsageStore } from './lib/usage/usageStore.js';
+import { PostgresConsentStore } from './lib/recording/consentStore.js';
 import { createServer } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -185,7 +186,11 @@ if (isEntryPoint) {
   }
   // The acknowledgement store is shared: the hub records who heard the cue, and audio capture only
   // starts a player's track once they have.
-  const acks = new MemoryAckStore();
+  // Who heard each recording's start cue is also saved (with the database), so a restart does not forget it.
+  const acks = new MemoryAckStore({
+    ...(pool ? { consents: new PostgresConsentStore(pool) } : {}),
+    log: (line) => console.warn(`[recording] ${line}`),
+  });
   let capture: RecordingCapture | undefined;
   // Voice groups: enforced through LiveKit when it is reachable (the same server the recorder uses).
   const hubRef: { current?: Hub } = {};
@@ -227,6 +232,7 @@ if (isEntryPoint) {
     parties,
     onMemberRemoved: (campaignId, userId) => void audioRouter.remove?.(campaignId, userId),
     onRecordingChange: (change) => capture?.onRecordingChange(change),
+    persistRecording: async (change) => capture?.persist(change),
     onRecordingAck: (campaignId) => capture?.onAck(campaignId),
     onTableEvent: (campaignId, type, data, only) =>
       capture?.onTableEvent(campaignId, type, data, only),
@@ -281,9 +287,18 @@ if (isEntryPoint) {
         return character?.name ?? (await store.getUser(accountId))?.displayName ?? accountId;
       },
       log: (line) => console.log(`[recording] ${line}`),
-      // A restart while people are still in voice keeps their recording open (2026-12-12): before this, a crash or an
-      // update mid-session quietly ended it and the rest of the evening went unrecorded.
-      onResumed: (r) => hub.recording.restore(r.campaignId, r),
+      // The saved recording state is the truth after a restart (2026-12-12): the flag comes back from it, carrying on
+      // only if audio capture never stopped, otherwise paused for the DM to resume. The table is told in its chat.
+      onRestored: (r) => {
+        hub.recording.restore(r.campaignId, r);
+        if (r.why === 'paused-by-restart')
+          void hub
+            .postNotice(
+              r.campaignId,
+              'The server restarted and the recording is paused: what was said before is kept. The DM can resume it.',
+            )
+            .catch(() => undefined);
+      },
     });
     const interrupted = await capture.recoverInterrupted();
     if (interrupted > 0)
@@ -422,6 +437,7 @@ if (isEntryPoint) {
     ...(mailer ? { sender: mailer } : {}),
     realtime: hub,
     recording: hub.recording,
+    persistRecording: async (change) => capture?.persist(change),
     records,
     devMode: config.devMode,
     onVoiceEffect: (campaignId, accountId, voice) =>
