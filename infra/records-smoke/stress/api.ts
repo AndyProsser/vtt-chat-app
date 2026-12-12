@@ -21,6 +21,22 @@ export interface Seat {
   isDm: boolean;
 }
 
+/**
+ * Whether `user list` output holds this exact address. A substring test is not enough: `a@example.com` is the tail
+ * of `stress-mira@example.com`, and the cast would skip creating it.
+ */
+export function accountListed(listOutput: string, email: string): boolean {
+  const wanted = email.toLowerCase();
+  return listOutput.split(/\s+/).some((word) => word.toLowerCase() === wanted);
+}
+
+/** The character a player sits down with, or none when the fixture gives them none (the example fixture does not). */
+export function characterBody(person: Person) {
+  const c = person.character;
+  if (!c) return undefined;
+  return { name: c.name, className: c.class, race: c.race, level: c.level ?? 4 };
+}
+
 export function client(target: Target) {
   const api = async (method: string, route: string, token?: string, body?: unknown) => {
     const res = await fetch(`${target.apiBase}${route}`, {
@@ -71,7 +87,7 @@ export async function signIn(target: Target, stress: Stress): Promise<Map<string
     let login = await api('POST', '/api/auth/login', undefined, { email: p.email, password });
     if (!(login.status === 200 && login.body?.sessionToken)) {
       const users = await target.admin('user', 'list');
-      if (!users.includes(p.email))
+      if (!accountListed(users, p.email))
         await target.admin('user', 'create', p.email, '--name', p.name, '--accept-consent');
       const code = (await target.admin('user', 'code', p.email, 'reset'))
         .trim()
@@ -119,14 +135,10 @@ export async function createCampaign(
   for (const pl of cast.players) {
     const seat = seats.get(pl.name)!;
     await ok('POST', '/api/campaigns/join', seat.token, { code: invite });
-    const created = (
-      await ok('POST', `/api/campaigns/${campaignId}/characters`, seat.token, {
-        name: pl.character!.name,
-        className: pl.character!.class,
-        race: pl.character!.race,
-        level: pl.character!.level ?? 4,
-      })
-    ).character;
+    const body = characterBody(pl);
+    if (!body) continue;
+    const created = (await ok('POST', `/api/campaigns/${campaignId}/characters`, seat.token, body))
+      .character;
     await ok('PUT', `/api/campaigns/${campaignId}/active-character`, seat.token, {
       characterId: created.id,
     });
@@ -134,9 +146,11 @@ export async function createCampaign(
   for (const g of stress.campaign.glossary)
     await ok('POST', `/api/campaigns/${campaignId}/gm/glossary`, dm.token, g);
   await ok('PUT', `/api/campaigns/${campaignId}/gm/notes`, dm.token, { body: stress.gmNotes });
-  await ok('PATCH', `/api/campaigns/${campaignId}`, dm.token, {
-    bard: stress.campaign.storyteller,
-  });
+  // The example fixture names no storyteller: the campaign keeps the server's default.
+  if (stress.campaign.storyteller)
+    await ok('PATCH', `/api/campaigns/${campaignId}`, dm.token, {
+      bard: stress.campaign.storyteller,
+    });
   // A fresh invite for Andy: the first one has been used by the players, and codes are multi-use but may expire.
   const andy = (await ok('POST', `/api/campaigns/${campaignId}/invites`, dm.token, {}))
     .code as string;

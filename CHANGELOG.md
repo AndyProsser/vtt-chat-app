@@ -18,6 +18,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
   night is marked "new tonight"). It is built from campaign memory alone, with no AI call, so it cannot invent a link
   and adds nothing to processing time. The Chronicler's own words are left exactly as written, and a reprocess replaces
   the section instead of adding a second one. Recall searches it with the rest of the brief. Nothing for the DM to do.
+- **`vtt-admin user delete <email>`** removes an account, such as a test account. It refuses the last Admin and anyone
+  who is a campaign's DM (swap the DM role or delete the campaign first), and asks for `--yes`. Their memberships,
+  characters, sign-ins and the invites they made go; chat, handouts and loot they left in a campaign stay, with no author.
 - **"I use headphones" (Settings → Audio).** Switch it on if you wear headphones or a headset. It turns echo cancelling off, which was cutting the crisp top off everyone's voice, the main cause of the "thin" sound in early tests. Leave it off on speakers, or the table hears itself echo. Takes effect the next time you join voice.
 
 ### Changed
@@ -34,6 +37,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **The memory stress tool** (for developers) now creates a cast member whose address is the tail of an existing one
+  (`a@example.com` beside `stress-mira@example.com`), and sets up a fixture with no characters or storyteller, such as
+  the committed example, instead of crashing.
 - **The Light noise filter no longer makes voices thin and phasey.** Light blends the filtered voice with the original, but the filter's output runs 10 ms late, and the two were mixed out of step. That cut deep notches every 100 Hz, a hollow "car radio" sound with a faint echo. They are now lined up. Standard and Strong were not affected.
 
 ## [0.8.3] - 2026-12-11

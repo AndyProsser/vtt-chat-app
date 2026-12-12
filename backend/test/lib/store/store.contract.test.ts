@@ -84,6 +84,34 @@ describe(`Store contract (${backend.kind})`, () => {
     expect(await store.deleteCampaign(doomed.id)).toBe(false);
   });
 
+  it('deletes an account with its memberships and the invites it made, leaving the campaign', async () => {
+    const [dm, gone] = [backend.newId(), backend.newId()];
+    await store.putUser(person(dm, 'Dana'));
+    await store.putUser(person(gone, 'Pat'));
+    const c = campaign();
+    await store.putCampaign(c);
+    await store.putMembership(membership(c, dm, 'dm'));
+    await store.putMembership(membership(c, gone, 'player'));
+    await store.putInvite({
+      id: backend.newId(),
+      campaignId: c.id,
+      codeHash: 'hash-of-pats-invite',
+      createdBy: gone,
+      createdAt: 1,
+      expiresAt: 2,
+      uses: 0,
+      revokedAt: null,
+    });
+
+    expect(await store.deleteUser(gone)).toBe(true);
+    expect(await store.getUser(gone)).toBeUndefined();
+    expect(await store.listMembershipsForUser(gone)).toEqual([]);
+    expect(await store.getInviteByHash('hash-of-pats-invite')).toBeUndefined();
+    expect(await store.getCampaign(c.id)).toBeDefined();
+    expect(await store.listMemberships(c.id)).toHaveLength(1);
+    expect(await store.deleteUser(gone)).toBe(false);
+  });
+
   it('lists open campaigns with the DM name and player count, never member names', async () => {
     const [dm, p1, p2] = [backend.newId(), backend.newId(), backend.newId()];
     for (const [id, name] of [
