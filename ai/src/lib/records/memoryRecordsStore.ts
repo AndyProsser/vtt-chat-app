@@ -13,6 +13,7 @@ import type { VocabularyTerm } from '../vocabulary.js';
 import type {
   Recording,
   RecordingEvent,
+  RecordingEventName,
   RecordingStatus,
   RecordingTrack,
   SearchHit,
@@ -59,8 +60,10 @@ export class MemoryRecordsStore implements RecordsStore {
   notifyProcessingFailed = async (recordingId: string) =>
     void this.failedNotified.push(recordingId);
   addRecordingEvent = async (e: RecordingEvent) => void this.events.push({ ...e });
-  listRecordingEvents = async (recordingId: string) =>
-    this.events.filter((e) => e.recordingId === recordingId).map((e) => ({ ...e }));
+  listRecordingEvents = async (recordingId: string, only?: readonly RecordingEventName[]) =>
+    this.events
+      .filter((e) => e.recordingId === recordingId && (!only || only.includes(e.event)))
+      .map((e) => ({ ...e }));
 
   markTrackPurged = async (trackId: string, at: number) => {
     const track = this.tracks.get(trackId);

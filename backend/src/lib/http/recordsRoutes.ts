@@ -6,6 +6,7 @@ import {
   mergeTranscripts,
   type JobQueue,
   type RecordsStore,
+  type RecordingEventName,
   type StoredSummary,
 } from '@vtt-chat-app/ai';
 import {
@@ -84,6 +85,15 @@ const summaryView = (s: StoredSummary) => ({
  *   another campaign reveals nothing (`not_found`, indistinguishable from a missing one);
  * - private tracks never appear: the store does not return them.
  */
+/** The timeline events that mark a recording's capture: all the session detail lists. */
+const RECORDING_MARKERS: readonly RecordingEventName[] = [
+  'started',
+  'paused',
+  'resumed',
+  'stopped',
+  'interrupted',
+];
+
 export function recordsRoutes(deps: RecordsRouteDeps): Router {
   const { store, records } = deps;
   const router = Router({ mergeParams: true });
@@ -247,14 +257,18 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
   router.get('/:recordingId', async (req, res) => {
     const { campaignId, isDm } = await membership(req, authOf(res).user.id);
     const recording = await ownRecording(campaignId, param(req.params.recordingId));
-    const [events, summaries] = await Promise.all([
-      records.listRecordingEvents(recording.id),
-      records.listSummaries(recording.id),
-    ]);
+    const summaries = await records.listSummaries(recording.id);
     // The chapters as the worker cut them (a pause or a scene change starts one), so a chapter summary can be
     // shown under its scene's name. The same function the worker used: numbers and titles agree. Kept between
-    // requests, as working them out reads the whole transcript (chapterCache.ts).
-    const chapters = await chapterCache.chapters(recording, events);
+    // requests, as working them out reads the whole transcript (chapterCache.ts). Only worked out when this viewer has
+    // a chapter summary to name (second review, 2026-12-12): otherwise the full timeline (every chat line, every
+    // sound) was read for nothing on each open.
+    const named = visible(summaries, isDm).some((s) => s.kind === 'chapter');
+    const events = await records.listRecordingEvents(
+      recording.id,
+      named ? undefined : RECORDING_MARKERS,
+    );
+    const chapters = named ? await chapterCache.chapters(recording, events) : [];
     const title = new Map(chapters.map((c) => [String(c.number), c.title]));
     res.json({
       recording: {
@@ -263,7 +277,10 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
         stoppedAt: recording.stoppedAt,
         status: recording.status,
       },
-      events: events.map((e) => ({ at: e.at, event: e.event })),
+      // The start, pause, resume and stop markers (the chat, loot and sounds of the timeline are not shown here).
+      events: events
+        .filter((e) => RECORDING_MARKERS.includes(e.event))
+        .map((e) => ({ at: e.at, event: e.event })),
       ...(chapters.length > 1
         ? {
             chapters: chapters.map((c) => ({

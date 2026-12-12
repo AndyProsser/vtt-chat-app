@@ -3,6 +3,7 @@ import type { AiSettings, BardId } from '@vtt-chat-app/shared';
 import type {
   Recording,
   RecordingEvent,
+  RecordingEventName,
   RecordingStatus,
   RecordingTrack,
   SearchHit,
@@ -38,7 +39,11 @@ export interface RecordsStore {
 
   /** Session bookmarks: started / paused / resumed / stopped, in the order they happened. */
   addRecordingEvent(event: RecordingEvent): Promise<void>;
-  listRecordingEvents(recordingId: string): Promise<RecordingEvent[]>;
+  /** A recording's timeline in order; `only` limits it to those events (e.g. the start/pause/resume/stop markers). */
+  listRecordingEvents(
+    recordingId: string,
+    only?: readonly RecordingEventName[],
+  ): Promise<RecordingEvent[]>;
 
   listTracks(recordingId: string): Promise<RecordingTrack[]>;
   putTrack(track: RecordingTrack): Promise<void>;

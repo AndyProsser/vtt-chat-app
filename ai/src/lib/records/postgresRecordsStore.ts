@@ -122,10 +122,14 @@ export class PostgresRecordsStore implements RecordsStore {
     );
   }
 
-  async listRecordingEvents(recordingId: string): Promise<RecordingEvent[]> {
+  async listRecordingEvents(
+    recordingId: string,
+    only?: readonly RecordingEventName[],
+  ): Promise<RecordingEvent[]> {
     const { rows } = await this.pool.query<Row>(
-      'SELECT at, event, detail FROM recording_events WHERE recording_id = $1 ORDER BY at, id',
-      [recordingId],
+      `SELECT at, event, detail FROM recording_events
+        WHERE recording_id = $1 AND ($2::text[] IS NULL OR event = ANY ($2::text[])) ORDER BY at, id`,
+      [recordingId, only ? [...only] : null],
     );
     return rows.map((r) => ({
       recordingId,
