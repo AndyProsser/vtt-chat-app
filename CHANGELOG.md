@@ -97,6 +97,32 @@ the GitHub release notes and refuses to build a release without one. How to writ
   title). It now shows on the entry as a suggested update, which the DM accepts or dismisses in the glossary.
 - **Other names in campaign memory no longer start with "also"** (the AI copied the word from how memory shows them).
 - **The Light noise filter no longer makes voices thin and phasey.** Light blends the filtered voice with the original, but the filter's output runs 10 ms late, and the two were mixed out of step. That cut deep notches every 100 Hz, a hollow "car radio" sound with a faint echo. They are now lined up. Standard and Strong were not affected.
+- **Two tables can record at the same time without losing anyone's first minute.** The recording service was refusing
+  new files when several people started together, as if each one used half a CPU core; it now counts what a voice file
+  really costs. If someone who heard the start cue is still not being recorded after a minute, the table's chat says so
+  and the server keeps trying. One refused start no longer holds up everyone after that person.
+- **A slow voice server can no longer delay a stop.** Checks were piling up behind a slow or unreachable LiveKit, so a
+  stop could wait behind them while the files kept recording past the stop cue. Now each table has at most one check
+  waiting. A stop also finds and stops any file whose start timed out but did begin, and a file that never finishes is
+  given up on after 30 minutes so processing goes ahead with what was saved. Starting a new recording right after a
+  stop no longer waits for the old one's files.
+- **The DM is told when a session can't be processed.** It used to show only as "processing failed" in History, while
+  the table's later sessions quietly waited behind it. The DM now gets a notification; the recording is kept and the
+  operator can retry it.
+- **History opens fast however many sessions a campaign has.** The session list, search and the weekly email read the
+  summaries in one go instead of every summary's full text one session at a time. The app also refreshes the list once
+  per burst of changes, not after every reconnect, and not at all while its window is hidden.
+- **Handout pictures use far less memory.** A window keeps the last 12 pictures instead of every one opened for as long
+  as the app runs, and the handouts list loads a picture only when it scrolls into view.
+- **Recall finds a smaller campaign's passages by meaning on a server with several campaigns**, and editing DM notes
+  or a handout no longer re-reads and re-indexes every PDF: only what changed is indexed again.
+- **Whispers stay in the app after a reconnect at a busy table** (they went missing after 200 lines of table chat).
+- **The server fails fast instead of hanging when the database is slow**: waiting for a connection, a single query and an
+  idle transaction each have a time limit, so a recording start or stop is refused and can be retried instead of hanging.
+- **The cap on tables recording at once** (`recording.max-tables`) can no longer be passed when two DMs start at the
+  same moment.
+- **Background tasks say when they fail** (reminders, the weekly email, D&D Beyond sync, cleaning up unused pictures):
+  one line in the server log, at most once an hour, instead of nothing.
 
 ## [0.8.3] - 2026-12-11
 

@@ -391,6 +391,19 @@ saved, and keeps the recording `recording` in the database until every file is i
 part-way, the stop is retried on the next tick (every 5 s), and after a restart from the saved `stopped` event, so a
 stop is never half done. One file that fails is logged and skipped rather than holding the rest back.
 
+**A stop never waits behind other work, and never waits forever** (second review, 2026-12-12). A stop's file work runs
+in its own queue, so the table's next recording starts capturing at once. The 5 s timer queues at most one check per
+table and one retry per stop, so a slow or unreachable LiveKit cannot build a backlog. A stop (and a pause) also asks
+LiveKit for any file of this recording the backend never heard back about (a start that timed out but did begin) and
+stops it, so nothing records past the stop cue. A file still "active" 30 minutes after the stop is given up on and
+logged; processing goes ahead with what was saved.
+
+**Two tables at once.** Each recording has its own id, folder, LiveKit room, consent list and capture queue. The
+shared parts are Egress's admission check (the Compose config counts a track file as 0.1 CPU instead of the default
+0.5, which refused starts when two tables began together), the database pool (bounded waits and statement limits) and
+the single AI worker (one session at a time; local work waits while any table records). If someone who heard the cue
+is still not captured after a minute, the table's chat says so and the server keeps trying.
+
 Without the `onRestored` hook (the drill below) recovery closes the recording as it did before: stop every egress, keep
 the files, close and process it, or mark it `failed` if LiveKit cannot be asked. **Unit-tested only**
 (`capture.test.ts`, "after a restart › from the saved state"; `recordingState.test.ts`; `recordingPersist.test.ts`);

@@ -17,6 +17,42 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 0.8.4 in progress: second review fixes (built and tested in the cloud, Postgres included; not run on the VM)
+
+From the second 2026-12-12 review (leaks, slow screens, silent failures, slow queries, two tables recording at once;
+report in the project files, `reviews/2026-12-12-second-pass-review.md`). The TypeScript suites, **including the
+Postgres contract tests** (a pgvector 0.8 container in the cloud session), lint, typecheck and format pass. No Rust
+changed. Fixed:
+
+- **Capture work piling up behind a slow LiveKit.** The 5 s timer queues at most one check per table and one retry per
+  stop; a stop runs in its own queue (a table's next recording never waits for it); retries don't wait again; a file
+  still "active" 30 min after the stop is given up on and logged. Stop and pause also sweep LiveKit for this
+  recording's files the backend never heard back about. **Tested:** `capture.test.ts` ("timer ticks", and four new
+  stop tests). **Not yet:** a real LiveKit made slow.
+- **Egress refusing starts with two tables.** `cpu_cost.track_cpu_cost: 0.1` in the Compose Egress config (was 0.5 by
+  default); one refused start no longer aborts the rest of that tick; someone who heard the cue but isn't captured
+  after 60 s gets a chat notice. **Tested:** unit test for the per-track retry and the notice. **Not yet:** two tables on
+  the VM; check Egress logs for "not enough cpu".
+- **DB pool with no limits.** Server pool: 20 connections, 10 s to get one, 60 s per statement, 60 s idle in
+  transaction (migrations lift the statement limit). Worker: the connection and idle limits. **Not yet:** a slow
+  database under load.
+- **History list N+1.** `listSummaryHeads` / `countTrackAudio` (two queries for the whole list, 400-character openings),
+  used by the list, search and the digest. Panels coalesce live-event refreshes (1.5 s) and fetch nothing while hidden
+  (`refreshGate.ts`); the unread badge listens to `recording.status` only. **Tested:** Postgres store tests,
+  `refreshGate.test.ts`, the existing route tests.
+- **Handout pictures.** LRU of 12 per window; list pictures load when scrolled into view (`useInView`). **Tested:**
+  `handoutPicture.test.ts`. **Not yet:** seen in the app. Still a whole file per picture over IPC: a server-made preview
+  would need an image library (left for later).
+- **Processing that fails for good** now notifies the DM (`summary.failed`, not for an operator cancel). **Tested:**
+  handler and Postgres tests.
+- **Recall.** Meaning search runs with `hnsw.iterative_scan = relaxed_order`; a re-index reuses stored vectors for
+  unchanged text (`knownEmbeddings`). **Tested:** `indexJob.test.ts`, Postgres passage-store tests. The planner chose
+  an exact scan for the test's small table, so the iterative-scan test guards the result, not the plan.
+- **Smaller items.** Whispers on reconnect read as whispers (`listChat` `whispersOnly`, contract test); the
+  tables-at-once cap is checked inside `RecordingState.start` (race test); background tasks log failures hourly
+  (`failureLog.test.ts`); `jobs` indexes on `recording_id` and `campaign_id` (migration 0070); the session recheck
+  carries on past one failure; link-stats DM ids cached 30 s per table.
+
 ## 0.8.4 in progress: 24/7 fixes from the code review (built and unit-tested; not run on the VM; Rust not compiled)
 
 From the 2026-12-12 review of the whole codebase for a server left running (report in the project files,
