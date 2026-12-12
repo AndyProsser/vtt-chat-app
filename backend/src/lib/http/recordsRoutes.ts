@@ -104,14 +104,31 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
   }
 
   /** Whether a recording's raw audio is still on the server: all of it, none of it, or some. */
-  const audioState = async (
-    recordingId: string,
-  ): Promise<'kept' | 'purged' | 'partly' | 'none'> => {
-    const tracks = await records.listTracks(recordingId);
-    if (tracks.length === 0) return 'none';
-    const purged = tracks.filter((t) => (t.purgedAt ?? null) !== null).length;
-    return purged === 0 ? 'kept' : purged === tracks.length ? 'purged' : 'partly';
+  const audioState = (
+    count: { tracks: number; purged: number } | undefined,
+  ): 'kept' | 'purged' | 'partly' | 'none' => {
+    if (!count || count.tracks === 0) return 'none';
+    return count.purged === 0 ? 'kept' : count.purged === count.tracks ? 'purged' : 'partly';
   };
+
+  /**
+   * Every listed session's summaries (only their openings) and, for the DM, its audio counts: two reads for the whole
+   * list, not two per session each fetching every summary's full text (second review, 2026-12-12).
+   */
+  const summaryHeadsOf = async (ids: string[]) => {
+    const bySession = new Map<string, StoredSummary[]>();
+    for (const s of await records.listSummaryHeads(ids)) {
+      const list = bySession.get(s.recordingId) ?? [];
+      list.push(s);
+      bySession.set(s.recordingId, list);
+    }
+    return bySession;
+  };
+  const taleTitle = (summaries: StoredSummary[]): string | null =>
+    summaries
+      .filter((s) => s.kind === 'session')
+      .map((s) => splitTaleTitle(s.text).title)
+      .find((t) => t !== null) ?? null;
 
   // The session's tale leads (it is what most people open the history for), then its parts and each hero's
   // tale; the DM's working material (brief, scribe's notes) comes after them.
@@ -130,12 +147,15 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
       authOf(res).user.id,
       list.map((r) => r.id),
     );
+    const ids = list.map((r) => r.id);
+    const [heads, audio] = await Promise.all([
+      summaryHeadsOf(ids),
+      isDm ? records.countTrackAudio(ids) : Promise.resolve(new Map()),
+    ]);
     const items = [];
     for (const r of list) {
       // The list names what there is to read; the scribe's notes are folded away in the detail, so not here.
-      const summaries = visible(await records.listSummaries(r.id), isDm).filter(
-        (s) => s.kind !== 'notes',
-      );
+      const summaries = visible(heads.get(r.id) ?? [], isDm).filter((s) => s.kind !== 'notes');
       items.push({
         id: r.id,
         startedAt: r.startedAt,
@@ -145,13 +165,9 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
         read: readIds.has(r.id),
         summaries: summaries.map((s) => s.kind),
         // The storyteller's title for the session, so the list can name it instead of dating it; null before a tale.
-        title:
-          summaries
-            .filter((s) => s.kind === 'session')
-            .map((s) => splitTaleTitle(s.text).title)
-            .find((t) => t !== null) ?? null,
+        title: taleTitle(summaries),
         // Retention is the operator's and the DM's business: players are not told.
-        ...(isDm ? { audio: await audioState(r.id) } : {}),
+        ...(isDm ? { audio: audioState(audio.get(r.id)) } : {}),
         // When the audio will be deleted anyway to free disk space, so the DM can decide first.
         ...(isDm && r.audioNoticeAt != null
           ? { audioDeletedOn: r.audioNoticeAt + AUDIO_NOTICE_DAYS * 86_400_000 }
@@ -207,16 +223,18 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
           limit: parsed.data.limit,
         });
     // Each hit names its session (title and date) and the tab to open it on, so the list can say where it is from.
+    // One read of the campaign's sessions and one of their summaries' openings, not two per hit's session.
+    const hitIds = new Set(hits.map((h) => h.recordingId));
+    const hitSessions = (await records.listRecordingsForCampaign(campaignId)).filter((r) =>
+      hitIds.has(r.id),
+    );
+    const heads = await summaryHeadsOf(hitSessions.map((r) => r.id));
     const sessions = new Map<string, { startedAt: number; title: string | null }>();
-    for (const id of new Set(hits.map((h) => h.recordingId))) {
-      const recording = await records.getRecording(id);
-      if (!recording) continue;
-      const tale = (await records.listSummaries(id)).filter((s) => s.kind === 'session');
-      sessions.set(id, {
+    for (const recording of hitSessions)
+      sessions.set(recording.id, {
         startedAt: recording.startedAt,
-        title: tale.map((s) => splitTaleTitle(s.text).title).find((t) => t !== null) ?? null,
+        title: taleTitle(heads.get(recording.id) ?? []),
       });
-    }
     res.json({
       hits: hits.map((h) => ({
         ...h,

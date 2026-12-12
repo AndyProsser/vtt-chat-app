@@ -23,6 +23,7 @@ import type {
 } from '../../types/index.js';
 import {
   RECALL_MARK_MAX_PASSAGES,
+  SUMMARY_HEAD_CHARS,
   type PendingRecallMarks,
   type RecordsStore,
 } from './recordsStore.js';
@@ -128,6 +129,26 @@ export class MemoryRecordsStore implements RecordsStore {
     [...this.summaries.values()]
       .filter((s) => s.recordingId === recordingId)
       .map((s) => ({ ...s }));
+
+  listSummaryHeads = async (recordingIds: string[]) => {
+    const ids = new Set(recordingIds);
+    return [...this.summaries.values()]
+      .filter((s) => ids.has(s.recordingId))
+      .map((s) => ({ ...s, text: s.text.replace(/^\s+/, '').slice(0, SUMMARY_HEAD_CHARS) }));
+  };
+
+  countTrackAudio = async (recordingIds: string[]) => {
+    const ids = new Set(recordingIds);
+    const out = new Map<string, { tracks: number; purged: number }>();
+    for (const t of this.tracks.values()) {
+      if (!ids.has(t.recordingId)) continue;
+      const c = out.get(t.recordingId) ?? { tracks: 0, purged: 0 };
+      c.tracks += 1;
+      if ((t.purgedAt ?? null) !== null) c.purged += 1;
+      out.set(t.recordingId, c);
+    }
+    return out;
+  };
 
   deleteRecording = async (recordingId: string) => {
     this.recordings.delete(recordingId);

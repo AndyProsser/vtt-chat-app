@@ -35,6 +35,7 @@ import type { VocabularyTerm } from '../vocabulary.js';
 import {
   RECALL_MARK_MAX_CHARS,
   RECALL_MARK_MAX_PASSAGES,
+  SUMMARY_HEAD_CHARS,
   type PendingRecallMarks,
   type RecordsStore,
 } from './recordsStore.js';
@@ -322,6 +323,41 @@ export class PostgresRecordsStore implements RecordsStore {
       modelCalls: r.model_calls as number,
       createdAt: r.created_at as number,
     }));
+  }
+
+  async listSummaryHeads(recordingIds: string[]): Promise<StoredSummary[]> {
+    if (recordingIds.length === 0) return [];
+    const { rows } = await this.pool.query<Row>(
+      `SELECT recording_id, kind, subject, visibility, model_calls, created_at, left(ltrim(text), $2) AS text
+         FROM summaries WHERE recording_id = ANY ($1::uuid[]) ORDER BY created_at, kind`,
+      [recordingIds, SUMMARY_HEAD_CHARS],
+    );
+    return rows.map((r) => ({
+      recordingId: r.recording_id as string,
+      kind: r.kind as StoredSummaryKind,
+      subject: r.subject as string,
+      visibility: r.visibility as StoredSummary['visibility'],
+      text: r.text as string,
+      modelCalls: r.model_calls as number,
+      createdAt: r.created_at as number,
+    }));
+  }
+
+  async countTrackAudio(
+    recordingIds: string[],
+  ): Promise<Map<string, { tracks: number; purged: number }>> {
+    if (recordingIds.length === 0) return new Map();
+    const { rows } = await this.pool.query<Row>(
+      `SELECT recording_id, count(*)::int AS tracks, count(*) FILTER (WHERE purged_at IS NOT NULL)::int AS purged
+         FROM recording_tracks WHERE recording_id = ANY ($1::uuid[]) GROUP BY recording_id`,
+      [recordingIds],
+    );
+    return new Map(
+      rows.map((r) => [
+        r.recording_id as string,
+        { tracks: r.tracks as number, purged: r.purged as number },
+      ]),
+    );
   }
 
   async deleteRecording(recordingId: string): Promise<void> {

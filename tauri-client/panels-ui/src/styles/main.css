@@ -1401,6 +1401,13 @@ body,
   max-width: 100%;
   border-radius: var(--vtt-radius-control);
 }
+/* Holds a picture's place until it scrolls near the screen and loads. */
+.vtt-handout-img-pending {
+  display: block;
+  height: 96px;
+  border-radius: var(--vtt-radius-control);
+  background: var(--vtt-chat);
+}
 .vtt-dropzone {
   display: flex;
   flex-direction: column;

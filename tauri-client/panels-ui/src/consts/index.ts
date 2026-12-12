@@ -24,3 +24,10 @@ export const DEVICE_POLL_INTERVAL_MS = 2000;
 export const DEVICE_REQUEST_TTL_MS = 5 * 60_000 - 5000;
 /** Consecutive failed polls (network blips) tolerated before the sign-in gives up. */
 export const DEVICE_POLL_MAX_FAILURES = 5;
+/**
+ * A burst of live events (a recording starting, several players reconnecting) refreshes a panel's data once, this long
+ * after the first of them, instead of once per event (second review, 2026-12-12).
+ */
+export const REFRESH_COALESCE_MS = 1500;
+/** How many handout pictures a window keeps in memory (each is a whole file as a data URL); the oldest go first. */
+export const HANDOUT_PICTURE_CACHE = 12;

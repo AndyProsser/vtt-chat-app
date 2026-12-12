@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { REFRESH_COALESCE_MS } from '../consts/index.js';
+import { isPageVisible, watchPageVisibility } from '../lib/pageVisibility.js';
+import { createRefreshGate } from '../lib/refreshGate.js';
 import { accountErrorMessage, campaignApi, onSyncEvent } from '../lib/tauriBridge.js';
 
 export interface Query<T> {
@@ -32,10 +35,18 @@ export function useCampaignQuery<T>(path: string, refreshOn: string[]): Query<T>
 
   useEffect(() => {
     const prefixes = key.split('|').filter(Boolean);
+    if (prefixes.length === 0) return;
+    // A burst of events is one refresh, and a hidden window fetches nothing until it is shown (refreshGate.ts).
+    const gate = createRefreshGate({ reload, isVisible: () => isPageVisible(), delayMs: REFRESH_COALESCE_MS });
+    const unwatch = watchPageVisibility(document, (visible) => visible && gate.shown());
     const unlisten = onSyncEvent((e) => {
-      if (prefixes.some((p) => e.t.startsWith(p))) reload();
+      if (prefixes.some((p) => e.t.startsWith(p))) gate.poke();
     });
-    return () => void unlisten.then((fn) => fn());
+    return () => {
+      gate.dispose();
+      unwatch();
+      void unlisten.then((fn) => fn());
+    };
   }, [key, reload]);
 
   return { data, error, reload };

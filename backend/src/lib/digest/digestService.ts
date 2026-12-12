@@ -95,12 +95,17 @@ export class DigestService {
       const unread = await store.countUnreadChat(campaign.id, userId, since);
       const recordings = await records.listRecordingsForCampaign(campaign.id);
       const sessions = recordings.filter((r) => r.startedAt > since).length;
-      let summaries = 0;
-      for (const r of recordings) {
-        if (r.status !== 'processed') continue;
-        const made = await records.listSummaries(r.id);
-        if (made.some((s) => s.createdAt > since)) summaries += 1;
-      }
+      // One read for the campaign's processed sessions, not one per session with every summary's full text.
+      const fresh = new Set(
+        (
+          await records.listSummaryHeads(
+            recordings.filter((r) => r.status === 'processed').map((r) => r.id),
+          )
+        )
+          .filter((s) => s.createdAt > since)
+          .map((s) => s.recordingId),
+      );
+      const summaries = fresh.size;
       const chat = unread.chat + unread.whispers;
       if (chat + sessions + summaries > 0)
         out.push({ name: campaign.name, chat, sessions, summaries });

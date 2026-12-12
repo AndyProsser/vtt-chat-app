@@ -54,6 +54,7 @@ import {
   handoutViewOpen,
 } from '../lib/tauriBridge.js';
 import type { Handout, Member } from '../types/index.js';
+import { useInView } from '../hooks/useInView.js';
 import { PictureEditor } from './HandoutViewer.js';
 import { MarkdownEditor } from './MarkdownEditor.js';
 import { MarkdownView } from './MarkdownView.js';
@@ -65,7 +66,10 @@ import { EmptyState } from './EmptyState.js';
 function Picture({ id, title, count }: { id: string; title: string; count: number }) {
   const [src, setSrc] = useState<string>();
   const [failed, setFailed] = useState(false);
+  // Fetched only once it scrolls near the screen: a long list no longer pulls every picture at full size at once.
+  const { ref, seen } = useInView<HTMLSpanElement>();
   useEffect(() => {
+    if (!seen) return;
     let cancelled = false;
     handoutPicture(id, 0).then(
       (s) => !cancelled && setSrc(s),
@@ -74,7 +78,7 @@ function Picture({ id, title, count }: { id: string; title: string; count: numbe
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, seen]);
   if (failed) return <span className="vtt-muted">Could not load the picture.</span>;
   return src ? (
     <img
@@ -82,7 +86,9 @@ function Picture({ id, title, count }: { id: string; title: string; count: numbe
       alt={count > 1 ? `${title}, first of ${count} pictures` : title}
       className="vtt-handout-img"
     />
-  ) : null;
+  ) : (
+    <span ref={ref} className="vtt-handout-img-pending" aria-hidden />
+  );
 }
 
 function Item({

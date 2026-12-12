@@ -68,6 +68,13 @@ export interface RecordsStore {
   /** A campaign's recordings, newest first. */
   listRecordingsForCampaign(campaignId: string): Promise<Recording[]>;
   listSummaries(recordingId: string): Promise<StoredSummary[]>;
+  /**
+   * Every summary of these sessions in one read, for a list: `text` is only the opening {@link SUMMARY_HEAD_CHARS}
+   * characters (enough for a tale's title), never the whole text. Same order per session as `listSummaries`.
+   */
+  listSummaryHeads(recordingIds: string[]): Promise<StoredSummary[]>;
+  /** Per session, how many audio tracks it has and how many of them were purged (sessions with none are left out). */
+  countTrackAudio(recordingIds: string[]): Promise<Map<string, { tracks: number; purged: number }>>;
   /** Removes a recording and everything derived from it (tracks, transcripts, summaries, jobs). */
   deleteRecording(recordingId: string): Promise<void>;
   /**
@@ -173,3 +180,6 @@ export interface RecordsStore {
    */
   onlineUserCount(): Promise<number>;
 }
+
+/** How much of each summary {@link RecordsStore.listSummaryHeads} returns: a tale's title line fits easily. */
+export const SUMMARY_HEAD_CHARS = 400;
