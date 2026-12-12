@@ -254,6 +254,19 @@ describe('near-miss names', () => {
     expect(plan.changed.map((e) => e.name)).toEqual(expect.arrayContaining(['Pim Bellringer']));
   });
 
+  it('suggests a misheard name, whole or just the surname, instead of a new entry (0.8.4)', () => {
+    const alaric = entry({ id: 'a', name: 'Ser Alaric Penhallow', aliases: ['Alaric'] });
+    for (const name of ['Pen Hollow', 'Ser Alaric Pen Hollow', 'Alaric Pen Hollow']) {
+      const plan = planMemoryUpdate(
+        [alaric],
+        [{ kind: 'npc', name, aliases: [], gist: 'The Captain.' }],
+        ctx,
+      );
+      expect([name, plan.changed]).toEqual([name, []]);
+      expect(plan.suggestions.map((x) => [x.entryId, x.name])).toEqual([['a', name]]);
+    }
+  });
+
   it('applyMemoryUpdate keeps returning just the changed entries', () => {
     expect(
       applyMemoryUpdate(

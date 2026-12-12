@@ -47,7 +47,7 @@ restart).
 
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.
 
-- **Misheard names:** a name like `Pen Hollow` (for Penhallow) still becomes its own memory entry instead of a suggested merge.
+- **Misheard names:** a name like `Pen Hollow` (for Penhallow) still becomes its own memory entry instead of a suggested merge. **Built (2026-12-12, unit-tested):** the session's memory update now uses the same near-spelling test as the sweep (it used only the per-word rule, so `Ser Alaric Pen Hollow` became an entry first and was suggested for folding only afterwards), and the test also matches a name against a run of the other's words, so `Pen Hollow` or `Alaric Pen Hollow` beside `Ser Alaric Penhallow` waits as a suggestion. Still not matched: a misheard surname with a different title added (`Captain Pen Hollow`); matching word runs on both sides would also pair relatives such as `Lady Ashgrove` and `Lord Ashgrave`. Not yet seen on a stress run.
 - **Session 8's lost late reveal:** the Aurelio and Thessaly link and Hesper Doyle's fee; the 30-entry memory cap and one model call are the likely cause.
 - **The six checks left to the DM** (merge suggestions, sparse-session honesty, the sword's aliases).
 - **A real Whisper-fed session or live table** on the 0.8.3 code. Everything so far skipped Whisper.
