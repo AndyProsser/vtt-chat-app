@@ -43,7 +43,7 @@ changed. Fixed:
 - **Handout pictures.** LRU of 12 per window; list pictures load when scrolled into view (`useInView`) and keep only a
   480 px JPEG copy made in the panel (`handoutThumbnail`, 64 kept). **Tested:** `handoutPicture.test.ts`. **Not yet:**
   seen in the app. The full file still crosses the network and IPC once per list picture; a server-made preview would
-  avoid that but needs an image tool in the backend and an API addition (not done).
+  avoid that but needs an image tool in the backend and an API addition: planned for 0.9.x (ROADMAP).
 - **Session detail** reads only the start/pause/resume/stop markers unless the viewer has a chapter summary to name
   (`listRecordingEvents(id, only)`). **Tested:** route tests.
 - **Processing that fails for good** now notifies the DM (`summary.failed`, not for an operator cancel). **Tested:**
