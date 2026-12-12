@@ -295,6 +295,8 @@ export function createApp({
       devices,
       sender: sender ?? new NoMailTransport(),
       loginLimiter: new RateLimiter(10, 15 * MINUTE),
+      // Generous for a table signing in behind one home router; stops one address grinding through emails.
+      addressLimiter: new RateLimiter(60, 15 * MINUTE),
       linkLimiter: new RateLimiter(10, 15 * MINUTE),
       // Keyed by address only (a caller-chosen request id would let the key space grow without bound):
       // about ten apps polling every 2 s behind one NAT for the full 5 minutes.

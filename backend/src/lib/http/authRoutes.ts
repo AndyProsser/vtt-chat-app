@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 
 import type { AccountService } from '../auth/accountService.js';
@@ -57,6 +57,12 @@ export interface AuthRouteDeps {
   sender: MagicLinkSender;
   /** Slows online guessing of passwords. Keyed by client address + email. */
   loginLimiter: RateLimiter;
+  /**
+   * Caps the password work one address can ask for (sign-in, sign-up, password change), whatever emails it tries
+   * (2026-12-12 review): each try runs scrypt (64 MB, on Node's small thread pool), and the per-email limit alone let one
+   * address try endless different emails. Keyed by client address.
+   */
+  addressLimiter?: RateLimiter;
   /** Slows magic-link requests and redemptions. Keyed by client address. */
   linkLimiter: RateLimiter;
   /** The desktop app polls every couple of seconds for the request's life; keyed by address only. */
@@ -88,17 +94,25 @@ export function authRoutes({
   devices,
   sender,
   loginLimiter,
+  addressLimiter,
   linkLimiter,
   pollLimiter,
   onSessionRevoked,
   onProfileChanged,
 }: AuthRouteDeps): Router {
   const router = Router();
+  /** True when this address may do more password work; otherwise answers 429. */
+  const addressAllows = (req: Request, res: Response): boolean => {
+    if (!addressLimiter || addressLimiter.allow(`address:${req.ip}`)) return true;
+    res.status(429).json({ error: 'rate_limited', message: 'too many attempts; try again later' });
+    return false;
+  };
   const auth = requireAuth(accounts);
 
   // Rare, heavy action → REST (SYNC-PROTOCOL.md). Returns the account and a first session so the
   // client is signed in straight after sign-up.
   router.post('/register', async (req, res) => {
+    if (!addressAllows(req, res)) return;
     const body = registerBody.parse(req.body);
     const user = await accounts.register(body);
     const signedIn = body.password
@@ -119,6 +133,7 @@ export function authRoutes({
   });
 
   router.post('/login', async (req, res) => {
+    if (!addressAllows(req, res)) return;
     const body = loginBody.parse(req.body);
     const key = `login:${req.ip}:${body.email.trim().toLowerCase()}`;
     if (!loginLimiter.allow(key)) {
@@ -337,6 +352,7 @@ export function authRoutes({
   // Set or change the password. Other devices are signed out; this one stays.
   router.post('/password', async (req, res) => {
     const { user, session } = authOf(res);
+    if (!addressAllows(req, res)) return;
     const body = passwordBody.parse(req.body);
     const key = `password:${req.ip}:${user.id}`;
     if (!loginLimiter.allow(key)) {

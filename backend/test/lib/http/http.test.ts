@@ -1095,3 +1095,17 @@ describe('sign-up requests over HTTP', () => {
     expect(last).toBe(429);
   });
 });
+
+describe('password work per address (24/7 review)', () => {
+  it('stops one address trying endless different emails', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 65; i++) {
+      const res = await api.call('POST', '/api/auth/login', {
+        body: { email: `nobody${i}@example.com`, password: 'wrong password here' },
+      });
+      statuses.push(res.status);
+    }
+    expect(statuses.slice(0, 5).every((s) => s === 401)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+  });
+});

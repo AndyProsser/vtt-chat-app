@@ -1,11 +1,8 @@
-import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { promisify } from 'node:util';
 
 import type { Segment } from '../types/index.js';
+import { runTool, TOOL_TIMEOUT_MS } from './tool.js';
 import { parseWhisperJson } from './whisperJson.js';
-
-const execFileAsync = promisify(execFile);
 
 export interface WhisperCliOptions {
   /** The binary: `whisper-cli`, or a wrapper such as infra/records-smoke/whisper-docker.sh. */
@@ -40,6 +37,9 @@ export async function transcribeWavWithWhisperCli(
   ];
   if (options.prompt) args.push('--prompt', options.prompt);
   if (options.threads !== undefined) args.push('-t', String(options.threads));
-  await execFileAsync(options.bin ?? 'whisper-cli', args, { maxBuffer: 16 * 1024 * 1024 });
+  await runTool(options.bin ?? 'whisper-cli', args, {
+    maxBuffer: 16 * 1024 * 1024,
+    timeoutMs: TOOL_TIMEOUT_MS.transcribe,
+  });
   return parseWhisperJson(JSON.parse(await readFile(`${workBase}.json`, 'utf8')));
 }
