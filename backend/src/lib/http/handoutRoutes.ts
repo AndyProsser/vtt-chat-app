@@ -6,6 +6,8 @@ import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
 import type { Audience, HandoutService } from '../table/handoutService.js';
 import type { Handout, HandoutMarks } from '../table/tableStore.js';
+import { checkFirst } from './checkFirst.js';
+import { sendMedia } from './sendMedia.js';
 import { authOf, requireAuth } from './middleware.js';
 
 export interface HandoutRouteDeps {
@@ -63,6 +65,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
   router.use(requireAuth(deps.accounts));
   const campaign = (req: { params: object }): string =>
     param((req.params as { campaignId?: string }).campaignId);
+  const dmFirst = checkFirst((req, res) => handouts.requireDm(authOf(res).user, campaign(req)));
 
   router.get('/', async (req, res) => {
     const { user } = authOf(res);
@@ -85,6 +88,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
   // A raw file body (not multipart): the type is decided from the bytes, never from this header.
   router.post(
     '/upload',
+    dmFirst,
     express.raw({ type: () => true, limit: MAX_HANDOUT_BYTES + 1024 }),
     async (req, res) => {
       const query = fileQuery.safeParse(req.query);
@@ -135,19 +139,13 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
     handoutId: string,
     index: number,
   ) => {
-    const { media, bytes } = await handouts.readFile(
-      authOf(res).user,
-      campaignId,
-      handoutId,
-      index,
-    );
+    const { media, body } = await handouts.readFile(authOf(res).user, campaignId, handoutId, index);
     res.setHeader('Content-Type', media.mime);
-    res.setHeader('Content-Length', String(bytes.length));
     // Whatever the file is, a browser must treat it as inert data: no sniffing, no scripts, no framing.
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('Cache-Control', 'private, max-age=3600');
-    res.end(bytes);
+    await sendMedia(res, body);
   };
 
   router.get('/:handoutId/file', (req, res) =>
@@ -190,6 +188,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
   // Another picture for a picture handout: a raw body like the first upload.
   router.post(
     '/:handoutId/images',
+    dmFirst,
     express.raw({ type: () => true, limit: MAX_HANDOUT_BYTES + 1024 }),
     async (req, res) => {
       const query = imageQuery.safeParse(req.query);

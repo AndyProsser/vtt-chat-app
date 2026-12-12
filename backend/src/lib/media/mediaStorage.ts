@@ -1,5 +1,7 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 
 export type MediaKind = 'image' | 'pdf' | 'audio';
 
@@ -36,7 +38,27 @@ export interface MediaStorage {
   put(id: string, bytes: Buffer): Promise<void>;
   get(id: string): Promise<Buffer | undefined>;
   delete(id: string): Promise<void>;
+  /** The file's size and a stream of it, so a large file is sent without first reading it whole into memory. */
+  open?(id: string): Promise<MediaBody | undefined>;
 }
+
+/** A stored file ready to send: its size (for Content-Length) and a stream of its bytes. */
+export interface MediaBody {
+  size: number;
+  stream(): Readable;
+}
+
+/** Opens a file to stream it, or reads it whole from a storage that cannot stream (test doubles). */
+export async function openMedia(storage: MediaStorage, id: string): Promise<MediaBody | undefined> {
+  if (storage.open) return storage.open(id);
+  const bytes = await storage.get(id);
+  return bytes ? bufferBody(bytes) : undefined;
+}
+
+const bufferBody = (bytes: Buffer): MediaBody => ({
+  size: bytes.length,
+  stream: () => Readable.from([bytes]),
+});
 
 const SAFE_ID = /^[0-9a-fA-F-]{8,64}$/;
 
@@ -66,6 +88,17 @@ export class DiskMediaStorage implements MediaStorage {
   async delete(id: string): Promise<void> {
     await rm(this.file(id), { force: true });
   }
+
+  async open(id: string): Promise<MediaBody | undefined> {
+    const file = this.file(id);
+    try {
+      const { size } = await stat(file);
+      return { size, stream: () => createReadStream(file) };
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ENOENT') return undefined;
+      throw error;
+    }
+  }
 }
 
 export class MemoryMediaStorage implements MediaStorage {
@@ -74,4 +107,8 @@ export class MemoryMediaStorage implements MediaStorage {
     void this.files.set(id, Buffer.from(bytes));
   get = async (id: string): Promise<Buffer | undefined> => this.files.get(id);
   delete = async (id: string): Promise<void> => void this.files.delete(id);
+  open = async (id: string): Promise<MediaBody | undefined> => {
+    const bytes = this.files.get(id);
+    return bytes ? bufferBody(bytes) : undefined;
+  };
 }

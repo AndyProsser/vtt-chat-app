@@ -1107,5 +1107,6 @@ describe('password work per address (24/7 review)', () => {
     }
     expect(statuses.slice(0, 5).every((s) => s === 401)).toBe(true);
     expect(statuses.at(-1)).toBe(429);
-  });
+    // Sixty-odd real password checks: slow by design.
+  }, 30_000);
 });

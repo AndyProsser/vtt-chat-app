@@ -13,7 +13,12 @@ import {
 import { MAX_CAMPAIGN_HANDOUT_BYTES } from '../../consts/index.js';
 import type { User } from '../../types/index.js';
 import { DomainError } from '../errors.js';
-import { detectMedia, type MediaStorage } from '../media/mediaStorage.js';
+import {
+  detectMedia,
+  openMedia,
+  type MediaBody,
+  type MediaStorage,
+} from '../media/mediaStorage.js';
 import type { Store } from '../store/store.js';
 import type { RecallLive } from '../recall/liveIndex.js';
 import type { GlossaryTerm, GmNoteFile, MediaFile, TableStore } from './tableStore.js';
@@ -59,7 +64,8 @@ export class GmNotesService {
     this.newId = deps.newId ?? randomUUID;
   }
 
-  private async requireDm(user: User, campaignId: string): Promise<void> {
+  /** Throws unless `user` is this campaign's DM. Public so an upload route can ask before it reads the body. */
+  async requireDm(user: User, campaignId: string): Promise<void> {
     const m = await this.deps.store.getMembership(campaignId, user.id);
     if (!m) throw new DomainError('forbidden', 'not a member of this campaign');
     if (m.role !== 'dm') throw new DomainError('forbidden', 'only the DM can read this');
@@ -180,16 +186,16 @@ export class GmNotesService {
     user: User,
     campaignId: string,
     fileId: string,
-  ): Promise<{ media: MediaFile; bytes: Buffer; name: string }> {
+  ): Promise<{ media: MediaFile; body: MediaBody; name: string }> {
     await this.requireDm(user, campaignId);
     const file = await this.ownFile(campaignId, fileId);
     if (!this.deps.media) throw new DomainError('not_found');
-    const [media, bytes] = await Promise.all([
+    const [media, body] = await Promise.all([
       this.deps.table.getMedia(file.mediaId),
-      this.deps.media.get(file.mediaId),
+      openMedia(this.deps.media, file.mediaId),
     ]);
-    if (!media || !bytes) throw new DomainError('not_found');
-    return { media, bytes, name: file.name };
+    if (!media || !body) throw new DomainError('not_found');
+    return { media, body, name: file.name };
   }
 
   async removeFile(user: User, campaignId: string, fileId: string): Promise<void> {

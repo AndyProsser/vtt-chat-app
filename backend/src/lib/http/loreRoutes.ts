@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
 import type { LoreService } from '../lore/loreService.js';
+import { checkFirst } from './checkFirst.js';
 import { authOf, requireAuth } from './middleware.js';
 
 /**
@@ -47,7 +48,10 @@ export function loreRoutes(deps: LoreRouteDeps): Router {
     res.json({ imports: await lore.list(authOf(res).user, campaign(req)) });
   });
 
-  router.post('/', raw, async (req, res) => {
+  // Lore is the DM's alone: asked before an audio body of up to the audio limit is read.
+  const dmFirst = checkFirst((req, res) => lore.requireDm(authOf(res).user, campaign(req)));
+
+  router.post('/', dmFirst, raw, async (req, res) => {
     const user = authOf(res).user;
     if (Buffer.isBuffer(req.body)) {
       const { title } = audioQuery.parse(req.query);

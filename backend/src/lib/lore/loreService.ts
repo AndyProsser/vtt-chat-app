@@ -247,7 +247,8 @@ export class LoreService {
     return r;
   }
 
-  private async requireDm(user: User, campaignId: string): Promise<void> {
+  /** Throws unless `user` is this campaign's DM. Public so an upload route can ask before it reads the body. */
+  async requireDm(user: User, campaignId: string): Promise<void> {
     const m = await this.deps.store.getMembership(campaignId, user.id);
     if (!m || m.role !== 'dm') throw new DomainError('forbidden', 'lore is the DM’s');
   }

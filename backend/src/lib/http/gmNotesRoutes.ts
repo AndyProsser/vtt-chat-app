@@ -5,6 +5,8 @@ import { z } from 'zod';
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
 import type { GmNotesService } from '../table/gmNotesService.js';
+import { checkFirst } from './checkFirst.js';
+import { sendMedia } from './sendMedia.js';
 import { authOf, requireAuth } from './middleware.js';
 
 export interface GmNotesRouteDeps {
@@ -64,6 +66,7 @@ export function gmNotesRoutes(deps: GmNotesRouteDeps): Router {
   // A raw file body (not multipart): the type is decided from the bytes, never from the header.
   router.post(
     '/notes/files',
+    checkFirst((req, res) => gm.requireDm(authOf(res).user, campaign(req))),
     express.raw({ type: () => true, limit: deps.maxFileBytes + 1024 }),
     async (req, res) => {
       const query = fileQuery.safeParse(req.query);
@@ -78,18 +81,17 @@ export function gmNotesRoutes(deps: GmNotesRouteDeps): Router {
   );
 
   router.get('/notes/files/:fileId', async (req, res) => {
-    const { media, bytes } = await gm.readFile(
+    const { media, body } = await gm.readFile(
       authOf(res).user,
       campaign(req),
       param(req.params.fileId),
     );
     res.setHeader('Content-Type', media.mime);
-    res.setHeader('Content-Length', String(bytes.length));
     // Inert data, whatever it is: no sniffing, no scripts, no framing.
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('Cache-Control', 'private, no-store');
-    res.end(bytes);
+    await sendMedia(res, body);
   });
 
   router.delete('/notes/files/:fileId', async (req, res) => {

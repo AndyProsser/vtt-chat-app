@@ -492,6 +492,12 @@ describe('uploads are checked by their bytes', () => {
     expect((await upload(dm.token, campaign, 'title=x&kind=image', big)).status).toBe(413);
   });
 
+  it('refuses a player before reading the body, so an oversized upload is forbidden rather than too large', async () => {
+    const big = Buffer.concat([PNG, Buffer.alloc(MAX_HANDOUT_BYTES)]);
+    expect((await upload(alice.token, campaign, 'title=x&kind=image', big)).status).toBe(403);
+    expect((await upload(outsider.token, campaign, 'title=x&kind=image', PNG)).status).toBe(403);
+  });
+
   it('stops a campaign that has used up its file quota', async () => {
     const f = backend.newId();
     await table.putMedia({

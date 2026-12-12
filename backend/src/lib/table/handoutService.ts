@@ -7,7 +7,12 @@ import {
   MAX_TEXT_HANDOUT_CHARS,
 } from '../../consts/index.js';
 import { DomainError } from '../errors.js';
-import { detectMedia, type MediaStorage } from '../media/mediaStorage.js';
+import {
+  detectMedia,
+  openMedia,
+  type MediaBody,
+  type MediaStorage,
+} from '../media/mediaStorage.js';
 import type { Store } from '../store/store.js';
 import type { User } from '../../types/index.js';
 import type {
@@ -70,7 +75,8 @@ export class HandoutService {
     return { userId: user.id, isDm: m.role === 'dm' };
   }
 
-  private async requireDm(user: User, campaignId: string): Promise<void> {
+  /** Throws unless `user` is this campaign's DM. Public so an upload route can ask before it reads the body. */
+  async requireDm(user: User, campaignId: string): Promise<void> {
     if (!(await this.viewer(user, campaignId)).isDm) {
       throw new DomainError('forbidden', 'only the DM can do that');
     }
@@ -427,16 +433,16 @@ export class HandoutService {
     campaignId: string,
     handoutId: string,
     index = 0,
-  ): Promise<{ media: MediaFile; bytes: Buffer }> {
+  ): Promise<{ media: MediaFile; body: MediaBody }> {
     const handout = await this.get(user, campaignId, handoutId);
     const mediaId = handout.mediaIds[index];
     if (!mediaId || !this.deps.media) throw new DomainError('not_found');
-    const [media, bytes] = await Promise.all([
+    const [media, body] = await Promise.all([
       this.deps.table.getMedia(mediaId),
-      this.deps.media.get(mediaId),
+      openMedia(this.deps.media, mediaId),
     ]);
-    if (!media || !bytes) throw new DomainError('not_found');
-    return { media, bytes };
+    if (!media || !body) throw new DomainError('not_found');
+    return { media, body };
   }
 
   async delete(user: User, campaignId: string, handoutId: string): Promise<void> {
