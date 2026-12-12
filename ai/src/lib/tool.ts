@@ -41,6 +41,7 @@ export async function runTool(
     if (e.killed && e.signal === 'SIGKILL')
       throw new Error(
         `${bin} took longer than ${Math.round(options.timeoutMs / 60_000)} min and was stopped`,
+        { cause: error },
       );
     throw error;
   }
