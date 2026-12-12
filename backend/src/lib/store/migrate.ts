@@ -14,6 +14,8 @@ export async function migrate(pool: pg.Pool, dir: URL = MIGRATIONS_DIR): Promise
   const client = await pool.connect();
   const applied: string[] = [];
   try {
+    // A migration (an index on a large table) may take longer than the server pool's statement limit.
+    await client.query('SET statement_timeout = 0');
     await client.query('SELECT pg_advisory_lock(727274)');
     await client.query(
       `CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -41,6 +43,7 @@ export async function migrate(pool: pg.Pool, dir: URL = MIGRATIONS_DIR): Promise
     }
   } finally {
     await client.query('SELECT pg_advisory_unlock(727274)').catch(() => undefined);
+    await client.query('RESET statement_timeout').catch(() => undefined);
     client.release();
   }
   return applied;

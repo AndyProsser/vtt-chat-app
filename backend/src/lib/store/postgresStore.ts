@@ -36,6 +36,21 @@ const BIGINT_OID = 20;
 const INVALID_TEXT_REPRESENTATION = '22P02';
 const parseBigint = (value: string): number => Number(value);
 
+/**
+ * Limits for the server's own pool (second review, 2026-12-12). Without them a few slow queries could take every
+ * connection and the next caller (a recording start or stop, which saves before it is announced) would wait forever
+ * instead of failing and being retried. The CLI keeps the plain pool: an export or a restore may rightly take minutes.
+ */
+export const SERVER_POOL: pg.PoolConfig = {
+  max: 20,
+  // Waiting this long for a free connection is an error, not a hang.
+  connectionTimeoutMillis: 10_000,
+  // No single statement holds a connection longer than this (migrations lift it; see migrate.ts).
+  statement_timeout: 60_000,
+  // A transaction left open by a bug cannot hold its locks for good.
+  idle_in_transaction_session_timeout: 60_000,
+};
+
 export function createPool(connectionString: string, extra: pg.PoolConfig = {}): pg.Pool {
   const pool = new pg.Pool({
     connectionString,

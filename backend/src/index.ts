@@ -22,6 +22,7 @@ import {
   migrate,
   PostgresStore,
   createPool,
+  SERVER_POOL,
   keyValueFromRedisClient,
   ValkeyReplayBuffer,
   type RedisClientLike,
@@ -86,7 +87,7 @@ if (isEntryPoint) {
   let store: Store;
   let pool: pg.Pool | undefined;
   if (config.databaseUrl !== undefined) {
-    pool = createPool(config.databaseUrl);
+    pool = createPool(config.databaseUrl, SERVER_POOL);
     const applied = await migrate(pool);
     if (applied.length > 0) console.log(`[backend] applied migrations: ${applied.join(', ')}`);
     store = new PostgresStore(pool);

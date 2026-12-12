@@ -109,7 +109,12 @@ function fitAudioContext(env: NodeJS.ProcessEnv): boolean {
 const CONTEXT_CHECK_INTERVAL_MS = 15 * 60_000;
 
 async function main(): Promise<void> {
-  const pool = createPool(required('DATABASE_URL'));
+  // A free connection is waited for 10 s, then it is an error the job's retry handles, not a hang; a transaction left
+  // open cannot hold its locks for good. No statement limit: indexing a large campaign may rightly take minutes.
+  const pool = createPool(required('DATABASE_URL'), {
+    connectionTimeoutMillis: 10_000,
+    idle_in_transaction_session_timeout: 300_000,
+  });
   const localUrl = process.env.WHISPER_LOCAL_URL;
   const modelPath = localUrl ? '' : required('WHISPER_MODEL');
   const threads = process.env.WHISPER_THREADS ? Number(process.env.WHISPER_THREADS) : undefined;
