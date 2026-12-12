@@ -76,7 +76,7 @@ fn feed(app: &AppHandle, event: impl FnOnce(&mut Inner, u64)) {
     // Read the app first, so no other lock is held while the model's is.
     let (in_voice, others) = {
         let client = app.state::<rust_livekit::SharedClient>();
-        let client = client.lock().unwrap();
+        let client = client.lock().unwrap_or_else(|e| e.into_inner());
         let state = client.as_ref().map(|c| c.connection_state());
         (
             client.is_some(),
@@ -92,7 +92,7 @@ fn feed(app: &AppHandle, event: impl FnOnce(&mut Inner, u64)) {
 
     let (actions, changed, menu_stale) = {
         let watch = app.state::<TableWatch>();
-        let mut inner = watch.0.lock().unwrap();
+        let mut inner = watch.0.lock().unwrap_or_else(|e| e.into_inner());
         inner.rules.set_dm(dm);
         inner.rules.set_in_voice(in_voice, now);
         match others {
@@ -328,7 +328,7 @@ fn end_character_voice(app: &AppHandle) {
 pub fn reset(app: &AppHandle) {
     {
         let watch = app.state::<TableWatch>();
-        let mut inner = watch.0.lock().unwrap();
+        let mut inner = watch.0.lock().unwrap_or_else(|e| e.into_inner());
         inner.table_speaking.clear();
         inner.rules.set_rules(None);
         inner.rules.set_in_voice(false, now_secs());
@@ -405,7 +405,12 @@ pub fn start(app: &AppHandle) {
 
 #[tauri::command]
 pub fn table_notices_get(app: AppHandle) -> NoticesPayload {
-    app.state::<TableWatch>().0.lock().unwrap().published.into()
+    app.state::<TableWatch>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .published
+        .into()
 }
 
 #[tauri::command]

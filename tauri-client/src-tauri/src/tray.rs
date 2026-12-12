@@ -396,7 +396,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     menu.append(&status_menu)?;
     let (connected, indicator) = {
         let model = app.state::<std::sync::Mutex<crate::session::TrayModel>>();
-        let model = model.lock().unwrap();
+        let model = model.lock().unwrap_or_else(|e| e.into_inner());
         (model.connected(), model.indicator())
     };
     let dm = connected && crate::soundboard::is_dm(app);

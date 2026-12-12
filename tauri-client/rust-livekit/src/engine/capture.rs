@@ -107,11 +107,17 @@ impl CapturePipeline {
             .iter()
             .map(|s| (s * self.gain).clamp(-1.0, 1.0))
             .collect();
-        let cleaned = self.processing.lock().unwrap().clean(&scaled);
+        let cleaned = self
+            .processing
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clean(&scaled);
         // Then RNNoise (when chosen), so the meter and everyone else hear the filtered sound.
         let cleaned = self.denoise.process(&cleaned);
         if let Some(tap) = &self.tap {
-            tap.lock().unwrap().extend_from_slice(&cleaned);
+            tap.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .extend_from_slice(&cleaned);
         }
         // Then the voice preset: what the filters took away, a little of it given back as tone.
         let cleaned = self.tone.process(&cleaned);

@@ -163,7 +163,11 @@ pub struct SelfId(std::sync::Mutex<String>);
 
 /// Who this app's player is (empty before the server accepts the sign-in).
 pub fn self_id(app: &AppHandle) -> String {
-    app.state::<SelfId>().0.lock().unwrap().clone()
+    app.state::<SelfId>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
 }
 
 /// Last notification shown, to keep a burst of whispers from becoming a burst of pop-ups.
@@ -194,10 +198,18 @@ fn in_game(app: &AppHandle) -> bool {
 /// Called for every server event; does nothing unless the player is not looking and it matters.
 pub fn on_server_event(app: &AppHandle, event: &ServerEvent) {
     if let ServerEvent::AuthOk { user_id } = event {
-        *app.state::<SelfId>().0.lock().unwrap() = user_id.clone();
+        *app.state::<SelfId>()
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = user_id.clone();
         return;
     }
-    let self_id = app.state::<SelfId>().0.lock().unwrap().clone();
+    let self_id = app
+        .state::<SelfId>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
     let attended = main_attended(app);
     let prefs = crate::account::data_dir(app)
         .map(|dir| NotifyPrefs::load(&dir))
@@ -217,7 +229,7 @@ pub fn on_server_event(app: &AppHandle, event: &ServerEvent) {
     if let Some((title, body)) = attention.notify {
         let notified = app.state::<LastNotified>();
         {
-            let mut last = notified.0.lock().unwrap();
+            let mut last = notified.0.lock().unwrap_or_else(|e| e.into_inner());
             if last.is_some_and(|at| at.elapsed() < QUIET_BETWEEN_POPUPS) {
                 return;
             }

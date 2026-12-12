@@ -93,7 +93,7 @@ impl Duplex {
             .chunks_exact(channels)
             .map(|f| f.iter().sum::<f32>() / channels as f32)
             .collect();
-        let mut input = self.input.lock().unwrap();
+        let mut input = self.input.lock().unwrap_or_else(|e| e.into_inner());
         if input.rate.as_ref().map(|(r, _)| *r) != Some(rate) {
             input.rate = Some((rate, Rate::new(rate, SAMPLE_RATE)));
         }
@@ -106,8 +106,12 @@ impl Duplex {
             .process(&mono, &mut converted);
         input.blocker.push(&converted);
         while let Some(block) = input.blocker.next_block() {
-            let cleaned = self.capture.lock().unwrap().process(&block);
-            (self.sink.lock().unwrap())(&cleaned);
+            let cleaned = self
+                .capture
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .process(&block);
+            (self.sink.lock().unwrap_or_else(|e| e.into_inner()))(&cleaned);
         }
     }
 
@@ -115,14 +119,21 @@ impl Duplex {
     pub fn on_output(&self, data: &mut [f32], channels: usize, rate: u32) {
         let channels = channels.max(1);
         let frames = data.len() / channels;
-        let mut output = self.output.lock().unwrap();
+        let mut output = self.output.lock().unwrap_or_else(|e| e.into_inner());
         if output.rate.as_ref().map(|(r, _)| *r) != Some(rate) {
             output.rate = Some((rate, Rate::new(SAMPLE_RATE, rate)));
         }
         while output.ready.len() < frames {
-            let block = self.playout.lock().unwrap().next_block();
+            let block = self
+                .playout
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .next_block();
             debug_assert_eq!(block.len(), BLOCK);
-            self.processing.lock().unwrap().played(&block);
+            self.processing
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .played(&block);
             let mut converted = Vec::with_capacity(BLOCK + 16);
             output
                 .rate
@@ -138,7 +149,10 @@ impl Duplex {
                 let delay = self.input_latency_ms.load(Ordering::Relaxed)
                     + self.output_latency_ms.load(Ordering::Relaxed)
                     + queued_ms;
-                self.processing.lock().unwrap().set_delay_ms(delay as i32);
+                self.processing
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .set_delay_ms(delay as i32);
             }
         }
         for frame in data.chunks_exact_mut(channels) {

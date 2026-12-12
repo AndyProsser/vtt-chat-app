@@ -134,9 +134,13 @@ impl MixerAudio {
 
     /// Opens the microphone (`true`) or releases it (`false`: the OS indicator goes out).
     pub fn set_capturing(&self, on: bool) -> Result<(), String> {
-        let mut input = self.input.lock().unwrap();
+        let mut input = self.input.lock().unwrap_or_else(|e| e.into_inner());
         if on && input.is_none() {
-            let name = self.wanted_input.lock().unwrap().clone();
+            let name = self
+                .wanted_input
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone();
             *input = Some(io::start_input(name.as_deref(), self.duplex.clone())?);
         } else if !on {
             if let Some(running) = input.take() {
@@ -149,9 +153,13 @@ impl MixerAudio {
 
     /// Opens the speakers (`true`) or closes them (`false`).
     pub fn set_playing(&self, on: bool) -> Result<(), String> {
-        let mut output = self.output.lock().unwrap();
+        let mut output = self.output.lock().unwrap_or_else(|e| e.into_inner());
         if on && output.is_none() {
-            let name = self.wanted_output.lock().unwrap().clone();
+            let name = self
+                .wanted_output
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone();
             *output = Some(io::start_output(name.as_deref(), self.duplex.clone())?);
             super::local::set(Some(self.duplex.playout.clone()));
         } else if !on {
@@ -166,15 +174,25 @@ impl MixerAudio {
     /// Chooses devices by name (`None`: leave that side alone); a running stream moves to the new one.
     pub fn use_devices(&self, input: Option<&str>, output: Option<&str>) -> Result<(), String> {
         if let Some(name) = input {
-            *self.wanted_input.lock().unwrap() = Some(name.to_string());
-            if self.input.lock().unwrap().is_some() {
+            *self.wanted_input.lock().unwrap_or_else(|e| e.into_inner()) = Some(name.to_string());
+            if self
+                .input
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_some()
+            {
                 self.set_capturing(false)?;
                 self.set_capturing(true)?;
             }
         }
         if let Some(name) = output {
-            *self.wanted_output.lock().unwrap() = Some(name.to_string());
-            if self.output.lock().unwrap().is_some() {
+            *self.wanted_output.lock().unwrap_or_else(|e| e.into_inner()) = Some(name.to_string());
+            if self
+                .output
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .is_some()
+            {
                 self.set_playing(false)?;
                 self.set_playing(true)?;
             }
@@ -183,21 +201,37 @@ impl MixerAudio {
     }
 
     pub fn set_voice(&self, voice: Voice) {
-        self.duplex.capture.lock().unwrap().set_voice(voice);
+        self.duplex
+            .capture
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .set_voice(voice);
     }
 
     /// The background-noise filter's strength, live.
     pub fn set_noise_filter(&self, level: NoiseFilter) {
-        self.duplex.capture.lock().unwrap().set_noise_filter(level);
+        self.duplex
+            .capture
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .set_noise_filter(level);
     }
 
     /// The tone of the voice that is sent, live.
     pub fn set_voice_preset(&self, preset: VoicePreset) {
-        self.duplex.capture.lock().unwrap().set_voice_preset(preset);
+        self.duplex
+            .capture
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .set_voice_preset(preset);
     }
 
     pub fn set_mic_gain(&self, gain: f32) {
-        self.duplex.capture.lock().unwrap().set_gain(gain);
+        self.duplex
+            .capture
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .set_gain(gain);
     }
 
     /// One person's volume (their voice only), 0 to 2.
@@ -211,7 +245,11 @@ impl MixerAudio {
 
     /// Everything's volume together.
     pub fn set_master_volume(&self, gain: f32) {
-        self.duplex.playout.lock().unwrap().set_master(gain);
+        self.duplex
+            .playout
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .set_master(gain);
     }
 
     /// Room events that concern audio: start or stop pulling a remote voice into the mixer.
@@ -274,22 +312,43 @@ impl MixerAudio {
                     .iter()
                     .map(|s| *s as f32 / i16::MAX as f32)
                     .collect();
-                playout.lock().unwrap().push(&pull_key, &samples);
+                playout
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push(&pull_key, &samples);
             }
         });
-        self.pulls.lock().unwrap().insert(key, task);
+        self.pulls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key, task);
     }
 
     fn stop_pull(&self, key: &str) {
-        if let Some(task) = self.pulls.lock().unwrap().remove(key) {
+        if let Some(task) = self
+            .pulls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(key)
+        {
             task.abort();
         }
-        self.duplex.playout.lock().unwrap().clear_audio(key);
+        self.duplex
+            .playout
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear_audio(key);
     }
 
     /// Leaving the room: stop everything remote and clear what was waiting to play.
     pub fn left_room(&self) {
-        let keys: Vec<String> = self.pulls.lock().unwrap().keys().cloned().collect();
+        let keys: Vec<String> = self
+            .pulls
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .keys()
+            .cloned()
+            .collect();
         for key in keys {
             self.stop_pull(&key);
         }

@@ -122,7 +122,7 @@ impl PanelFeed {
         if !retain {
             return;
         }
-        let mut feed = self.0.lock().unwrap();
+        let mut feed = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if value.get("t").and_then(Value::as_str) == Some("snapshot") {
             feed.snapshot = Some(value.clone());
             feed.tail.clear();
@@ -136,12 +136,12 @@ impl PanelFeed {
 
     /// `{ snapshot, events }` — the snapshot (if any) then the events to apply after it, in order.
     pub fn hydrate(&self) -> Value {
-        let feed = self.0.lock().unwrap();
+        let feed = self.0.lock().unwrap_or_else(|e| e.into_inner());
         json!({ "snapshot": feed.snapshot, "events": feed.tail })
     }
 
     pub fn clear(&self) {
-        let mut feed = self.0.lock().unwrap();
+        let mut feed = self.0.lock().unwrap_or_else(|e| e.into_inner());
         feed.snapshot = None;
         feed.tail.clear();
     }

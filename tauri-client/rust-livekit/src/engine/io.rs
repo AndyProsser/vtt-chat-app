@@ -46,7 +46,7 @@ impl Drop for Running {
 /// backends on Windows (RustAudio/cpal#802), and the Settings screen asks every time it opens.
 pub fn list_devices() -> DeviceList {
     static CACHE: Mutex<Option<(Instant, DeviceList)>> = Mutex::new(None);
-    let mut cache = CACHE.lock().unwrap();
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((at, list)) = cache.as_ref() {
         if at.elapsed() < DEVICE_LIST_TTL {
             return list.clone();

@@ -124,7 +124,9 @@ pub async fn connect_voice(app: &AppHandle, url: &str, token: &str) -> Result<()
         }
     }
     let probe = client.link_probe();
-    *app.state::<SharedClient>().lock().unwrap() = Some(client);
+    *app.state::<SharedClient>()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = Some(client);
     start_stats_reporter(app, probe);
     // A new room starts with the player's current mute and the consent gate applied, and the
     // server's roster learns they are in voice.
@@ -141,7 +143,7 @@ pub fn audio_devices(
     app: AppHandle,
     state: State<'_, SharedClient>,
 ) -> Result<serde_json::Value, String> {
-    let list = match state.lock().unwrap().as_ref() {
+    let list = match state.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         Some(client) => client.audio_devices(),
         None => rust_livekit::list_audio_devices().map_err(|e| e.to_string())?,
     };
@@ -173,7 +175,7 @@ pub fn audio_device_choose(
     let dir = crate::account::data_dir(&app).ok_or("no place to save the choice")?;
     let prefs = crate::audio_prefs::AudioPrefs::load(&dir).with(&kind, id.clone())?;
     prefs.save(&dir).map_err(|e| e.to_string())?;
-    if let Some(client) = state.lock().unwrap().as_ref() {
+    if let Some(client) = state.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         let (input, output) = match kind.as_str() {
             "input" => (id.as_deref(), None),
             _ => (None, id.as_deref()),
@@ -212,7 +214,7 @@ pub async fn livekit_disconnect(
     app: AppHandle,
     state: State<'_, SharedClient>,
 ) -> Result<(), String> {
-    let client = state.lock().unwrap().take();
+    let client = state.lock().unwrap_or_else(|e| e.into_inner()).take();
     if let Some(client) = client {
         client.disconnect().await.map_err(|err| err.to_string())?;
     }
@@ -271,7 +273,12 @@ pub async fn voice_connect(
     app: AppHandle,
     accounts: State<'_, crate::account_commands::AccountState>,
 ) -> Result<(), String> {
-    if app.state::<SharedClient>().lock().unwrap().is_some() {
+    if app
+        .state::<SharedClient>()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_some()
+    {
         return Ok(());
     }
     let (server, token, campaign_id) = accounts.credentials().await.map_err(|e| e.message)?;
@@ -373,7 +380,11 @@ fn start_stats_reporter(app: &AppHandle, probe: rust_livekit::LinkProbe) {
         loop {
             tick.tick().await;
             if STATS_GENERATION.load(Ordering::SeqCst) != generation
-                || app.state::<SharedClient>().lock().unwrap().is_none()
+                || app
+                    .state::<SharedClient>()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .is_none()
             {
                 return;
             }
@@ -395,13 +406,17 @@ pub fn audio_engine(app: AppHandle, state: State<'_, SharedClient>) -> serde_jso
     let prefs = crate::account::data_dir(&app)
         .map(|dir| crate::audio_prefs::AudioPrefs::load(&dir))
         .unwrap_or_default();
-    let active = state.lock().unwrap().as_ref().map(|client| {
-        if client.mixer().is_some() {
-            "mixer"
-        } else {
-            "platform"
-        }
-    });
+    let active = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .map(|client| {
+            if client.mixer().is_some() {
+                "mixer"
+            } else {
+                "platform"
+            }
+        });
     serde_json::json!({
         "engine": if prefs.uses_mixer() {
             "mixer"
@@ -445,7 +460,12 @@ pub fn noise_filter_set(
     let mut prefs = crate::audio_prefs::AudioPrefs::load(&dir);
     prefs.noise_filter = Some(parsed.name().into());
     prefs.save(&dir).map_err(|e| e.to_string())?;
-    if let Some(mixer) = state.lock().unwrap().as_ref().and_then(|c| c.mixer()) {
+    if let Some(mixer) = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|c| c.mixer())
+    {
         mixer.set_noise_filter(parsed);
     }
     Ok(())
@@ -465,7 +485,12 @@ pub fn voice_preset_set(
     let mut prefs = crate::audio_prefs::AudioPrefs::load(&dir);
     prefs.voice_preset = Some(parsed.name().into());
     prefs.save(&dir).map_err(|e| e.to_string())?;
-    if let Some(mixer) = state.lock().unwrap().as_ref().and_then(|c| c.mixer()) {
+    if let Some(mixer) = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|c| c.mixer())
+    {
         mixer.set_voice_preset(parsed);
     }
     Ok(())
@@ -502,7 +527,12 @@ pub fn mic_gain_set(
     let mut prefs = crate::audio_prefs::AudioPrefs::load(&dir);
     prefs.mic_gain = Some(gain);
     prefs.save(&dir).map_err(|e| e.to_string())?;
-    if let Some(mixer) = state.lock().unwrap().as_ref().and_then(|c| c.mixer()) {
+    if let Some(mixer) = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|c| c.mixer())
+    {
         mixer.set_mic_gain(gain);
     }
     Ok(())
@@ -539,7 +569,12 @@ pub fn player_volume_set(
         prefs.volumes.insert(user_id.clone(), gain);
     }
     prefs.save(&dir).map_err(|e| e.to_string())?;
-    if let Some(mixer) = state.lock().unwrap().as_ref().and_then(|c| c.mixer()) {
+    if let Some(mixer) = state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|c| c.mixer())
+    {
         mixer.set_player_volume(&user_id, gain);
     }
     Ok(())

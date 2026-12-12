@@ -325,7 +325,11 @@ fn opened_at() -> &'static std::sync::Mutex<std::collections::HashMap<String, st
 /// Called by a page after its first paint: shows (and focuses) the calling window.
 #[tauri::command]
 pub fn window_ready(window: tauri::WebviewWindow) -> Result<(), String> {
-    if let Some(started) = opened_at().lock().unwrap().remove(window.label()) {
+    if let Some(started) = opened_at()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(window.label())
+    {
         // How long a window takes from "create" to "first frame painted": the delay a player feels.
         eprintln!(
             "[windows] {} ready in {} ms",

@@ -71,7 +71,8 @@ impl<P: Platform> Shell<P> {
             SyncEvent::Connected => {
                 self.platform.connection_changed(true);
                 // The server forgets this on reconnect, so say it again.
-                let (in_voice, muted, status) = *self.voice.lock().unwrap();
+                let (in_voice, muted, status) =
+                    *self.voice.lock().unwrap_or_else(|e| e.into_inner());
                 self.platform.send_frame(audio_state_frame(
                     &self.campaign_id,
                     in_voice,

@@ -23,7 +23,11 @@ pub struct StatusState(pub Mutex<StatusModel>);
 fn context(app: &AppHandle) -> Context {
     Context {
         user_muted: app.state::<MicGate>().user_muted(),
-        in_voice: app.state::<SharedClient>().lock().unwrap().is_some(),
+        in_voice: app
+            .state::<SharedClient>()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_some(),
     }
 }
 
@@ -37,7 +41,11 @@ pub fn automatically_away(app: &AppHandle) -> bool {
 }
 
 pub fn current(app: &AppHandle) -> Status {
-    app.state::<StatusState>().0.lock().unwrap().status()
+    app.state::<StatusState>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .status()
 }
 
 /// A voice join is under way. Until it succeeds the status is not announced to the panels or the table, and the tray
@@ -50,11 +58,14 @@ static VOICE_PROBLEM: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(N
 
 /// Why the last voice join failed, until the next attempt or the player dismisses it.
 pub fn voice_problem() -> Option<String> {
-    VOICE_PROBLEM.lock().unwrap().clone()
+    VOICE_PROBLEM
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
 }
 
 fn set_voice_problem(app: &AppHandle, problem: Option<String>) {
-    *VOICE_PROBLEM.lock().unwrap() = problem.clone();
+    *VOICE_PROBLEM.lock().unwrap_or_else(|e| e.into_inner()) = problem.clone();
     let _ = app.emit(VOICE_PROBLEM_EVENT, problem);
     crate::tray::refresh_menu(app);
 }
@@ -150,7 +161,10 @@ async fn run(app: &AppHandle, effects: Vec<Effect>) -> Result<(), String> {
             if effect == Effect::ConnectVoice {
                 // Could not join: do not claim to be online, and tell this player (only) why.
                 set_voice_problem(app, Some(err.clone()));
-                *app.state::<StatusState>().0.lock().unwrap() = StatusModel::default();
+                *app.state::<StatusState>()
+                    .0
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner()) = StatusModel::default();
                 announce(app);
             }
             return Err(err);
@@ -177,7 +191,11 @@ pub fn on_unmute(app: &AppHandle) {
 pub async fn on_activity(app: &AppHandle) {
     let effects = {
         let ctx = context(app);
-        app.state::<StatusState>().0.lock().unwrap().activity(ctx)
+        app.state::<StatusState>()
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .activity(ctx)
     };
     if !effects.is_empty() {
         announce(app);
@@ -187,7 +205,10 @@ pub async fn on_activity(app: &AppHandle) {
 
 /// Signed out or session ended: voice is already gone, so the status is simply Offline again.
 pub fn reset(app: &AppHandle) {
-    *app.state::<StatusState>().0.lock().unwrap() = StatusModel::default();
+    *app.state::<StatusState>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = StatusModel::default();
     announce(app);
 }
 

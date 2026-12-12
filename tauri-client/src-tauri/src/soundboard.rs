@@ -153,14 +153,20 @@ impl Soundboard {
     }
 
     fn forget(&self, app: &AppHandle, id: &str) {
-        if self.sounding.lock().unwrap().remove(id).is_some() {
+        if self
+            .sounding
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(id)
+            .is_some()
+        {
             self.report(app);
         }
     }
 
     fn forget_all(&self, app: &AppHandle) {
         let had = {
-            let mut s = self.sounding.lock().unwrap();
+            let mut s = self.sounding.lock().unwrap_or_else(|e| e.into_inner());
             let had = !s.is_empty();
             s.clear();
             had
@@ -171,7 +177,7 @@ impl Soundboard {
     }
 
     fn apply_levels(&self, change: impl FnOnce(&mut (f32, f32))) {
-        let mut levels = self.levels.lock().unwrap();
+        let mut levels = self.levels.lock().unwrap_or_else(|e| e.into_inner());
         change(&mut levels);
         self.engine.set_master(levels.0 * levels.1);
     }
@@ -206,7 +212,11 @@ pub async fn note_roster(app: &AppHandle, roster: &Value) {
     let dm = self_is_dm(roster, &me);
     let board = app.state::<Soundboard>();
     if board.is_dm.swap(dm, Ordering::Relaxed) && !dm {
-        board.wanted.lock().unwrap().clear();
+        board
+            .wanted
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
         board.engine.stop_all();
         board.forget_all(app);
     }
@@ -231,12 +241,20 @@ pub async fn on_table(app: &AppHandle, t: &str, data: &Value) {
             Action::Master(v) => board.apply_levels(|l| l.0 = v.clamp(0.0, 1.0)),
             Action::MyGain(v) => board.apply_levels(|l| l.1 = v.clamp(0.0, 2.0)),
             Action::Stop(id) => {
-                board.wanted.lock().unwrap().remove(&id);
+                board
+                    .wanted
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .remove(&id);
                 board.engine.stop(&id);
                 board.forget(app, &id);
             }
             Action::StopAll => {
-                board.wanted.lock().unwrap().clear();
+                board
+                    .wanted
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clear();
                 board.engine.stop_all();
                 board.forget_all(app);
             }
@@ -247,7 +265,11 @@ pub async fn on_table(app: &AppHandle, t: &str, data: &Value) {
                 gain,
                 scene,
             } => {
-                board.wanted.lock().unwrap().insert(play_id.clone());
+                board
+                    .wanted
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .insert(play_id.clone());
                 attach_call(app, &board).await;
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {
@@ -315,7 +337,11 @@ pub async fn soundboard_preview_play(
         return Err("bad preview id".into());
     }
     let board = app.state::<Soundboard>();
-    board.wanted.lock().unwrap().insert(play_id.clone());
+    board
+        .wanted
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(play_id.clone());
     load_and_play(
         &app,
         &play_id,
@@ -334,7 +360,11 @@ pub fn soundboard_preview_stop(app: AppHandle, play_id: Option<String>) {
     let board = app.state::<Soundboard>();
     match play_id {
         Some(id) if id.starts_with("preview-") => {
-            board.wanted.lock().unwrap().remove(&id);
+            board
+                .wanted
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&id);
             board.engine.preview_stop(Some(&id));
         }
         Some(_) => {}
@@ -352,7 +382,11 @@ pub fn soundboard_preview_stop(app: AppHandle, play_id: Option<String>) {
 /// Everything stops when the session ends (sign-out, revoked, switching campaign).
 pub fn stop_all(app: &AppHandle) {
     let board = app.state::<Soundboard>();
-    board.wanted.lock().unwrap().clear();
+    board
+        .wanted
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
     board.engine.stop_all();
     board.engine.preview_stop(None);
     board.forget_all(app);
@@ -377,7 +411,12 @@ async fn load_and_play(
         return Err("bad take id".into());
     }
     let board = app.state::<Soundboard>();
-    let cached = board.decoded.lock().unwrap().get(take_id).cloned();
+    let cached = board
+        .decoded
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(take_id)
+        .cloned();
     let clip = match cached {
         Some(clip) => clip,
         None => {
@@ -389,7 +428,7 @@ async fn load_and_play(
                     .map_err(|e| e.to_string())?;
             let clip = Arc::new(samples);
             if clip.len() <= DECODED_KEEP_MAX {
-                let mut cache = board.decoded.lock().unwrap();
+                let mut cache = board.decoded.lock().unwrap_or_else(|e| e.into_inner());
                 if cache.len() >= DECODED_CACHE_SLOTS {
                     cache.clear();
                 }
@@ -399,12 +438,21 @@ async fn load_and_play(
         }
     };
     // A stop (or a session ending) while the clip was loading cancels the play.
-    if board.wanted.lock().unwrap().contains(play_id) {
+    if board
+        .wanted
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .contains(play_id)
+    {
         let seconds = clip.len() as f64 / f64::from(SAMPLE_RATE);
         if preview {
             board.engine.preview_play(play_id, clip, looping, gain);
             if !looping {
-                board.wanted.lock().unwrap().remove(play_id);
+                board
+                    .wanted
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .remove(play_id);
             }
             return Ok(());
         }
@@ -417,7 +465,11 @@ async fn load_and_play(
         board.report(app);
         if !looping {
             // A one-shot needs no further tracking once it has started, except to say when it has finished.
-            board.wanted.lock().unwrap().remove(play_id);
+            board
+                .wanted
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(play_id);
             let (app, id) = (app.clone(), play_id.to_string());
             tauri::async_runtime::spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_secs_f64(seconds)).await;

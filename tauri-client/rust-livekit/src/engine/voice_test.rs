@@ -121,7 +121,7 @@ fn clamp_seconds(seconds: u32) -> u32 {
 
 impl VoiceTest {
     pub fn status(&self) -> Status {
-        let inner = self.inner.lock().unwrap();
+        let inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let elapsed = match inner.phase {
             Phase::Recording | Phase::Playing => inner.started.elapsed().as_millis() as u32,
             _ => 0,
@@ -144,7 +144,7 @@ impl VoiceTest {
     pub fn record(&self, seconds: u32, settings: TestSettings) -> Result<(), String> {
         let seconds = clamp_seconds(seconds);
         let stop = {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
             if matches!(inner.phase, Phase::Recording | Phase::Playing) {
                 return Err("the voice test is already running".into());
             }
@@ -181,13 +181,13 @@ impl VoiceTest {
             Box::new(|_| {}),
         );
         {
-            let mut capture = duplex.capture.lock().unwrap();
+            let mut capture = duplex.capture.lock().unwrap_or_else(|e| e.into_inner());
             capture.set_noise_filter(settings.noise_filter);
             capture.set_gain(settings.mic_gain);
             capture.set_tap(Some(tap.clone()));
         }
         // The meter the interface reads is this duplex's own.
-        self.inner.lock().unwrap().level = duplex.level.clone();
+        self.inner.lock().unwrap_or_else(|e| e.into_inner()).level = duplex.level.clone();
 
         let input = match io::start_input(settings.input.as_deref(), duplex.clone()) {
             Ok(running) => running,
@@ -199,10 +199,14 @@ impl VoiceTest {
             std::thread::sleep(Duration::from_millis(20));
         }
         input.stop();
-        duplex.capture.lock().unwrap().set_tap(None);
+        duplex
+            .capture
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .set_tap(None);
 
-        let clip = std::mem::take(&mut *tap.lock().unwrap());
-        let mut inner = self.inner.lock().unwrap();
+        let clip = std::mem::take(&mut *tap.lock().unwrap_or_else(|e| e.into_inner()));
+        let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         if stop.load(Ordering::Relaxed) || clip.is_empty() {
             // Stopped early (or nothing arrived): keep what there is, if anything.
             inner.total_ms =
@@ -219,7 +223,7 @@ impl VoiceTest {
     /// Plays the held clip through the speakers under `preset`.
     pub fn play(&self, preset: VoicePreset, output: Option<String>) -> Result<(), String> {
         let (clip, stop) = {
-            let mut inner = self.inner.lock().unwrap();
+            let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
             match inner.phase {
                 Phase::Ready => {}
                 Phase::Idle => return Err("record something first".into()),
@@ -240,14 +244,14 @@ impl VoiceTest {
             .spawn(move || {
                 let rendered = render(&clip, preset);
                 let result = play_blocks(&rendered, output.as_deref(), &stop);
-                let mut inner = this.inner.lock().unwrap();
+                let mut inner = this.inner.lock().unwrap_or_else(|e| e.into_inner());
                 if let Err(message) = result {
                     inner.error = Some(message);
                 }
                 inner.phase = Phase::Ready;
             })
             .map_err(|e| {
-                self.inner.lock().unwrap().phase = Phase::Ready;
+                self.inner.lock().unwrap_or_else(|e| e.into_inner()).phase = Phase::Ready;
                 e.to_string()
             })?;
         Ok(())
@@ -265,7 +269,7 @@ impl VoiceTest {
     /// Forgets the clip.
     pub fn clear(&self) {
         self.stop();
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         if inner.phase == Phase::Ready {
             inner.phase = Phase::Idle;
         }
@@ -274,7 +278,7 @@ impl VoiceTest {
     }
 
     fn fail(&self, message: String) {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         inner.error = Some(message);
         inner.phase = if inner.clip.is_empty() {
             Phase::Idle
@@ -313,7 +317,11 @@ fn play_blocks(samples: &[f32], output: Option<&str>, stop: &AtomicBool) -> Resu
         if stop.load(Ordering::Relaxed) {
             break;
         }
-        duplex.playout.lock().unwrap().push("voice-test", block);
+        duplex
+            .playout
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push("voice-test", block);
         pushed += block.len();
     }
     debug_assert!(pushed <= samples.len());

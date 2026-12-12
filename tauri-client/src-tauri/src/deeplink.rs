@@ -61,7 +61,10 @@ pub fn handle(app: &AppHandle, links: impl IntoIterator<Item = String>) {
     let Some(link) = links.into_iter().find_map(|l| connect_from_link(&l)) else {
         return;
     };
-    *app.state::<PendingConnect>().0.lock().unwrap() = Some(link.clone());
+    *app.state::<PendingConnect>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = Some(link.clone());
     if let Err(err) = crate::windows::open_main(app) {
         eprintln!("[src-tauri] could not open the main window for a connect link: {err}");
     }
@@ -71,7 +74,11 @@ pub fn handle(app: &AppHandle, links: impl IntoIterator<Item = String>) {
 /// The main window asks for the link that opened it (once).
 #[tauri::command]
 pub fn take_pending_connect(app: AppHandle) -> Option<ConnectLink> {
-    app.state::<PendingConnect>().0.lock().unwrap().take()
+    app.state::<PendingConnect>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
 }
 
 #[cfg(test)]

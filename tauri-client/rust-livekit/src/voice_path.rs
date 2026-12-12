@@ -66,11 +66,11 @@ impl VoicePath {
     }
 
     pub(crate) fn voice(&self) -> Voice {
-        *self.voice.lock().unwrap()
+        *self.voice.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub(crate) fn set_voice(&self, voice: Voice) {
-        *self.voice.lock().unwrap() = voice;
+        *self.voice.lock().unwrap_or_else(|e| e.into_inner()) = voice;
     }
 
     pub(crate) fn sound_rtc_source(&self) -> RtcAudioSource {
@@ -126,7 +126,7 @@ impl VoicePath {
         let mut fx_on = wanted.fx_mic;
         if wanted.fx_mic {
             let voice = self.voice();
-            let mut capture = self.capture.lock().unwrap();
+            let mut capture = self.capture.lock().unwrap_or_else(|e| e.into_inner());
             let current = capture.as_ref().map(|(v, _)| *v);
             if current != Some(voice) {
                 if let Some((_, old)) = capture.take() {
@@ -140,7 +140,12 @@ impl VoicePath {
                     }
                 }
             }
-        } else if let Some((_, old)) = self.capture.lock().unwrap().take() {
+        } else if let Some((_, old)) = self
+            .capture
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+        {
             old.stop();
         }
         let platform_on = wanted.platform_mic || (wanted.fx_mic && !fx_on);

@@ -99,7 +99,7 @@ impl Platform for TauriPlatform {
     }
 
     fn send_frame(&self, frame: String) {
-        if let Some(client) = self.slot.lock().unwrap().as_ref() {
+        if let Some(client) = self.slot.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             client.send(frame);
         }
     }
@@ -158,7 +158,7 @@ impl Platform for TauriPlatform {
 pub fn refresh_tray(app: &AppHandle) {
     let model = app.state::<Mutex<TrayModel>>();
     let (connected, indicator) = {
-        let m = model.lock().unwrap();
+        let m = model.lock().unwrap_or_else(|e| e.into_inner());
         (m.connected, m.indicator.unwrap_or(Indicator::None))
     };
     let mic_closed = app.state::<MicGate>().effective();
@@ -226,7 +226,7 @@ pub async fn start_session(
         tx,
     );
     client.subscribe(&campaign_id);
-    *slot.lock().unwrap() = Some(client);
+    *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(client);
 
     let events = tauri::async_runtime::spawn({
         let shell = Arc::clone(&shell);
@@ -269,7 +269,7 @@ pub async fn start_session(
         }
     });
 
-    *state.0.lock().unwrap() = Some(ActiveSession {
+    *state.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(ActiveSession {
         slot,
         campaign_id,
         voice,
@@ -287,7 +287,7 @@ pub async fn end_session(app: AppHandle, state: &SessionState) -> Result<(), Str
     crate::table_watch::reset(&app);
     {
         let model = app.state::<Mutex<TrayModel>>();
-        let mut m = model.lock().unwrap();
+        let mut m = model.lock().unwrap_or_else(|e| e.into_inner());
         m.connected = false;
         m.indicator = None;
     }
@@ -296,10 +296,10 @@ pub async fn end_session(app: AppHandle, state: &SessionState) -> Result<(), Str
 }
 
 async fn stop_active(state: &SessionState) {
-    let active = state.0.lock().unwrap().take();
+    let active = state.0.lock().unwrap_or_else(|e| e.into_inner()).take();
     if let Some(active) = active {
         active.events.abort();
-        let client = active.slot.lock().unwrap().take();
+        let client = active.slot.lock().unwrap_or_else(|e| e.into_inner()).take();
         if let Some(client) = client {
             client.stop().await;
         }
@@ -312,7 +312,7 @@ async fn stop_active(state: &SessionState) {
 /// when no session is live.
 pub fn send_link_stats(app: &AppHandle, stats: rust_livekit::link_stats::LinkStats) {
     let state = app.state::<SessionState>();
-    let guard = state.0.lock().unwrap();
+    let guard = state.0.lock().unwrap_or_else(|e| e.into_inner());
     let Some(active) = guard.as_ref() else {
         return;
     };
@@ -322,7 +322,7 @@ pub fn send_link_stats(app: &AppHandle, stats: rust_livekit::link_stats::LinkSta
         stats.jitter_ms,
         stats.packet_loss_pct,
     );
-    let slot = active.slot.lock().unwrap();
+    let slot = active.slot.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(client) = slot.as_ref() {
         client.send(frame);
     }
@@ -330,14 +330,14 @@ pub fn send_link_stats(app: &AppHandle, stats: rust_livekit::link_stats::LinkSta
 
 pub fn announce_voice_state(app: &AppHandle, in_voice: Option<bool>) {
     let state = app.state::<SessionState>();
-    let guard = state.0.lock().unwrap();
+    let guard = state.0.lock().unwrap_or_else(|e| e.into_inner());
     let Some(active) = guard.as_ref() else {
         return;
     };
     let user_muted = app.state::<MicGate>().user_muted();
     let status = crate::status_commands::current(app);
     let in_voice = {
-        let mut voice = active.voice.lock().unwrap();
+        let mut voice = active.voice.lock().unwrap_or_else(|e| e.into_inner());
         voice.1 = user_muted;
         voice.2 = status;
         if let Some(v) = in_voice {
@@ -346,7 +346,7 @@ pub fn announce_voice_state(app: &AppHandle, in_voice: Option<bool>) {
         voice.0
     };
     let frame = audio_state_frame(&active.campaign_id, in_voice, user_muted, status.as_str());
-    let slot = active.slot.lock().unwrap();
+    let slot = active.slot.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(client) = slot.as_ref() {
         client.send(frame);
     }
@@ -358,10 +358,10 @@ pub fn send_for_campaign(
     state: &SessionState,
     build: impl FnOnce(&str) -> Option<String>,
 ) -> Result<(), String> {
-    let guard = state.0.lock().unwrap();
+    let guard = state.0.lock().unwrap_or_else(|e| e.into_inner());
     let active = guard.as_ref().ok_or("not signed in")?;
     let frame = build(&active.campaign_id).ok_or("that is not something a panel may send")?;
-    let slot = active.slot.lock().unwrap();
+    let slot = active.slot.lock().unwrap_or_else(|e| e.into_inner());
     slot.as_ref().ok_or("not connected")?.send(frame);
     Ok(())
 }

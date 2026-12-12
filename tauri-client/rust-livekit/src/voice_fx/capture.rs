@@ -135,7 +135,8 @@ fn run(
     let mut out = vec![0.0f32; BLOCK];
     while !stop.load(Ordering::Relaxed) {
         std::thread::sleep(Duration::from_millis(5));
-        let drained: Vec<f32> = std::mem::take(&mut *samples.lock().unwrap());
+        let drained: Vec<f32> =
+            std::mem::take(&mut *samples.lock().unwrap_or_else(|e| e.into_inner()));
         blocker.push(&drained);
         while let Some(block) = blocker.next_block() {
             fx.process(&block, &mut out);
@@ -162,7 +163,7 @@ fn open_input(sink: Arc<Mutex<Vec<f32>>>) -> Result<cpal::Stream, String> {
     let (channels, rate) = (config.channels() as usize, config.sample_rate());
     let on_error = |err| eprintln!("[voice-fx] input stream error: {err}");
     let push = move |mono: Vec<f32>| {
-        let mut sink = sink.lock().unwrap();
+        let mut sink = sink.lock().unwrap_or_else(|e| e.into_inner());
         // Never let a stalled consumer grow the queue without bound (1 s is plenty).
         if sink.len() < SAMPLE_RATE as usize {
             sink.extend(mono);
