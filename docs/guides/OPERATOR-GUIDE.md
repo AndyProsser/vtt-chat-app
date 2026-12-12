@@ -893,6 +893,11 @@ When you report a problem, include `./vtt-admin status`, the relevant log lines,
 
 ### Getting more out of Ollama
 
+**For speed and quality** (models that fit the card, the KV cache, the context window, picking models and measuring the
+result) see the [AI tuning guide](AI-TUNING.md). The short version: check that the model runs fully on the GPU
+(`ollama ps` says `100% GPU`), and if it does not, set `OLLAMA_KV_CACHE_TYPE=q8_0` before reaching for a smaller model.
+This section is about debugging.
+
 The errors this app sees from a local or remote Ollama are whatever the request got back — the
 only way to see what the model was actually doing before an abort, a stall or a crash is Ollama's
 own server-side logs, which this app cannot reach: pull them on the Ollama host itself.
@@ -912,8 +917,8 @@ serve` runs (set the variable before `serve`, not after). Look for the **first**
   equivalent in this app's own settings); `OLLAMA_KEEP_ALIVE` (how long a model stays loaded —
   this app's jobs already keep one busy for a while, so this mostly affects idle unloads);
   `OLLAMA_FLASH_ATTENTION=1` (better memory behaviour on long context, if the build supports it);
-  `OLLAMA_KV_CACHE_TYPE` (`f16` default, `q8_0`/`q4_0` use less VRAM — **needs Flash Attention
-  on**); `OLLAMA_GPU_OVERHEAD` (bytes of VRAM to always leave free); `OLLAMA_MAX_QUEUE` (how many
+  `OLLAMA_KV_CACHE_TYPE` (`f16` default; `q8_0` halves the cache at a very small quality cost, `q4_0` quarters it
+  but hurts long prompts — **needs Flash Attention on**; see [AI-TUNING.md](AI-TUNING.md#2-the-kv-cache-type-ollama_kv_cache_type)); `OLLAMA_GPU_OVERHEAD` (bytes of VRAM to always leave free); `OLLAMA_MAX_QUEUE` (how many
   requests may wait rather than being rejected); `CUDA_VISIBLE_DEVICES` (which GPU(s) Ollama may
   use). None of these is a documented fix for degradation-under-load specifically (the row above
   was chased down by direct testing, not by a setting named in Ollama's own docs) — they are the

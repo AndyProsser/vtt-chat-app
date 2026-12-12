@@ -85,7 +85,8 @@ If someone in the house has a PC with an NVIDIA card, this is a far better upgra
 stays small and cheap, and sends the heavy work to that PC when it is on. If the PC is asleep, the job waits, then
 runs on the server's own CPU. The summaries are also better, because the PC can run a larger model, and indexing for
 the DM's Recall search is many times faster. Setup:
-[Turn on recording and AI summaries](OPERATOR-GUIDE.md#turn-on-recording-and-ai-summaries).
+[Turn on recording and AI summaries](OPERATOR-GUIDE.md#turn-on-recording-and-ai-summaries). Making the most of the card
+(which models fit, the context window, the KV cache): the [AI tuning guide](AI-TUNING.md).
 
 **AMD or Intel Arc card?** Ollama can use many of them (AMD through ROCm, Intel and some other AMD cards through
 Vulkan: [Ollama's GPU list](https://docs.ollama.com/gpu)), so summaries and Recall indexing can run on that PC with

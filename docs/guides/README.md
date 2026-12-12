@@ -8,6 +8,7 @@ explain **what to do**.
 | ------------------------------------------- | ------------------------ | --------------------------------------------------------------- |
 | [Operator guide](OPERATOR-GUIDE.md)         | whoever hosts the server | Install, first run, configure, operate, back up, update, fix    |
 | [Hardware guide](HARDWARE.md)               | whoever hosts the server | What to buy or reuse on a budget, and how long the AI takes     |
+| [AI tuning guide](AI-TUNING.md)             | whoever hosts the server | Making the summaries faster or better: GPU fit, models, context |
 | [Player guide](PLAYER-GUIDE.md)             | players                  | Join a table, voice, chat, handouts, loot, recording, settings  |
 | [DM guide](DM-GUIDE.md)                     | Dungeon Masters          | Sessions, voices and groups, the soundboard, notes, invites     |
 | [Installing the app](INSTALLING-THE-APP.md) | players                  | The desktop app on Windows, macOS and Linux; first-run warnings |
