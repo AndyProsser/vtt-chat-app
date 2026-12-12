@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { isPageVisible, watchPageVisibility } from '../../src/lib/pageVisibility.js';
+import {
+  isPageVisible,
+  trackWindowMinimized,
+  watchPageVisibility,
+  type MinimizableWindow,
+} from '../../src/lib/pageVisibility.js';
 
 function fakeDoc(state: DocumentVisibilityState): Document {
   const doc = new EventTarget() as unknown as { visibilityState: DocumentVisibilityState };
@@ -24,5 +29,35 @@ describe('page visibility', () => {
     stop();
     doc.dispatchEvent(new Event('visibilitychange'));
     expect(seen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a minimised window', () => {
+  it('counts as hidden, and tells watchers when it is minimised and restored', async () => {
+    const doc = fakeDoc('visible');
+    let minimized = false;
+    let resized: () => void = () => undefined;
+    const win: MinimizableWindow = {
+      isMinimized: async () => minimized,
+      onResized: async (handler) => {
+        resized = handler;
+        return () => undefined;
+      },
+    };
+    const seen = vi.fn();
+    const stop = watchPageVisibility(doc, seen);
+    await trackWindowMinimized(win);
+    expect(isPageVisible(doc)).toBe(true);
+
+    minimized = true;
+    resized();
+    await vi.waitFor(() => expect(seen).toHaveBeenLastCalledWith(false));
+    expect(isPageVisible(doc)).toBe(false);
+
+    minimized = false;
+    resized();
+    await vi.waitFor(() => expect(seen).toHaveBeenLastCalledWith(true));
+    expect(seen).toHaveBeenCalledTimes(2);
+    stop();
   });
 });

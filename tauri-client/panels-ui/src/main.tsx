@@ -8,9 +8,11 @@ import './styles/main.css';
 import '@vtt-chat-app/ui-kit/fonts/languages';
 
 import { applyStoredReadingPrefs, followReadingPrefsFromOtherWindows } from '@vtt-chat-app/ui-kit';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { createRoot } from 'react-dom/client';
 
 import { AppRoot } from './components/AppRoot.js';
+import { trackWindowMinimized } from './lib/pageVisibility.js';
 import { panelFromHash } from './lib/panelName.js';
 import { applyStoredTheme, followThemeChangesFromOtherWindows } from './lib/themeStore.js';
 import { windowReady } from './lib/tauriBridge.js';
@@ -29,6 +31,9 @@ followThemeChangesFromOtherWindows();
 
 // The page language follows the system, so the webview's spell checker picks the right dictionary (index.html says `en`).
 if (navigator.language) document.documentElement.lang = navigator.language;
+
+// A minimised window counts as hidden, so its timers stop even where the webview keeps saying it is visible.
+void trackWindowMinimized(getCurrentWindow()).catch(() => undefined);
 
 createRoot(container).render(<AppRoot />);
 
