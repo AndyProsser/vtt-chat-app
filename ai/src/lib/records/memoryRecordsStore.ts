@@ -296,7 +296,16 @@ export class MemoryRecordsStore implements RecordsStore {
       all.set(
         e.id,
         was?.dmOwned
-          ? { ...e, name: was.name, aliases: was.aliases, gist: was.gist, dmOwned: true }
+          ? {
+              ...e,
+              name: was.name,
+              aliases: was.aliases,
+              gist: was.gist,
+              dmOwned: true,
+              ...((e.proposedGist ?? was.proposedGist)
+                ? { proposedGist: e.proposedGist ?? was.proposedGist }
+                : {}),
+            }
           : { ...e },
       );
     }

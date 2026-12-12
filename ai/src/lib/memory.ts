@@ -53,6 +53,12 @@ export interface MemoryEntry {
   timesRecalled?: number;
   /** A quest or thread that is over: no longer carried into prompts as open. */
   resolved?: boolean;
+  /**
+   * For an entry the DM wrote: what this session would have said of it instead (0.8.4). Its own gist is never changed,
+   * so the news waits as a suggested update the DM accepts or dismisses (`pending_gist`); before this, a session's news
+   * about a DM's entry was lost (the stress run's Hesper Doyle and her fee).
+   */
+  proposedGist?: string;
 }
 
 /** A stored relation between two entries, by entry id. */
@@ -124,7 +130,7 @@ export function buildMemoryPrompt(
       '- Only things the notes mention. Never invent. Leave out the player characters themselves, and anything minor that will never come up again (a passing crowd, a meal).',
       '- Keep the name as the notes spell it, and the other names the notes use for it (a title, a nickname).',
       '- For an entry already in the memory (below) that the notes mention again, give it again with its name as it is in the memory and a gist that keeps what was known and adds what is new, if anything is. Leave out an entry the notes do not mention.',
-      '- A quest is a task the party took up: when the notes show it done or given up, say so in its gist.',
+      '- A quest is a task the party took up: when the notes show it done or given up, say so in its gist. A reward or payment someone promised for it belongs in its gist too.',
       '- A thread is an open question or mystery the party is following ("Who is the Crimson Hand?"): give it as an entry of kind thread, and when the notes answer it, say so in its gist.',
       `- After the entries, you may add lines saying how two entries are connected, in this form: relation | from name | to name | fact. The fact is one short sentence ("sold the party a forged map"). Use the names of entries as they are in your answer or in the memory. At most ${MEMORY_MAX_RELATIONS} of them. Only connections the notes state.`,
       `- At most ${MEMORY_MAX_UPDATES} lines. If nothing is worth keeping, answer with the single word NONE.`,
@@ -195,7 +201,8 @@ export function parseMemoryAnswer(text: string): MemoryAnswer | undefined {
       ? []
       : cells[2]!
           .split(',')
-          .map((a) => a.trim())
+          // "also" is how memoryLine shows other names; a model copying it back is not naming "also Friar Aurelio".
+          .map((a) => a.trim().replace(/^also\s+/i, ''))
           .filter((a) => a !== '' && keyOf(a) !== keyOf(name));
     if (entries.length < MEMORY_MAX_UPDATES)
       entries.push({
@@ -322,12 +329,17 @@ export function planMemoryUpdate(
     // A second line for the same entry in one answer counts once for this session.
     const first = !touched.has(base.id);
     // The DM's own words are never changed (Andy, 2026-12-05): only when and how often it was seen.
+    const proposed =
+      base.dmOwned && u.gist.trim() !== '' && keyOf(u.gist) !== keyOf(base.gist)
+        ? u.gist
+        : undefined;
     const next: MemoryEntry = {
       ...base,
       aliases: base.dmOwned ? base.aliases : aliases,
       gist: base.dmOwned ? base.gist : u.gist,
       lastSeen: context.now,
       timesSeen: first ? base.timesSeen + 1 : base.timesSeen,
+      ...(proposed ? { proposedGist: proposed } : {}),
     };
     touched.set(next.id, next);
     for (const k of namesOf(next)) byName.set(k, next);

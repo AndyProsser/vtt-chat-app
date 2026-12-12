@@ -586,6 +586,26 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
       });
     });
 
+    it('holds what a session said of a DM’s entry as a suggested update, leaving the gist (0.8.4)', async () => {
+      const rec = await recording();
+      const [osric] = await store.listMemory(campaign);
+      await store.saveMemory(
+        campaign,
+        rec,
+        [{ ...osric!, proposedGist: 'Owes the party a hundred gold.', timesSeen: 2, lastSeen: 60 }],
+        60,
+      );
+      const { rows } = await db.pool.query(
+        `SELECT gist, pending_gist, pending_gist_recording_id FROM glossary_terms WHERE id = $1`,
+        [osric!.id],
+      );
+      expect(rows[0]).toEqual({
+        gist: 'The DM’s words.',
+        pending_gist: 'Owes the party a hundred gold.',
+        pending_gist_recording_id: rec,
+      });
+    });
+
     it('only forgets entries the sessions taught', async () => {
       await db.pool.query(
         `INSERT INTO glossary_terms (id, campaign_id, term, kind, aliases, status, created_at, source, dm_owned)
