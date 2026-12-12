@@ -228,6 +228,61 @@ function queueContract(
       expect((await q.list(['running'])).map((j) => j.id)).toEqual([a.id]);
       expect(await q.list()).toHaveLength(2);
     });
+
+    it('while paused, claims no AI job but still runs housekeeping; resume lets them go (0.8.4)', async () => {
+      expect(await q.pausedSince()).toBeUndefined();
+      expect(await q.pause(1000)).toBe(1000);
+      expect(await q.pause(2000)).toBe(1000);
+      expect(await q.pausedSince()).toBe(1000);
+      const ai = await q.enqueue({ kind: 'process-recording' }, 1000);
+      const housekeeping = await q.enqueue({ kind: 'delete-recording' }, 1001);
+      expect((await q.claim(3000, 60_000))?.id).toBe(housekeeping.id);
+      expect(await q.claim(3001, 60_000)).toBeUndefined();
+      expect(await q.resume()).toBe(true);
+      expect(await q.resume()).toBe(false);
+      expect((await q.claim(3002, 60_000))?.id).toBe(ai.id);
+    });
+
+    it('while paused, does not take back a running AI job whose worker died', async () => {
+      const a = await q.enqueue({ kind: 'index-passages' }, 1000);
+      await q.claim(1001, 1000);
+      await q.pause(1500);
+      expect(await q.claim(5000, 60_000)).toBeUndefined();
+      await q.resume();
+      expect((await q.claim(5001, 60_000))?.id).toBe(a.id);
+    });
+
+    it('clears old finished jobs, keeping the newest one and a failed session job that holds its table (0.8.4)', async () => {
+      const finish = async (kind: string, at: number, how: 'done' | 'failed' | 'cancelled') => {
+        const j = await q.enqueue({ kind, maxAttempts: 1 }, at);
+        if (how === 'cancelled') {
+          await q.cancel(j.id, at);
+          return j.id;
+        }
+        await q.claim(at, 60_000);
+        if (how === 'done') await q.complete(j.id, at);
+        else await q.fail(j.id, 'boom', at, at);
+        return j.id;
+      };
+      const oldDone = await finish('a', 1000, 'done');
+      const oldCancelled = await finish('b', 1100, 'cancelled');
+      const oldFailed = await finish('c', 1200, 'failed');
+      const holding = await finish('process-recording', 1300, 'failed');
+      const recent = await finish('d', 9000, 'done');
+      const newest = await finish('e', 9500, 'done');
+      const queued = (await q.enqueue({ kind: 'f' }, 500)).id;
+
+      expect(await q.clear(5000)).toEqual({ removed: 3, heldBack: 1 });
+      const left = (await q.list()).map((j) => j.id).sort();
+      expect(left).toEqual([holding, recent, newest, queued].sort());
+      for (const gone of [oldDone, oldCancelled, oldFailed])
+        expect(await q.get(gone)).toBeUndefined();
+
+      // Everything old: the newest finished job still stays. A released failed one may go.
+      await q.release(holding);
+      expect(await q.clear(100_000)).toEqual({ removed: 2, heldBack: 0 });
+      expect((await q.list()).map((j) => j.id).sort()).toEqual([newest, queued].sort());
+    });
   });
 }
 

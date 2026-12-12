@@ -21,6 +21,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **`vtt-admin user delete <email>`** removes an account, such as a test account. It refuses the last Admin and anyone
   who is a campaign's DM (swap the DM role or delete the campaign first), and asks for `--yes`. Their memberships,
   characters, sign-ins and the invites they made go; chat, handouts and loot they left in a campaign stay, with no author.
+- **`vtt-admin jobs pause` and `jobs resume`.** Pausing stops the server starting any new AI job (processing a session,
+  Recall's indexing) until you resume, so you can swap a model or use the GPU for something else. The job already
+  running finishes first (the command names it, with how to cancel it). Sessions that end meanwhile wait in the queue,
+  and deleting or purging recordings still works. `vtt-admin status` and `jobs list` say when the queue is paused.
+- **`vtt-admin jobs clear [--older-than <days>]`** removes done, failed and cancelled jobs older than 7 days (or the
+  days given) from the job list. It always keeps the newest finished job, and a failed session that is still holding
+  its table's later sessions back (retry or release that one instead).
 - **"I use headphones" (Settings → Audio).** Switch it on if you wear headphones or a headset. It turns echo cancelling off, which was cutting the crisp top off everyone's voice, the main cause of the "thin" sound in early tests. Leave it off on speakers, or the table hears itself echo. Takes effect the next time you join voice.
 
 ### Changed

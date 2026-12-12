@@ -33,6 +33,16 @@ Andy asked for voice "as rich as Discord or better" before a test session (2026-
 
 **Thin voice (2026-12-11, same release).** Measured with `examples/voice_spectrum.rs` on the dev PC (synthetic voice): the default chain cut 8 to 15 dB at 8 to 10 kHz and 20 to 35 dB above 14 kHz, mostly WebRTC's echo canceller running at 32 kHz inside. Built: **I use headphones** (echo cancelling off, our own 80 Hz high-pass), Natural and Broadcast a little brighter, and the **Light** filter's 10 ms comb fixed. Detail: [AUDIO-MIXER.md](architecture/AUDIO-MIXER.md#thin-voice-what-the-chain-takes-away-and-headphones-084). **Unit-tested:** a 16 kHz tone passes with headphones and is cut with echo cancelling, the high-pass takes out 30 Hz and leaves 300 Hz, Light's blend is in step (failed before the fix), the presets' shapes, the setting's default and round trip, and the Settings switch. **Not heard** on real headsets; the table's measurement used a synthetic voice.
 
+## 0.8.4 in progress: jobs pause, resume and clear (built and tested; not run on the VM)
+
+`vtt-admin jobs pause` / `resume` / `clear [--older-than <days>]`. The pause is a row in a new table (migration `0068`)
+that every claim checks, so it holds across worker restarts; AI jobs wait (an orphaned one too), deleting and purging
+recordings still run. `clear` keeps the newest finished job and a failed, unreleased session job. **Tested:** the queue
+contract on memory and on Postgres 18 (pause lets housekeeping through, holds a dead worker's job, resume; clear's
+keeps), and the CLI tests (pause names a running job, `status` and `jobs list` show the pause, clear's counts and
+errors). **Not yet:** run on the VM (migration 0068 applying on start, a pause holding a real session across a worker
+restart).
+
 ## Carried into 0.8.4
 
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.

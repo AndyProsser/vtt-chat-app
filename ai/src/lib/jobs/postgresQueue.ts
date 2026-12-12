@@ -2,7 +2,12 @@ import type pg from 'pg';
 
 import type { Job } from '../../types/index.js';
 import type { EnqueueInput, JobQueue } from './queue.js';
-import { CANCELLED_MESSAGE, ORDERED_JOB_KIND, PROGRESS_MAX } from './queue.js';
+import {
+  CANCELLED_MESSAGE,
+  HOUSEKEEPING_JOB_KINDS,
+  ORDERED_JOB_KIND,
+  PROGRESS_MAX,
+} from './queue.js';
 
 /**
  * The rule that keeps one table's sessions in order (see the contract in queue.ts): true for a row `jq` whose
@@ -103,12 +108,13 @@ export class PostgresJobQueue implements JobQueue {
       `UPDATE jobs SET state = 'running', attempts = attempts + 1, locked_until = $1 + $2::bigint, locked_by = $3::text, updated_at = $1
        WHERE id = (
          SELECT jq.id FROM jobs jq
-         WHERE (jq.state = 'queued' AND jq.run_after <= $1 AND NOT ${heldBack('jq', '$4')}) OR (${orphaned('$3')})
+         WHERE ((jq.state = 'queued' AND jq.run_after <= $1 AND NOT ${heldBack('jq', '$4')}) OR (${orphaned('$3')}))
+           AND (jq.kind = ANY ($5::text[]) OR NOT EXISTS (SELECT 1 FROM jobs_paused))
          ORDER BY jq.created_at
          FOR UPDATE OF jq SKIP LOCKED
          LIMIT 1)
        RETURNING *`,
-      [now, leaseMs, workerId ?? null, ORDERED_JOB_KIND],
+      [now, leaseMs, workerId ?? null, ORDERED_JOB_KIND, HOUSEKEEPING_JOB_KINDS],
     );
     return rows[0] ? toJob(rows[0]) : undefined;
   }
@@ -210,6 +216,41 @@ export class PostgresJobQueue implements JobQueue {
       if ((error as { code?: string }).code === '22P02') return undefined; // not a UUID
       throw error;
     }
+  }
+
+  async pause(now: number): Promise<number> {
+    await this.pool.query('INSERT INTO jobs_paused (since) VALUES ($1) ON CONFLICT DO NOTHING', [
+      now,
+    ]);
+    return (await this.pausedSince()) ?? now;
+  }
+
+  async resume(): Promise<boolean> {
+    const result = await this.pool.query('DELETE FROM jobs_paused');
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async pausedSince(): Promise<number | undefined> {
+    const { rows } = await this.pool.query<Row>('SELECT since FROM jobs_paused LIMIT 1');
+    return rows[0] ? Number(rows[0].since) : undefined;
+  }
+
+  async clear(before: number): Promise<{ removed: number; heldBack: number }> {
+    // The newest finished job stays (the status page's last result); so does a failed session job holding its table.
+    const keep = `id = (SELECT id FROM jobs WHERE state IN ('done', 'cancelled', 'failed')
+                         ORDER BY updated_at DESC, id DESC LIMIT 1)`;
+    const holding = `(state = 'failed' AND kind = $2 AND NOT order_released)`;
+    const { rows } = await this.pool.query<Row>(
+      `SELECT count(*) FILTER (WHERE ${holding}) AS held FROM jobs
+       WHERE state IN ('done', 'cancelled', 'failed') AND updated_at < $1 AND NOT (${keep})`,
+      [before, ORDERED_JOB_KIND],
+    );
+    const result = await this.pool.query(
+      `DELETE FROM jobs WHERE state IN ('done', 'cancelled', 'failed') AND updated_at < $1
+         AND NOT ${holding} AND NOT (${keep})`,
+      [before, ORDERED_JOB_KIND],
+    );
+    return { removed: result.rowCount ?? 0, heldBack: Number(rows[0]?.held ?? 0) };
   }
 
   async list(states?: Job['state'][]): Promise<Job[]> {

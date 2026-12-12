@@ -26,6 +26,7 @@ import {
   MEMORY_KIND_LABELS,
   type OllamaContextStatus,
   type RecordsStore,
+  HOUSEKEEPING_JOB_KINDS,
 } from '@vtt-chat-app/ai';
 import {
   formatTestRows,
@@ -178,6 +179,11 @@ const SIMPLE_SETTINGS = {
 } as const;
 
 const isSimpleKey = (key: string): key is keyof typeof SIMPLE_SETTINGS => key in SIMPLE_SETTINGS;
+
+function nonNegativeInt(value: string, what: string): number {
+  if (!/^\d+$/.test(value)) throw new SettingError(`${what} must be a whole number`);
+  return Number(value);
+}
 
 function positiveInt(value: string, what: string): number {
   if (!/^\d+$/.test(value) || Number(value) < 1) {
@@ -688,10 +694,17 @@ async function instanceRows(deps: Ctx, now: number): Promise<Row[]> {
   const count = (state: string): number => jobs.filter((j) => j.state === state).length;
   const failed = count('failed');
   const queue = `${count('queued')} queued, ${count('running')} running, ${failed} failed`;
+  const pausedSince = await deps.jobs.pausedSince();
   rows.push(
-    failed > 0
-      ? ['warn', 'AI jobs', `${queue}  ${ui.hint('vtt-admin jobs list failed')}`]
-      : ['ok', 'AI jobs', queue],
+    pausedSince !== undefined
+      ? [
+          'warn',
+          'AI jobs',
+          `${ui.bold('paused')} since ${stamp(pausedSince)}; ${queue}  ${ui.hint('vtt-admin jobs resume')}`,
+        ]
+      : failed > 0
+        ? ['warn', 'AI jobs', `${queue}  ${ui.hint('vtt-admin jobs list failed')}`]
+        : ['ok', 'AI jobs', queue],
   );
   // Which models wrote the last tale, so its quality can be traced to them.
   const last = (await deps.jobs.list(['done']))
@@ -1362,6 +1375,61 @@ async function jobs(deps: Ctx, command: string | undefined, rest: string[]): Pro
       );
       return 0;
     }
+    case 'pause': {
+      const since = await deps.jobs.pause(now());
+      deps.out(
+        deps.ui.done(
+          `the queue is paused (since ${stamp(since)}): no new AI job starts until ${deps.ui.command('vtt-admin jobs resume')}`,
+        ),
+      );
+      deps.out(
+        'Deleting and purging recordings still run. Sessions that end meanwhile wait in the queue.',
+      );
+      const running = (await deps.jobs.list(['running'])).filter(
+        (j) => !HOUSEKEEPING_JOB_KINDS.includes(j.kind),
+      );
+      for (const j of running) {
+        deps.out(
+          deps.ui.caution(
+            `job ${j.id} (${j.kind}) is still running and finishes first; to stop it now: vtt-admin jobs cancel ${j.id}`,
+          ),
+        );
+      }
+      return 0;
+    }
+    case 'resume': {
+      const was = await deps.jobs.resume();
+      deps.out(
+        deps.ui.done(
+          was
+            ? 'the queue is running again; the worker takes the next job within a few seconds'
+            : 'the queue was not paused',
+        ),
+      );
+      return 0;
+    }
+    case 'clear': {
+      let days = 7;
+      if (rest[0] === '--older-than') days = nonNegativeInt(rest[1] ?? '', 'the number of days');
+      else if (rest[0] !== undefined) {
+        deps.err('usage: jobs clear [--older-than <days>]');
+        return 2;
+      }
+      const { removed, heldBack } = await deps.jobs.clear(now() - days * 86_400_000);
+      deps.out(
+        deps.ui.done(
+          `removed ${plural(removed, 'finished job')} last changed more than ${plural(days, 'day')} ago (the newest finished job is always kept)`,
+        ),
+      );
+      if (heldBack > 0) {
+        deps.out(
+          deps.ui.caution(
+            `kept ${plural(heldBack, 'failed session job')} still holding later sessions of its table back; retry or release ${heldBack === 1 ? 'it' : 'them'} (see: jobs list failed)`,
+          ),
+        );
+      }
+      return 0;
+    }
     case 'list': {
       const state = rest[0];
       if (state !== undefined && !(JOB_STATES as readonly string[]).includes(state)) {
@@ -1371,6 +1439,15 @@ async function jobs(deps: Ctx, command: string | undefined, rest: string[]): Pro
       const { ui } = deps;
       deps.out(ui.title(`${state ?? 'all'} jobs`, plural(list.length, 'job')));
       deps.out('');
+      const pausedSince = await deps.jobs.pausedSince();
+      if (pausedSince !== undefined) {
+        deps.out(
+          ui.caution(
+            `paused since ${stamp(pausedSince)}: no new AI job starts until vtt-admin jobs resume`,
+          ),
+        );
+        deps.out('');
+      }
       if (list.length === 0) {
         deps.out(ui.dim('  no jobs'));
         return 0;

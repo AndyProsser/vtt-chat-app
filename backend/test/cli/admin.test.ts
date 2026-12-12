@@ -807,6 +807,61 @@ describe('jobs and recordings', () => {
     expect(await run('jobs list sideways')).toBe(1);
   });
 
+  it('pauses and resumes the queue, naming a running AI job that finishes first (0.8.4)', async () => {
+    const running = await jobs.enqueue({ kind: PROCESS_RECORDING_JOB, recordingId: 'r1' }, 1);
+    await jobs.claim(1, 60_000);
+    expect(await run('jobs pause')).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain('paused');
+    expect(text).toContain(`vtt-admin jobs cancel ${running.id}`);
+    expect(await jobs.pausedSince()).toBe(1_000);
+    out.length = 0;
+    await run('jobs list');
+    expect(out.join('\n')).toContain('paused since');
+    out.length = 0;
+    await run('status');
+    expect(out.join('\n')).toMatch(/AI jobs\s+paused since/);
+    out.length = 0;
+    expect(await run('jobs resume')).toBe(0);
+    expect(out.join('\n')).toContain('running again');
+    expect(await jobs.pausedSince()).toBeUndefined();
+    out.length = 0;
+    await run('jobs resume');
+    expect(out.join('\n')).toContain('was not paused');
+  });
+
+  it('clears finished jobs older than the days given, keeping the newest (0.8.4)', async () => {
+    for (const kind of ['a', 'b', 'c']) {
+      const j = await jobs.enqueue({ kind }, 1);
+      await jobs.claim(1, 60_000);
+      await jobs.complete(j.id, 500);
+    }
+    expect(await run('jobs clear')).toBe(0);
+    expect(out.join('\n')).toContain('removed 0 finished jobs');
+    expect(await jobs.list()).toHaveLength(3);
+    out.length = 0;
+    expect(await run('jobs clear --older-than 0')).toBe(0);
+    expect(out.join('\n')).toContain('removed 2 finished jobs');
+    expect(await jobs.list()).toHaveLength(1);
+    expect(await run('jobs clear --older-than soon')).toBe(1);
+    expect(await run('jobs clear soon')).toBe(2);
+  });
+
+  it('keeps a failed session job that holds its table back, and says so', async () => {
+    const j = await jobs.enqueue(
+      { kind: PROCESS_RECORDING_JOB, recordingId: 'r1', maxAttempts: 1 },
+      1,
+    );
+    await jobs.claim(1, 60_000);
+    await jobs.fail(j.id, 'boom', 2, 2);
+    const later = await jobs.enqueue({ kind: 'a' }, 3);
+    await jobs.claim(3, 60_000);
+    await jobs.complete(later.id, 4);
+    expect(await run('jobs clear --older-than 0')).toBe(0);
+    expect(out.join('\n')).toContain('kept 1 failed session job');
+    expect(await jobs.get(j.id)).toBeDefined();
+  });
+
   it('shows what a job used of Claude, with an estimated cost', async () => {
     const job = await jobs.enqueue({ kind: PROCESS_RECORDING_JOB, recordingId: 'r1' }, 1);
     jobs.jobs.get(job.id)!.usage = {
