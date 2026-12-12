@@ -20,4 +20,22 @@ describe('RecordingState start time', () => {
       startedAt: 1000,
     });
   });
+
+  it('restores a recording carried over a restart, paused or not, and then behaves as usual', () => {
+    const state = new RecordingState(() => 'new', () => 5000);
+    state.restore('c', {
+      recordingId: 'kept',
+      startedAt: 1000,
+      paused: true,
+      pausedAt: 4000,
+      capturingSince: 2000,
+    });
+    expect(state.current('c')).toEqual({ recordingId: 'kept', status: 'PAUSED', startedAt: 1000 });
+    expect(state.resume('c')).toMatchObject({ recordingId: 'kept', event: 'RESUMED' });
+    expect(state.isCapturing('c')).toBe(true);
+    // a second restore for the same table changes nothing
+    state.restore('c', { recordingId: 'x', startedAt: 1, paused: false, pausedAt: 0, capturingSince: 1 });
+    expect(state.current('c')?.recordingId).toBe('kept');
+    expect(state.stop('c')).toMatchObject({ recordingId: 'kept', event: 'STOPPED' });
+  });
 });

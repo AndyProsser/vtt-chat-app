@@ -281,10 +281,13 @@ if (isEntryPoint) {
         return character?.name ?? (await store.getUser(accountId))?.displayName ?? accountId;
       },
       log: (line) => console.log(`[recording] ${line}`),
+      // A restart while people are still in voice keeps their recording open (2026-12-12): before this, a crash or an
+      // update mid-session quietly ended it and the rest of the evening went unrecorded.
+      onResumed: (r) => hub.recording.restore(r.campaignId, r),
     });
     const interrupted = await capture.recoverInterrupted();
     if (interrupted > 0)
-      console.warn(`[backend] ${interrupted} recording(s) were cut off by a restart`);
+      console.warn(`[backend] ${interrupted} recording(s) were cut off by a restart and closed`);
     capture.startTicking();
     console.log(`[backend] audio capture on: recordings go to ${config.recordingsDir}`);
   } else {

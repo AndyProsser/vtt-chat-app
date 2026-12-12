@@ -94,6 +94,30 @@ export class RecordingState {
     };
   }
 
+  /**
+   * Puts back a recording that was open when the server restarted and carries on (capture.ts, `recoverInterrupted`).
+   * Nobody is told: every app learns the state when it reconnects, as after any restart.
+   */
+  restore(
+    campaignId: string,
+    recording: {
+      recordingId: string;
+      startedAt: number;
+      paused: boolean;
+      pausedAt: number;
+      capturingSince: number;
+    },
+  ): void {
+    if (this.active.has(campaignId)) return;
+    this.active.set(campaignId, {
+      id: recording.recordingId,
+      paused: recording.paused,
+      startedAt: recording.startedAt,
+      pausedAt: recording.pausedAt,
+      capturingSince: recording.capturingSince,
+    });
+  }
+
   /** The current recording, or `null` if the campaign isn't being recorded. */
   current(
     campaignId: string,

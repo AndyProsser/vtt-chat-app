@@ -134,7 +134,8 @@ export function createLiveKitRecorder(options: {
         const output = request.value.output;
         if (output.case !== 'file') return [];
         const found = orphanOfPath(info.egressId, output.value.filepath);
-        return found ? [found] : [];
+        const trackSid = request.value.trackId;
+        return found ? [trackSid ? { ...found, trackSid } : found] : [];
       });
     },
   };

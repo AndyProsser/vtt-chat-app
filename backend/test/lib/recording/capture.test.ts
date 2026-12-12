@@ -7,6 +7,7 @@ import {
   type CaptureDeps,
   type EgressResult,
   type OrphanEgress,
+  type ResumedRecording,
   type RecorderTrack,
   type TrackRecorder,
 } from '../../../src/lib/recording/capture.js';
@@ -61,7 +62,7 @@ class FakeRecorder implements TrackRecorder {
     if (this.failListing) throw new Error('livekit unreachable');
     return this.started.flatMap((s) => {
       const o = orphanOfPath(s.egressId, s.filepath);
-      return o ? [o] : [];
+      return o ? [{ ...o, trackSid: s.trackSid }] : [];
     });
   }
 }
@@ -711,7 +712,7 @@ describe('RecordingCapture', () => {
 
   describe('after a restart', () => {
     /** A new process: same database and same LiveKit, but no memory of the recording. */
-    const restarted = () =>
+    const restarted = (extra: Partial<CaptureDeps> = {}) =>
       new RecordingCapture({
         recorder,
         records,
@@ -729,6 +730,7 @@ describe('RecordingCapture', () => {
           time += 100;
         },
         pollMs: 100,
+        ...extra,
       });
 
     async function recordingWithTwoSpeakers() {
@@ -764,6 +766,108 @@ describe('RecordingCapture', () => {
       ]);
       expect(await jobs.list()).toHaveLength(1);
       expect(log.some((l) => l.includes('interrupted by a restart'))).toBe(true);
+    });
+
+    describe('while people are still at the table', () => {
+      let resumed: ResumedRecording[];
+      let fresh: RecordingCapture;
+      const restart = async () => {
+        resumed = [];
+        // the old process's memory is gone: nobody has acknowledged anything
+        acks = new MemoryAckStore({ now: () => time });
+        fresh = restarted({ acks, onResumed: (r) => resumed.push(r) });
+        return fresh.recoverInterrupted();
+      };
+
+      it('carries the recording on: running files keep writing, the flag comes back, nothing is closed', async () => {
+        await recordingWithTwoSpeakers();
+        time += 60 * 60_000;
+        expect(await restart()).toBe(0);
+        await fresh.idle();
+        expect(resumed).toEqual([
+          {
+            campaignId: CAMPAIGN,
+            recordingId: REC,
+            startedAt: 1_000_000,
+            paused: false,
+            pausedAt: 0,
+            capturingSince: time,
+          },
+        ]);
+        expect([...recorder.results.values()].map((r) => r.state)).toEqual(['active', 'active']);
+        expect((await records.getRecording(REC))?.status).toBe('recording');
+        expect(await jobs.list()).toHaveLength(0);
+        expect(log.some((l) => l.includes('carries on'))).toBe(true);
+        // the timeline marks the gap
+        expect((await records.listRecordingEvents(REC)).map((e) => e.event)).toEqual([
+          'started',
+          'interrupted',
+        ]);
+      });
+
+      it('does not start a second file for anyone already being written, and waits for a newcomer to hear the cue', async () => {
+        await recordingWithTwoSpeakers();
+        await restart();
+        publish('cy');
+        fresh.onAck(CAMPAIGN);
+        await fresh.idle();
+        expect(recorder.started).toHaveLength(2); // ann and bo carry on; cy has not heard the cue
+        await acks.ack(CAMPAIGN, REC, 'cy');
+        fresh.onAck(CAMPAIGN);
+        await fresh.idle();
+        expect(recorder.started).toHaveLength(3);
+        fresh.onRecordingChange(change('STOPPED'));
+        await fresh.idle();
+        expect((await records.listTracks(REC)).map((t) => t.speakerId).sort()).toEqual([
+          'ann',
+          'bo',
+          'cy',
+        ]);
+        expect(await jobs.list(['queued'])).toHaveLength(1);
+      });
+
+      it('comes back paused if it was paused, without registering its files twice', async () => {
+        await recordingWithTwoSpeakers();
+        time += 5_000;
+        capture.onRecordingChange(change('PAUSED'));
+        await capture.idle();
+        const pausedAt = time;
+        expect(await records.listTracks(REC)).toHaveLength(2);
+        time += 60_000;
+        await restart();
+        await fresh.idle();
+        expect(resumed[0]).toMatchObject({ paused: true, pausedAt });
+        expect(await records.listTracks(REC)).toHaveLength(2);
+      });
+
+      it('collects a file that ended while the backend was away', async () => {
+        await recordingWithTwoSpeakers();
+        recorder.tracks = recorder.tracks.filter((t) => t.identity !== 'bo');
+        recorder.finish('eg-2'); // bo left during the restart
+        await restart();
+        await fresh.idle();
+        expect((await records.listTracks(REC)).map((t) => t.speakerId)).toEqual(['bo']);
+        expect(recorder.results.get('eg-1')).toEqual({ state: 'active' });
+      });
+
+      it('closes it the usual way once nobody is left in voice', async () => {
+        await recordingWithTwoSpeakers();
+        recorder.tracks = [];
+        expect(await restart()).toBe(1);
+        expect(resumed).toEqual([]);
+        expect((await records.getRecording(REC))?.status).toBe('stopped');
+        expect(await jobs.list()).toHaveLength(1);
+      });
+    });
+
+    it('closing a paused recording does not register its files twice', async () => {
+      await recordingWithTwoSpeakers();
+      capture.onRecordingChange(change('PAUSED'));
+      await capture.idle();
+      expect(await records.listTracks(REC)).toHaveLength(2);
+      expect(await restarted().recoverInterrupted()).toBe(1);
+      expect(await records.listTracks(REC)).toHaveLength(2);
+      expect((await records.getRecording(REC))?.status).toBe('stopped');
     });
 
     it('does not touch another recording’s egresses', async () => {
