@@ -7,7 +7,7 @@ import {
   Paperclip,
   Users,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 
 import { FlipPanel } from './FlipPanel.js';
 import { ItemIcon } from './ItemIcon.js';
@@ -213,8 +213,11 @@ function LootCard({
   );
 }
 
-/** A loot or handout notice inline in chat; the "taken by" line is the grabbed indicator. */
-export function ChatCard({
+/**
+ * A loot or handout notice inline in chat; the "taken by" line is the grabbed indicator. Memoised like a chat line, so
+ * a new message does not redraw every card above it.
+ */
+export const ChatCard = memo(function ChatCard({
   card,
   members,
   selfId,
@@ -225,4 +228,4 @@ export function ChatCard({
 }) {
   if (card.kind === 'handout') return <HandoutCard card={card} />;
   return <LootCard card={card} members={members} selfId={selfId} />;
-}
+});

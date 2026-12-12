@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 
+import { useChatMembers } from '../hooks/useChatMembers.js';
 import { useOlderChat } from '../hooks/useOlderChat.js';
 import { useRestoredCards } from '../hooks/useRestoredCards.js';
 import { timeline } from '../lib/timeline.js';
@@ -14,7 +15,8 @@ import { ChatMessage } from './ChatMessage.js';
 export function ChatView({ selfId }: { selfId: string | null }) {
   const chat = useTableStore((s) => s.chat);
   const cards = useTableStore((s) => s.cards);
-  const members = useTableStore((s) => s.members);
+  // Not `s.members`: that changes on every mute and presence update and would redraw every line (useChatMembers.ts).
+  const members = useChatMembers();
   const entries = useMemo(() => timeline(chat, cards), [chat, cards]);
   const scroller = useRef<HTMLElement>(null);
   const top = useRef<HTMLDivElement>(null);
