@@ -43,6 +43,15 @@ keeps), and the CLI tests (pause names a running job, `status` and `jobs list` s
 errors). **Not yet:** run on the VM (migration 0068 applying on start, a pause holding a real session across a worker
 restart).
 
+## 0.8.4 in progress: moments in the tale (built, prompts only; not run on a session)
+
+The scribe's "Character moments" now names the beats to catch (a natural 20 or 1, a spell gone wrong, the table falling
+quiet) and whose they were; the tale prompts weave at most 3 (session) or 2 (chapter, character) into the story and set
+a spoken line apart as a `>` quote (at most 2 or 1), none when the notes hold none. No new model call. Choices and limits:
+[the idea doc](tracker/specs/2026-12-10-moments-in-the-tale-idea.md#built-2026-12-12-the-choices-made). **Tested:** the
+prompts' wording, and that the existing tidy, quote, length and cut steps keep a quote paragraph whole. **Not yet:** a
+real or reprocessed session read back, so whether a local model finds real moments and invents none is unknown.
+
 ## Carried into 0.8.4
 
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.

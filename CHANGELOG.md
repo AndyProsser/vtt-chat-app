@@ -12,6 +12,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Moments in the tale.** The tales now look for the moments a table remembers: a natural 20 that saved the party, a
+  natural 1 on an easy task, a spell that went wrong, a line someone said. They are told as part of the story, and a
+  memorable line is set apart as a quote, so it stands out and is easy to find in History and Recall. A quiet session
+  gets none. Takes effect for sessions processed or reprocessed after the update.
 - **Links to earlier sessions in the DM brief.** After each session the DM brief ends with a "From earlier sessions"
   section: every person, place, group or thing that night's notes name and that the campaign met before, when it was
   first met, what was known of it before that night, and up to two of its links to other entries (a link found that
