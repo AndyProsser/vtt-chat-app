@@ -566,12 +566,13 @@ export class Hub {
     this.broadcast(campaignId, 'roster.changed', { campaignId });
     // And the roster itself, so a changed character or role shows up without a reconnect. Each
     // viewer gets their own view (link stats are the DM's alone).
-    const dmIds = await this.dmUserIds(campaignId);
-    const forDm = await this.rosterMembers(campaignId, true);
-    const forPlayers = await this.rosterMembers(campaignId, false);
-    const memberIds = new Set(
-      (await this.options.store.listMemberships(campaignId)).map((m) => m.userId),
-    );
+    // One read of the memberships, users and characters serves both views (it used to be four passes, each reading
+    // every member one at a time: 24/7 review, 2026-12-12).
+    const memberships = await this.options.store.listMemberships(campaignId);
+    const dmIds = new Set(memberships.filter((m) => m.role === 'dm').map((m) => m.userId));
+    const memberIds = new Set(memberships.map((m) => m.userId));
+    const forDm = await this.rosterMembers(campaignId, true, memberships);
+    const forPlayers = withoutStats(forDm);
     for (const state of [...this.connections.values()]) {
       if (!state.auth || !state.campaigns.has(campaignId)) continue;
       // Someone who left (or was removed) must stop hearing the table at once, not at their next
@@ -1412,17 +1413,29 @@ export class Hub {
   }
 
   /** Everyone in the campaign as a client lists them: account, active character, presence, and (for the DM) link stats. */
-  private async rosterMembers(campaignId: string, viewerIsDm: boolean) {
+  private async rosterMembers(
+    campaignId: string,
+    viewerIsDm: boolean,
+    known?: Awaited<ReturnType<Store['listMemberships']>>,
+  ) {
     const { store } = this.options;
-    const memberships = await store.listMemberships(campaignId);
+    const memberships = known ?? (await store.listMemberships(campaignId));
     const live = new Map(this.presence.snapshot(campaignId).map((p) => [p.userId, p]));
+    // Each member's user and character are read together, not one member after another.
+    const loaded = await Promise.all(
+      memberships.map(async (membership) => {
+        const [user, character] = await Promise.all([
+          store.getUser(membership.userId),
+          membership.activeCharacterId
+            ? store.getCharacter(membership.activeCharacterId)
+            : Promise.resolve(undefined),
+        ]);
+        return { membership, user, character };
+      }),
+    );
     const members = [];
-    for (const membership of memberships) {
-      const user = await store.getUser(membership.userId);
+    for (const { membership, user, character } of loaded) {
       if (!user) continue;
-      const character = membership.activeCharacterId
-        ? await store.getCharacter(membership.activeCharacterId)
-        : undefined;
       const presence = live.get(user.id);
       members.push({
         userId: user.id,
@@ -1584,3 +1597,8 @@ export class Hub {
 
 // Re-exported so the transport adapter and tests share one source of truth for valid frame types.
 export const CLIENT_FRAME_TYPES = Object.keys(clientData) as ClientType[];
+
+/** The players' roster is the DM's without the link stats (they are the DM's alone). */
+function withoutStats<T extends { stats?: unknown }>(members: T[]): Omit<T, 'stats'>[] {
+  return members.map(({ stats: _stats, ...rest }) => rest);
+}
