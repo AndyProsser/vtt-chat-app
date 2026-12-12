@@ -2,7 +2,7 @@
 # The operator's command.   vtt-admin <command>
 #   Server commands (status, user, settings, jobs, recording, updates, ...) run inside the backend container.
 #   Machine commands (below) run docker compose in this folder:
-#     logs [service]   restart [service]   ps   backup [--audio]   restore <folder> --yes   update [--version x.y.z]
+#     logs [service]   restart [service]   ps   backup [--audio] [--keep N] [--schedule daily|weekly|off]   restore <folder> --yes   update [--version x.y.z]
 #     config show | config set KEY VALUE      voice-address <ip|name|auto>
 # Works through a link or a launcher (the installer makes /usr/local/bin/vtt-admin) and asks for sudo when this user is not in
 # the docker group.

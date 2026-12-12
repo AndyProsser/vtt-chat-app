@@ -742,12 +742,21 @@ that recording interrupted; the audio already written is kept and can be reproce
 ./backup.sh                  # database + uploaded files + your .env and livekit.yaml, into ./backups/vtt-backup-<date>
 ./backup.sh --audio          # also the recorded audio (large; the transcripts are in the database anyway)
 ./backup.sh --to /mnt/usb    # somewhere else
+./backup.sh --keep 4         # then delete all but the newest 4 backups in that folder
+sudo ./backup.sh --schedule weekly --to /mnt/backups    # every Sunday at 04:00, keeping 4 (or --keep N); daily works too
+sudo ./backup.sh --schedule off                         # stop the scheduled backups
 ```
 
 Each run makes one folder (mode 700) with `database.sql.gz`, `media.tar.gz`, `config/` (the **secrets**) and a
-`MANIFEST.txt`. **Copy it off the machine** (another disk, another computer): a backup on the same disk
-does not survive that disk. Do it on a schedule, for example a weekly cron job:
-`0 4 * * 0  cd /path/to/vtt-chat-app/infra/compose && ./backup.sh --to /mnt/backups`.
+`MANIFEST.txt`. A run is written under a `.partial` name and renamed only when it finished, so a failed run never
+looks like a good backup, and `--keep` never counts one (it removes leftovers). **Copy it off the machine** (another
+disk, another computer): a backup on the same disk does not survive that disk, so point `--to` at a mounted
+network share or USB disk.
+
+`--schedule` writes one cron file, `/etc/cron.d/vtt-backup`, which runs the same script as root with the folder and
+`--keep` you gave (and `--audio` if given). Its output goes to the system journal: `journalctl -t vtt-backup -n 50`
+shows the last run. The time is fixed at 04:00, when nobody is normally playing; the database dump is light and
+does not stop the server. `vtt-admin backup --schedule weekly` does the same through the operator command.
 
 **To restore** (on a fresh install, or to go back in time):
 
@@ -786,7 +795,8 @@ multi-gigabyte recordings, and a restore onto a machine with a different CPU arc
 **Native install** has its own pair, with the same folder shape and flags:
 
 ```bash
-sudo infra/backup-native.sh [--audio] [--to /mnt/backups]       # database, /var/lib/vtt/media, /etc/vtt/vtt.env
+sudo infra/backup-native.sh [--audio] [--to /mnt/backups] [--keep N]   # database, /var/lib/vtt/media, /etc/vtt/vtt.env
+sudo infra/backup-native.sh --schedule weekly --to /mnt/backups        # cron at 04:00 on Sundays, keeping 4
 sudo infra/restore-native.sh <folder> --yes [--with-config]     # stops vtt-backend and vtt-worker, replaces, starts them
 ```
 

@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: tauri-client/scripts/release-version.sh
       - run: infra/get.test.sh
+      - run: infra/backup-native.test.sh
       - run: infra/compose/setup.test.sh
       - run: infra/compose/vtt-admin.test.sh
       - run: npm run lint
