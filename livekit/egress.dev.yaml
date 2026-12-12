@@ -12,3 +12,6 @@ ws_url: ws://127.0.0.1:7880
 redis:
   address: 127.0.0.1:6379
 health_port: 8080
+# Same as the Compose bundle: a track file barely uses the CPU, so don't let Egress refuse starts as if it did.
+cpu_cost:
+  track_cpu_cost: 0.1

@@ -206,6 +206,11 @@ services:
         # Host-networked, so this binds on every interface: an uncommon port (not 8080, which a native
         # Whisper uses) and blocked from outside by the firewall (OPERATOR-GUIDE, ports).
         health_port: 18180
+        # Egress counts each new file as 0.5 of a CPU core for its first 15 s and refuses files past 80 % of the cores,
+        # so two tables starting together on a small server had people refused. A track file copies the audio as it
+        # arrives (no re-encoding), so its real cost is far lower (second review, 2026-12-12).
+        cpu_cost:
+          track_cpu_cost: 0.1
     volumes:
       - recordings:/out
     healthcheck:

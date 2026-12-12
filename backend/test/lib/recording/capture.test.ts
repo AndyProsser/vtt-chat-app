@@ -693,6 +693,115 @@ describe('RecordingCapture', () => {
       expect((await records.getRecording(REC))?.status).toBe('stopped');
       expect(await jobs.list(['queued'])).toHaveLength(1);
     });
+
+    it('stops a file LiveKit started but the backend never heard back about (a start that timed out)', async () => {
+      await twoSpeakers();
+      // LiveKit started a file for ann, but the answer never arrived: the backend does not know it.
+      recorder.started.push({
+        egressId: 'eg-lost',
+        trackSid: 'sid-ann-0',
+        filepath: `/out/${REC}/ann@{time}`,
+        at: time,
+      });
+      recorder.results.set('eg-lost', { state: 'active' });
+      await record(capture, change('STOPPED'));
+      await capture.idle();
+      expect(recorder.stops).toContain('eg-lost');
+      expect((await records.listTracks(REC)).map((t) => t.speakerId).sort()).toEqual([
+        'ann',
+        'ann',
+        'bo',
+      ]);
+      expect((await records.getRecording(REC))?.status).toBe('stopped');
+    });
+
+    it('gives up on a file that never finishes, so processing still goes ahead', async () => {
+      capture = makeCapture({ giveUpMs: 60_000, finalizeTimeoutMs: 1_000 });
+      await twoSpeakers();
+      recorder.stop = async (id) => {
+        recorder.stops.push(id);
+        if (id !== 'eg-2') recorder.finish(id); // bo's file sticks in "ending" for good
+      };
+      await record(capture, change('STOPPED'));
+      await capture.idle();
+      expect((await records.getRecording(REC))?.status).toBe('recording');
+      time += 61_000;
+      capture.tick();
+      await capture.idle();
+      expect((await records.listTracks(REC)).map((t) => t.speakerId)).toEqual(['ann']);
+      expect((await records.getRecording(REC))?.status).toBe('stopped');
+      expect(await jobs.list(['queued'])).toHaveLength(1);
+      expect(log.join('\n')).toContain('gave up on 1 file(s) (bo)');
+    });
+
+    it('a stop waiting for its files does not hold up the table\u2019s next recording', async () => {
+      capture = makeCapture({ sleep: () => new Promise<void>(() => undefined) }); // the wait never ends
+      await twoSpeakers();
+      recorder.stop = async (id) => void recorder.stops.push(id); // files take their time to finish
+      await record(capture, change('STOPPED'));
+      const next = {
+        campaignId: CAMPAIGN,
+        recordingId: 'rec-2',
+        event: 'STARTED' as const,
+        startedAt: time,
+        at: time,
+      };
+      await capture.persist(next);
+      capture.onRecordingChange(next);
+      await acks.ack(CAMPAIGN, 'rec-2', 'ann');
+      capture.onAck(CAMPAIGN);
+      // The table's queue runs; the stop's wait never ends in this test.
+      await new Promise((r) => setTimeout(r, 10));
+      expect(recorder.started.some((s) => s.filepath.includes('/rec-2/ann'))).toBe(true);
+    });
+  });
+
+  describe('timer ticks', () => {
+    it('never piles up checks behind a slow LiveKit', async () => {
+      publish('ann');
+      await record(capture, change('STARTED'));
+      await capture.idle();
+      let release!: () => void;
+      const slow = new Promise<void>((r) => (release = r));
+      let calls = 0;
+      const list = recorder.listAudioTracks.bind(recorder);
+      recorder.listAudioTracks = async (room) => {
+        calls += 1;
+        await slow;
+        return list(room);
+      };
+      for (let i = 0; i < 50; i++) capture.tick();
+      release();
+      await capture.idle();
+      expect(calls).toBe(1);
+      capture.tick();
+      await capture.idle();
+      expect(calls).toBe(2);
+    });
+
+    it('one refused start does not skip the others, and the table is told if it goes on', async () => {
+      const told: string[] = [];
+      capture = makeCapture({ onNotCaptured: (_c, _r, id) => told.push(id) });
+      publish('ann');
+      publish('bo');
+      await record(capture, change('STARTED'));
+      await capture.idle();
+      const start = recorder.start.bind(recorder);
+      recorder.start = async (room, sid, path) => {
+        if (sid.startsWith('sid-ann')) throw new Error('not enough cpu');
+        return start(room, sid, path);
+      };
+      await ack('ann');
+      await ack('bo');
+      expect(recorder.started.map((s) => s.trackSid)).toEqual(['sid-bo-1']);
+      expect(told).toEqual([]);
+      time += 61_000;
+      capture.tick();
+      await capture.idle();
+      capture.tick();
+      await capture.idle();
+      expect(told).toEqual(['ann']);
+    });
   });
 
   it('registers a file that ended by itself when the speaker left', async () => {

@@ -96,6 +96,18 @@ export interface CaptureDeps {
   onRestored?: (recording: RestoredRecording) => void;
   /** How long to wait for an egress to finish writing after it is stopped. */
   finalizeTimeoutMs?: number;
+  /**
+   * How long after a stop a file LiveKit still calls "active" is given up on, so the stop can finish and processing is
+   * queued with what was saved (default 30 minutes). A stuck file must never hold a recording open for good.
+   */
+  giveUpMs?: number;
+  /**
+   * Someone heard the start cue and is talking, but no file could be started for them for {@link notCapturedAfterMs}
+   * (Egress refused or failed). Called once per person per recording, so the table can be told.
+   */
+  onNotCaptured?: (campaignId: string, recordingId: string, accountId: string) => void;
+  /** Default 60 seconds. */
+  notCapturedAfterMs?: number;
   pollMs?: number;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -122,6 +134,12 @@ interface Live {
   groups: string;
   /** The DM's character voice as last noted. */
   voice: string;
+  /** Since when each person who heard the cue has been publishing without a file being written for them. */
+  waiting: Map<string, number>;
+  /** Who the table has already been told about (see `onNotCaptured`). */
+  warned: Set<string>;
+  /** When "the stop is retried" was last logged, so a long wait logs once a minute, not every tick. */
+  retryLoggedAt?: number;
 }
 
 /** The timeline events that change whether a recording is capturing. */
@@ -156,6 +174,8 @@ export class RecordingCapture {
   /** Recordings that were stopped but whose files and processing job are not all done yet: retried on every tick. */
   private readonly stopping = new Map<string, { campaignId: string; live: Live }>();
   private readonly chains = new Map<string, Promise<void>>();
+  /** Timer work already queued and not yet run (a check per table, a retry per stop): never queued twice. */
+  private readonly ticking = new Set<string>();
   /** Per table, the people in a private aside right now (the DM and one player): never captured while it lasts. */
   private readonly asides = new Map<string, Set<string>>();
   private readonly now: () => number;
@@ -489,11 +509,31 @@ export class RecordingCapture {
     this.timer.unref();
   }
 
-  /** One timer tick (exposed for tests). */
+  /**
+   * One timer tick (exposed for tests). A table's check, or a stop's retry, is queued only if the last one has run: a
+   * slow or unreachable LiveKit must not pile up work behind a table (second review, 2026-12-12), where it would hold
+   * up a stop (files recording past the stop cue) and every later change. Stops run in their own queue, so a stop
+   * waiting for its files never holds up the table's next recording.
+   */
   tick(): void {
-    for (const campaignId of this.live.keys()) this.onAck(campaignId);
-    for (const [recordingId, { campaignId }] of this.stopping)
-      this.enqueue(campaignId, () => this.finishStop(recordingId));
+    for (const campaignId of this.live.keys())
+      this.once(campaignId, `check:${campaignId}`, () => this.reconcile(campaignId));
+    for (const recordingId of this.stopping.keys())
+      this.once(stopQueue(recordingId), stopQueue(recordingId), () =>
+        this.finishStop(recordingId, false),
+      );
+  }
+
+  private once(queue: string, flag: string, work: () => Promise<void>): void {
+    if (this.ticking.has(flag)) return;
+    this.ticking.add(flag);
+    this.enqueue(queue, async () => {
+      try {
+        await work();
+      } finally {
+        this.ticking.delete(flag);
+      }
+    });
   }
 
   /**
@@ -524,12 +564,12 @@ export class RecordingCapture {
   async close(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
-    await Promise.all(this.chains.values());
+    await this.idle();
   }
 
-  /** Resolves when everything queued so far has finished (tests, shutdown). */
+  /** Resolves when everything queued so far, and anything that queued, has finished (tests, shutdown). */
   async idle(): Promise<void> {
-    await Promise.all(this.chains.values());
+    while (this.chains.size > 0) await Promise.all(this.chains.values());
   }
 
   /**
@@ -563,7 +603,7 @@ export class RecordingCapture {
           stoppedAt: stop.at,
         };
         this.stopping.set(r.id, { campaignId: r.campaignId, live });
-        this.enqueue(r.campaignId, () => this.finishStop(r.id));
+        this.enqueue(stopQueue(r.id), () => this.finishStop(r.id, true));
         continue;
       }
       if (!this.deps.onRestored) {
@@ -585,6 +625,8 @@ export class RecordingCapture {
       loops: new Map(),
       groups: '',
       voice: 'normal',
+      waiting: new Map(),
+      warned: new Set(),
     };
   }
 
@@ -664,8 +706,9 @@ export class RecordingCapture {
   private async notYetTracks(
     recordingId: string,
     found: OrphanEgress[],
+    known: ReadonlySet<string> = new Set(),
   ): Promise<{ orphan: OrphanEgress; state: EgressResult['state'] }[]> {
-    const mine = found.filter((o) => o.recordingId === recordingId);
+    const mine = found.filter((o) => o.recordingId === recordingId && !known.has(o.egressId));
     if (mine.length === 0) return [];
     const registered = new Set(
       (await this.deps.records.listTracks(recordingId)).map((t) => t.filePath),
@@ -719,17 +762,17 @@ export class RecordingCapture {
 
   // ---- internals ----
 
-  /** Work for one campaign runs strictly in order; errors are logged, never thrown. */
-  private enqueue(campaignId: string, work: () => Promise<void>): void {
-    const previous = this.chains.get(campaignId) ?? Promise.resolve();
+  /** Work in one queue (a table's, or a stop's) runs strictly in order; errors are logged, never thrown. */
+  private enqueue(queue: string, work: () => Promise<void>): void {
+    const previous = this.chains.get(queue) ?? Promise.resolve();
     const next = previous.then(work).catch((error: unknown) => {
       this.log(
-        `capture error (${campaignId}): ${error instanceof Error ? error.message : String(error)}`,
+        `capture error (${queue}): ${error instanceof Error ? error.message : String(error)}`,
       );
     });
-    this.chains.set(campaignId, next);
+    this.chains.set(queue, next);
     void next.then(() => {
-      if (this.chains.get(campaignId) === next) this.chains.delete(campaignId);
+      if (this.chains.get(queue) === next) this.chains.delete(queue);
     });
   }
 
@@ -766,6 +809,9 @@ export class RecordingCapture {
     const live = this.live.get(campaignId);
     if (!live) return;
     live.capturing = false;
+    live.waiting.clear();
+    // Also look for a file whose start timed out here but did start in LiveKit: it must not record through a pause.
+    if (this.deps.recorder.orphans) live.sweep = true;
     await this.finishSegments(campaignId, live, true);
   }
 
@@ -786,21 +832,58 @@ export class RecordingCapture {
     if (!live) return;
     live.capturing = false;
     live.stoppedAt = at;
+    // A file whose start timed out here may still have started in LiveKit; the stop finds and stops it too, so nothing
+    // records after the stop cue (second review, 2026-12-12).
+    if (this.deps.recorder.orphans) live.sweep = true;
     this.live.delete(campaignId);
     this.stopping.set(live.recordingId, { campaignId, live });
-    await this.finishStop(live.recordingId);
+    // In the stop's own queue: waiting for its files must not hold up the table's next recording.
+    this.enqueue(stopQueue(live.recordingId), () => this.finishStop(live.recordingId, true));
   }
 
-  private async finishStop(recordingId: string): Promise<void> {
+  /**
+   * Finishes a stop: every file stopped and saved as a track, the recording closed, processing queued. The first try
+   * waits for the files; the timer's retries only collect what has finished. After `giveUpMs` a file still not finished
+   * (or a LiveKit that still cannot be asked) is given up on and logged, so processing goes ahead with what was saved.
+   */
+  private async finishStop(recordingId: string, wait: boolean): Promise<void> {
     const entry = this.stopping.get(recordingId);
     if (!entry) return;
     const { campaignId, live } = entry;
-    if (live.sweep) await this.sweep(campaignId, live);
-    await this.finishSegments(campaignId, live, true);
-    if (live.sweep || live.segments.size > 0)
-      throw new Error(
-        `recording ${recordingId}: ${live.segments.size} file(s) not finished yet; the stop is retried`,
+    const stuck =
+      this.now() - (live.stoppedAt ?? this.now()) >= (this.deps.giveUpMs ?? 30 * 60_000);
+    // The files it knows about are asked to stop first (all at once), then LiveKit is asked for any it does not know.
+    await this.finishSegments(campaignId, live, true, undefined, wait);
+    if (live.sweep) {
+      const before = live.segments.size;
+      try {
+        await this.sweep(campaignId, live);
+      } catch (error) {
+        if (!stuck) throw error;
+        live.sweep = false;
+      }
+      if (live.segments.size > before)
+        await this.finishSegments(campaignId, live, true, undefined, wait);
+    }
+    if (live.sweep || live.segments.size > 0) {
+      if (!stuck) {
+        const now = this.now();
+        if (wait || now - (live.retryLoggedAt ?? 0) >= 60_000) {
+          live.retryLoggedAt = now;
+          throw new Error(
+            `recording ${recordingId}: ${live.segments.size} file(s) not finished yet; the stop is retried`,
+          );
+        }
+        return;
+      }
+      const who = [...new Set([...live.segments.values()].map((s) => s.identity))].join(', ');
+      this.log(
+        `recording ${recordingId}: gave up on ${live.segments.size} file(s) (${who}) that never finished; ` +
+          'processing goes ahead without them',
       );
+      live.segments.clear();
+      live.sweep = false;
+    }
     await this.deps.records.putRecording({
       id: recordingId,
       campaignId,
@@ -819,12 +902,12 @@ export class RecordingCapture {
    * them in to be stopped and finished: they belong to the stretch before the restart, which ended with it.
    */
   private async sweep(campaignId: string, live: Live): Promise<void> {
-    const found = await this.notYetTracks(
+    const known = new Set([...live.segments.values()].map((s) => s.egressId));
+    const left = await this.notYetTracks(
       live.recordingId,
       (await this.deps.recorder.orphans?.(campaignId)) ?? [],
+      known,
     );
-    const known = new Set([...live.segments.values()].map((s) => s.egressId));
-    const left = found.filter(({ orphan }) => !known.has(orphan.egressId));
     for (const { orphan, state } of left) {
       if (state === 'active') await this.deps.recorder.stop(orphan.egressId).catch(() => undefined);
       live.segments.set(`left:${orphan.egressId}`, orphan);
@@ -848,6 +931,7 @@ export class RecordingCapture {
 
     const tracks = await this.deps.recorder.listAudioTracks(campaignId);
     const aside = this.asides.get(campaignId);
+    const stillWaiting = new Set<string>();
     for (const track of tracks) {
       if (live.segments.has(track.trackSid)) continue;
       if (aside?.has(track.identity)) continue; // a private aside: not recorded
@@ -856,7 +940,18 @@ export class RecordingCapture {
       // cue again for those, so an expired answer would drop them from the rest of the session.
       if (!(await this.deps.acks.heard(campaignId, live.recordingId, track.identity))) continue;
       const filepath = `${this.deps.dir.replace(/\/+$/, '')}/${live.recordingId}/${track.identity}${track.effects ? '-effects' : ''}@{time}`;
-      const egressId = await this.deps.recorder.start(campaignId, track.trackSid, filepath);
+      let egressId: string;
+      try {
+        egressId = await this.deps.recorder.start(campaignId, track.trackSid, filepath);
+      } catch (error) {
+        // One refusal (Egress busy, a timeout) must not skip everyone after this person: try them, and this one again
+        // on the next tick. If it goes on, the table is told (onNotCaptured).
+        this.log(
+          `recording ${live.recordingId}: could not start capturing ${track.identity} (tried again shortly): ${String(error)}`,
+        );
+        if (!track.effects) this.noteWaiting(campaignId, live, track.identity, stillWaiting);
+        continue;
+      }
       live.segments.set(track.trackSid, {
         egressId,
         identity: track.identity,
@@ -864,6 +959,24 @@ export class RecordingCapture {
       });
       this.log(`recording ${live.recordingId}: capturing ${track.identity}`);
     }
+    for (const id of [...live.waiting.keys()]) if (!stillWaiting.has(id)) live.waiting.delete(id);
+  }
+
+  /** Someone who should be recorded is not: after `notCapturedAfterMs`, the table is told, once per recording. */
+  private noteWaiting(
+    campaignId: string,
+    live: Live,
+    identity: string,
+    stillWaiting: Set<string>,
+  ): void {
+    stillWaiting.add(identity);
+    const since = live.waiting.get(identity) ?? this.now();
+    live.waiting.set(identity, since);
+    if (live.warned.has(identity)) return;
+    if (this.now() - since < (this.deps.notCapturedAfterMs ?? 60_000)) return;
+    live.warned.add(identity);
+    this.log(`recording ${live.recordingId}: ${identity} is still not being captured`);
+    this.deps.onNotCaptured?.(campaignId, live.recordingId, identity);
   }
 
   /**
@@ -926,3 +1039,6 @@ export class RecordingCapture {
     }
   }
 }
+
+/** The queue a stop's work runs in: its own, not the table's (see `tick`). */
+const stopQueue = (recordingId: string): string => `stop:${recordingId}`;

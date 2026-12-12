@@ -291,6 +291,21 @@ if (isEntryPoint) {
         return character?.name ?? (await store.getUser(accountId))?.displayName ?? accountId;
       },
       log: (line) => console.log(`[recording] ${line}`),
+      // Someone who heard the start cue has not been captured for a minute (Egress busy or failing): the table is told,
+      // so nobody believes a voice is in the record when it is not (second review, 2026-12-12). The server keeps trying.
+      onNotCaptured: (campaignId, _recordingId, accountId) =>
+        void (async () => {
+          const membership = await store.getMembership(campaignId, accountId);
+          const character = membership?.activeCharacterId
+            ? await store.getCharacter(membership.activeCharacterId)
+            : undefined;
+          const name =
+            character?.name ?? (await store.getUser(accountId))?.displayName ?? 'Someone';
+          await hub.postNotice(
+            campaignId,
+            `${name}'s voice is not being recorded yet: the server is still trying.`,
+          );
+        })().catch(() => undefined),
       // The saved recording state is the truth after a restart (2026-12-12): the flag comes back from it, carrying on
       // only if audio capture never stopped, otherwise paused for the DM to resume. The table is told in its chat.
       onRestored: (r) => {
