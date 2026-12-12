@@ -31,3 +31,7 @@ export const DEVICE_POLL_MAX_FAILURES = 5;
 export const REFRESH_COALESCE_MS = 1500;
 /** How many handout pictures a window keeps in memory (each is a whole file as a data URL); the oldest go first. */
 export const HANDOUT_PICTURE_CACHE = 12;
+/** The handouts list shows each picture at most this wide; the small copy is what is kept (handoutPicture.ts). */
+export const HANDOUT_THUMB_PX = 480;
+/** How many of those small copies a window keeps. */
+export const HANDOUT_THUMB_CACHE = 64;

@@ -1,4 +1,4 @@
-import { HANDOUT_PICTURE_CACHE } from '../consts/index.js';
+import { HANDOUT_PICTURE_CACHE, HANDOUT_THUMB_CACHE, HANDOUT_THUMB_PX } from '../consts/index.js';
 import { campaignFile } from './tauriBridge.js';
 
 /**
@@ -7,9 +7,13 @@ import { campaignFile } from './tauriBridge.js';
  */
 const cache = new Map<string, Promise<string>>();
 
+/** Small copies for the handouts list, by handout: a few KB each, so many more are kept than full pictures. */
+const thumbs = new Map<string, Promise<string>>();
+
 /** Forget a handout's cached pictures (their positions changed, or one was removed). */
 export function forgetHandoutPictures(id: string): void {
   for (const key of [...cache.keys()]) if (key.startsWith(`${id}:`)) cache.delete(key);
+  thumbs.delete(id);
 }
 
 /** One of a handout's files as a data URL, kept while it is among the last {@link HANDOUT_PICTURE_CACHE} used. */
@@ -32,7 +36,54 @@ export function handoutPicture(
   return found;
 }
 
+/**
+ * A handout's first picture made small (at most {@link HANDOUT_THUMB_PX} wide) for the handouts list (second review,
+ * 2026-12-12). The full file is fetched once and shrunk here; only the small copy is kept, outside the full-picture
+ * cache, so a list of maps holds a few KB per map instead of whole files, and opening one in the viewer is unaffected.
+ * Anything that is not a picture, or that cannot be shrunk, is passed on as it came.
+ */
+export function handoutThumbnail(
+  id: string,
+  fetchFile: (path: string) => Promise<string> = campaignFile,
+  shrink: (dataUrl: string) => Promise<string> = shrinkPicture,
+): Promise<string> {
+  let found = thumbs.get(id);
+  if (found) {
+    thumbs.delete(id);
+    thumbs.set(id, found);
+    return found;
+  }
+  found = fetchFile(`handouts/${id}/files/0`).then((full) =>
+    full.startsWith('data:image/') ? shrink(full).catch(() => full) : full,
+  );
+  thumbs.set(id, found);
+  found.catch(() => thumbs.delete(id));
+  while (thumbs.size > HANDOUT_THUMB_CACHE) thumbs.delete(thumbs.keys().next().value as string);
+  return found;
+}
+
+/** Shrinks a picture (a data URL) to at most {@link HANDOUT_THUMB_PX} wide, as a JPEG data URL. */
+async function shrinkPicture(dataUrl: string): Promise<string> {
+  const image = new Image();
+  image.src = dataUrl;
+  await image.decode();
+  if (image.naturalWidth <= HANDOUT_THUMB_PX) return dataUrl;
+  const scale = HANDOUT_THUMB_PX / image.naturalWidth;
+  const canvas = document.createElement('canvas');
+  canvas.width = HANDOUT_THUMB_PX;
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  if (!context) return dataUrl;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
 /** How many pictures are held (tests). */
 export function cachedHandoutPictures(): number {
   return cache.size;
+}
+
+/** How many list thumbnails are held (tests). */
+export function cachedHandoutThumbnails(): number {
+  return thumbs.size;
 }

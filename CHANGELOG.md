@@ -111,9 +111,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
   operator can retry it.
 - **History opens fast however many sessions a campaign has.** The session list, search and the weekly email read the
   summaries in one go instead of every summary's full text one session at a time. The app also refreshes the list once
-  per burst of changes, not after every reconnect, and not at all while its window is hidden.
+  per burst of changes, not after every reconnect, and not at all while its window is hidden. Opening a session reads
+  only the part of its timeline it shows.
 - **Handout pictures use far less memory.** A window keeps the last 12 pictures instead of every one opened for as long
-  as the app runs, and the handouts list loads a picture only when it scrolls into view.
+  as the app runs. The handouts list loads a picture only when it scrolls into view, and keeps a small copy (480 pixels
+  wide) instead of the whole file. Opening a handout still shows it at full size.
 - **Recall finds a smaller campaign's passages by meaning on a server with several campaigns**, and editing DM notes
   or a handout no longer re-reads and re-indexes every PDF: only what changed is indexed again.
 - **Whispers stay in the app after a reconnect at a busy table** (they went missing after 200 lines of table chat).

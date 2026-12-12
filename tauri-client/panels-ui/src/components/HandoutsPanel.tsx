@@ -25,7 +25,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount } from '../hooks/useAccount.js';
 import { useCampaignQuery } from '../hooks/useCampaignQuery.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
-import { handoutPicture } from '../lib/handoutPicture.js';
+import { handoutThumbnail } from '../lib/handoutPicture.js';
 import {
   allTags,
   filtersFor,
@@ -71,7 +71,8 @@ function Picture({ id, title, count }: { id: string; title: string; count: numbe
   useEffect(() => {
     if (!seen) return;
     let cancelled = false;
-    handoutPicture(id, 0).then(
+    // A small copy: the list never holds whole map files (the viewer window fetches the full picture).
+    handoutThumbnail(id).then(
       (s) => !cancelled && setSrc(s),
       () => !cancelled && setFailed(true),
     );

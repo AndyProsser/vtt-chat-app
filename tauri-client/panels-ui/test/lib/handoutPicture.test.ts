@@ -21,3 +21,31 @@ describe('handoutPicture', () => {
     expect(fetched.filter((p) => p.includes('/h0/'))).toHaveLength(2);
   });
 });
+
+describe('handoutThumbnail', () => {
+  it('keeps only the small copy, passes on what is not a picture, and is forgotten with the handout', async () => {
+    const { handoutThumbnail, cachedHandoutThumbnails, forgetHandoutPictures } =
+      await import('../../src/lib/handoutPicture.js');
+    let fetches = 0;
+    const fetchPicture = async () => {
+      fetches += 1;
+      return 'data:image/png;base64,BIG';
+    };
+    const shrink = async () => 'data:image/jpeg;base64,small';
+    expect(await handoutThumbnail('map', fetchPicture, shrink)).toBe(
+      'data:image/jpeg;base64,small',
+    );
+    expect(await handoutThumbnail('map', fetchPicture, shrink)).toBe(
+      'data:image/jpeg;base64,small',
+    );
+    expect(fetches).toBe(1);
+    expect(await handoutThumbnail('doc', async () => 'data:application/pdf;base64,X', shrink)).toBe(
+      'data:application/pdf;base64,X',
+    );
+    expect(
+      await handoutThumbnail('odd', fetchPicture, async () => Promise.reject(new Error('no'))),
+    ).toBe('data:image/png;base64,BIG');
+    forgetHandoutPictures('map');
+    expect(cachedHandoutThumbnails()).toBe(2);
+  });
+});
