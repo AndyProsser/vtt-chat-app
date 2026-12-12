@@ -51,6 +51,7 @@ import {
   MemoryTableStore,
   PostgresSoundStore,
   PostgresTableStore,
+  RowPruner,
 } from './lib/index.js';
 import {
   MemoryRecordsStore,
@@ -351,6 +352,23 @@ if (isEntryPoint) {
     setTimeout(sweepHandouts, 90_000).unref();
     setInterval(sweepHandouts, 24 * 3_600_000).unref();
   }
+  // Rows nobody can use any more (old sessions and links, read notifications, finished jobs) are deleted daily, so a
+  // server that runs for years does not keep every one (24/7 review, 2026-12-12). Limits: rowPruner.ts.
+  const pruner = new RowPruner({
+    store,
+    schedule,
+    ...(pool ? { jobs: new PostgresJobQueue(pool) } : {}),
+  });
+  const prune = () =>
+    void pruner
+      .prune()
+      .then((r) => {
+        const total = r.sessions + r.magicLinks + r.notifications + r.jobs;
+        if (total > 0) console.log('[backend] pruned old rows', r);
+      })
+      .catch((error: unknown) => console.error('[backend] pruning old rows failed', error));
+  setTimeout(prune, 120_000).unref();
+  setInterval(prune, 24 * 3_600_000).unref();
   // Keep the client update feed in step with GitHub releases (UPDATES_SOURCE): once shortly after start, then every
   // 6 hours. A failure (GitHub unreachable, a file that does not verify) is logged and the current feed keeps serving.
   if (config.updatesSync) {

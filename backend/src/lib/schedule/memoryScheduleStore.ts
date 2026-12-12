@@ -71,4 +71,11 @@ export class MemoryScheduleStore implements ScheduleStore {
   markPushed = async (ids: string[], at: number) => {
     for (const n of this.notifications) if (ids.includes(n.id)) n.pushedAt = at;
   };
+  pruneNotifications = async (readBefore: number) => {
+    const before = this.notifications.length;
+    this.notifications = this.notifications.filter(
+      (n) => n.readAt === null || n.readAt >= readBefore,
+    );
+    return before - this.notifications.length;
+  };
 }

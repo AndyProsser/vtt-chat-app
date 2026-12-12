@@ -198,6 +198,34 @@ describe('sign-in, sessions and revocation', () => {
     await rejects(w.accounts.authenticate(sessionToken), 'session_invalid');
   });
 
+  it('writes a ping at most once a minute, so busy requests do not rewrite the row', async () => {
+    const { sessionToken } = await w.accounts.signInWithPassword(user.email, PASSWORD);
+    const first = await w.accounts.authenticate(sessionToken, { ping: true });
+    w.clock.advance(30_000);
+    const soon = await w.accounts.authenticate(sessionToken, { ping: true });
+    expect(soon.session.lastSeenAt).toBe(first.session.lastSeenAt);
+    w.clock.advance(31_000);
+    const later = await w.accounts.authenticate(sessionToken, { ping: true });
+    expect(later.session.lastSeenAt).toBe(w.clock.time);
+    expect((await w.store.getSession(later.session.id))?.lastSeenAt).toBe(w.clock.time);
+  });
+
+  it('prunes revoked and long-idle sessions and expired links, and keeps live ones', async () => {
+    const live = await w.accounts.signInWithPassword(user.email, PASSWORD);
+    const gone = await w.accounts.signInWithPassword(user.email, PASSWORD);
+    await w.accounts.requestMagicLink(user.email, 'signin');
+    const before = (await w.store.listSessionsForUser(user.id)).length;
+    w.clock.advance(DAY_MS);
+    const cutoff = w.clock.time;
+    w.clock.advance(DAY_MS);
+    await w.accounts.authenticate(live.sessionToken, { ping: true });
+    const result = await w.store.pruneSignIns({ sessionsBefore: cutoff, linksBefore: cutoff });
+    expect(result.sessions).toBe(before - 1);
+    expect(result.magicLinks).toBe(1);
+    await expect(w.accounts.authenticate(live.sessionToken)).resolves.toBeDefined();
+    await rejects(w.accounts.authenticate(gone.sessionToken), 'session_invalid');
+  });
+
   it('honours a changed offline limit', async () => {
     await w.store.putSettings({ ...(await w.store.getSettings()), offlineLimitDays: 2 });
     const { sessionToken } = await w.accounts.signInWithPassword(user.email, PASSWORD);

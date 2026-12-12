@@ -58,6 +58,15 @@ export interface Store {
 
   getMagicLinkByHash(tokenHash: string): Promise<MagicLink | undefined>;
   putMagicLink(link: MagicLink): Promise<void>;
+  /**
+   * Deletes sign-in rows nobody can use any more, so the tables stop growing (24/7 review, 2026-12-12):
+   * sessions revoked or last seen before `sessionsBefore`, and magic links that expired before
+   * `linksBefore`. Returns how many of each went.
+   */
+  pruneSignIns(cutoffs: {
+    sessionsBefore: number;
+    linksBefore: number;
+  }): Promise<{ sessions: number; magicLinks: number }>;
 
   putDeviceRequest(request: DeviceRequest): Promise<void>;
   getDeviceRequest(id: string): Promise<DeviceRequest | undefined>;

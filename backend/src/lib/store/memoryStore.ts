@@ -128,6 +128,24 @@ export class MemoryStore implements Store {
   putMagicLink = async (link: MagicLink): Promise<void> => {
     this.data.magicLinks.set(link.id, copy(link));
   };
+  pruneSignIns = async (c: { sessionsBefore: number; linksBefore: number }) => {
+    let sessions = 0;
+    let magicLinks = 0;
+    for (const [id, s] of this.data.sessions) {
+      const revokedLongAgo = s.revokedAt !== null && s.revokedAt < c.sessionsBefore;
+      if (revokedLongAgo || s.lastSeenAt < c.sessionsBefore) {
+        this.data.sessions.delete(id);
+        sessions += 1;
+      }
+    }
+    for (const [id, l] of this.data.magicLinks) {
+      if (l.expiresAt < c.linksBefore) {
+        this.data.magicLinks.delete(id);
+        magicLinks += 1;
+      }
+    }
+    return { sessions, magicLinks };
+  };
 
   putDeviceRequest = async (request: DeviceRequest): Promise<void> => {
     this.data.deviceRequests.set(request.id, copy(request));

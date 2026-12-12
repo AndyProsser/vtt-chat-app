@@ -381,6 +381,20 @@ export class PostgresStore implements Store {
     );
   }
 
+  async pruneSignIns(c: {
+    sessionsBefore: number;
+    linksBefore: number;
+  }): Promise<{ sessions: number; magicLinks: number }> {
+    const sessions = await this.db.query(
+      'DELETE FROM sessions WHERE revoked_at < $1 OR last_seen_at < $1',
+      [c.sessionsBefore],
+    );
+    const links = await this.db.query('DELETE FROM magic_links WHERE expires_at < $1', [
+      c.linksBefore,
+    ]);
+    return { sessions: sessions.rowCount ?? 0, magicLinks: links.rowCount ?? 0 };
+  }
+
   async putDeviceRequest(d: DeviceRequest): Promise<void> {
     await this.db.query(
       `INSERT INTO device_requests (id, user_code_hash, poll_secret_hash, device_label, request_ip,

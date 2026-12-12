@@ -27,6 +27,9 @@ import {
 import { cleanDeviceLabel } from './deviceLabel.js';
 import { parseDeviceInfo } from './deviceInfo.js';
 
+/** How often a session's last-seen time is written at most (every signed-in request pings). */
+const SEEN_WRITE_EVERY_MS = MINUTE_MS;
+
 export interface Clock {
   now(): number;
 }
@@ -331,7 +334,9 @@ export class AccountService {
     const user = await this.store.getUser(session.userId);
     if (!user) throw new DomainError('session_invalid');
 
-    if (options.ping) {
+    // Every signed-in request pings, so the write is held to once a minute per session: the
+    // offline limit is counted in days, and a row rewritten on every request bloats the table.
+    if (options.ping && now - session.lastSeenAt >= SEEN_WRITE_EVERY_MS) {
       const touched = { ...session, lastSeenAt: now };
       await this.store.putSession(touched);
       return { user, session: touched, previousSeenAt: session.lastSeenAt };

@@ -63,4 +63,6 @@ export interface ScheduleStore {
   /** Not yet sent to a live socket, oldest first. */
   unpushedNotifications(limit: number): Promise<Notification[]>;
   markPushed(ids: string[], at: number): Promise<void>;
+  /** Deletes notifications read before `readBefore`; unread ones are kept however old. Returns the count. */
+  pruneNotifications(readBefore: number): Promise<number>;
 }

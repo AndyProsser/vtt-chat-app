@@ -187,4 +187,11 @@ export class PostgresScheduleStore implements ScheduleStore {
       at,
     ]);
   }
+
+  async pruneNotifications(readBefore: number): Promise<number> {
+    const result = await this.pool.query('DELETE FROM notifications WHERE read_at < $1', [
+      readBefore,
+    ]);
+    return result.rowCount ?? 0;
+  }
 }
