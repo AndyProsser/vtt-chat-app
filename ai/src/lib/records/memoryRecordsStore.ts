@@ -55,6 +55,9 @@ export class MemoryRecordsStore implements RecordsStore {
   notifyAudioPurgeSoon = async (recordingId: string, purgeAt: number) =>
     void this.audioPurgeNotices.push({ recordingId, purgeAt });
   notifySummaryReady = async (recordingId: string) => void this.notified.push(recordingId);
+  readonly failedNotified: string[] = [];
+  notifyProcessingFailed = async (recordingId: string) =>
+    void this.failedNotified.push(recordingId);
   addRecordingEvent = async (e: RecordingEvent) => void this.events.push({ ...e });
   listRecordingEvents = async (recordingId: string) =>
     this.events.filter((e) => e.recordingId === recordingId).map((e) => ({ ...e }));

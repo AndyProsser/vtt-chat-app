@@ -16,6 +16,7 @@ import type { LlmUsage } from '../../consts/claude.js';
 import { describeJobModels, type LocalModelNames } from '../jobModels.js';
 import { chatUtterances, mergeTimeline } from '../chat.js';
 import { formatTranscript } from '../format.js';
+import { CANCELLED_MESSAGE } from '../jobs/queue.js';
 import type { JobHandler } from '../jobs/worker.js';
 import { mergeTranscripts } from '../merge.js';
 import { buildWhisperPrompt, correctSegments } from '../vocabulary.js';
@@ -895,8 +896,14 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       }
     },
 
-    onGiveUp: async (job) => {
-      if (job.recordingId) await deps.records.setRecordingStatus(job.recordingId, 'failed');
+    onGiveUp: async (job, error) => {
+      if (!job.recordingId) return;
+      await deps.records.setRecordingStatus(job.recordingId, 'failed');
+      // The DM is told, unless the operator cancelled it on purpose (second review, 2026-12-12).
+      if (error !== CANCELLED_MESSAGE)
+        await deps.records.notifyProcessingFailed?.(job.recordingId, now()).catch((e: unknown) => {
+          log(`${job.recordingId}: could not store the "processing failed" notification: ${String(e)}`);
+        });
     },
   };
 }

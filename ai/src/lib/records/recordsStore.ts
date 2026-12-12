@@ -63,6 +63,11 @@ export interface RecordsStore {
    * delivered live if they are connected and in their next snapshot if not. Safe to call twice.
    */
   notifySummaryReady(recordingId: string, at: number): Promise<void>;
+  /**
+   * Tells the campaign's DM that a session could not be processed and that later sessions of the table wait for it
+   * (second review, 2026-12-12: until then only the history list said "processing failed"). Optional for fakes.
+   */
+  notifyProcessingFailed?(recordingId: string, at: number): Promise<void>;
 
   // --- Reading history (the records API) ---
   /** A campaign's recordings, newest first. */

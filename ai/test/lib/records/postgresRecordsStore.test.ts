@@ -43,6 +43,59 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('PostgresRecordsStore', () => {
     await db?.close();
   });
 
+  it('reads every listed session\u2019s summary openings and audio counts in one go', async () => {
+    const summary = (kind: 'session' | 'dm-only', text: string) => ({
+      recordingId,
+      kind,
+      subject: '',
+      visibility: kind === 'session' ? ('members' as const) : ('dm' as const),
+      text,
+      modelCalls: 1,
+      createdAt: 3,
+    });
+    await store.putSummary(summary('session', `  # The Drowned Crypt\n${'long tale '.repeat(500)}`));
+    await store.putSummary(summary('dm-only', 'brief'));
+    const heads = await store.listSummaryHeads([recordingId, randomUUID()]);
+    expect(heads.map((h) => h.kind).sort()).toEqual(['dm-only', 'session']);
+    const tale = heads.find((h) => h.kind === 'session')!;
+    expect(tale.text.startsWith('# The Drowned Crypt')).toBe(true);
+    expect(tale.text.length).toBe(400);
+    expect(await store.listSummaryHeads([])).toEqual([]);
+
+    const a = track();
+    await store.putTrack(a);
+    await store.putTrack(track());
+    await store.markTrackPurged(a.id, 9);
+    expect(await store.countTrackAudio([recordingId])).toEqual(
+      new Map([[recordingId, { tracks: 2, purged: 1 }]]),
+    );
+  });
+
+  it('tells only the DM that a session could not be processed', async () => {
+    const campaignId = (await store.getRecording(recordingId))!.campaignId;
+    const user = async (role: 'dm' | 'player') => {
+      const id = randomUUID();
+      await db.pool.query(
+        `INSERT INTO users (id, email, display_name, consent_version, consent_at, created_at)
+         VALUES ($1, $2, 'x', 'v1', 1, 1)`,
+        [id, `${id}@example.test`],
+      );
+      await db.pool.query(
+        'INSERT INTO memberships (campaign_id, user_id, role, joined_at) VALUES ($1, $2, $3, 1)',
+        [campaignId, id, role],
+      );
+      return id;
+    };
+    const dm = await user('dm');
+    await user('player');
+    await store.notifyProcessingFailed(recordingId, 7);
+    const { rows } = await db.pool.query(
+      `SELECT user_id, kind FROM notifications WHERE data->>'recordingId' = $1`,
+      [recordingId],
+    );
+    expect(rows).toEqual([{ user_id: dm, kind: 'summary.failed' }]);
+  });
+
   it('round-trips a transcript with its offsets and marks the track transcribed', async () => {
     const t = track({ startOffsetMs: 2500 });
     await store.putTrack(t);

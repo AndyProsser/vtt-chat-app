@@ -296,6 +296,18 @@ export class PostgresRecordsStore implements RecordsStore {
     );
   }
 
+  async notifyProcessingFailed(recordingId: string, at: number): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO notifications (id, user_id, campaign_id, kind, title, body, data, created_at)
+       SELECT gen_random_uuid(), m.user_id, r.campaign_id, 'summary.failed', 'A session could not be processed',
+              'Its recording is kept. The server''s operator can retry it (vtt-admin jobs); later sessions of this table wait until then.',
+              jsonb_build_object('recordingId', r.id::text), $2
+         FROM recordings r JOIN memberships m ON m.campaign_id = r.campaign_id AND m.role = 'dm'
+        WHERE r.id = $1`,
+      [recordingId, at],
+    );
+  }
+
   async listRecordingsForCampaign(campaignId: string): Promise<Recording[]> {
     try {
       const { rows } = await this.pool.query<Row>(

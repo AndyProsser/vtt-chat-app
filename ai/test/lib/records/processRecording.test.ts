@@ -2,7 +2,7 @@ import { DEFAULT_AI_SETTINGS, setAiSetting } from '@vtt-chat-app/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Job, Recording, RecordingTrack, Segment } from '../../../src/types/index.js';
-import { MemoryJobQueue } from '../../../src/lib/jobs/queue.js';
+import { CANCELLED_MESSAGE, MemoryJobQueue } from '../../../src/lib/jobs/queue.js';
 import type { Rung } from '../../../src/lib/quality/ladder.js';
 import { buildJobProviders } from '../../../src/lib/providers/fromSettings.js';
 import { processNext } from '../../../src/lib/jobs/worker.js';
@@ -86,6 +86,14 @@ beforeEach(async () => {
 });
 
 describe('process-recording handler', () => {
+  it('tells the DM when a session fails for good, but not when the operator cancelled it', async () => {
+    await handler().onGiveUp?.(job(), 'whisper crashed');
+    expect((await records.getRecording(REC))?.status).toBe('failed');
+    expect(records.failedNotified).toEqual([REC]);
+    await handler().onGiveUp?.(job(), CANCELLED_MESSAGE);
+    expect(records.failedNotified).toEqual([REC]);
+  });
+
   it('asks the gate before every model call and before each track is dispatched', async () => {
     let asked = 0;
     await handler({
