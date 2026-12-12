@@ -15,6 +15,17 @@ x-healthcheck: &healthcheck
   start_period: 60s
   start_interval: 2s
 
+# Logs are rotated (2026-12-12). Docker's default driver keeps every line a container prints, forever: on a server left
+# running, LiveKit, Egress and the worker's progress lines slowly fill the disk, and a full disk stops Postgres and the
+# recorder. The `local` driver compresses and rotates: at most 5 files of 20 MB per container (about 100 MB, less once
+# compressed). `docker compose logs` works as before. A running container keeps its old driver until it is recreated,
+# which the next `docker compose up -d` does by itself.
+x-logging: &logging
+  driver: local
+  options:
+    max-size: 20m
+    max-file: '5'
+
 # Every container gives up what it does not need (2026-11-17): no Linux capabilities beyond the few a service adds
 # back by name, and no gaining privileges through setuid programs. A bug in one service then has less to work with.
 x-hardened: &hardened
@@ -39,6 +50,7 @@ services:
     # Our own build of postgres:18-alpine with pgvector (Recall, 0.8.0; postgres.Dockerfile): same data layout, so an
     # existing volume needs nothing but the image swap.
     image: ${VTT_REGISTRY:-ghcr.io/andyprosser}/vtt-chat-postgres:${VTT_VERSION:-latest}
+    logging: *logging
     restart: unless-stopped
     environment:
       POSTGRES_USER: vtt
@@ -56,6 +68,7 @@ services:
     # Valkey holds only ephemeral state (chat replay, LiveKit rooms), so there is nothing to migrate
     # (docs/architecture/DEPENDENCY-VERSIONS.md).
     image: valkey/valkey:9.1.4-alpine
+    logging: *logging
     restart: unless-stopped
     # LiveKit runs on the host network (below) and reaches Valkey through this loopback-only port.
     ports: ['127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379']
@@ -71,6 +84,7 @@ services:
     # this checkout instead and tags it with the same name. VTT_VERSION is a release line (e.g. 0.3: newest
     # patch, never a new minor) or an exact version; setup.sh writes the line this checkout belongs to.
     image: ${VTT_REGISTRY:-ghcr.io/andyprosser}/vtt-chat-backend:${VTT_VERSION:-latest}
+    logging: *logging
     build:
       context: ../..
       dockerfile: infra/compose/backend.Dockerfile
@@ -159,6 +173,7 @@ services:
     # NET_BIND_SERVICE only matters if you move a port (for example TURN) below 1024.
     cap_add: [DAC_READ_SEARCH, NET_BIND_SERVICE]
     image: livekit/livekit-server:${LIVEKIT_VERSION:-v1.13.11}
+    logging: *logging
     restart: unless-stopped
     network_mode: host
     command: ['--config', '/etc/livekit.yaml']
@@ -175,6 +190,7 @@ services:
     cpu_shares: 2048
     profiles: [records, records-remote]
     image: livekit/egress:${EGRESS_VERSION:-v1.15.0}
+    logging: *logging
     restart: unless-stopped
     network_mode: host
     # Config comes from the environment, not a file: the container runs as uid 1001 and a
@@ -214,6 +230,7 @@ services:
     # Upstream publishes only a moving `main` tag, so the default is the exact build this release was tested with
     # (2026-11-14). WHISPER_IMAGE in .env overrides it.
     image: ${WHISPER_IMAGE:-ghcr.io/ggml-org/whisper.cpp@sha256:203ed2a39087406689e78ea5a664fef7ae596ee548f3323a4ffc63169da84933}
+    logging: *logging
     restart: unless-stopped
     # whisper-start.sh fetches the model into the volume when it is missing (first start only: small.en, quantised, ~190 MB,
     # the measured CPU default; English only, so for another language set WHISPER_MODEL_FILE=ggml-small-q5_1.bin and
@@ -251,6 +268,7 @@ services:
     profiles: [records]
     # A fixed version, the one this release was tested with: `latest` meant every update could bring a different Ollama.
     image: ollama/ollama:${OLLAMA_VERSION:-0.40.19}
+    logging: *logging
     restart: unless-stopped
     volumes: [ollama-data:/root/.ollama]
     environment:
@@ -282,6 +300,7 @@ services:
     cpu_shares: 512
     profiles: [records, records-remote]
     image: ${VTT_REGISTRY:-ghcr.io/andyprosser}/vtt-chat-worker:${VTT_VERSION:-latest}
+    logging: *logging
     build:
       context: ../..
       dockerfile: infra/compose/backend.Dockerfile
@@ -334,6 +353,7 @@ services:
     # Caddy with the Cloudflare DNS module (certificates through the DNS challenge need no inbound 80/443); same as the stock
     # caddy:2 otherwise. `docker compose up --build` builds it from caddy.Dockerfile.
     image: ${VTT_REGISTRY:-ghcr.io/andyprosser}/vtt-chat-caddy:${VTT_VERSION:-latest}
+    logging: *logging
     build:
       context: .
       dockerfile: caddy.Dockerfile
@@ -370,6 +390,7 @@ services:
     <<: *hardened
     profiles: [tunnel]
     image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-2026.11.1}
+    logging: *logging
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:

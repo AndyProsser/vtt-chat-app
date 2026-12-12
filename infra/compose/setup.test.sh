@@ -45,6 +45,10 @@ grep -q 'cap_drop: \[ALL\]' "$src/compose.yml" || fail "compose.yml no longer dr
 [[ $(grep -c -- '--cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER' "$src/restore.sh") == 2 ]] || fail "restore.sh must add CHOWN, DAC_OVERRIDE and FOWNER to both volume writers"
 # 0.7.0: Postgres 18 and Valkey 9.1.4, and the way an instance on 17 is moved over
 # 0.8.0: our own Postgres 18 Alpine image with pgvector (Recall). Alpine, so existing volumes keep their collation.
+# 0.8.4: every service's logs are rotated (Docker's default keeps them forever and fills the disk)
+services=$(awk '/^services:/{on=1;next} /^[a-z]/{on=0} on && /^  [a-z-]+:$/' "$src/compose.yml" | wc -l)
+rotated=$(grep -c '^    logging: \*logging$' "$src/compose.yml")
+[[ $services -gt 0 && $services == "$rotated" ]] || fail "every service in compose.yml must use the rotated log settings ($rotated of $services do)"
 grep -q 'vtt-chat-postgres:' "$src/compose.yml" || fail "compose.yml must run the vtt-chat-postgres image (pgvector)"
 grep -q '^FROM postgres:18-alpine' "$src/postgres.Dockerfile" || fail "postgres.Dockerfile must build FROM postgres:18-alpine"
 grep -q '^ARG PGVECTOR_VERSION=v0\.8\.7' "$src/postgres.Dockerfile" || fail "postgres.Dockerfile must pin PGVECTOR_VERSION v0.8.7"
