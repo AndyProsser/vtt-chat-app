@@ -115,12 +115,10 @@ fn rms_db(x: &[f32]) -> f64 {
     10.0 * (sum / x.len().max(1) as f64).max(1e-20).log10()
 }
 
-/// How much the tail moved against the voice, in dB. Positive is more room.
-///
-/// The two windows are read after lining `output` up with `input` by cross-correlation over the burst, so a
-/// stage's delay (WebRTC, RNNoise's 10 or 20 ms) does not read as a change of shape.
-fn tail_change(input: &[f32], output: &[f32]) -> f64 {
-    let lag = (0..4_800)
+/// Lines `output` up with `input` by cross-correlation over the burst, so a stage's delay (WebRTC, RNNoise's
+/// 10 or 20 ms) does not read as a change of shape.
+fn lag(input: &[f32], output: &[f32]) -> usize {
+    (0..4_800)
         .max_by(|a, b| {
             let c = |l: usize| -> f32 {
                 (9_600..19_200)
@@ -129,16 +127,27 @@ fn tail_change(input: &[f32], output: &[f32]) -> f64 {
             };
             c(*a).total_cmp(&c(*b))
         })
-        .unwrap_or(0);
-    let level = |x: &[f32], from: usize, to: usize| rms_db(&x[from..to]);
-    let burst = |x: &[f32]| level(x, 4_800, 14_400);
-    let tail = |x: &[f32]| level(x, 33_600, 43_200);
-    let (in_burst, in_tail) = (burst(input), tail(input));
+        .unwrap_or(0)
+}
+
+/// How much the tail moved against the voice, in dB. Positive is more room.
+fn tail_change(input: &[f32], output: &[f32], lag: usize) -> f64 {
     let out = &output[lag.min(output.len().saturating_sub(1))..];
     if out.len() < 43_200 {
         return f64::NAN;
     }
-    (tail(out) - burst(out)) - (in_tail - in_burst)
+    let burst = |x: &[f32]| rms_db(&x[4_800..14_400]);
+    let tail = |x: &[f32]| rms_db(&x[33_600..43_200]);
+    (tail(out) - burst(out)) - (tail(input) - burst(input))
+}
+
+/// The voice's own level, in dB against the input's. Louder is heard as richer, so it belongs beside the tail.
+fn level_change(input: &[f32], output: &[f32], lag: usize) -> f64 {
+    let out = &output[lag.min(output.len().saturating_sub(1))..];
+    if out.len() < 14_400 {
+        return f64::NAN;
+    }
+    rms_db(&out[4_800..14_400]) - rms_db(&input[4_800..14_400])
 }
 
 fn blocks(input: &[f32], mut f: impl FnMut(&[f32]) -> Vec<f32>) -> Vec<f32> {
@@ -162,7 +171,7 @@ fn main() {
     println!(
         "tail vs voice: input {input_tail:+.1} dB. Each row is the change in that ratio (positive = more room).\n"
     );
-    println!("{:<46}{:>9}", "stage", "tail dB");
+    println!("{:<46}{:>9}{:>10}", "stage", "tail dB", "level dB");
 
     let off = ProcessingOptions {
         echo_cancellation: false,
@@ -183,7 +192,13 @@ fn main() {
     };
 
     let row = |name: &str, output: &[f32]| {
-        println!("{:<46}{:>+9.1}", name, tail_change(&input, output));
+        let lag = lag(&input, output);
+        println!(
+            "{:<46}{:>+9.1}{:>+10.1}",
+            name,
+            tail_change(&input, output, lag),
+            level_change(&input, output, lag)
+        );
     };
 
     row("APM nothing on", &apm(&input, off));

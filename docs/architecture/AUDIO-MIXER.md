@@ -204,6 +204,10 @@ room (12 dB down, T60 0.6 s). `cargo run --release -p rust-livekit --example roo
 | Headphones chain (Light / Std / Strong) | +1.5 / +0.9 / +0.9 | -0.4 / -1.6 / -1.7 |
 | Speakers chain, Standard                | +4.0               | -0.3               |
 
+**Levels, beside the tail** (the example prints them, so "louder" is never mistaken for "richer"): on the same take
+Natural is 2.0 dB below the input, Warm 2.4 dB and Broadcast 3.2 dB, so Broadcast, the preset Andy picked by ear, is the
+**quietest** of the three rather than the loudest.
+
 **Finding.** Every stage is within about 2 dB of neutral, and a livelier room makes the chain take the tail away
 rather than add it. The chain cannot turn a dry recording into a hall, so the ambience is not reverberation the
 processing introduced. The one thing 0.8.4 did that is measured in tens of dB is the **band above 12 kHz**: with echo
