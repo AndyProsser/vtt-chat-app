@@ -177,6 +177,7 @@ export function AudioSection() {
             <SettingRow label="Voice tone">
               <Flex align="center" gap="2">
                 <ToolButton
+                  className="vtt-tool-bare"
                   label={testOpen ? 'Hide the voice test' : 'Test your voice'}
                   pressed={testOpen}
                   aria-expanded={testOpen}

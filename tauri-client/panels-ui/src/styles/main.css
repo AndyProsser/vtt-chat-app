@@ -878,6 +878,11 @@ body,
   background: color-mix(in srgb, var(--vtt-gold) 28%, transparent);
   box-shadow: inset 0 0 0 1px var(--vtt-gold);
 }
+/* An icon that should not read as a control at rest (Settings → Audio's voice test): no ring when it is off, the
+   gold ring only while it is pressed, which is how the open test shows itself. */
+.vtt-tool-bare {
+  border-color: transparent;
+}
 .vtt-loot-group {
   display: flex;
   align-items: center;
@@ -4198,7 +4203,8 @@ html.vtt-popout #root {
 }
 
 /* Settings → Audio: the voice test's rows, shown by the icon before Voice tone. The wrapper adds no box of its own, so the
-   rows keep the same layout as every other setting. */
+   rows keep the same layout as every other setting. It cannot wear a border itself (`display: contents` paints no box);
+   the border people see there is the flask's own `.vtt-tool`, which `vtt-tool-bare` clears. */
 .vtt-voice-test {
   display: contents;
 }

@@ -15,6 +15,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **The headphones switch says what it does to the room.** With it on, a headset microphone can sound very slightly
   roomy: that is the band above 12 kHz that echo cancelling used to take away along with the room's ambience, not a
   fault. The app and the Player guide now say so.
+- **The voice-test flask reads as an icon.** The button that opens the voice test (Settings → Audio, before **Voice
+  tone**) no longer wears a gold outline; the ring shows only while the test is open.
 - **Ollama is now 0.40.22** in the Compose bundle and the remote AI bundle (was 0.40.19; 0.40.20 to 0.40.22 are llama.cpp
   and MLX bumps, new models, and a fix so a malformed registry reply can no longer crash the server). Update with
   `vtt-admin updates` or by pulling the new image, and give the first load of a model afterwards time.
