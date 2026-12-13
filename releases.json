@@ -1,6 +1,13 @@
 [
   {
     "isDraft": false,
+    "isPrerelease": false,
+    "name": "v0.8.4",
+    "publishedAt": "2026-12-13T04:20:33Z",
+    "tagName": "v0.8.4"
+  },
+  {
+    "isDraft": false,
     "isPrerelease": true,
     "name": "v0.8.4-dev.4",
     "publishedAt": "2026-12-12T22:03:08Z",
