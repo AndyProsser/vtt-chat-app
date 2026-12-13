@@ -130,7 +130,8 @@ The DM can also **End Session**. The banner then shows **Stay** with a one-minut
 - **Automatic volume** keeps quiet and loud talkers at a similar level; switch it off to set your volume
   yourself.
 - **I use headphones** (Settings → Audio): switch it on if you wear headphones or a headset. It turns echo
-  cancelling off, which keeps the crisp top of your voice. Leave it off on speakers, or the table hears itself
+  cancelling off, which keeps the crisp top of your voice; the room around you comes through a little more too, so a
+  headset microphone can sound very slightly open or roomy. Leave it off on speakers, or the table hears itself
   echo. Takes effect the next time you join voice.
 - **A character's sheet**: hover a portrait for the character's quick numbers and click the card for the full details. If the character is linked to a D&D Beyond sheet, a small **link icon** at the top right of the card, and of the details, opens that sheet in your browser (on the phone, in a new tab). Anyone at the table can open anyone's linked sheet; there is no icon when none is linked.
 - **Each person's volume**: hover their portrait and use the slider, or open **Settings → Players** to set everyone in one place (up to 400%, with a reset button). It is remembered for that person on this computer, so a quiet microphone only needs fixing once.

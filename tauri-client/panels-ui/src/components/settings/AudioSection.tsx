@@ -232,9 +232,10 @@ export function AudioSection() {
               />
             </SettingRow>
             <span className="vtt-muted">
-              Turns echo cancelling off, which keeps the crisp top of your voice. Only for
-              headphones or a headset: on speakers, others would hear themselves echo. Takes effect
-              the next time you join voice.
+              Turns echo cancelling off, which keeps the crisp top of your voice. A headset
+              microphone may then sound very slightly roomy. Only for headphones or a headset: on
+              speakers, others would hear themselves echo. Takes effect the next time you join
+              voice.
             </span>
             {running && (
               <SettingRow label="Microphone volume">

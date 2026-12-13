@@ -219,6 +219,14 @@ adds a little on top of it (Natural +1.1 dB of tail, Broadcast +1.8).
 echo cancelling back on, it is that top band, and the answer is tone-shaping (a gentle high cut above 14 kHz, or a
 narrower shelf) rather than a gate; if it stays, the room is real and a downward expander keyed on level is the tool.
 
+**Conclusion (Andy, 2026-12-13).** Headset only, no speakers. With **Voice tone Off and headphones off**, the four
+presets sound consistent. With **headphones on**, a very slight "reverb" is audible and hard to place; "pretty good now".
+That is the band above 12 kHz, not time: the canceller used to take away the room's high-frequency ambience with
+everything else above 12 kHz, and that ambience is what reads as space (the tone presets are constant across the
+comparison, so they are not the cause; and the voice test applies one preset, never two). Nothing to fix — it is the
+trade the switch exists to make, it is slight, and it is now said in the app and the Player guide. A high cut above
+14 kHz in headphones mode is the lever if a real session ever makes it bothersome.
+
 ## The voice test
 
 `engine/voice_test.rs`, driven from Settings → Audio (`VoiceTestRows.tsx`). It records 5 or 10 seconds through the same capture chain a call uses (gain, WebRTC cleaning, RNNoise, with the player's saved settings) and keeps the result **just before the tone stage**, so the clip can be replayed under any preset (`render`) and the presets compared on identical audio. It runs its own short-lived input and output streams, independent of any call, and the clip is held in memory only. **Not covered:** the Opus 64 kbps encode and the network, so it shows what is sent, not exactly what a friend hears; and echo cancellation (the microphone is closed while the clip plays). The rows are hidden until the player presses the flask icon before **Voice tone** (since 0.8.0), and hiding them, or closing Settings, stops a recording or playback that is running. The panel polls the status about six times a second only while a recording or playback is running, and not while the window is hidden. Unit-tested without a sound card (`render`, the phase logic); `cargo test -p rust-livekit -- --ignored voice_test_records` runs the real devices (passed on the dev PC, which proves the streams open, not that it sounds right).

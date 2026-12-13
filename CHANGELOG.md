@@ -10,6 +10,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **The headphones switch says what it does to the room.** With it on, a headset microphone can sound very slightly
+  roomy: that is the band above 12 kHz that echo cancelling used to take away along with the room's ambience, not a
+  fault. The app and the Player guide now say so.
+
 ## [0.8.4] - 2026-12-13
 
 **Richer voice, and tales that remember the moments.** Your voice is now sent at up to 128 kbps, a new **I use
