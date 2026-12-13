@@ -272,7 +272,7 @@ services:
     cpu_shares: 256
     profiles: [records]
     # A fixed version, the one this release was tested with: `latest` meant every update could bring a different Ollama.
-    image: ollama/ollama:${OLLAMA_VERSION:-0.40.19}
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.22}
     logging: *logging
     restart: unless-stopped
     volumes: [ollama-data:/root/.ollama]
