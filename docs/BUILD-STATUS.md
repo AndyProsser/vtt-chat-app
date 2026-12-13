@@ -139,6 +139,22 @@ a spoken line apart as a `>` quote (at most 2 or 1), none when the notes hold no
 prompts' wording, and that the existing tidy, quote, length and cut steps keep a quote paragraph whole. **Not yet:** a
 real or reprocessed session read back, so whether a local model finds real moments and invents none is unknown.
 
+## Carried into 0.8.5
+
+Found in Andy's use of 0.8.4 (2026-12-13), captured and not built: [the three problems](superpowers/specs/2026-12-13-0.8.5-captured-problems.md).
+
+- **A session's title is missing seven times in eight.** The title is the tale's first line and only the bard writes
+  it (one bullet in a long prompt, `ai/src/lib/prompts.ts:426`); nothing checks for it, so History dates the session
+  instead. Seen on 8 sessions on the VM (1 titled), and in the local stress database (3 of 25 session tales headed).
+  The instruction has been in the prompt since 2026-11-21, so it is the model dropping it, not old text.
+- **The phone app in landscape is a short, wide card.** Every layout breakpoint keys on width (`phone.css:46`, `:66`);
+  a landscape phone gets the desktop card and about 40% of the height for chat. Not seen on a real phone yet, only in
+  a 700×330 browser window.
+- **Recording off while the AI is wanted.** Unset `RECORDINGS_DIR` means no capture, no rows and no jobs, and the apps
+  are never told; in the compose bundle the AI worker sits inside the `records` profile, so an operator with recording
+  off has no worker for Recall indexing or (0.8.5) lore import, though both need no recording. Seen by reading the
+  code and the compose file; not yet tried as an operator.
+
 ## Carried into 0.8.4
 
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.
