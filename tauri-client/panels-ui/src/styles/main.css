@@ -1332,12 +1332,26 @@ body,
   margin: 0.4em 0;
   padding-left: 1.4em;
 }
+/* A quote in rich text: a tale's memorable line (0.8.4), or an inscription in a handout. It is set as the app's
+   pull-quote — the shape the campaign blurb's quip uses — so it reads as a line to remember rather than as indented
+   prose: the narrative face, a little larger, on a warm tint. No side bar: the whole block is the mark. */
 .vtt-md blockquote {
-  margin: 0.5em 0;
-  padding: 2px 10px;
-  border-left: 3px solid var(--vtt-gold);
-  background: color-mix(in srgb, var(--vtt-gold) 10%, transparent);
+  margin: 0.8em 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--vtt-radius-control);
+  background: color-mix(in srgb, var(--vtt-gold) 15%, transparent);
+  font-family: var(--vtt-font-narrative);
+  font-size: 1.3em;
   font-style: italic;
+  line-height: 1.35;
+}
+/* The block's own padding is the spacing; a paragraph's margin would push it off centre. */
+.vtt-md blockquote > :first-child {
+  margin-top: 0;
+}
+.vtt-md blockquote > :last-child {
+  margin-bottom: 0;
 }
 .vtt-md hr {
   border: 0;

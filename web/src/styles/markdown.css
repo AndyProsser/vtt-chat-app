@@ -33,12 +33,25 @@
 .phone-md ol {
   padding-left: 1.4em;
 }
+/* A quote: a tale's memorable line, or an inscription. The same pull-quote as the desktop app (narrative face, a
+   little larger, on a warm tint), sized for the phone. */
 .phone-md blockquote {
-  margin: 0.8em 0;
-  padding: 0.2em 0 0.2em 12px;
-  border-left: 3px solid var(--vtt-gold);
+  margin: 0.9em 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--vtt-radius-control, 8px);
+  background: color-mix(in srgb, var(--vtt-gold) 15%, transparent);
+  font-family: var(--vtt-font-narrative);
+  font-size: 1.15em;
   font-style: italic;
-  opacity: 0.92;
+  line-height: 1.4;
+  opacity: 1;
+}
+.phone-md blockquote > :first-child {
+  margin-top: 0;
+}
+.phone-md blockquote > :last-child {
+  margin-bottom: 0;
 }
 .phone-md hr {
   border: 0;

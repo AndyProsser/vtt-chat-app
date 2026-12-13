@@ -614,6 +614,15 @@ flowchart LR
 - **The bard** never sees the transcript, only the notes. It may embellish _how_ a thing happened and may not change
   _what_ happened, who did it, or a name. Fumbles are told as proudly as feats. An unresolved thread ends the tale with
   "Next time:"; an empty one is removed.
+- **A memorable line is set apart (0.8.4).** The bard is asked for the beats the table will remember (at most three in
+  a session's tale, two in a part's or a hero's), and where the beat is a line someone said, to put it in its own
+  paragraph as a Markdown quote (`> "…"`), with the sentence before it naming who spoke: at most two such quotes in a
+  session, one in a shorter tale. A quiet session gets none, and a tale that carries no quote is not an error. Both apps
+  render that paragraph as the app's **pull-quote** — the narrative face, a little larger, on a warm tint with soft
+  corners, no side bar, the same shape as the campaign blurb's quip — so the line is found at a glance in History and in
+  Recall (`tauri-client/panels-ui/src/styles/main.css`, `.vtt-md blockquote`; `web/src/styles/markdown.css`,
+  `.phone-md blockquote`). It reads the same in the DM's brief, the scribe's notes and a handout's inscription, because
+  the rule is the Markdown blockquote everywhere, not a class only tales carry.
 - **Tales stay inside the story (0.8.4).** The table's own life (a phone ringing, a break, the Game Master or the
   players as people) is not part of a tale. The bard is told so, and after it writes, any sentence with a plainly
   real-world word (phone, computer, Game Master or the GM's name, the players, a bathroom break) is cut
