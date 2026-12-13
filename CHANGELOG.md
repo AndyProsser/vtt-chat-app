@@ -10,6 +10,20 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-13
+
+**Richer voice, and tales that remember the moments.** Your voice is now sent at up to 128 kbps, a new **I use
+headphones** switch stops echo cancelling taking the top off everyone's voice, and a 44.1 kHz headset no longer loses it
+in the conversion. The tales now look for the beats a table remembers — a natural 20 that saved the party, a spell that
+went wrong, a line someone said — and set a memorable line apart as a quote; a quiet session gets none. The DM brief now
+ends with **From earlier sessions**, built from campaign memory with no AI call. A recording survives a server restart,
+and a long session no longer loses players after a break. Operators get `vtt-admin jobs pause`, `resume`, `clear` and
+`user delete`, scheduled backups, and a server that reconnects to a dropped database instead of stopping. The app opens
+History faster, uses far less memory for handout pictures, and no longer redraws the chat when someone mutes. No protocol
+change: a 0.8.3 app works with a 0.8.4 server and the other way round. **Operators:** update the server; a small
+database update runs on its own at start, and Compose installs pick up log rotation the next time the stack is started.
+**Players:** update the app for the voice, recording and History fixes.
+
 ### Added
 
 - **AI tuning guide for operators** (`docs/guides/AI-TUNING.md`): where processing time goes, how to check the
@@ -128,6 +142,31 @@ the GitHub release notes and refuses to build a release without one. How to writ
   same moment.
 - **Background tasks say when they fail** (reminders, the weekly email, D&D Beyond sync, cleaning up unused pictures):
   one line in the server log, at most once an hour, instead of nothing.
+- **A campaign export carries each recording's consent record**, so the audit trail (who heard the start cue) travels
+  with the recording when a campaign is exported and imported again.
+
+### Known limits
+
+- **The richer voice has not been heard yet.** It was measured with a synthetic voice, so how much richer it sounds,
+  whether 128 kbps reaches the far end, and a 44.1 kHz headset on the new resampler are still to be checked on real
+  headsets.
+- **Moments in the tale has not been through a real session.** The prompts changed and the steps around them are tested,
+  but whether a local model finds the right moments, and invents none, is unknown until a session is processed or
+  reprocessed. Keeping table talk (a phone ringing, the DM as a person) out of the tales is in the same state:
+  unit-tested, not yet seen on a live table.
+- **Links to earlier sessions has not been read on a real campaign.** It is built from memory alone, and its
+  first-met date is the recording's start in UTC.
+- **A restart in the middle of a recording has not been drilled** with a real LiveKit and Egress (a `kill -9` of the
+  backend); it is unit-tested. Two tables recording at once is also untested on a real server.
+- **`jobs pause`, `jobs clear` and `user delete` work in tests, not yet on a live server**; deleting a test account is
+  the first real use. A cancelled job not holding up the table's later sessions is unit-tested only.
+- **Scheduled backups** (`--schedule`, `--keep`) write and remove their cron file in tests; the first scheduled run on a
+  real server is still to come.
+- **A misheard name with a different title added** (`Captain Pen Hollow`) still becomes a new entry rather than a
+  suggested merge, and the spelling match can pair relatives (`Lady Ashgrove` beside `Lord Ashgrave`).
+- **A session that fails for good** now tells the DM, but the table's later sessions still wait until the operator
+  retries or releases it.
+- **Global shortcuts still do nothing on Linux with Wayland**; use the tray menu.
 
 ## [0.8.3] - 2026-12-11
 

@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-11 · **Latest release:** 0.8.2 (protocol 6), tagged 2026-12-09 · **In progress:** 0.8.3 (AI quality), on `main` · **Branch:** `main`
+- **As of:** 2026-12-13 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** nothing started for 0.8.5 (lore import) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -17,7 +17,7 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
-## 0.8.4 in progress: second review fixes (built and tested in the cloud, Postgres included; not run on the VM)
+## 0.8.4, released 2026-12-13: second review fixes (built and tested in the cloud, Postgres included; not run on the VM)
 
 From the second 2026-12-12 review (leaks, slow screens, silent failures, slow queries, two tables recording at once;
 report in the project files, `reviews/2026-12-12-second-pass-review.md`). The TypeScript suites, **including the
@@ -56,7 +56,7 @@ changed. Fixed:
   (`failureLog.test.ts`); `jobs` indexes on `recording_id` and `campaign_id` (migration 0070); the session recheck
   carries on past one failure; link-stats DM ids cached 30 s per table.
 
-## 0.8.4 in progress: 24/7 fixes from the code review (built and unit-tested; not run on the VM; Rust not compiled)
+## 0.8.4, released 2026-12-13: 24/7 fixes from the code review (built and unit-tested; not run on the VM; Rust not compiled)
 
 From the 2026-12-12 review of the whole codebase for a server left running (report in the project files,
 `reviews/2026-12-12-24x7-review.md`). Fixed:
@@ -100,7 +100,7 @@ From the 2026-12-12 review of the whole codebase for a server left running (repo
 - **Chat redrew every line on any mute or presence change.** The chat now selects only names, roles and pictures.
   **Tested:** a hook test that fails with the old selector.
 
-## 0.8.4 in progress: links to earlier sessions in the DM brief (built and unit-tested; not run on the VM)
+## 0.8.4, released 2026-12-13: links to earlier sessions in the DM brief (built and unit-tested; not run on the VM)
 
 The DM brief ends with a "From earlier sessions" section, built from campaign memory with no model call
 (`ai/src/lib/earlierLinks.ts`, wired in by `ai/src/lib/records/briefLinks.ts` after the memory step). It lists, at most 8,
@@ -110,13 +110,13 @@ then the notes' order), each with its first-met date, its gist from before tonig
 knows nothing). **Not yet:** run on the VM or read by Andy on a real campaign; the first-met date is the recording's start
 in UTC.
 
-## 0.8.4 in progress: richer voice (built and unit-tested; not yet heard)
+## 0.8.4, released 2026-12-13: richer voice (built and unit-tested; not yet heard)
 
 Andy asked for voice "as rich as Discord or better" before a test session (2026-12-11). Built: every published track at 128 kbps (microphone, soundboard, character-voice track), Opus DTX off, and a windowed-sinc resampler in place of linear interpolation at the mixer engine's device edges. Detail: [AUDIO-MIXER.md](architecture/AUDIO-MIXER.md#bitrate-dtx-and-resampling-084). Client only, no wire change. **Unit-tested (dev PC, 2026-12-11):** `cargo test -p rust-livekit` 139 passed, clippy and fmt clean. The resampler: level flat to 17 kHz, aliasing removed, a fixed 0.4 ms delay, chunk sizes, a steady level, and each block comes out whole (a first version held back its look-ahead, which made the speakers pull an extra block and restart a stream's pre-roll; caught by the 44.1 kHz duplex test, fixed). **Not verified:** that it sounds richer on real headsets, that 128 kbps reaches the receiver (check the track's bitrate in a call), a 44.1 kHz headset on the new resampler, and the remaining linear paths (platform engine's character-voice capture, the DM's soundboard monitor), which are unchanged.
 
 **Thin voice (2026-12-11, same release).** Measured with `examples/voice_spectrum.rs` on the dev PC (synthetic voice): the default chain cut 8 to 15 dB at 8 to 10 kHz and 20 to 35 dB above 14 kHz, mostly WebRTC's echo canceller running at 32 kHz inside. Built: **I use headphones** (echo cancelling off, our own 80 Hz high-pass), Natural and Broadcast a little brighter, and the **Light** filter's 10 ms comb fixed. Detail: [AUDIO-MIXER.md](architecture/AUDIO-MIXER.md#thin-voice-what-the-chain-takes-away-and-headphones-084). **Unit-tested:** a 16 kHz tone passes with headphones and is cut with echo cancelling, the high-pass takes out 30 Hz and leaves 300 Hz, Light's blend is in step (failed before the fix), the presets' shapes, the setting's default and round trip, and the Settings switch. **Not heard** on real headsets; the table's measurement used a synthetic voice.
 
-## 0.8.4 in progress: jobs pause, resume and clear (built and tested; not run on the VM)
+## 0.8.4, released 2026-12-13: jobs pause, resume and clear (built and tested; not run on the VM)
 
 `vtt-admin jobs pause` / `resume` / `clear [--older-than <days>]`. The pause is a row in a new table (migration `0068`)
 that every claim checks, so it holds across worker restarts; AI jobs wait (an orphaned one too), deleting and purging
@@ -126,7 +126,7 @@ keeps), and the CLI tests (pause names a running job, `status` and `jobs list` s
 errors). **Not yet:** run on the VM (migration 0068 applying on start, a pause holding a real session across a worker
 restart).
 
-## 0.8.4 in progress: moments in the tale (built, prompts only; not run on a session)
+## 0.8.4, released 2026-12-13: moments in the tale (built, prompts only; not run on a session)
 
 The scribe's "Character moments" now names the beats to catch (a natural 20 or 1, a spell gone wrong, the table falling
 quiet) and whose they were; the tale prompts weave at most 3 (session) or 2 (chapter, character) into the story and set
