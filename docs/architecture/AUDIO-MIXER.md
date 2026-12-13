@@ -184,6 +184,37 @@ A soft limiter sits last, so a boost can never clip. The compressor's make-up ga
 
 **Not measured.** The unit tests prove the filters' gains, the compressor's evening-out, the limiter and silence. Whether Natural _sounds_ better on Andy's headset is a listening test.
 
+## Room and the tail between words (0.8.4 listening)
+
+**Why.** Andy heard a "slight echo/hall quality" in the 0.8.4 voice test, where there is no network and no
+echo path — the microphone is closed while the clip plays — so whatever he heard came from the capture chain's own
+treatment of the room. `examples/room_tail.rs` answers the direct question: does any stage lift the decay after a
+syllable relative to the voice itself? It feeds a synthetic burst plus an exponential room decay (T60 0.4 s, 18 dB down)
+through each stage and reports the tail-to-voice ratio against the input's own.
+
+**Measured (dev PC, 2026-12-13), change in tail vs voice in dB, positive = more room.** The second column is a livelier
+room (12 dB down, T60 0.6 s). `cargo run --release -p rust-livekit --example room_tail -- -18 400`.
+
+| Stage                                   | Quiet room         | Lively room        |
+| --------------------------------------- | ------------------ | ------------------ |
+| WebRTC auto gain only (headphones)      | +1.2               | +0.2               |
+| WebRTC auto gain + echo canceller       | +3.8               | +0.9               |
+| RNNoise Light / Standard / Strong       | -1.2 / -0.5 / -0.5 | -2.7 / -3.7 / -3.7 |
+| Tone Natural / Warm / Broadcast         | +0.8 / +0.6 / +1.5 | +1.1 / +1.0 / +1.8 |
+| Headphones chain (Light / Std / Strong) | +1.5 / +0.9 / +0.9 | -0.4 / -1.6 / -1.7 |
+| Speakers chain, Standard                | +4.0               | -0.3               |
+
+**Finding.** Every stage is within about 2 dB of neutral, and a livelier room makes the chain take the tail away
+rather than add it. The chain cannot turn a dry recording into a hall, so the ambience is not reverberation the
+processing introduced. The one thing 0.8.4 did that is measured in tens of dB is the **band above 12 kHz**: with echo
+cancelling on it was down 18 dB at 18 kHz and 20 to 35 dB in the default chain; in headphones mode it arrives. What
+sits up there in a close-mic recording is room air, breath and hiss, which is heard as space. The presets' upper shelf
+adds a little on top of it (Natural +1.1 dB of tail, Broadcast +1.8).
+
+**Next, before changing the chain:** the same voice test with **I use headphones** on, then off. If the hall goes with
+echo cancelling back on, it is that top band, and the answer is tone-shaping (a gentle high cut above 14 kHz, or a
+narrower shelf) rather than a gate; if it stays, the room is real and a downward expander keyed on level is the tool.
+
 ## The voice test
 
 `engine/voice_test.rs`, driven from Settings → Audio (`VoiceTestRows.tsx`). It records 5 or 10 seconds through the same capture chain a call uses (gain, WebRTC cleaning, RNNoise, with the player's saved settings) and keeps the result **just before the tone stage**, so the clip can be replayed under any preset (`render`) and the presets compared on identical audio. It runs its own short-lived input and output streams, independent of any call, and the clip is held in memory only. **Not covered:** the Opus 64 kbps encode and the network, so it shows what is sent, not exactly what a friend hears; and echo cancellation (the microphone is closed while the clip plays). The rows are hidden until the player presses the flask icon before **Voice tone** (since 0.8.0), and hiding them, or closing Settings, stops a recording or playback that is running. The panel polls the status about six times a second only while a recording or playback is running, and not while the window is hidden. Unit-tested without a sound card (`render`, the phase logic); `cargo test -p rust-livekit -- --ignored voice_test_records` runs the real devices (passed on the dev PC, which proves the streams open, not that it sounds right).
