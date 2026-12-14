@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-14 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** 0.8.5 (lore import) not started; four review fixes built and unit-tested ([detail](superpowers/specs/2026-12-14-review-triage.md)), and three problems captured for it ([detail](superpowers/specs/2026-12-13-0.8.5-captured-problems.md)) · **Branch:** `main`
+- **As of:** 2026-12-14 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** 0.8.5 (lore import) not started, and the only feature still open in Stage 16 after its checklist was audited ([detail](#2026-12-14-stage-16s-checklist-audited-against-the-code-docs-and-markers-only)); four review fixes built and unit-tested ([detail](superpowers/specs/2026-12-14-review-triage.md)), and three problems captured for it ([detail](superpowers/specs/2026-12-13-0.8.5-captured-problems.md)) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -16,6 +16,33 @@ cd tauri-client && cargo fmt --check && cargo clippy --workspace --all-targets -
 Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped: they need Postgres; the 0.7.0 run on a real Postgres 18 was 1048), ai 423 (16 skipped), shared 182, ui-kit 102, ddb 21, status 7, panels-ui 537, web 314; typecheck, lint and Prettier clean.
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
+
+## 2026-12-14: Stage 16's checklist audited against the code (docs and markers only)
+
+Before 0.8.5 started, every bullet in [Stage 16](../ROADMAP.md#stage-16-campaign-memory-protocol-6-080) that was not
+🟢 was checked against the code rather than taken on trust. Three of the four had already shipped and the markers were
+stale; nothing needed building. The suites that carry each claim were run again on the audit: the AI pipeline and the
+ranked package (102 passed; 28 skipped — the Postgres contract file needs a database), the backend's Recall marks route
+(5 passed), and the panels' `/npc` suggestions (18 passed).
+
+- **Recalling a fact makes it memory** — 🟡 → 🟢. The Recall panel's marks are recorded by `POST /recall/marks`
+  (`backend/src/lib/http/recallRoutes.ts`), and the next processing job reads them
+  (`ai/src/lib/records/processRecording.ts:408`), offers the opened passage to the memory step, and promotes them after
+  `saveMemory` (`:538`), bumping `times_recalled` per opening. A failed memory step leaves the marks for the next
+  session. Covered in `processRecording.test.ts` (memory store) and `postgresRecordsStore.test.ts` (promotion SQL).
+- **Campaign memory, grown** — 🟡 → 🟢. The glossary route serves the DM's terms and memory as one list
+  (`shared/src/types/glossary.ts`; `backend/src/lib/http/gmNotesRoutes.ts:103`), `buildMemoryPackage`
+  (`ai/src/lib/memoryPackage.ts`) ranks and budgets what the tale, the brief and the memory call receive, and DM-owned
+  entries keep their own aliases and gist (`ai/src/lib/memory.ts:338-339`, `postgresRecordsStore.ts:675-679`). The
+  roadmap said "every AI call"; the code gives the scribe the names only, on purpose (`ai/src/types/index.ts:81-85`),
+  so that line was corrected.
+- **Glossary suggestions from memory; `/npc` from the people met** — ⚪ → 🟢. `campaignVocabulary` adds learned
+  entries seen in two sessions or opened in Recall once, at rank 0.5 (`postgresRecordsStore.ts:520-541`), and the
+  composer merges the campaign's approved people into the DM's `/npc` list (`Composer.tsx:79-100`).
+- **Memory in the glossary and the lore pipeline (Step H)** — stays 🟡 and is now the only feature open in the stage.
+  The store, routes and the apply/keep path exist, but nothing calls `setProposals`, there is no `import-lore` job, and
+  there is no desktop screen, so a text or audio import waits `queued` forever (`backend/src/lib/lore/`). That is the
+  0.8.5 build.
 
 ## 2026-12-14: four fixes from the outside review (built and unit-tested)
 

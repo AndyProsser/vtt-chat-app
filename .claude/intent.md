@@ -20,6 +20,9 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
   model, and three problems captured from 0.8.4 use ([BUILD-STATUS](../docs/BUILD-STATUS.md#carried-into-085), [the three problems](../docs/superpowers/specs/2026-12-13-0.8.5-captured-problems.md)). Four small fixes joined it from the outside review
   and are **built and unit-tested (2026-12-14)**: the `/npc` Game Master mislabel, the condense call taking the repair
   ladder, a lost memory step being retried, and the model name per chunk in the worker log on a real session.
+  **Stage 16's checklist was audited against the code (2026-12-14):** three stale bullets (recall marks becoming
+  memory, memory grown, glossary suggestions/`/npc` from the people met) had shipped in 0.8.2 and are now marked done;
+  the lore pipeline is the only feature left open before 0.8.5.
 - **Outside review: triaged 2026-12-14, nothing left open in it.** Andy's independent review brief was checked against
   the code before anything was accepted: three findings were already built, two risks do not exist, and four small
   fixes went to 0.8.5 ([the triage](../docs/superpowers/specs/2026-12-14-review-triage.md)). The recording holds the
