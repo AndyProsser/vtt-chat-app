@@ -74,9 +74,7 @@ works.
   `NativeAudioSource`) and unmutes a second published track, `voice-fx`. Mute stops both and releases the
   device. A rejoin republishes the track and keeps the voice. If our microphone cannot start the app falls
   back to the normal voice rather than leaving the DM silent.
-- **Recordings** capture whatever each track carried: the DM's `voice-fx` track holds the **processed** voice
-  while an effect is on (the silent `microphone` track is recorded too). Raw-vs-processed is therefore not
-  yet a choice; keeping the raw voice would mean publishing it as a third (private) track. Decide after listening.
+- **Recordings hold the processed voice.** The mixer engine is the default, and there the effect is applied inside the one capture chain before publish (`engine/capture.rs`), so the `microphone` track the recorder copies already carries it. On the platform path the effect rides its own `voice-fx` track, which is recorded too. There is no raw-microphone archive: the archive is what the table heard, and Whisper transcribes that. **Decided 2026-12-14 (Andy, after the outside review raised it): keep it.** A raw copy would mean a third, private track and twice the disk, for a cleaner transcript that has not been the step that failed; adding it stays available if a real table's transcription turns out to suffer.
 - **UI:** the DM's Effects drawer has a Voice row; `/voice <name>`; resets to normal when voice is left.
 - **To test (needs a person):** is it intelligible and not robotic-glitchy at speaking pace; does the table
   hear it (run `npm run dev:mock`, join as the DM, and listen on a second client); latency feel; CPU while

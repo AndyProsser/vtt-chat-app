@@ -30,9 +30,9 @@ Proof, headless (`engine/processing.rs` tests): a talker plays through a simulat
 ```mermaid
 flowchart LR
   subgraph In[Capture]
-    MIC[cpal input] --> G[mic gain + level meter] --> FX[character voice] --> CL[APM clean]
+    MIC[cpal input] --> G[mic gain] --> CL[APM clean, RNNoise, tone] --> LV[level meter] --> FX[character voice]
   end
-  CL --> SRC[NativeAudioSource] --> LK((LiveKit room))
+  FX --> SRC[NativeAudioSource] --> LK((LiveKit room))
   LK --> RS[NativeAudioStream per remote track]
   subgraph Out[Playback]
     RS --> PM[playout mixer: per-player gain]
@@ -60,9 +60,9 @@ flowchart LR
 
 ## How the pieces map to the code
 
-`rust-livekit/src/engine/`: `processing` (APM wrapper), `playout` (the mixer), `capture` (gain, meter, cleaning, then the voice), `rate` (streaming resampler), `duplex` (the two sound-card callbacks as plain functions), `io` (cpal), `mixer_audio` (LiveKit glue), `local` (cues and the soundboard monitor routed into the mixer). `LiveKitClient::connect_with_backend` picks the engine; the app stores the choice in `audio.json` (with microphone volume and each person's volume).
+`rust-livekit/src/engine/`: `processing` (APM wrapper), `playout` (the mixer), `capture` (gain, cleaning, meter, then the voice), `rate` (streaming resampler), `duplex` (the two sound-card callbacks as plain functions), `io` (cpal), `mixer_audio` (LiveKit glue), `local` (cues and the soundboard monitor routed into the mixer). `LiveKitClient::connect_with_backend` picks the engine; the app stores the choice in `audio.json` (with microphone volume and each person's volume).
 
-Order inside the microphone path is gain, level, **cleaning, then the character voice**. The reverse would pitch-shift the echo and the canceller could no longer recognise it.
+Order inside the microphone path is gain, **cleaning** (WebRTC's echo cancellation, noise suppression and auto gain, then RNNoise and the voice tone), the level meter, **then the character voice** (`engine/capture.rs`). The reverse would pitch-shift the echo and the canceller could no longer recognise it. The one exception is the platform engine's character-voice capture, which applies the effect to its own microphone stream (`voice_fx/capture.rs`); the mixer path is the default.
 
 ## Sound card library: cpal 0.18
 
@@ -229,7 +229,7 @@ trade the switch exists to make, it is slight, and it is now said in the app and
 
 ## The voice test
 
-`engine/voice_test.rs`, driven from Settings → Audio (`VoiceTestRows.tsx`). It records 5 or 10 seconds through the same capture chain a call uses (gain, WebRTC cleaning, RNNoise, with the player's saved settings) and keeps the result **just before the tone stage**, so the clip can be replayed under any preset (`render`) and the presets compared on identical audio. It runs its own short-lived input and output streams, independent of any call, and the clip is held in memory only. **Not covered:** the Opus 64 kbps encode and the network, so it shows what is sent, not exactly what a friend hears; and echo cancellation (the microphone is closed while the clip plays). The rows are hidden until the player presses the flask icon before **Voice tone** (since 0.8.0), and hiding them, or closing Settings, stops a recording or playback that is running. The panel polls the status about six times a second only while a recording or playback is running, and not while the window is hidden. Unit-tested without a sound card (`render`, the phase logic); `cargo test -p rust-livekit -- --ignored voice_test_records` runs the real devices (passed on the dev PC, which proves the streams open, not that it sounds right).
+`engine/voice_test.rs`, driven from Settings → Audio (`VoiceTestRows.tsx`). It records 5 or 10 seconds through the same capture chain a call uses (gain, WebRTC cleaning, RNNoise, with the player's saved settings) and keeps the result **just before the tone stage**, so the clip can be replayed under any preset (`render`) and the presets compared on identical audio. It runs its own short-lived input and output streams, independent of any call, and the clip is held in memory only. **Not covered:** the Opus 128 kbps encode and the network, so it shows what is sent, not exactly what a friend hears; and echo cancellation (the microphone is closed while the clip plays). The rows are hidden until the player presses the flask icon before **Voice tone** (since 0.8.0), and hiding them, or closing Settings, stops a recording or playback that is running. The panel polls the status about six times a second only while a recording or playback is running, and not while the window is hidden. Unit-tested without a sound card (`render`, the phase logic); `cargo test -p rust-livekit -- --ignored voice_test_records` runs the real devices (passed on the dev PC, which proves the streams open, not that it sounds right).
 
 ## Device list on Linux
 

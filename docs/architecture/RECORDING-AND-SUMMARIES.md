@@ -50,6 +50,15 @@ flowchart LR
 5. **Anchors:** summaries reference transcript timestamps. If DM markers stay in scope **(open)**,
    chapter summaries are cut at markers; otherwise at detected topic shifts.
 
+**What a track holds (2026-12-14).** The audio the client published, not the microphone itself. The mixer
+engine's capture chain runs before publish — gain, WebRTC's echo cancellation, noise suppression and auto
+gain, RNNoise, the voice-tone EQ and limiter, the level meter, then the DM's character voice — and Egress
+copies that published track (`backend/src/lib/recording/liveKitRecorder.ts`). So **"raw" in this document
+means untranscoded, never unprocessed**, and Whisper hears the cleaned, levelled, tone-shaped voice. Kept on
+purpose (Andy, 2026-12-14, after the outside review raised it): the archive should be what the table heard. A
+raw-microphone copy would be a third private track and twice the disk; revisit only if a real table's
+transcription turns out to suffer.
+
 Job orchestration, retries and the queue live in `ai/` (backed by Postgres/Redis). A failed stage
 leaves the previous stages' output intact and is retryable from the Admin CLI without re-recording.
 
@@ -614,6 +623,11 @@ flowchart LR
 - **The bard** never sees the transcript, only the notes. It may embellish _how_ a thing happened and may not change
   _what_ happened, who did it, or a name. Fumbles are told as proudly as feats. An unresolved thread ends the tale with
   "Next time:"; an empty one is removed.
+- **Interpretation stops where the record starts (2026-12-14).** The tale may interpret: it shapes _how_ something
+  is told. Nothing else may. The notes record what was said, the DM's brief is written from them plainly (bullets,
+  no bard voice), and Recall and campaign memory quote and store rather than answer: Recall shows the passage and
+  the session it came from, and a memory entry carries the evidence behind it. This is the line the outside review
+  asked to see stated; it is how the three were already built.
 - **A memorable line is set apart (0.8.4).** The bard is asked for the beats the table will remember (at most three in
   a session's tale, two in a part's or a hero's), and where the beat is a line someone said, to put it in its own
   paragraph as a Markdown quote (`> "…"`), with the sentence before it naming who spoke: at most two such quotes in a

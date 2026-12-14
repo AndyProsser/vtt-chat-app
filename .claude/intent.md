@@ -17,7 +17,14 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
   Work on `main` from here ships in 0.8.0 unless Andy cuts a patch.
 - **Campaign memory (0.8.0, protocol 6): design approved 2026-12-04** ([the design](../docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md)): Recall (DM-only, search-only, mid-session) is the headline; spiked 2026-12-04; the [protocol 6 wire inventory](../docs/tracker/specs/2026-12-04-protocol-6-wire-inventory.md) is frozen (2026-12-04; releases 0.8.0 contract + Recall, 0.8.2 memory grows, 0.8.3 the memory stress test and its fixes, 0.8.4 moments in the tale, 0.8.5 lore import). 0.8.0 to 0.8.4 are released and **0.8.4 is closed out (2026-12-13)** (0.8.3 on 2026-12-11, the memory stress test and AI quality; 0.8.4 on 2026-12-13, richer voice,
   moments in the tale, links to earlier sessions and the 24/7 fixes); next is 0.8.5, lore import plus a faster Recall embedding
-  model, and three problems captured from 0.8.4 use ([BUILD-STATUS](../docs/BUILD-STATUS.md#carried-into-085), [the three problems](../docs/superpowers/specs/2026-12-13-0.8.5-captured-problems.md)).
+  model, and three problems captured from 0.8.4 use ([BUILD-STATUS](../docs/BUILD-STATUS.md#carried-into-085), [the three problems](../docs/superpowers/specs/2026-12-13-0.8.5-captured-problems.md)). Four small fixes joined it from the outside review
+  (2026-12-14): the `/npc` Game Master mislabel, the condense call taking the repair ladder, a lost memory step being
+  retried, and the model name per chunk in the worker log.
+- **Outside review: triaged 2026-12-14, nothing left open in it.** Andy's independent review brief was checked against
+  the code before anything was accepted: three findings were already built, two risks do not exist, and four small
+  fixes went to 0.8.5 ([the triage](../docs/superpowers/specs/2026-12-14-review-triage.md)). The recording holds the
+  processed voice, not the microphone, and stays that way (decided 2026-12-14). The next things it asks for are not
+  code: the first real table's two-question rubric, and the blind voice A/B with the players ([ROADMAP](../ROADMAP.md#from-the-outside-review-2026-12-14)).
 - **Andy will read the Bard on a real session:** the 0.8.4 tale prompts ask for the moments and set a spoken line as a
   `>` quote (styled as the app's pull-quote since 2026-12-13), but no session has been read back since; whether a local
   model finds the moments and invents none is open ([BUILD-STATUS](../docs/BUILD-STATUS.md)).

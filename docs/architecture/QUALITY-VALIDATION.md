@@ -349,3 +349,24 @@ Open: where the window setting lives for each backend (Ollama, a remote OpenAI-c
 The stress campaign (`infra/records-smoke/stress/`, eight scripted sessions with an answer key) now also scores `invented` (a name in a tale that no script, cast, glossary or DM note holds) and prints what the repair ladder did per stage. Fault drills in `ai/test/lib/quality/faults.test.ts` run the notes-and-tale path against models that loop, answer in prose, stall, or invent a temple. Results and limits are in [BUILD-STATUS](../BUILD-STATUS.md#083-in-progress-2026-12-10-ai-quality--built-and-tested-stress-run-results-below). The loader skips Whisper and its scripts are short, so a longer-session run is the next test.
 
 **Longer sessions (`--length N`).** `load <n> --length N` and `next --length N` stretch a staged session to about N times its length (1 to 50; a real weekly table is 25,000 words or more, so 10 to 25 is the range that matters). `pad.ts` only _inserts_ between the script's own lines, so every plant, scene and directive stays intact and in order. The filler is what a long table contains: dice and rules talk, turn-taking, "can you say that again?", side chatter, and now and then a return to a scene the party already visited. It is spoken by the cast, names nothing the cast lacks, and is seeded (session number and length), so a run can be repeated and the scorer's `invented` check still means something. Measured on the fixtures: 3x is about 30 to 45 minutes of talk, 10x about 1.5 to 2.5 hours, 25x about 4 to 6 hours. What to watch: time per session (does it grow faster than the length?), plants caught against the 1x baseline, `invented`, and the repair counts (more chunks mean more chances to abort or refuse). Whisper is still skipped. A run is hours; start one only on purpose.
+
+## What the ladder does not do (2026-12-14)
+
+Written down after an outside review asked whether a model switch mid-job drifts style and names, and whether the
+reviewer normalises across the seams. Neither happens:
+
+- **No consolidation pass across chunks.** Merging notes is mechanical (each section's lines in order, a repeat
+  once; `ai/src/lib/notes.ts`), and the only model pass after it is the length cut (`buildCondensePrompt`, which
+  stops if the model does not shorten). Grounding is checked **per chunk against that chunk's own text**, never
+  across chunks (`ai/src/lib/summarise.ts`). A retried chunk can therefore be written by a different rung of the
+  ladder from its neighbours, and nothing reconciles the two. Known rough edge, not scheduled; 0.8.5 adds the model
+  name to the worker log per chunk, so a stress run can show whether it actually bites.
+- **The tale is checked against the notes; the brief is not, and memory mostly is not.** The review step lists the
+  tale's sentences the notes do not support, cuts them, and rewrites once when a quarter are unsupported
+  (`ai/src/lib/quality/review.ts`). It can only improve the tale, never fail the job, and its verdict is a repair
+  count, not a label and not a queue: there is no morning review list, by design (memory asks only when unsure,
+  and asks passively).
+- **No per-call provenance.** `jobs.models` is derived from settings plus an unordered list of models that produced
+  an accepted answer; usage is summed and carries the last reporting call's model; sampling is a constant and there
+  is no seed (`ai/src/lib/jobModels.ts`, `ai/src/consts/index.ts`). So `vtt-admin jobs` can say "this job was
+  repaired by llama3.2:3b", never "chunk 7 was".
