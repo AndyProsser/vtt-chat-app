@@ -28,6 +28,12 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
   fixes went to 0.8.5 ([the triage](../docs/superpowers/specs/2026-12-14-review-triage.md)). The recording holds the
   processed voice, not the microphone, and stays that way (decided 2026-12-14). The next things it asks for are not
   code: the first real table's two-question rubric, and the blind voice A/B with the players ([ROADMAP](../ROADMAP.md#from-the-outside-review-2026-12-14)).
+- **Welcome whisper and handout read marks (0.9.0, first): designed 2026-12-14** ([the design](../docs/superpowers/specs/2026-12-14-0.9.0-welcome-and-handout-reads-design.md)).
+  Thirteen questions, every answer the recommended one: a player's first join gets a private persisted whisper (the DM's
+  note, plus a card for the campaign's one Markdown welcome handout, pinned for players and unshareable), edits never
+  resend (an explicit "send again to everyone" does), and every player's handout list marks what is read and what is new,
+  like History. It is the first 0.9.0 work, sharing protocol 7 with the memory wire items; the protocol 7 inventory is
+  written before 0.9.0 starts.
 - **Andy will read the Bard on a real session:** the 0.8.4 tale prompts ask for the moments and set a spoken line as a
   `>` quote (styled as the app's pull-quote since 2026-12-13), but no session has been read back since; whether a local
   model finds the moments and invents none is open ([BUILD-STATUS](../docs/BUILD-STATUS.md)).
