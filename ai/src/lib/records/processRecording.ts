@@ -55,6 +55,7 @@ import {
   BARD_SAMPLING,
   CONDENSE_THRESHOLD,
   MEMORY_ANSWER_TOKENS,
+  MEMORY_STEP_ATTEMPTS,
   SCRIBE_SAMPLING,
   type Sampling,
   LADDER_RETIRE_AFTER,
@@ -269,12 +270,15 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       chatUtterances(events, recording.startedAt),
     );
     const campaignName = await deps.records.campaignName(recording.campaignId);
+    // The DM's own account and name, so the prompts call the Game Master what the table calls them (2026-12-14).
+    const dm = await deps.records.campaignDm(recording.campaignId);
     // Session and DM-only; a chapter per part when it was paused; one per player's character.
     const plan = planSummaries({
       utterances,
       events,
       startedAt: recording.startedAt,
       playerIds: new Set(await deps.records.playerIds(recording.campaignId)),
+      ...(dm ? { dm } : {}),
       ...(campaignName ? { campaignName } : {}),
     });
 
@@ -629,10 +633,18 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       const key = notes.join('\u0000');
       let result = fitted.get(key);
       if (!result) {
-        result = fitNotes(async (prompt) => stripThinking(await models.scribe(prompt)), notes, {
-          context: plan.find((p) => p.kind === 'session')?.context ?? {},
-          window,
-        });
+        // The shortening call takes the same repair ladder as the notes it shortens (0.8.5): before, it went straight
+        // to the primary model, so a model that kept refusing the recap failed the job while its neighbours were idle.
+        result = fitNotes(
+          scribeLadder
+            ? (prompt) => scribeLadder.ask(prompt).then(stripThinking)
+            : async (prompt) => stripThinking(await models.scribe(prompt)),
+          notes,
+          {
+            context: plan.find((p) => p.kind === 'session')?.context ?? {},
+            window,
+          },
+        );
         fitted.set(key, result);
       }
       const done = await result;
@@ -798,12 +810,34 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       utterances.length > 0 &&
       !(await deps.records.memoryApplied(recording.id))
     ) {
-      await learn(await sessionNotes(session.context)).catch((error: unknown) => {
-        // Never silent (0.8.3): the job's repairs say so, and `vtt-admin` shows it.
-        bumpRepair('memory-lost');
-        seen.memoryNote = `memory not updated: ${String(error).slice(0, 200)}`;
-        log(`${recording.id}: campaign memory not updated: ${String(error)}`);
-      });
+      // A lost memory step is asked for once more before it is given up on (0.8.5): the ladder inside it climbs
+      // models and sampling, so a second pass is for what the model cannot fix (a dropped connection, a store hiccup).
+      // Safe to repeat: `saveMemory` applies a recording once, and nothing is written before it. If the first pass got
+      // as far as that write, the session's memory is kept and only the Recall marks were left behind.
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          await learn(await sessionNotes(session.context));
+          break;
+        } catch (error: unknown) {
+          if (await deps.records.memoryApplied(recording.id).catch(() => true)) {
+            log(
+              `${recording.id}: campaign memory saved, but its Recall marks were not promoted: ${String(error)}`,
+            );
+            break;
+          }
+          if (attempt >= MEMORY_STEP_ATTEMPTS) {
+            // Never silent (0.8.3): the job's repairs say so, and `vtt-admin` shows it.
+            bumpRepair('memory-lost');
+            seen.memoryNote = `memory not updated: ${String(error).slice(0, 200)}`;
+            log(`${recording.id}: campaign memory not updated: ${String(error)}`);
+            break;
+          }
+          bumpRepair('memory-retried');
+          log(
+            `${recording.id}: campaign memory failed, asking again: ${String(error).slice(0, 200)}`,
+          );
+        }
+      }
     }
 
     // Cross-session links in the DM's brief (0.8.4): built from memory as this session left it, no model call. Never

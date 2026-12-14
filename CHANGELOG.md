@@ -25,6 +25,20 @@ the GitHub release notes and refuses to build a release without one. How to writ
   and MLX bumps, new models, and a fix so a malformed registry reply can no longer crash the server). Update with
   `vtt-admin updates` or by pulling the new image, and give the first load of a model afterwards time.
 
+### Fixed
+
+- **The Game Master is named correctly in the tales.** When the DM's first line of a session was an `/npc` line, the
+  character's name could be taken for the Game Master's, and the tales were then told as if that character could never
+  appear. The DM is now named from the campaign itself.
+- **A session no longer loses its campaign memory quietly.** If the memory step failed, the job still finished and only
+  `vtt-admin jobs` said why. It is now asked once more before it gives up, and a session whose entries were saved but
+  whose Recall marks were not is no longer reported as lost.
+- **A shortening pass a model refuses no longer fails the session on its own.** When the notes were too long and the
+  first model kept refusing to shorten them, the job failed while the operator's other models sat idle. The shortening
+  now takes the same repair ladder as the notes it shortens.
+- **The worker log names the model that answered each part.** `docker compose logs worker` now says which model wrote
+  each part of a session, so a run that used more than one model can be read back.
+
 ## [0.8.4] - 2026-12-13
 
 **Richer voice, and tales that remember the moments.** Your voice is now sent at up to 128 kbps, a new **I use

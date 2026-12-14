@@ -27,6 +27,12 @@ export interface PlanInput {
   startedAt: number;
   /** Account ids of the campaign's players (everyone but the DM): who gets a character summary. */
   playerIds: ReadonlySet<string>;
+  /**
+   * The campaign's DM, when the store knows them: the prompts name the Game Master from this rather than guessing
+   * from the transcript (2026-12-14). A DM whose first line is `/npc` appears there under the character's name, so the
+   * guess could label a character as the Game Master — and the prompts then say that name is never in the tale.
+   */
+  dm?: { id: string; name: string };
   campaignName?: string;
 }
 
@@ -52,8 +58,11 @@ export function chapterStarts(events: readonly RecordingEvent[], startedAt: numb
  */
 export function planSummaries(input: PlanInput): PlannedSummary[] {
   const { utterances } = input;
-  // Whoever spoke and is not a player is the Game Master (the DM's character is suspended while DM).
-  const gm = utterances.find((u) => !input.playerIds.has(u.speaker.id))?.speaker.name;
+  // The DM's own name when the campaign says who they are; otherwise whoever spoke and is not a player (the DM's
+  // character is suspended while DM). The campaign is the truth when it has an answer: the transcript cannot be,
+  // because a DM who speaks as someone with `/npc` is recorded under that character's name (2026-12-14).
+  const gm =
+    input.dm?.name || utterances.find((u) => !input.playerIds.has(u.speaker.id))?.speaker.name;
   const base: SummaryContext = {
     ...(input.campaignName ? { campaignName: input.campaignName } : {}),
     ...(gm ? { gameMaster: gm } : {}),

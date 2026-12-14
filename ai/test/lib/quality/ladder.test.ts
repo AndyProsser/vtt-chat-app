@@ -104,14 +104,16 @@ describe('createLadder.ask', () => {
     expect(ladder.repairs.counts.unavailable).toBe(1);
   });
 
-  it('says which model answered when it is not the first one tried (0.8.3)', async () => {
+  it('says which model answered, every call (0.8.3; every call since 0.8.5)', async () => {
     const log = vi.fn();
     const a = rung('ministral', [new Error(ABORT), new Error(ABORT), new Error(ABORT)]);
     await createLadder([a, rung('qwen', ['ok'])], { log }).ask('p');
+    expect(log).toHaveBeenCalledWith('answered by qwen');
     expect(log).toHaveBeenLastCalledWith('repair: qwen answered after ministral was refused');
     log.mockClear();
     await createLadder([rung('ministral', ['ok']), rung('qwen', [])], { log }).ask('p');
-    expect(log).not.toHaveBeenCalled();
+    // 0.8.5: a plain answer names its model too, so a chunk's writer can be found in the worker log.
+    expect(log).toHaveBeenCalledWith('answered by ministral');
   });
 
   it('logs what it did', async () => {

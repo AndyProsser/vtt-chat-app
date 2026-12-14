@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-13 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** nothing built for 0.8.5 (lore import); three problems captured for it ([detail](superpowers/specs/2026-12-13-0.8.5-captured-problems.md)) · **Branch:** `main`
+- **As of:** 2026-12-14 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** 0.8.5 (lore import) not started; four review fixes built and unit-tested ([detail](superpowers/specs/2026-12-14-review-triage.md)), and three problems captured for it ([detail](superpowers/specs/2026-12-13-0.8.5-captured-problems.md)) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -16,6 +16,25 @@ cd tauri-client && cargo fmt --check && cargo clippy --workspace --all-targets -
 Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped: they need Postgres; the 0.7.0 run on a real Postgres 18 was 1048), ai 423 (16 skipped), shared 182, ui-kit 102, ddb 21, status 7, panels-ui 537, web 314; typecheck, lint and Prettier clean.
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
+
+## 2026-12-14: four fixes from the outside review (built and unit-tested)
+
+From [the review triage](superpowers/specs/2026-12-14-review-triage.md). All in `ai/`, no wire change. `npm test -w
+@vtt-chat-app/ai` (729 passed), typecheck, lint and Prettier clean. **Not run on a real session, the VM or a remote
+backend.**
+
+- **The Game Master's name** comes from the campaign's DM row (`campaignDm`) instead of from whoever spoke first and
+  was not a player. A DM whose first line was `/npc` had the character's name treated as the Game Master, and the tale
+  prompts then said that name could never appear in the tale. A campaign with no DM row keeps the old guess.
+- **The shortening pass** (`fitNotes`) takes the scribe's repair ladder, so a model that keeps refusing the recap no
+  longer fails the session on its own while the operator's other models sit idle. A ladder that exhausts every rung
+  still clips the notes by code, exactly as before.
+- **The memory step** is asked twice before it is given up on (`MEMORY_STEP_ATTEMPTS`), and a failure after
+  `saveMemory` no longer reports the session's memory as lost: the entries were stored, only the Recall marks were
+  left behind. Still never a reason to fail the job.
+- **The worker log** says `answered by <model>` for every accepted ladder call, so which model wrote a chunk can be
+  found in `docker compose logs worker`. The job's stored `models` list is unchanged; per-call provenance in the
+  database is still not built.
 
 ## 0.8.4, released 2026-12-13: second review fixes (built and tested in the cloud, Postgres included; not run on the VM)
 

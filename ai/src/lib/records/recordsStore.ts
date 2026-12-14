@@ -174,6 +174,12 @@ export interface RecordsStore {
   /** Notes which models a job used (`vtt-admin jobs list` and `status` show them); the latest attempt's answer replaces the last. */
   setJobModels(jobId: string, models: JobModels): Promise<void>;
   campaignName(campaignId: string): Promise<string | undefined>;
+  /**
+   * The campaign's Game Master: the account's id and display name. The prompts name the GM from this, never from a line
+   * the DM typed as a character with `/npc` — that line is recorded under the character's name (2026-12-14). Undefined
+   * when the campaign has no DM (an archived campaign whose DM left), and the caller falls back to the old guess.
+   */
+  campaignDm(campaignId: string): Promise<{ id: string; name: string } | undefined>;
   /** Account ids of the campaign's players (every member but the DM): who gets a character summary. */
   playerIds(campaignId: string): Promise<string[]>;
   getAiSettings(): Promise<AiSettings>;

@@ -797,6 +797,17 @@ export class PostgresRecordsStore implements RecordsStore {
     }
   }
 
+  async campaignDm(campaignId: string): Promise<{ id: string; name: string } | undefined> {
+    const { rows } = await this.pool.query<Row>(
+      `SELECT u.id, u.display_name FROM memberships m JOIN users u ON u.id = m.user_id
+        WHERE m.campaign_id = $1 AND m.role = 'dm' LIMIT 1`,
+      [campaignId],
+    );
+    const row = rows[0];
+    if (!row) return undefined;
+    return { id: row.id as string, name: (row.display_name as string | null) ?? '' };
+  }
+
   async playerIds(campaignId: string): Promise<string[]> {
     const { rows } = await this.pool.query<Row>(
       `SELECT user_id FROM memberships WHERE campaign_id = $1 AND role = 'player'`,

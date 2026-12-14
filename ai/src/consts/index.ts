@@ -35,6 +35,13 @@ export const MAX_REDUCE_DEPTH = 4;
 /** How many times the scribe may read one piece of transcript before the job gives up (Stage 12 D, decision 7). */
 export const NOTES_READ_ATTEMPTS = 3;
 
+/**
+ * How many times the memory step is asked before the job gives up on it (0.8.5). Two: the ladder inside it already
+ * climbs models and sampling, so a second pass is for a failure outside the model's control (a dropped connection, a
+ * store hiccup), and a session's memory is worth one more ask. Never a reason to fail the job: the tales are written.
+ */
+export const MEMORY_STEP_ATTEMPTS = 2;
+
 /** Ollama's own measured default window when the operator has not raised it (QUALITY-VALIDATION.md, 2026-11-21). */
 export const DEFAULT_LOCAL_CONTEXT_TOKENS = 8192;
 /** Conservative against Claude's and OpenAI's real, much larger windows; never configured by the operator. */

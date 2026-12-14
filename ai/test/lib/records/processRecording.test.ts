@@ -94,6 +94,14 @@ describe('process-recording handler', () => {
     expect(records.failedNotified).toEqual([REC]);
   });
 
+  it('names the Game Master from the campaign, never a character the DM typed as (0.8.5)', async () => {
+    records.dms.set('camp-1', { id: 'dm', name: 'Narrator' });
+    await handler().run(job());
+    expect(prompts.some((p) => p.includes('"Narrator" is the Game Master'))).toBe(true);
+    // The old guess (whoever spoke first and was not a player) does not supply a name when the campaign does.
+    expect(prompts.some((p) => p.includes('"ALICE" is the Game Master'))).toBe(false);
+  });
+
   it('asks the gate before every model call and before each track is dispatched', async () => {
     let asked = 0;
     await handler({
@@ -900,6 +908,32 @@ describe("the operator's context window (chunking)", () => {
     expect(condensed()).toBe(true);
   });
 
+  it('shortens notes that overflow the window through the repair ladder (0.8.5)', async () => {
+    records.aiSettings = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.llm.context', '5');
+    const asked: { model: string; prompt: string }[] = [];
+    const rungFor = (model: string, recap: string) => ({
+      model,
+      generate: async (prompt: string) => {
+        asked.push({ model, prompt });
+        if (prompt.includes('Rewrite them as a short recap')) return recap;
+        return prompt.startsWith('You are the scribe')
+          ? '## Events\n- the party met a trader'
+          : 'NONE';
+      },
+    });
+    await handler({
+      rungs: {
+        scribe: [rungFor('primary', ''), rungFor('fallback', 'A short recap.')],
+        story: [rungFor('primary', 'a tale'), rungFor('fallback', 'a tale')],
+      },
+    }).run(job());
+    // The primary model refused the shortening (an empty answer is a ladder failure, not a job failure).
+    expect(asked.some((a) => a.model === 'fallback' && a.prompt.includes('short recap'))).toBe(
+      true,
+    );
+    expect((await records.getRecording(REC))?.status).toBe('processed');
+  });
+
   it('logs once when a prompt runs close to the configured window', async () => {
     records.aiSettings = remoteWith('100');
     const log: string[] = [];
@@ -1502,6 +1536,35 @@ describe('campaign memory (Stage 12 F)', () => {
         }).run(job());
         expect((await records.getRecording(REC))?.status).toBe('processed');
         expect(records.jobModels.get('j')?.repairs?.counts['memory-lost']).toBe(1);
+      });
+
+      it('asks the memory step again after it fails, instead of losing the session (0.8.5)', async () => {
+        let asks = 0;
+        const flaky: Rung = {
+          model: 'qwen',
+          generate: async (prompt) => {
+            if (prompt.startsWith('You keep the campaign memory')) {
+              asks += 1;
+              // The first pass refuses every sampling step (three asks); the second pass answers.
+              return asks <= 3
+                ? 'I could not do that.'
+                : cast
+                    .filter((n) => prompt.includes(`- ${n}:`))
+                    .slice(0, 30)
+                    .map((n) => `npc | ${n} | none | A dockhand who saw the fire.`)
+                    .join('\n');
+            }
+            return prompt.startsWith('You are the scribe') ? longNotes : 'Told.';
+          },
+        };
+        await handler({
+          transcribeAudioFile: async () => say(longTalk),
+          rungs: { scribe: [flaky], story: [flaky] },
+        }).run(job());
+        expect((await records.getRecording(REC))?.status).toBe('processed');
+        expect(asks).toBeGreaterThan(3); // the first pass, then the second
+        expect(records.jobModels.get('j')?.repairs?.counts['memory-retried']).toBe(1);
+        expect(records.jobModels.get('j')?.repairs?.counts['memory-lost']).toBeUndefined();
       });
     });
 

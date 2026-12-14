@@ -72,6 +72,32 @@ describe('planSummaries', () => {
     expect(plan.filter((p) => p.kind === 'chapter').map((p) => p.subject)).toEqual(['2']);
   });
 
+  it('names the Game Master from the campaign, not from a character the DM spoke as (2026-12-14)', () => {
+    const utterances = [
+      // The DM's first line, typed as an NPC: the recording holds it under the character's name.
+      line('dm', 'Captain Vex', 0, true),
+      line('dm', 'Narrator', 10),
+      line('p1', 'Aria', 20),
+    ];
+    const plan = planSummaries({
+      ...base,
+      dm: { id: 'dm', name: 'Narrator' },
+      utterances,
+      events: [],
+    });
+    expect(plan[0]?.context.gameMaster).toBe('Narrator');
+  });
+
+  it('still names the Game Master when the DM never spoke, if the campaign says who they are', () => {
+    const plan = planSummaries({
+      ...base,
+      dm: { id: 'dm', name: 'Narrator' },
+      utterances: [line('p1', 'Aria', 0)],
+      events: [],
+    });
+    expect(plan[0]?.context.gameMaster).toBe('Narrator');
+  });
+
   it('uses the latest name a player had, and one summary per name', () => {
     const utterances = [
       line('p1', 'Old Hero', 0),

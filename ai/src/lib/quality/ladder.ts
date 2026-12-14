@@ -127,6 +127,9 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
   const used = (i: number, from: number) => {
     const rung = rungs[i]!;
     if (!repairs.models.includes(rung.model)) repairs.models.push(rung.model);
+    // Which model wrote this call (0.8.5): the job's stored models come from settings, so the log is the only place a
+    // chunk's actual writer can be seen. Logged for every accepted call, first model or not.
+    log(`answered by ${rung.model}`);
     if (i > from) {
       const refused = rungs.slice(from, i).map((r) => r.model);
       log(

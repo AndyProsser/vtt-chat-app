@@ -377,6 +377,9 @@ export class MemoryRecordsStore implements RecordsStore {
   /** Players per campaign (everyone but the DM). */
   players = new Map<string, string[]>();
   playerIds = async (campaignId: string) => [...(this.players.get(campaignId) ?? [])];
+  /** The DM per campaign, for the name the prompts call the Game Master (test-facing). */
+  dms = new Map<string, { id: string; name: string }>();
+  campaignDm = async (campaignId: string) => this.dms.get(campaignId);
   getAiSettings = async () => this.aiSettings;
   anyRecordingLive = async (now: number) =>
     [...this.recordings.values()].some(
