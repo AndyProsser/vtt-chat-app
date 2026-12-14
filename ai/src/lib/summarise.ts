@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import {
   DEFAULT_CHUNK_CHARS,
   DEFAULT_CHUNK_OVERLAP_LINES,
@@ -122,6 +124,28 @@ export interface NotesOptions {
   ladder?: Ladder;
   /** Names the table knows (cast, characters, glossary, memory): never taken for inventions by the grounding check. */
   known?: readonly string[];
+  /**
+   * Pieces already read by an earlier attempt (0.8.5), keyed by piece index and carrying the piece's text hash. A job
+   * that dies at hour five of a long, unchaptered session resumes at the piece it reached instead of reading the whole
+   * transcript again. A saved piece whose hash does not match the text now at that index is ignored: the transcript or
+   * the cut changed, so the old notes no longer stand in for it.
+   */
+  resume?: ReadonlyMap<number, { hash: string; notes: string }>;
+  /**
+   * Called with each piece's finished notes, for the caller to keep (0.8.5). A checkpoint is an optimisation, so a
+   * failure to keep one is swallowed: it must never cost a job that has already read the piece.
+   */
+  onChunk?: (chunk: NotesChunk) => Promise<void>;
+}
+
+/** One piece of a stretch that has been read, as a checkpoint (0.8.5). */
+export interface NotesChunk {
+  /** Where the piece sits in the cut, from zero. */
+  index: number;
+  /** The piece's text, hashed: a resume only trusts notes whose hash still matches. */
+  hash: string;
+  /** The scribe's notes for the piece, as written (one block, not yet merged or condensed). */
+  notes: string;
 }
 
 export interface Notes {
@@ -152,6 +176,9 @@ export interface SummaryResult {
   /** Model calls made, for the job log and for sizing. */
   modelCalls: number;
 }
+
+/** A piece's text, hashed: a resume only trusts notes whose hash still matches (0.8.5). */
+const chunkHash = (chunk: string): string => createHash('sha256').update(chunk).digest('hex');
 
 /**
  * Pass one: the scribe reads the transcript, piece by piece, and writes down what happened. A 4 to 8 hour
@@ -253,11 +280,9 @@ export async function takeNotes(
     }
   };
 
-  for (const [index, chunk] of chunks.entries()) {
-    if (ladder) {
-      pieces.push(await readGrounded(chunk, index));
-      continue;
-    }
+  /** One piece through the scribe from scratch: the ladder path, or the plain read with its abort retry. */
+  const readChunk = async (chunk: string, index: number): Promise<StructuredNotes> => {
+    if (ladder) return readGrounded(chunk, index);
     const prompt = buildNotesPrompt(chunk, index, chunks.length, context);
     let parsed: StructuredNotes | undefined;
     try {
@@ -282,7 +307,26 @@ export async function takeNotes(
         `the scribe's notes for part ${index + 1} of ${chunks.length} were unreadable after ${NOTES_READ_ATTEMPTS} readings`,
       );
     }
-    pieces.push(parsed);
+    return parsed;
+  };
+
+  // A piece saved by an earlier attempt is not read again (0.8.5); each piece that is read is handed back as soon as
+  // it is finished, so a job that dies later resumes here rather than at piece one.
+  for (const [index, chunk] of chunks.entries()) {
+    const hash = chunkHash(chunk);
+    const saved = options.resume?.get(index);
+    const cached = saved?.hash === hash ? parseNotes(saved.notes) : undefined;
+    if (cached) {
+      pieces[index] = cached;
+      continue;
+    }
+    const piece = await readChunk(chunk, index);
+    pieces[index] = piece;
+    try {
+      await options.onChunk?.({ index, hash, notes: renderNotes(piece) });
+    } catch {
+      // The piece is read; keeping it only ever saves a retry, so it never fails the job.
+    }
   }
 
   // One set of notes for the stretch (a repeat from the overlap once), kept to about the cap.

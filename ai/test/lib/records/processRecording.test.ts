@@ -590,6 +590,37 @@ describe('process-recording handler', () => {
     expect((await records.getRecording(REC))?.status).toBe('processed');
   });
 
+  it('resumes the notes pass at the piece it reached, not from the top (0.8.5)', async () => {
+    // No pause and no scene: the whole transcript is one stretch, read in several pieces. Before 0.8.5 this case had
+    // no checkpoint at all, so a job that died late read every piece again.
+    const segments = Array.from({ length: 200 }, (_, i) => ({
+      startMs: i * 40,
+      endMs: i * 40 + 30,
+      text: `line ${i} ${'p'.repeat(60)}`,
+    }));
+    const untilSecondPiece = handler({
+      transcribeAudioFile: async () => segments,
+      localGenerate: async (prompt) => {
+        prompts.push(prompt);
+        if (prompt.startsWith('You keep the campaign memory')) return 'NONE';
+        if (prompt.startsWith('You are the scribe')) {
+          if (prompt.includes('part 2 of')) throw new Error('the GPU fell over');
+          return '## Events\n- A real reading.';
+        }
+        return 'summary';
+      },
+    });
+    await expect(untilSecondPiece.run(job())).rejects.toThrow('fell over');
+
+    prompts = [];
+    await handler({ transcribeAudioFile: async () => segments }).run(job());
+    const scribe = prompts.filter((p) => p.startsWith('You are the scribe'));
+    expect(scribe.length).toBeGreaterThan(0);
+    expect(scribe.some((p) => p.includes('part 1 of'))).toBe(false); // the saved piece
+    expect(scribe.some((p) => p.includes('part 2 of'))).toBe(true);
+    expect((await records.getRecording(REC))?.status).toBe('processed');
+  });
+
   it('tells the table when the summary is ready', async () => {
     await handler().run(job());
     expect(records.notified).toEqual([REC]);

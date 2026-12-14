@@ -38,6 +38,7 @@ import {
   SUMMARY_HEAD_CHARS,
   type PendingRecallMarks,
   type RecordsStore,
+  type StoredNotesChunk,
 } from './recordsStore.js';
 
 type Row = Record<string, unknown>;
@@ -279,6 +280,12 @@ export class PostgresRecordsStore implements RecordsStore {
           'UPDATE recording_tracks SET transcribed_at = NULL WHERE recording_id = $1',
           [recordingId],
         );
+        // The words changed, so notes taken from the old transcription are no longer about this recording
+        // (0.8.5). Reprocessing without --retranscribe keeps both caches: only the summaries are redone.
+        await client.query('DELETE FROM notes_chunk_cache WHERE recording_id = $1', [recordingId]);
+        await client.query('DELETE FROM chapter_notes_cache WHERE recording_id = $1', [
+          recordingId,
+        ]);
       }
       await client.query('COMMIT');
     } catch (error) {
@@ -508,6 +515,32 @@ export class PostgresRecordsStore implements RecordsStore {
        ON CONFLICT (recording_id, subject) DO UPDATE SET text = $3, created_at = $4`,
       [recordingId, subject, text, Date.now()],
     );
+  }
+
+  async listNotesChunks(recordingId: string, unit: string): Promise<StoredNotesChunk[]> {
+    const { rows } = await this.pool.query<Row>(
+      `SELECT chunk_index, chunk_hash, text FROM notes_chunk_cache
+       WHERE recording_id = $1 AND unit = $2 ORDER BY chunk_index`,
+      [recordingId, unit],
+    );
+    return rows.map((r) => ({
+      index: r.chunk_index as number,
+      hash: r.chunk_hash as string,
+      notes: r.text as string,
+    }));
+  }
+
+  async putNotesChunk(recordingId: string, unit: string, chunk: StoredNotesChunk): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO notes_chunk_cache (recording_id, unit, chunk_index, chunk_hash, text, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (recording_id, unit, chunk_index) DO UPDATE SET chunk_hash = $4, text = $5, created_at = $6`,
+      [recordingId, unit, chunk.index, chunk.hash, chunk.notes, Date.now()],
+    );
+  }
+
+  async deleteNotesChunks(recordingId: string): Promise<void> {
+    await this.pool.query('DELETE FROM notes_chunk_cache WHERE recording_id = $1', [recordingId]);
   }
 
   async campaignName(campaignId: string): Promise<string | undefined> {

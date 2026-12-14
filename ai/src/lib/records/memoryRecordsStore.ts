@@ -123,6 +123,11 @@ export class MemoryRecordsStore implements RecordsStore {
       this.segments.delete(t.id);
       t.transcribedAt = null;
     }
+    // The words changed, so notes taken from the old transcription are no longer about this recording (0.8.5).
+    for (const key of [...this.chapterNotesCache.keys()]) {
+      if (key.startsWith(`${recordingId}|`)) this.chapterNotesCache.delete(key);
+    }
+    await this.deleteNotesChunks(recordingId);
   };
 
   listRecordingsForCampaign = async (campaignId: string) =>
@@ -166,6 +171,10 @@ export class MemoryRecordsStore implements RecordsStore {
     for (const key of [...this.summaries.keys()]) {
       if (key.startsWith(`${recordingId}|`)) this.summaries.delete(key);
     }
+    for (const key of [...this.chapterNotesCache.keys()]) {
+      if (key.startsWith(`${recordingId}|`)) this.chapterNotesCache.delete(key);
+    }
+    await this.deleteNotesChunks(recordingId);
     this.events = this.events.filter((e) => e.recordingId !== recordingId);
   };
 
@@ -239,6 +248,27 @@ export class MemoryRecordsStore implements RecordsStore {
     this.chapterNotesCache.get(`${recordingId}|${subject}`);
   putChapterNotesCache = async (recordingId: string, subject: string, text: string) =>
     void this.chapterNotesCache.set(`${recordingId}|${subject}`, text);
+
+  notesChunks = new Map<string, { hash: string; notes: string }>();
+  listNotesChunks = async (recordingId: string, unit: string) =>
+    [...this.notesChunks.entries()]
+      .filter(([key]) => key.startsWith(`${recordingId}|${unit}|`))
+      .map(([key, chunk]) => ({ index: Number(key.slice(key.lastIndexOf('|') + 1)), ...chunk }))
+      .sort((a, b) => a.index - b.index);
+  putNotesChunk = async (
+    recordingId: string,
+    unit: string,
+    chunk: { index: number; hash: string; notes: string },
+  ) =>
+    void this.notesChunks.set(`${recordingId}|${unit}|${chunk.index}`, {
+      hash: chunk.hash,
+      notes: chunk.notes,
+    });
+  deleteNotesChunks = async (recordingId: string) => {
+    for (const key of [...this.notesChunks.keys()]) {
+      if (key.startsWith(`${recordingId}|`)) this.notesChunks.delete(key);
+    }
+  };
 
   bards = new Map<string, BardId>();
   notesOf = new Map<string, string>();

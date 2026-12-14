@@ -9,7 +9,7 @@ import {
   parseNotes,
   renderNotes,
 } from '../../src/lib/notes.js';
-import { takeNotes } from '../../src/lib/summarise.js';
+import { takeNotes, type NotesChunk } from '../../src/lib/summarise.js';
 
 const speaker = { id: 'a', name: 'ALICE' };
 const lines = (count: number): Utterance[] =>
@@ -129,5 +129,64 @@ describe('takeNotes (Stage 12 D)', () => {
         : `## Events\n- ${long.join('\n- ')}`;
     const kept = await takeNotes(stubborn, lines(3));
     expect(notesWords(parseNotes(kept.notes[0]!)!)).toBeGreaterThan(NOTES_MAX_WORDS); // gave up, kept the full notes
+  });
+
+  it('does not read a piece an earlier attempt saved, and saves each piece it reads (0.8.5)', async () => {
+    const long = lines(40);
+    let n = 0;
+    const kept: NotesChunk[] = [];
+    const first = await takeNotes(async () => `## Events\n- Part event ${(n += 1)}.`, long, {
+      chunkChars: 600,
+      overlapLines: 1,
+      onChunk: async (chunk) => void kept.push(chunk),
+    });
+    expect(kept.length).toBe(first.modelCalls);
+    expect(kept.length).toBeGreaterThan(1);
+
+    const asked: string[] = [];
+    const second = await takeNotes(
+      async (prompt) => {
+        asked.push(prompt);
+        return '## Events\n- Read again.';
+      },
+      long,
+      {
+        chunkChars: 600,
+        overlapLines: 1,
+        resume: new Map([[0, kept[0]!]]),
+        onChunk: async () => {},
+      },
+    );
+    expect(second.modelCalls).toBe(kept.length - 1);
+    expect(asked[0]).toContain('part 2 of');
+    expect(second.notes[0]).toContain('- Part event 1.'); // the saved piece is in the result
+  });
+
+  it('ignores a saved piece whose text no longer matches (0.8.5)', async () => {
+    const asked: string[] = [];
+    await takeNotes(
+      async (prompt) => {
+        asked.push(prompt);
+        return '## Events\n- Read.';
+      },
+      lines(40),
+      {
+        chunkChars: 600,
+        overlapLines: 1,
+        resume: new Map([[0, { hash: 'the old words', notes: '## Events\n- Stale.' }]]),
+      },
+    );
+    expect(asked[0]).toContain('part 1 of');
+  });
+
+  it('keeps reading when a checkpoint cannot be saved (0.8.5)', async () => {
+    const result = await takeNotes(async () => '## Events\n- Read.', lines(40), {
+      chunkChars: 600,
+      overlapLines: 1,
+      onChunk: async () => {
+        throw new Error('the store is down');
+      },
+    });
+    expect(result.modelCalls).toBeGreaterThan(1);
   });
 });

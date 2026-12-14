@@ -667,15 +667,23 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       let notes = taken.get(key);
       if (!notes) {
         log(`${recording.id}: taking notes${key ? ` (part ${key})` : ''}`);
-        notes = takeNotes(models.scribe, lines, {
-          context,
-          maxWords,
-          llm: settings.llm,
-          ...(scribeLadder ? { ladder: scribeLadder, known: knownNames } : {}),
-        }).then((result) => {
+        notes = (async () => {
+          // Pieces an earlier attempt already read are not read again (0.8.5). Without this, a session with no pause
+          // and no scene has no checkpoint at all: a job that dies at hour five starts its note-taking from the top.
+          const saved = await deps.records.listNotesChunks(recording.id, key);
+          const result = await takeNotes(models.scribe, lines, {
+            context,
+            maxWords,
+            llm: settings.llm,
+            ...(scribeLadder ? { ladder: scribeLadder, known: knownNames } : {}),
+            ...(saved.length > 0
+              ? { resume: new Map(saved.map((c) => [c.index, { hash: c.hash, notes: c.notes }])) }
+              : {}),
+            onChunk: (chunk) => deps.records.putNotesChunk(recording.id, key, chunk),
+          });
           uncounted += result.modelCalls;
           return result.notes;
-        });
+        })();
         taken.set(key, notes);
       }
       return notes;

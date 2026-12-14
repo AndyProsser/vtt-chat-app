@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-14 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** 0.8.5 (lore import) not started, and the only feature still open in Stage 16 after its checklist was audited ([detail](#2026-12-14-stage-16s-checklist-audited-against-the-code-docs-and-markers-only)); four review fixes built and unit-tested ([detail](superpowers/specs/2026-12-14-review-triage.md)), and three problems captured for it ([detail](superpowers/specs/2026-12-13-0.8.5-captured-problems.md)) · **Branch:** `main`
+- **As of:** 2026-12-14 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** 0.8.5 (lore import) not started, and the only feature still open in Stage 16 after its checklist was audited ([detail](#2026-12-14-stage-16s-checklist-audited-against-the-code-docs-and-markers-only)); five review fixes built and unit-tested ([the first four](superpowers/specs/2026-12-14-review-triage.md); [the fifth](superpowers/specs/2026-12-14-0.8.5-notes-checkpoints-design.md)), and three problems captured for it ([detail](superpowers/specs/2026-12-13-0.8.5-captured-problems.md)) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -16,6 +16,23 @@ cd tauri-client && cargo fmt --check && cargo clippy --workspace --all-targets -
 Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped: they need Postgres; the 0.7.0 run on a real Postgres 18 was 1048), ai 423 (16 skipped), shared 182, ui-kit 102, ddb 21, status 7, panels-ui 537, web 314; typecheck, lint and Prettier clean.
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
+
+## 2026-12-14: the notes pass checkpoints each piece (built and unit-tested)
+
+From item 6 of [the outside review](superpowers/specs/2026-12-14-review-triage.md), added to 0.8.5 at Andy's ask the
+same day ([design](superpowers/specs/2026-12-14-0.8.5-notes-checkpoints-design.md)). `ai` and one migration; no wire
+change. `npm test -w @vtt-chat-app/ai` (733 passed, 43 skipped — the Postgres contract file needs a database),
+typecheck, lint and Prettier clean. **Not run on a crashed real session.**
+
+- **The hole.** `takeNotes` read a stretch's transcript piece by piece and kept the pieces in memory; for a session with
+  no pause and no scene there was no checkpoint at all, so a job that died at hour five re-read the whole transcript.
+- **The fix.** `notes_chunk_cache` (migration `0071`) stores each piece's notes as it is read, keyed by recording, note
+  unit and piece, with a hash of the piece's text. A resume trusts a saved piece only when its hash still matches; a
+  retranscribed recording misses and re-reads, and `recording reprocess --retranscribe` now clears both scratch caches
+  (before, it kept chapter notes taken from the old transcription).
+- **Not changed.** The chapter cache still holds each finished chapter, so a resume does not re-condense it; a
+  checkpoint write that fails is swallowed rather than failing a job that has already read the piece; and mid-job
+  ladder drift stays the documented rough edge.
 
 ## 2026-12-14: Stage 16's checklist audited against the code (docs and markers only)
 

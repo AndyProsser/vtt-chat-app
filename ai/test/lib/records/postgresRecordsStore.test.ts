@@ -705,5 +705,39 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
       expect(terms.indexOf('Osric Fennwater')).toBeLessThan(terms.indexOf('Vasco Rope'));
       expect(vocab.find((t) => t.term === 'Vasco Rope')!.aliases).toEqual([]);
     });
+
+    it('keeps the pieces of the notes pass, and drops them when the words change (0.8.5)', async () => {
+      await store.putNotesChunk(recordingId, '', {
+        index: 0,
+        hash: 'h0',
+        notes: '## Events\n- One.',
+      });
+      await store.putNotesChunk(recordingId, '', {
+        index: 1,
+        hash: 'h1',
+        notes: '## Events\n- Two.',
+      });
+      await store.putNotesChunk(recordingId, '1', {
+        index: 0,
+        hash: 'c0',
+        notes: '## Events\n- Part one.',
+      });
+      await store.putChapterNotesCache(recordingId, '1', '## Events\n- Chapter one.');
+      expect(await store.listNotesChunks(recordingId, '')).toEqual([
+        { index: 0, hash: 'h0', notes: '## Events\n- One.' },
+        { index: 1, hash: 'h1', notes: '## Events\n- Two.' },
+      ]);
+
+      // Redoing only the summaries keeps the notes already taken.
+      await store.resetForReprocess(recordingId, { transcripts: false });
+      expect(await store.listNotesChunks(recordingId, '')).toHaveLength(2);
+      expect(await store.getChapterNotesCache(recordingId, '1')).toBe('## Events\n- Chapter one.');
+
+      // Transcribing again changes the words, so every saved piece is stale.
+      await store.resetForReprocess(recordingId, { transcripts: true });
+      expect(await store.listNotesChunks(recordingId, '')).toEqual([]);
+      expect(await store.listNotesChunks(recordingId, '1')).toEqual([]);
+      expect(await store.getChapterNotesCache(recordingId, '1')).toBeUndefined();
+    });
   },
 );

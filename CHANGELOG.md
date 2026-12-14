@@ -27,6 +27,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **A session's notes survive a crash.** The scribe's notes are now saved piece by piece as each part of the
+  transcript is read, so a job that dies at hour five of a long session resumes where it stopped instead of reading
+  the whole session again. Reprocessing a recording with new transcription also drops notes taken from the old one.
 - **The Game Master is named correctly in the tales.** When the DM's first line of a session was an `/npc` line, the
   character's name could be taken for the Game Master's, and the tales were then told as if that character could never
   appear. The DM is now named from the campaign itself.

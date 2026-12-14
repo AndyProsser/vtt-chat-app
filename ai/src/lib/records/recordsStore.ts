@@ -32,6 +32,16 @@ export interface PendingRecallMarks {
 export const RECALL_MARK_MAX_PASSAGES = 8;
 export const RECALL_MARK_MAX_CHARS = 1200;
 
+/** One piece of a stretch whose notes an earlier attempt already took (0.8.5). */
+export interface StoredNotesChunk {
+  /** Where the piece sits in the cut, from zero. */
+  index: number;
+  /** A hash of the piece's text: a resume only trusts notes whose hash still matches. */
+  hash: string;
+  /** The scribe's notes for the piece, as written. */
+  notes: string;
+}
+
 export interface RecordsStore {
   getRecording(id: string): Promise<Recording | undefined>;
   putRecording(recording: Recording): Promise<void>;
@@ -113,6 +123,17 @@ export interface RecordsStore {
    */
   getChapterNotesCache(recordingId: string, subject: string): Promise<string | undefined>;
   putChapterNotesCache(recordingId: string, subject: string, text: string): Promise<void>;
+
+  /**
+   * The notes for the pieces of a stretch that have already been read (0.8.5), oldest piece first. The chapter cache
+   * above saves a chapter only when the whole chapter is done, so a session with no pause and no scene had no
+   * checkpoint at all; these are finer grained, saved as each piece of transcript is read. Scratch, like the chapter
+   * cache: never served through the records API, and cascades with the recording.
+   */
+  listNotesChunks(recordingId: string, unit: string): Promise<StoredNotesChunk[]>;
+  putNotesChunk(recordingId: string, unit: string, chunk: StoredNotesChunk): Promise<void>;
+  /** Drops every saved piece for a recording, for a reprocess that transcribes again: the words themselves changed. */
+  deleteNotesChunks(recordingId: string): Promise<void>;
 
   /** Notes that a track's audio file has been deleted. */
   markTrackPurged(trackId: string, at: number): Promise<void>;
