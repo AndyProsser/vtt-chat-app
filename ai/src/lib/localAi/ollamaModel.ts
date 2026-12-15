@@ -21,6 +21,21 @@ export async function ollamaHasModel(
 }
 
 /**
+ * Downloads `model` if the local Ollama lacks it. Quietly does nothing when Ollama cannot be asked (an install whose
+ * AI all runs elsewhere). A job that is about to use a model calls this first, so changing a setting never races the
+ * worker's hourly sweep (0.8.5: an index job began on a new Recall model before it was there, and its same-model check
+ * against the remote could not run).
+ */
+export async function ensureOllamaModel(
+  baseUrl: string,
+  model: string,
+  options: PullOptions = {},
+): Promise<void> {
+  if (await ollamaHasModel(baseUrl, model, options.fetchImpl).catch(() => true)) return;
+  await pullOllamaModel(baseUrl, model, options);
+}
+
+/**
  * What `model` is actually being served right now, from `GET /api/ps` (models currently loaded). `undefined`
  * when the model isn't in the list — not loaded, not an error. Throws only when the request itself fails.
  */

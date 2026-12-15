@@ -86,7 +86,7 @@ import {
   PostgresRecallSources,
   scheduleRecallIndexing,
 } from '../lib/recall/index.js';
-import { ollamaHasModel, pullOllamaModel } from '../lib/localAi/ollamaModel.js';
+import { ensureOllamaModel } from '../lib/localAi/ollamaModel.js';
 import { createActivityGovernor } from '../lib/records/activityGovernor.js';
 import { freePercentOf, sweepDiskPurges } from '../lib/records/diskPurge.js';
 import { transcribeTrackFile } from '../lib/records/transcribeTrack.js';
@@ -296,7 +296,13 @@ async function main(): Promise<void> {
     evidence: new PostgresEvidenceStore(pool),
     sources: recallSources,
     settings: () => records.getAiSettings(),
-    embedder: async () => createIndexingEmbedder(await records.getAiSettings(), { ollamaUrl, log }),
+    embedder: async () => {
+      const settings = await records.getAiSettings();
+      // The same-model check against a remote needs the local model; fetch it now rather than wait for the sweep.
+      if (settings.recall.enabled)
+        await ensureOllamaModel(ollamaUrl, settings.recall.model, { signal: abort.signal });
+      return createIndexingEmbedder(settings, { ollamaUrl, log });
+    },
     // Never sleep holding the one worker while people play: hand the job back for later (final review).
     defer: async (job, runAfter) =>
       void (await queue.enqueue(
@@ -363,11 +369,8 @@ async function main(): Promise<void> {
     records
       .getAiSettings()
       .then(async (settings) => {
-        if (
-          settings.recall.enabled &&
-          !(await ollamaHasModel(ollamaUrl, settings.recall.model).catch(() => true))
-        )
-          await pullOllamaModel(ollamaUrl, settings.recall.model, { signal: abort.signal });
+        if (settings.recall.enabled)
+          await ensureOllamaModel(ollamaUrl, settings.recall.model, { signal: abort.signal });
         const n = await scheduleRecallIndexing({
           sources: recallSources,
           queue,
