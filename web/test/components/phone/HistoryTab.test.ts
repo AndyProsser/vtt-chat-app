@@ -107,8 +107,7 @@ describe('unread sessions on the phone', () => {
   it('marks the unread ones, and an older server with no flag shows none', async () => {
     list = [rec('r1', false), rec('r2', true)];
     await draw();
-    expect(host.querySelectorAll('[aria-label="Mark as read"]')).toHaveLength(1);
-    expect(host.querySelectorAll('[aria-label="Mark as unread"]')).toHaveLength(1);
+    expect(host.querySelectorAll('[data-unread="true"]')).toHaveLength(1);
     document.body.replaceChildren();
   });
 
@@ -170,6 +169,24 @@ describe('a session row on the phone', () => {
     expect(cards()[0]!.querySelector('.rt-Text')?.className).toContain('rt-r-weight-bold');
   });
 
+  it('pairs them in two lines: title with the pill, when with what the tale holds', async () => {
+    list = [{ ...rec('r1', true), summaries: ['session', 'chapter', 'character'] }];
+    await draw();
+    const [top, bottom] = [...host.querySelectorAll('.phone-session-line')];
+    expect(top?.textContent).toContain('Session r1');
+    expect(top?.querySelector('.phone-status-pill')?.textContent).toBe('Ready');
+    expect(bottom?.textContent).toContain('1 h 00 min');
+    expect(bottom?.textContent).toContain('1 chapter · 1 hero');
+    expect(host.querySelectorAll('.phone-session-line')).toHaveLength(2);
+  });
+
+  it('leaves the second line to the date alone when the tale holds nothing to count', async () => {
+    list = [{ ...rec('r1', true), summaries: ['session'] }];
+    await draw();
+    const [, bottom] = [...host.querySelectorAll('.phone-session-line')];
+    expect(bottom?.querySelectorAll('.rt-Text')).toHaveLength(1);
+  });
+
   it('wears the status as a one-word pill on the right', async () => {
     list = [
       rec('r1', true),
@@ -189,14 +206,18 @@ describe('a session row on the phone', () => {
     expect(when).toBe('1 h 00 min');
   });
 
-  it('shows a dot for every session, filled while unread, and flips the mark when pressed', async () => {
+  it('marks an unread session with a highlighted border, and a read one with none', async () => {
     list = [rec('r1', false), rec('r2', true)];
     await draw();
-    const dots = [...host.querySelectorAll<HTMLElement>('.phone-read-dot')];
-    expect(dots.map((d) => d.dataset.read)).toEqual(['false', 'true']);
-    await click(dots[0]);
-    await click(dots[1]);
-    expect(posts.sort()).toEqual(['recordings/r1/read', 'recordings/r2/unread']);
+    expect(cards().map((c) => c.dataset.unread)).toEqual(['true', 'false']);
+    expect(host.querySelector('.phone-read-dot')).toBeNull();
+  });
+
+  it('tells a screen reader which session is unread', async () => {
+    list = [rec('r1', false), rec('r2', true)];
+    await draw();
+    expect(cards()[0]?.textContent).toContain('Unread');
+    expect(cards()[1]?.textContent).not.toContain('Unread');
   });
 
   it('puts the unread count on the Read all button', async () => {
@@ -205,10 +226,10 @@ describe('a session row on the phone', () => {
     expect(host.querySelector('.phone-badged .phone-badge')?.textContent).toBe('2');
   });
 
-  it('shows no dots from an older server that sends no read flag', async () => {
+  it('highlights nothing from an older server that sends no read flag', async () => {
     list = [{ ...rec('r1', true), read: undefined }];
     await draw();
-    expect(host.querySelector('.phone-read-dot')).toBeNull();
+    expect(cards()[0]?.dataset.unread).toBe('false');
   });
 });
 

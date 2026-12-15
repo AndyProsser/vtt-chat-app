@@ -25,11 +25,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
-- **History reads the same on the phone and the desktop.** Each session is three lines: its title in bold, when it
-  began and how long it ran, then how many chapters and heroes its tale holds. The status is one coloured word at the
-  side (Ready, Processing, Waiting, Failed, Recording), where it used to be spelled into the line. On the phone every
-  session now has a read dot at its side (filled while unread, a ring once read; press it to flip it), and Mark every
-  session as read shows how many are unread, as it does on the desktop.
+- **History reads the same on the phone and the desktop.** Each session shows its title in bold, when it began and
+  how long it ran, and how many chapters and heroes its tale holds, with the status as one coloured word (Ready,
+  Processing, Waiting, Failed, Recording) where it used to be spelled into the line. The desktop stacks them in three
+  lines; the phone uses two, the title and status above, the date and the counts below. On the phone an
+  unread session has a gold border (it reads when you open it, and you can mark it unread again from inside), and
+  Mark every session as read shows how many are unread, as it does on the desktop.
 - **The phone app uses a phone held sideways.** In a short, wide window it fills the screen with a one-line header,
   a low tab bar and the members down the side, so the chat gets about two thirds of the height instead of a line or
   two, with Get the app and the menu at the right-hand end. Upright phones and desktop browsers look as before.

@@ -2784,10 +2784,9 @@ body,
   flex: 1;
   min-width: 0;
 }
-/* The status pill sits at the top right of a three-line row; the chevron stays centred. */
+/* The status pill sits beside the expand arrow, both centred on the row. */
 .vtt-status-pill {
   flex: none;
-  align-self: flex-start;
   padding: 1px 8px;
   border: 1px solid;
   border-radius: 999px;

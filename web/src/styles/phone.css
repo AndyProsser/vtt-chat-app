@@ -1706,35 +1706,15 @@ button.phone-picture-button {
   opacity: 0.7;
 }
 
-.phone-session-row {
-  min-width: 0;
-}
-/* The read mark at a session's side: filled while unread, a ring once read; the whole 40 px square is the target. */
-.phone-read-dot {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 40px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.phone-read-dot > span {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 2px solid var(--accent-10);
-  background: var(--accent-10);
-}
-.phone-read-dot[data-read='true'] > span {
-  background: transparent;
-  border-color: var(--gray-8);
+/* An unread session wears the app's gold highlight on its border; opening it reads it. */
+.phone-session-card[data-unread='true']::after {
+  box-shadow: inset 0 0 0 1.5px var(--vtt-gold);
 }
 .phone-status-pill {
   flex: none;
+}
+.phone-session-line {
+  column-gap: 12px;
 }
 /* A count on the corner of an icon button, like the tab bar's badges. */
 .phone-badged {

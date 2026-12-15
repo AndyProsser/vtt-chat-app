@@ -8,6 +8,7 @@ import {
   IconButton,
   Text,
   TextField,
+  VisuallyHidden,
 } from '@radix-ui/themes';
 import { Icon } from '@vtt-chat-app/ui-kit';
 import {
@@ -121,72 +122,55 @@ export function HistoryTab({ campaignId }: { campaignId: string }) {
         </Text>
       )}
       {list.map((r) => (
-        <SessionRow
-          key={r.id}
-          item={r}
-          onOpen={() => setOpen({ item: r })}
-          onToggleRead={() => void setRead([r.id], r.read === false)}
-        />
+        <SessionRow key={r.id} item={r} onOpen={() => setOpen({ item: r })} />
       ))}
     </Flex>
   );
 }
 
 /**
- * One session: a bold title, when and how long, what the tale holds, and a one-word status pill (the desktop's list
- * reads the same way). The dot at its side is filled while it is unread; pressing it flips the mark.
+ * One session: a bold title and a one-word status pill, then when and how long, and what the tale holds. An unread
+ * session has a gold border (the app's highlight); it reads when opened, and the open session can be marked unread.
  */
-function SessionRow({
-  item,
-  onOpen,
-  onToggleRead,
-}: {
-  item: RecordingItem;
-  onOpen: () => void;
-  onToggleRead: () => void;
-}) {
+function SessionRow({ item, onOpen }: { item: RecordingItem; onOpen: () => void }) {
   const when = recordedAt(item.startedAt);
   const { heading, date } = sessionHeading(item, when);
   const length = durationLabel(item.startedAt, item.stoppedAt);
   const counts = sessionCounts(item.summaries);
   const status = sessionStatus(item);
   return (
-    <Flex align="center" gap="2" className="phone-session-row">
-      {item.read !== undefined && (
-        <button
-          type="button"
-          className="phone-read-dot"
-          aria-label={item.read ? 'Mark as unread' : 'Mark as read'}
-          data-read={item.read}
-          onClick={onToggleRead}
-        >
-          <span aria-hidden />
-        </button>
-      )}
-      <Card asChild size="2" style={{ flex: 1, minWidth: 0 }}>
-        <button type="button" className="phone-card-button" onClick={onOpen}>
-          <Flex justify="between" align="center" gap="3">
-            <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
-              <Text size="3" weight="bold">
-                {heading}
-              </Text>
-              <Text size="2" color="gray">
-                {date ? `${date} · ` : ''}
-                {length}
-              </Text>
-              {counts && (
-                <Text size="2" color="gray">
-                  {counts}
-                </Text>
-              )}
-            </Flex>
+    <Card asChild size="2">
+      <button
+        type="button"
+        className="phone-card-button phone-session-card"
+        data-unread={item.read === false}
+        onClick={onOpen}
+      >
+        <Flex direction="column" gap="1">
+          <Flex justify="between" align="center" gap="3" className="phone-session-line">
+            <Text size="3" weight="bold" style={{ minWidth: 0 }}>
+              {item.read === false && <VisuallyHidden>Unread: </VisuallyHidden>}
+              {heading}
+            </Text>
             <Badge color={status.tone} className="phone-status-pill">
               {status.word}
             </Badge>
           </Flex>
-        </button>
-      </Card>
-    </Flex>
+          {/* On a narrow phone the counts wrap under the date rather than squeeze it. */}
+          <Flex justify="between" align="baseline" wrap="wrap" className="phone-session-line">
+            <Text size="2" color="gray">
+              {date ? `${date} · ` : ''}
+              {length}
+            </Text>
+            {counts && (
+              <Text size="2" color="gray">
+                {counts}
+              </Text>
+            )}
+          </Flex>
+        </Flex>
+      </button>
+    </Card>
   );
 }
 
