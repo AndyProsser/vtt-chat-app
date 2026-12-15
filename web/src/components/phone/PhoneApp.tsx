@@ -347,7 +347,7 @@ function Shell({
               </DropdownMenu.Root>
             </div>
           </div>
-          <Flex align="center" gap="2" style={{ minWidth: 0 }}>
+          <Flex align="center" gap="2" className="phone-header-table" style={{ minWidth: 0 }}>
             <span
               className={`phone-dot phone-dot-${live}`}
               role="img"

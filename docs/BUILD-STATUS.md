@@ -51,7 +51,7 @@ caught). Repairs over the run: 10 model moves, 145 ungrounded and 36 unreadable 
   `OLLAMA_KV_CACHE_TYPE=q8_0`; not yet timed.
 - **Not covered:** moments in the tale were not scored (the scorer has no check for them); read the tales by eye.
 
-## 2026-12-15: session titles, a phone on its side, a faster search model (built; not yet run on a real session)
+## 2026-12-15: session titles, a phone on its side, a faster search model, one History list (built; not yet run on a real session)
 
 [Design](superpowers/specs/2026-12-15-0.8.5-finish-design.md). A session tale with no heading is named by a short call of
 its own, and `vtt-admin recording title` does the same for sessions already processed (a `title-tale` job, then the

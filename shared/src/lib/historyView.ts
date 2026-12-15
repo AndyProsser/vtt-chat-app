@@ -69,3 +69,67 @@ export function summaryBlurb(kinds: readonly string[]): string {
   if (count('character') > 0) parts.push(plural(count('character'), 'hero', 'heroes'));
   return parts.join(' · ');
 }
+
+/** "2 chapters · 4 heroes": what a session's tale holds besides the tale itself (nothing for a bare tale). */
+export function sessionCounts(kinds: readonly string[]): string {
+  return summaryBlurb(kinds)
+    .split(' · ')
+    .filter((part) => part !== 'Tale ready')
+    .join(' · ');
+}
+
+export type StatusTone = 'green' | 'amber' | 'red' | 'gray';
+
+/**
+ * The one-word status a session's row wears as a coloured pill, in both apps (Andy, 2026-12-15): green when the tale
+ * is ready, amber while it is on its way, red when it needs attention, grey when there is nothing to wait for.
+ */
+export function sessionStatus(item: { status: string; summaries: readonly string[] }): {
+  word: string;
+  tone: StatusTone;
+} {
+  switch (item.status) {
+    case 'recording':
+      return { word: 'Recording', tone: 'red' };
+    case 'stopped':
+      return { word: 'Waiting', tone: 'amber' };
+    case 'processing':
+      return { word: 'Processing', tone: 'amber' };
+    case 'failed':
+      return { word: 'Failed', tone: 'red' };
+    case 'processed':
+      return item.summaries.includes('session')
+        ? { word: 'Ready', tone: 'green' }
+        : { word: 'No tale', tone: 'gray' };
+    default:
+      return { word: item.status.charAt(0).toUpperCase() + item.status.slice(1), tone: 'gray' };
+  }
+}
+
+/** "2 h 05 min", "45 min", "under a minute"; "still going" with no stop time. */
+export function durationLabel(startedAt: number, stoppedAt: number | null): string {
+  if (stoppedAt === null) return 'still going';
+  const minutes = Math.round(Math.max(0, stoppedAt - startedAt) / 60_000);
+  if (minutes < 1) return 'under a minute';
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+}
+
+/** "Sat, 5 Dec, 9:46 pm": the day and time a session began, in the viewer's own time. */
+export function recordedAt(startedAt: number, locale?: string): string {
+  return new Date(startedAt).toLocaleString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+/** What a session's row leads with: its title when it has one (and then the date beside it), otherwise the date. */
+export function sessionHeading(
+  item: { title?: string | null },
+  date: string,
+): { heading: string; date: string | null } {
+  return item.title ? { heading: item.title, date } : { heading: date, date: null };
+}

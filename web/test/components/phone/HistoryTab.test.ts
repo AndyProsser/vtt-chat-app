@@ -107,7 +107,8 @@ describe('unread sessions on the phone', () => {
   it('marks the unread ones, and an older server with no flag shows none', async () => {
     list = [rec('r1', false), rec('r2', true)];
     await draw();
-    expect(host.querySelectorAll('[aria-label="Unread"]')).toHaveLength(1);
+    expect(host.querySelectorAll('[aria-label="Mark as read"]')).toHaveLength(1);
+    expect(host.querySelectorAll('[aria-label="Mark as unread"]')).toHaveLength(1);
     document.body.replaceChildren();
   });
 
@@ -152,6 +153,62 @@ describe('unread sessions on the phone', () => {
     expect(posts).toEqual([]);
     await act(async () => void vi.advanceTimersByTime(1));
     expect(posts).toEqual(['recordings/r1/read']);
+  });
+});
+
+describe('a session row on the phone', () => {
+  const lines = (el: Element) =>
+    [...el.querySelectorAll('.rt-Text')].map((t) => t.textContent?.trim() ?? '');
+
+  it('reads in three lines like the desktop: title, when and how long, what the tale holds', async () => {
+    list = [{ ...rec('r1', true), summaries: ['session', 'chapter', 'chapter', 'character'] }];
+    await draw();
+    const [title, when, counts] = lines(cards()[0]!);
+    expect(title).toBe('Session r1');
+    expect(when).toContain('1 h 00 min');
+    expect(counts).toBe('2 chapters · 1 hero');
+    expect(cards()[0]!.querySelector('.rt-Text')?.className).toContain('rt-r-weight-bold');
+  });
+
+  it('wears the status as a one-word pill on the right', async () => {
+    list = [
+      rec('r1', true),
+      { ...rec('r2', true), status: 'processing', summaries: [] },
+      { ...rec('r3', true), status: 'failed', summaries: [] },
+    ];
+    await draw();
+    const pills = [...host.querySelectorAll('.phone-status-pill')].map((p) => p.textContent);
+    expect(pills).toEqual(['Ready', 'Processing', 'Failed']);
+  });
+
+  it('leaves a session with no title headed by its date, once', async () => {
+    list = [{ ...rec('r1', true), title: null, summaries: [] }];
+    await draw();
+    const [title, when] = lines(cards()[0]!);
+    expect(title).toMatch(/Nov/);
+    expect(when).toBe('1 h 00 min');
+  });
+
+  it('shows a dot for every session, filled while unread, and flips the mark when pressed', async () => {
+    list = [rec('r1', false), rec('r2', true)];
+    await draw();
+    const dots = [...host.querySelectorAll<HTMLElement>('.phone-read-dot')];
+    expect(dots.map((d) => d.dataset.read)).toEqual(['false', 'true']);
+    await click(dots[0]);
+    await click(dots[1]);
+    expect(posts.sort()).toEqual(['recordings/r1/read', 'recordings/r2/unread']);
+  });
+
+  it('puts the unread count on the Read all button', async () => {
+    list = [rec('r1', false), rec('r2', false), rec('r3', true)];
+    await draw();
+    expect(host.querySelector('.phone-badged .phone-badge')?.textContent).toBe('2');
+  });
+
+  it('shows no dots from an older server that sends no read flag', async () => {
+    list = [{ ...rec('r1', true), read: undefined }];
+    await draw();
+    expect(host.querySelector('.phone-read-dot')).toBeNull();
   });
 });
 

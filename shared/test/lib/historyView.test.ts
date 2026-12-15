@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { historyTabs, splitTaleTitle, summaryBlurb } from '../../src/lib/historyView.js';
+import {
+  durationLabel,
+  historyTabs,
+  recordedAt,
+  sessionCounts,
+  sessionStatus,
+  splitTaleTitle,
+  summaryBlurb,
+} from '../../src/lib/historyView.js';
 
 describe('splitTaleTitle', () => {
   it('takes the title from a first-line heading and leaves the tale', () => {
@@ -34,6 +42,63 @@ describe('the blurb', () => {
     );
     expect(summaryBlurb([])).toBe('');
     expect(summaryBlurb(['chapter'])).toBe('1 chapter');
+  });
+});
+
+describe('a session row (desktop and phone alike)', () => {
+  it('counts what the tale holds, without the status word', () => {
+    expect(sessionCounts(['session', 'chapter', 'chapter', 'character'])).toBe(
+      '2 chapters · 1 hero',
+    );
+    expect(sessionCounts(['session', 'chapter', 'character', 'character'])).toBe(
+      '1 chapter · 2 heroes',
+    );
+    expect(sessionCounts(['session'])).toBe('');
+    expect(sessionCounts([])).toBe('');
+  });
+
+  it('gives a one-word status and its colour', () => {
+    const tale = ['session'];
+    expect(sessionStatus({ status: 'processed', summaries: tale })).toEqual({
+      word: 'Ready',
+      tone: 'green',
+    });
+    expect(sessionStatus({ status: 'processed', summaries: [] })).toEqual({
+      word: 'No tale',
+      tone: 'gray',
+    });
+    expect(sessionStatus({ status: 'recording', summaries: [] })).toEqual({
+      word: 'Recording',
+      tone: 'red',
+    });
+    expect(sessionStatus({ status: 'stopped', summaries: [] }).word).toBe('Waiting');
+    expect(sessionStatus({ status: 'processing', summaries: [] })).toEqual({
+      word: 'Processing',
+      tone: 'amber',
+    });
+    expect(sessionStatus({ status: 'failed', summaries: [] })).toEqual({
+      word: 'Failed',
+      tone: 'red',
+    });
+  });
+
+  it('shows a status this build does not know as it is, quietly', () => {
+    expect(sessionStatus({ status: 'archived', summaries: [] })).toEqual({
+      word: 'Archived',
+      tone: 'gray',
+    });
+  });
+
+  it('reads the length naturally across the ranges', () => {
+    expect(durationLabel(0, null)).toBe('still going');
+    expect(durationLabel(0, 20_000)).toBe('under a minute');
+    expect(durationLabel(0, 45 * 60_000)).toBe('45 min');
+    expect(durationLabel(0, 125 * 60_000)).toBe('2 h 05 min');
+  });
+
+  it('gives the day and time a session began, in the viewer’s own time', () => {
+    const at = new Date(2026, 11, 5, 21, 46).getTime();
+    expect(recordedAt(at, 'en-AU')).toMatch(/Sat.*5 Dec.*9:46\s?pm/i);
   });
 });
 

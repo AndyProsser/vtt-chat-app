@@ -2784,6 +2784,37 @@ body,
   flex: 1;
   min-width: 0;
 }
+/* The status pill sits at the top right of a three-line row; the chevron stays centred. */
+.vtt-status-pill {
+  flex: none;
+  align-self: flex-start;
+  padding: 1px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.vtt-status-green {
+  color: var(--green-11);
+  border-color: color-mix(in srgb, var(--green-9) 55%, transparent);
+  background: color-mix(in srgb, var(--green-9) 16%, transparent);
+}
+.vtt-status-amber {
+  color: var(--amber-11);
+  border-color: color-mix(in srgb, var(--amber-9) 55%, transparent);
+  background: color-mix(in srgb, var(--amber-9) 16%, transparent);
+}
+.vtt-status-red {
+  color: var(--red-11);
+  border-color: color-mix(in srgb, var(--red-9) 55%, transparent);
+  background: color-mix(in srgb, var(--red-9) 16%, transparent);
+}
+.vtt-status-gray {
+  color: var(--gray-11);
+  border-color: var(--gray-a6);
+  background: var(--gray-a3);
+}
 .vtt-del {
   display: flex;
   flex-direction: column;

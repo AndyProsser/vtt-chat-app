@@ -85,6 +85,22 @@ body {
     font-size: 13px;
   }
 }
+.site-burger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-3);
+  background: transparent;
+  color: var(--gray-12);
+  cursor: pointer;
+}
+.site-burger:hover {
+  background: var(--gray-a3);
+}
 .site-nav a {
   color: var(--gray-11);
   text-decoration: none;

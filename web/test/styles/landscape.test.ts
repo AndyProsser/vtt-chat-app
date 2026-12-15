@@ -20,6 +20,11 @@ describe('a phone on its side (0.8.5)', () => {
     },
   );
 
+  it('lets the table name take the free space, so Get the app and the menu sit at the right-hand end', () => {
+    expect(block).toMatch(/\.phone-header > \.phone-header-table \{[^}]*flex: 1/);
+    expect(block).toMatch(/\.phone-header-actions \{[^}]*margin-left: auto/);
+  });
+
   it('gives the app the whole screen, clear of the notch', () => {
     expect(block).toContain('max-width: none');
     expect(block).toContain('env(safe-area-inset-left)');

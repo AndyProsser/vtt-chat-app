@@ -25,9 +25,17 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **History reads the same on the phone and the desktop.** Each session is three lines: its title in bold, when it
+  began and how long it ran, then how many chapters and heroes its tale holds. The status is one coloured word at the
+  side (Ready, Processing, Waiting, Failed, Recording), where it used to be spelled into the line. On the phone every
+  session now has a read dot at its side (filled while unread, a ring once read; press it to flip it), and Mark every
+  session as read shows how many are unread, as it does on the desktop.
 - **The phone app uses a phone held sideways.** In a short, wide window it fills the screen with a one-line header,
   a low tab bar and the members down the side, so the chat gets about two thirds of the height instead of a line or
-  two. Upright phones and desktop browsers look as before.
+  two, with Get the app and the menu at the right-hand end. Upright phones and desktop browsers look as before.
+- **A phone has the burger menu on every page.** Account, Download, Help, the status page and the pages before the
+  tabs showed the desktop's row of links on a phone; they now show the same menu button the chat has (Chat, Download,
+  Account, Help, Status). A computer keeps the row of links.
 
 - **The headphones switch says what it does to the room.** With it on, a headset microphone can sound very slightly
   roomy: that is the band above 12 kHz that echo cancelling used to take away along with the room's ambience, not a

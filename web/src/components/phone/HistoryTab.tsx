@@ -10,7 +10,14 @@ import {
   TextField,
 } from '@radix-ui/themes';
 import { Icon } from '@vtt-chat-app/ui-kit';
-import type { HistoryTabId } from '@vtt-chat-app/shared';
+import {
+  durationLabel,
+  recordedAt,
+  sessionCounts,
+  sessionHeading,
+  sessionStatus,
+  type HistoryTabId,
+} from '@vtt-chat-app/shared';
 import { useEffect, useRef, useState } from 'react';
 
 import { useLoad } from '../../hooks/useLoad.js';
@@ -24,12 +31,6 @@ import { hitLabel, snippetParts } from '../../lib/phone/search.js';
 import type { RecordingItem, SearchHit } from '../../types/phone.js';
 import { BackButton } from '../BackButton.js';
 import { SessionTabs } from './SessionTabs.js';
-
-const STATUS_NOTE: Record<string, string> = {
-  recording: 'Recording now',
-  processing: 'Being written up',
-  failed: 'Could not be summarised',
-};
 
 /** Past sessions and their tales. The DM also sees the brief and the scribe's notes. */
 export function HistoryTab({ campaignId }: { campaignId: string }) {
@@ -77,20 +78,25 @@ export function HistoryTab({ campaignId }: { campaignId: string }) {
       <Flex align="center" justify="between" className="phone-history-head">
         <Heading size="5">History</Heading>
         {unread > 0 && (
-          <IconButton
-            variant="soft"
-            size="2"
-            aria-label="Mark every session as read"
-            title="Mark every session as read"
-            onClick={() =>
-              void setRead(
-                list.filter((r) => r.read === false).map((r) => r.id),
-                true,
-              )
-            }
-          >
-            <Icon name="mailOpen" size={18} />
-          </IconButton>
+          <span className="phone-badged">
+            <IconButton
+              variant="soft"
+              size="2"
+              aria-label="Mark every session as read"
+              title="Mark every session as read"
+              onClick={() =>
+                void setRead(
+                  list.filter((r) => r.read === false).map((r) => r.id),
+                  true,
+                )
+              }
+            >
+              <Icon name="mailOpen" size={18} />
+            </IconButton>
+            <Badge color="violet" variant="solid" radius="full" className="phone-badge">
+              {unread}
+            </Badge>
+          </span>
         )}
       </Flex>
       <HistorySearch
@@ -115,26 +121,71 @@ export function HistoryTab({ campaignId }: { campaignId: string }) {
         </Text>
       )}
       {list.map((r) => (
-        <Card key={r.id} asChild size="2">
-          <button type="button" className="phone-card-button" onClick={() => setOpen({ item: r })}>
-            <Flex justify="between" align="center" gap="3">
-              <Text size="3" weight={r.read === false ? 'bold' : 'medium'}>
-                {r.read === false && (
-                  <span className="phone-unread-dot" role="img" aria-label="Unread" />
-                )}
-                {recordingTitle(r.startedAt, r.stoppedAt)}
+        <SessionRow
+          key={r.id}
+          item={r}
+          onOpen={() => setOpen({ item: r })}
+          onToggleRead={() => void setRead([r.id], r.read === false)}
+        />
+      ))}
+    </Flex>
+  );
+}
+
+/**
+ * One session: a bold title, when and how long, what the tale holds, and a one-word status pill (the desktop's list
+ * reads the same way). The dot at its side is filled while it is unread; pressing it flips the mark.
+ */
+function SessionRow({
+  item,
+  onOpen,
+  onToggleRead,
+}: {
+  item: RecordingItem;
+  onOpen: () => void;
+  onToggleRead: () => void;
+}) {
+  const when = recordedAt(item.startedAt);
+  const { heading, date } = sessionHeading(item, when);
+  const length = durationLabel(item.startedAt, item.stoppedAt);
+  const counts = sessionCounts(item.summaries);
+  const status = sessionStatus(item);
+  return (
+    <Flex align="center" gap="2" className="phone-session-row">
+      {item.read !== undefined && (
+        <button
+          type="button"
+          className="phone-read-dot"
+          aria-label={item.read ? 'Mark as unread' : 'Mark as read'}
+          data-read={item.read}
+          onClick={onToggleRead}
+        >
+          <span aria-hidden />
+        </button>
+      )}
+      <Card asChild size="2" style={{ flex: 1, minWidth: 0 }}>
+        <button type="button" className="phone-card-button" onClick={onOpen}>
+          <Flex justify="between" align="center" gap="3">
+            <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
+              <Text size="3" weight="bold">
+                {heading}
               </Text>
-              {STATUS_NOTE[r.status] ? (
-                <Badge color={r.status === 'failed' ? 'red' : 'amber'}>
-                  {STATUS_NOTE[r.status]}
-                </Badge>
-              ) : (
-                <Badge color="gray">{r.summaries.length > 0 ? 'Tale ready' : 'No tale yet'}</Badge>
+              <Text size="2" color="gray">
+                {date ? `${date} · ` : ''}
+                {length}
+              </Text>
+              {counts && (
+                <Text size="2" color="gray">
+                  {counts}
+                </Text>
               )}
             </Flex>
-          </button>
-        </Card>
-      ))}
+            <Badge color={status.tone} className="phone-status-pill">
+              {status.word}
+            </Badge>
+          </Flex>
+        </button>
+      </Card>
     </Flex>
   );
 }

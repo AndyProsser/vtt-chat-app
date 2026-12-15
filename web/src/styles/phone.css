@@ -1706,13 +1706,46 @@ button.phone-picture-button {
   opacity: 0.7;
 }
 
-.phone-unread-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
+.phone-session-row {
+  min-width: 0;
+}
+/* The read mark at a session's side: filled while unread, a ring once read; the whole 40 px square is the target. */
+.phone-read-dot {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.phone-read-dot > span {
+  width: 11px;
+  height: 11px;
   border-radius: 50%;
+  border: 2px solid var(--accent-10);
   background: var(--accent-10);
+}
+.phone-read-dot[data-read='true'] > span {
+  background: transparent;
+  border-color: var(--gray-8);
+}
+.phone-status-pill {
+  flex: none;
+}
+/* A count on the corner of an icon button, like the tab bar's badges. */
+.phone-badged {
+  position: relative;
+  display: inline-flex;
+}
+.phone-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  pointer-events: none;
 }
 .vtt-hit-mark {
   background: var(--amber-a5);
@@ -1848,13 +1881,15 @@ button.phone-picture-button {
   .phone-header > .phone-header-row:first-child {
     display: contents;
   }
-  .phone-header > .phone-header-row:not(:first-child) {
+  .phone-header > .phone-header-table {
     order: 1;
     flex: 1;
     min-width: 0;
   }
+  /* The buttons at the right-hand end, whatever the table's name takes. */
   .phone-header .phone-header-actions {
     order: 2;
+    margin-left: auto;
   }
   .phone-header .site-brand img {
     width: 24px;

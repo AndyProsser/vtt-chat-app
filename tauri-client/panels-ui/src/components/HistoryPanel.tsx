@@ -1,5 +1,5 @@
 import { TextField } from '@radix-ui/themes';
-import { summaryBlurb, type HistoryTabId } from '@vtt-chat-app/shared';
+import type { HistoryTabId } from '@vtt-chat-app/shared';
 import { ChevronDown, ChevronRight, Circle, MailOpen, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -14,7 +14,10 @@ import {
   audioDeletionNote,
   clock,
   durationLabel,
+  recordedAt,
+  sessionCounts,
   sessionHeading,
+  sessionStatus,
   shownHits,
   snippetParts,
   summaryLabel,
@@ -39,14 +42,6 @@ import { TranscriptTab } from './TranscriptTab.js';
 import { SessionDelete } from './SessionDelete.js';
 import { EmptyState } from './EmptyState.js';
 import { ToolButton } from './ToolButton.js';
-
-const statusWord = (status: string): string =>
-  ({
-    recording: 'recording now',
-    stopped: 'waiting to process',
-    processing: 'processing',
-    failed: 'processing failed',
-  })[status] ?? status;
 
 const dateOf = (ms: number) =>
   new Date(ms).toLocaleString(undefined, {
@@ -124,6 +119,7 @@ export function HistoryPanel({ embedded = false }: { embedded?: boolean }) {
         <HeaderActions>
           <ToolButton
             label="Mark every session as read"
+            badge={unread}
             onClick={() =>
               void setRead(
                 recordings.filter((r) => r.read === false).map((r) => r.id),
@@ -267,7 +263,9 @@ function Recording({
   canDelete: boolean;
   onRemoved: () => void;
 }) {
-  const heading = sessionHeading(item, dateOf(item.startedAt));
+  const heading = sessionHeading(item, recordedAt(item.startedAt));
+  const counts = sessionCounts(item.summaries);
+  const status = sessionStatus(item);
   return (
     <section className="vtt-session">
       <div className="vtt-session-top">
@@ -286,13 +284,16 @@ function Recording({
             <span className="vtt-muted">
               {heading.date ? `${heading.date} · ` : ''}
               {durationLabel(item.startedAt, item.stoppedAt)}
-              {item.summaries.length === 0 && item.status !== 'processed'
-                ? ` · ${statusWord(item.status)}`
-                : ''}
-              {item.summaries.length > 0 ? ` · ${summaryBlurb(item.summaries)}` : ''}
-              {dm && item.audio === 'purged' ? ' · audio deleted' : ''}
             </span>
+            {(counts || (dm && item.audio === 'purged')) && (
+              <span className="vtt-muted">
+                {[counts, dm && item.audio === 'purged' ? 'audio deleted' : '']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            )}
           </span>
+          <span className={`vtt-status-pill vtt-status-${status.tone}`}>{status.word}</span>
           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
         {canDelete && <SessionDelete id={item.id} onRemoved={onRemoved} />}

@@ -1,6 +1,14 @@
 import { DM_DELETE_MAX_MINUTES } from '@vtt-chat-app/shared';
 
-export { SUMMARY_LABELS, summaryLabel } from '@vtt-chat-app/shared';
+export {
+  SUMMARY_LABELS,
+  durationLabel,
+  recordedAt,
+  sessionCounts,
+  sessionHeading,
+  sessionStatus,
+  summaryLabel,
+} from '@vtt-chat-app/shared';
 
 /** Wire shapes of the records API (`/api/campaigns/:id/recordings`). */
 export interface RecordingItem {
@@ -18,14 +26,6 @@ export interface RecordingItem {
   /** When the server will delete the audio anyway to free disk space (DM only; set once the DM was warned). */
   audioDeletedOn?: number;
 }
-/** What a session's row leads with: its title when it has one (and then the date beside it), otherwise the date. */
-export function sessionHeading(
-  item: { title?: string | null },
-  date: string,
-): { heading: string; date: string | null } {
-  return item.title ? { heading: item.title, date } : { heading: date, date: null };
-}
-
 export interface SummaryView {
   kind: string;
   subject: string | null;
@@ -84,15 +84,6 @@ export interface SearchHit {
   title?: string | null;
   startedAt?: number;
   tab?: 'tale' | 'heroes' | 'story' | 'notes';
-}
-
-/** "2 h 05 min", "45 min", "under a minute"; "still going" with no stop time. */
-export function durationLabel(startedAt: number, stoppedAt: number | null): string {
-  if (stoppedAt === null) return 'still going';
-  const minutes = Math.round(Math.max(0, stoppedAt - startedAt) / 60_000);
-  if (minutes < 1) return 'under a minute';
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
 }
 
 /** Position in a recording as "1:05:09" or "5:09". */

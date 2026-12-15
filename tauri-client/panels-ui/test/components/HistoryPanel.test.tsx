@@ -171,8 +171,51 @@ describe('unread sessions', () => {
     recordings = [rec('r1', false)];
     const host = await draw();
     const button = byLabel(host, 'Mark every session as read');
-    expect(button?.textContent?.trim()).toBe('');
+    // Only the unread count shows beside the icon: no words.
+    expect(button?.textContent?.trim()).toMatch(/^\d*$/);
     expect(host.textContent).not.toContain('Read all');
+  });
+});
+
+describe('a session row (the same three lines as the phone)', () => {
+  const lines = (host: HTMLElement) =>
+    [...host.querySelectorAll('.vtt-char-text > *')].map((e) => e.textContent?.trim() ?? '');
+
+  it('leads with the title, then when and how long, then what the tale holds', async () => {
+    recordings = [
+      {
+        ...rec('r1', true),
+        title: 'Blood in the Wheat',
+        summaries: ['session', 'chapter', 'character'],
+      },
+    ];
+    const host = await draw();
+    const [title, when, counts] = lines(host);
+    expect(title).toBe('Blood in the Wheat');
+    expect(when).toContain('1 h 00 min');
+    expect(counts).toBe('1 chapter · 1 hero');
+  });
+
+  it('wears the status as a coloured one-word pill', async () => {
+    recordings = [
+      rec('r1', true),
+      { ...rec('r2', true), status: 'processing', summaries: [] },
+      { ...rec('r3', true), status: 'failed', summaries: [] },
+    ];
+    const host = await draw();
+    const pills = [...host.querySelectorAll('.vtt-status-pill')];
+    expect(pills.map((p) => p.textContent)).toEqual(['Ready', 'Processing', 'Failed']);
+    expect(pills.map((p) => p.className.split(' ')[1])).toEqual([
+      'vtt-status-green',
+      'vtt-status-amber',
+      'vtt-status-red',
+    ]);
+  });
+
+  it('puts the unread count on Read all', async () => {
+    recordings = [rec('r1', false), rec('r2', false), rec('r3', true)];
+    const host = await draw();
+    expect(byLabel(host, 'Mark every session as read')?.textContent).toContain('2');
   });
 });
 
