@@ -39,6 +39,7 @@ typecheck, lint and Prettier clean. **Not run on a crashed real session.**
   pieces could not run. Both fixed, with three faults found reading the code: a reprocess reused the saved notes; a
   memory save that failed and could not then be checked was logged as saved, with no retry; and the "answered by" line
   replaced the job's progress in `jobs show`. ai 828 and backend 1329 passed on Postgres.
+  CI now starts that Postgres and runs `npm test` against it.
 
 ## 2026-12-14: Stage 16's checklist audited against the code (docs and markers only)
 

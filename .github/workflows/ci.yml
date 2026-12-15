@@ -31,7 +31,13 @@ jobs:
       # dist/ folders and running typecheck first, confirming this ordering is load-bearing.
       - run: npm run build
       - run: npm run typecheck
+      # The store, queue and migration suites run against a real Postgres only when TEST_DATABASE_URL is set; without it
+      # they use the in-memory stand-ins, which let two Postgres-only failures ship in 0.8.5-dev.1. The dev compose file
+      # builds the same pgvector image production runs.
+      - run: docker compose -f infra/dev/compose.yml up -d --wait postgres
       - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:scratch@127.0.0.1:55432/vtt
 
   # The server image builds in isolation (only the dependencies each package declares are installed there, so an import
   # that resolves through the monorepo's hoisting passes everywhere else but fails here). v0.4.0's image build broke this way.

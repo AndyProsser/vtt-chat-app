@@ -9,7 +9,7 @@ export TEST_VALKEY_URL=redis://127.0.0.1:56379
 npm test   # the store and replay suites now also run against the real servers
 ```
 
-Without those variables the same suites run against the in-memory stand-ins, so CI and a bare checkout need no services. To run the backend itself on them: `DATABASE_URL=… VALKEY_URL=… npm start -w @vtt-chat-app/backend` (migrations apply on start).
+Without those variables the same suites run against the in-memory stand-ins, so a bare checkout needs no services. CI sets `TEST_DATABASE_URL` (not the Valkey one), so the Postgres suites run on every push. To run the backend itself on them: `DATABASE_URL=… VALKEY_URL=… npm start -w @vtt-chat-app/backend` (migrations apply on start).
 
 **Status:** the new design is built (protocol 5, 0.7.x): a self-hosted server with records and AI summaries, the tray app and the phone web app. What is built against what has really run is in [docs/BUILD-STATUS.md](docs/BUILD-STATUS.md); the plan is in [ROADMAP.md](ROADMAP.md).
 
