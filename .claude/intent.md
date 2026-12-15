@@ -25,6 +25,8 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
   **Stage 16's checklist was audited against the code (2026-12-14):** three stale bullets (recall marks becoming
   memory, memory grown, glossary suggestions/`/npc` from the people met) had shipped in 0.8.2 and are now marked done;
   the lore pipeline is the only feature left open before 0.8.5.
+- **Portability, premade loot and a DM's AI bridge: captured 2026-12-15** ([idea](../docs/superpowers/specs/2026-12-15-portability-and-dm-helper-idea.md)).
+  Placement proposed, not yet agreed; six open questions. Agree the portable content format during 0.8.5 lore import.
 - **Outside review: triaged 2026-12-14, nothing left open in it.** Andy's independent review brief was checked against
   the code before anything was accepted: three findings were already built, two risks do not exist, and five small
   fixes are in 0.8.5, all built ([the triage](../docs/superpowers/specs/2026-12-14-review-triage.md)) — the four adopted
