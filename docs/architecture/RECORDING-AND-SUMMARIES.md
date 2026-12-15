@@ -282,8 +282,8 @@ The **server** owns the recording state (an id plus a status) and the per-player
 5. The DM is told who has acknowledged (`recording.ack.update`, DM only).
 
 **Two uses, two answers (fixed 2026-12-12).** The expiring acknowledgement only decides whether a rejoining app
-**replays the cue**. Whether a player's audio may be **captured** asks a different question: have they heard *this
-recording's* start cue at all (`AckStore.heard`, forgotten when the recording stops). Capture used to ask the expiring
+**replays the cue**. Whether a player's audio may be **captured** asks a different question: have they heard _this
+recording's_ start cue at all (`AckStore.heard`, forgotten when the recording stops). Capture used to ask the expiring
 one, and since a resume, the end of an aside or a voice reconnect each start a new file without anyone hearing the cue
 again, every player dropped out of the recording once 30 minutes had passed. Found in the 24/7 review, reproduced in
 `capture.test.ts` ("past the start cue's 30-minute replay window").
@@ -294,7 +294,6 @@ audit trail: who was told, and when. The expiring replay answer stays in memory,
 start cue again as it reconnects (consent stays visible); the saved answer only decides who may be captured.
 
 The acknowledgement lives on the **server** (the replay answer in memory, who heard it in Postgres), not in a file on the player's machine: nothing for a player to lose or fake, and it works across their devices. If a cue can't be played (no speakers), the gate opens anyway so the player isn't locked out of voice, but no acknowledgement is sent — the DM can see they haven't heard it.
-
 
 ### Still open
 
@@ -383,12 +382,12 @@ reads its events and asks LiveKit about its egresses (picked out by the path eac
 `<dir>/<recordingId>/<speaker>@{time}`). Egress is a separate process, so it may have kept writing while the backend
 was away, or it may have failed too:
 
-| What the saved state and LiveKit say | What happens |
-| --- | --- |
-| The last event is `stopped` (the stop was cut short) | The stop is finished: leftover egresses are stopped, their files kept, the recording closed and queued for processing. |
-| Running, and **every** file it was writing is still being written | It **carries on**. The flag comes back (`RecordingState.restore`), the running files are adopted (no second file), and an `interrupted` event marks the gap. |
-| Running, but any file stopped, or LiveKit cannot be asked | It comes back **paused** (an `interrupted` and a `paused` event at the restart), files that ended become tracks, and the table's chat says: "The server restarted and the recording is paused: what was said before is kept. The DM can resume it." Resuming starts new files for everyone who heard the cue. |
-| It was paused | It comes back paused. |
+| What the saved state and LiveKit say                              | What happens                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The last event is `stopped` (the stop was cut short)              | The stop is finished: leftover egresses are stopped, their files kept, the recording closed and queued for processing.                                                                                                                                                                                        |
+| Running, and **every** file it was writing is still being written | It **carries on**. The flag comes back (`RecordingState.restore`), the running files are adopted (no second file), and an `interrupted` event marks the gap.                                                                                                                                                  |
+| Running, but any file stopped, or LiveKit cannot be asked         | It comes back **paused** (an `interrupted` and a `paused` event at the restart), files that ended become tracks, and the table's chat says: "The server restarted and the recording is paused: what was said before is kept. The DM can resume it." Resuming starts new files for everyone who heard the cue. |
+| It was paused                                                     | It comes back paused.                                                                                                                                                                                                                                                                                         |
 
 So the recording only continues by itself if recording never stopped during the outage. A pause keeps everything
 before it, and the DM decides whether to go on. The "quiet" auto-pause clock starts again at the restart. Who heard

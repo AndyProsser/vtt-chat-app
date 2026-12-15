@@ -1,6 +1,6 @@
 # Protocol 6: the wire inventory (frozen 2026-12-04; to be built in 0.8.0)
 
-This is the **contract freeze** for 0.8.0 ([ROADMAP Stage 16](../../../ROADMAP.md#stage-16-campaign-memory-protocol-6-080)),
+This is the **contract freeze** for 0.8.0 ([ROADMAP Stage 16](../0.8-PROTOCOL-6.md)),
 written from the approved design, [campaign memory and Recall](2026-12-04-0.8.0-campaign-memory-design.md), and its
 spike results. The rule is Stage 15's (Andy, 2026-12-02): every wire change for protocol 6 is decided and written here
 **before 0.8.0 is built**, and goes into the one bump; a field that turns up later waits for protocol 7. A "wire change"

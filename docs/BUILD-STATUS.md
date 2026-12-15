@@ -90,7 +90,7 @@ typecheck, lint and Prettier clean. **Not run on a crashed real session.**
 
 ## 2026-12-14: Stage 16's checklist audited against the code (docs and markers only)
 
-Before 0.8.5 started, every bullet in [Stage 16](../ROADMAP.md#stage-16-campaign-memory-protocol-6-080) that was not
+Before 0.8.5 started, every bullet in [Stage 16](tracker/0.8-PROTOCOL-6.md) that was not
 🟢 was checked against the code rather than taken on trust. Three of the four had already shipped and the markers were
 stale; nothing needed building. The suites that carry each claim were run again on the audit: the AI pipeline and the
 ranked package (102 passed; 28 skipped — the Postgres contract file needs a database), the backend's Recall marks route
