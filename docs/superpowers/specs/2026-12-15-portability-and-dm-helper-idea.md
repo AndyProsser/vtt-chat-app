@@ -20,7 +20,7 @@ design conversation. "Asked for" below is Andy's; "proposed" is not decided.
 - Two outputs from one filtered selection: a **portable** file that imports again, and a **readable** one (Markdown,
   handout pictures) that does not. The readable one is the parked "readable campaign export" from 2026-12-09, with its
   players' and DM's editions. The AI-written storybook stays a separate, unscheduled idea.
-- Settle the portable format **while building lore import**: its structured-notes import and this export's memory and
+- Settle the portable format **with Lore Import**: its template and this export's memory and
   lore should be the same format, so one reads what the other writes.
 
 ## 2. Premade loot
@@ -69,13 +69,12 @@ to the DM alone until shared.
 
 ## Where it fits (proposed)
 
-| Release | Adds                                                                                            |
-| ------- | ----------------------------------------------------------------------------------------------- |
-| 0.8.5   | lore import as planned, with the portable content format agreed                                 |
-| 0.9.0   | protocol 7, its inventory covering all of this; welcome whisper and handout reads; premade loot |
-| 0.9.x   | the memory items already planned                                                                |
-| 0.9.x   | then content export and import                                                                  |
-| 0.9.x   | then the AI bridge, last: it relies on premade loot, memory review and stable content shapes    |
+| Release | Adds                                                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0.9.0   | [Lore Import](2026-12-15-0.9.0-lore-import-design.md), whose template is the portable format; protocol 7 covering all of this; welcome whisper and handout reads; premade loot |
+| 0.9.x   | the memory items already planned                                                                                                                                               |
+| 0.9.x   | then content export and import                                                                                                                                                 |
+| 0.9.x   | then the AI bridge, last: it relies on premade loot, memory review and stable content shapes                                                                                   |
 
 The wire rows go in protocol 7 so the later 0.9.x releases are patches, as 0.8.x was on protocol 6. Anything left out of
 that freeze waits for protocol 8.
