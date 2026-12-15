@@ -10,6 +10,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **History rows are three lines on the phone again.** The two-line row put the chapters and heroes beside the date
+  only when they fitted, so rows differed from one another. Every row now stacks the title and status, the date, then
+  the counts, closely spaced, as on the desktop.
+
 ## [0.8.5] - 2026-12-15
 
 ### Added

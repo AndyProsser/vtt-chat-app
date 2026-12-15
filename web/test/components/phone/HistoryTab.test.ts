@@ -169,22 +169,22 @@ describe('a session row on the phone', () => {
     expect(cards()[0]!.querySelector('.rt-Text')?.className).toContain('rt-r-weight-bold');
   });
 
-  it('pairs them in two lines: title with the pill, when with what the tale holds', async () => {
+  it('stacks three lines: title with the pill, when, then what the tale holds', async () => {
     list = [{ ...rec('r1', true), summaries: ['session', 'chapter', 'character'] }];
     await draw();
-    const [top, bottom] = [...host.querySelectorAll('.phone-session-line')];
-    expect(top?.textContent).toContain('Session r1');
-    expect(top?.querySelector('.phone-status-pill')?.textContent).toBe('Ready');
-    expect(bottom?.textContent).toContain('1 h 00 min');
-    expect(bottom?.textContent).toContain('1 chapter · 1 hero');
-    expect(host.querySelectorAll('.phone-session-line')).toHaveLength(2);
+    const lines = [...host.querySelectorAll('.phone-session-card .rt-Text')].map(
+      (t) => t.textContent,
+    );
+    expect(lines[0]).toContain('Session r1');
+    expect(lines[1]).toContain('1 h 00 min');
+    expect(lines[2]).toBe('1 chapter · 1 hero');
+    expect(host.querySelector('.phone-session-card .phone-status-pill')?.textContent).toBe('Ready');
   });
 
-  it('leaves the second line to the date alone when the tale holds nothing to count', async () => {
+  it('leaves out the third line when the tale holds nothing to count', async () => {
     list = [{ ...rec('r1', true), summaries: ['session'] }];
     await draw();
-    const [, bottom] = [...host.querySelectorAll('.phone-session-line')];
-    expect(bottom?.querySelectorAll('.rt-Text')).toHaveLength(1);
+    expect(host.querySelectorAll('.phone-session-card .rt-Text')).toHaveLength(2);
   });
 
   it('wears the status as a one-word pill on the right', async () => {

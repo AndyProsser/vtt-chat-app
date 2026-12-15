@@ -1713,9 +1713,6 @@ button.phone-picture-button {
 .phone-status-pill {
   flex: none;
 }
-.phone-session-line {
-  column-gap: 12px;
-}
 /* A count on the corner of an icon button, like the tab bar's badges. */
 .phone-badged {
   position: relative;

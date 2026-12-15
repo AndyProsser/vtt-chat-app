@@ -147,7 +147,7 @@ function SessionRow({ item, onOpen }: { item: RecordingItem; onOpen: () => void 
         onClick={onOpen}
       >
         <Flex direction="column" gap="1">
-          <Flex justify="between" align="center" gap="3" className="phone-session-line">
+          <Flex justify="between" align="center" gap="3">
             <Text size="3" weight="bold" style={{ minWidth: 0 }}>
               {item.read === false && <VisuallyHidden>Unread: </VisuallyHidden>}
               {heading}
@@ -156,18 +156,15 @@ function SessionRow({ item, onOpen }: { item: RecordingItem; onOpen: () => void 
               {status.word}
             </Badge>
           </Flex>
-          {/* On a narrow phone the counts wrap under the date rather than squeeze it. */}
-          <Flex justify="between" align="baseline" wrap="wrap" className="phone-session-line">
+          <Text size="2" color="gray">
+            {date ? `${date} · ` : ''}
+            {length}
+          </Text>
+          {counts && (
             <Text size="2" color="gray">
-              {date ? `${date} · ` : ''}
-              {length}
+              {counts}
             </Text>
-            {counts && (
-              <Text size="2" color="gray">
-                {counts}
-              </Text>
-            )}
-          </Flex>
+          )}
         </Flex>
       </button>
     </Card>
