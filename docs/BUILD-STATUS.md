@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-14 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** 0.8.5 (lore import) not started, and the only feature still open in Stage 16 after its checklist was audited ([detail](#2026-12-14-stage-16s-checklist-audited-against-the-code-docs-and-markers-only)); five review fixes built and unit-tested ([the first four](superpowers/specs/2026-12-14-review-triage.md); [the fifth](superpowers/specs/2026-12-14-0.8.5-notes-checkpoints-design.md)), and three problems captured for it ([detail](superpowers/specs/2026-12-13-0.8.5-captured-problems.md)) · **Branch:** `main`
+- **As of:** 2026-12-14 · **Latest release:** 0.8.4 (protocol 6), tagged 2026-12-13 · **In progress:** 0.8.5 (memory and AI pipeline), which closes Stage 16; Lore Import moved to Stage 17, 0.9.0 (2026-12-15); five review fixes built and unit-tested ([the first four](superpowers/specs/2026-12-14-review-triage.md); [the fifth](superpowers/specs/2026-12-14-0.8.5-notes-checkpoints-design.md)), and three problems captured for it ([detail](superpowers/specs/2026-12-13-0.8.5-captured-problems.md)) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -50,6 +50,19 @@ caught). Repairs over the run: 10 model moves, 145 ungrounded and 36 unreadable 
   (3 to 10 s a load). Written up as the [AI tuning guide](guides/AI-TUNING.md). **Since then:** the gaming PC runs
   `OLLAMA_KV_CACHE_TYPE=q8_0`; not yet timed.
 - **Not covered:** moments in the tale were not scored (the scorer has no check for them); read the tales by eye.
+
+## 2026-12-15: session titles, a phone on its side, a faster search model (built; not yet run on a real session)
+
+[Design](superpowers/specs/2026-12-15-0.8.5-finish-design.md). A session tale with no heading is named by a short call of
+its own, and `vtt-admin recording title` does the same for sessions already processed (a `title-tale` job, then the
+session is indexed again). Unit-tested with fakes; **not yet run against a real model or on the VM**. The phone app's
+landscape layout was seen in headless Chromium against a seeded scratch server at 844x390, 667x375, 700x330 and
+844x200 (keyboard up), light and dark, with 390x844 and 1000x800 unchanged: the chat went to 206 of 330 px at 700x330.
+**Not yet seen on a real phone.**
+
+`ai.recall.model` now defaults to `snowflake-arctic-embed:xs` (nomic stays an option) ([numbers](superpowers/specs/2026-12-15-0.8.5-finish-design.md#result-2026-12-15):
+10 times faster to index, the same score as nomic through Recall's search). Measured with the spike's fixtures; **the
+switch itself (pull, re-index, search) has not been run on a server.**
 
 ## 2026-12-14: the notes pass checkpoints each piece (built and unit-tested)
 

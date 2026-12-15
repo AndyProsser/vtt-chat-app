@@ -10,7 +10,24 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Every session gets a title.** The storyteller was asked to head each tale with one and usually forgot, so most
+  sessions were listed by their date. A tale that comes without a title is now named with a short call of its own. For
+  sessions already recorded, the operator runs `vtt-admin recording title` once: it names every untitled session and
+  leaves the tales' words alone.
+- **A faster search model for servers without a graphics card.** Recall now reads for meaning with
+  `snowflake-arctic-embed:xs` (45 MB) by default: on our old test server it indexed a passage in 1 second instead of 10
+  and searched as well on our test questions. A new install uses it from the start. A server that already has AI
+  settings saved keeps `nomic-embed-text` until the operator runs
+  `vtt-admin settings set ai.recall.model snowflake-arctic-embed:xs`; every campaign is then indexed again, and Recall
+  searches by words until that is done. `ai.recall.model nomic-embed-text` goes back.
+
 ### Changed
+
+- **The phone app uses a phone held sideways.** In a short, wide window it fills the screen with a one-line header,
+  a low tab bar and the members down the side, so the chat gets about two thirds of the height instead of a line or
+  two. Upright phones and desktop browsers look as before.
 
 - **The headphones switch says what it does to the room.** With it on, a headset microphone can sound very slightly
   roomy: that is the band above 12 kHz that echo cancelling used to take away along with the room's ambience, not a

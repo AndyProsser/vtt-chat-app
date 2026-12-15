@@ -18,7 +18,7 @@ describe('createSettingsEmbedder', () => {
     await e.embedQuery('trader');
     settings = { ...settings, recall: { ...settings.recall, model: 'other-embed' } };
     await e.embedDocuments(['a']);
-    expect(models).toEqual(['nomic-embed-text', 'other-embed']);
+    expect(models).toEqual(['snowflake-arctic-embed:xs', 'other-embed']);
     expect(e.where).toBe('local');
   });
 });

@@ -10,7 +10,7 @@ export function createSettingsEmbedder(
   settings: () => Promise<AiSettings>,
   fetchImpl: typeof fetch = fetch,
 ): Embedder & { readonly model: string } {
-  let model = 'nomic-embed-text';
+  let model = 'snowflake-arctic-embed:xs';
   const current = async (): Promise<Embedder> => {
     model = (await settings()).recall.model;
     return createLocalEmbedder(ollamaUrl, model, fetchImpl);

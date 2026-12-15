@@ -86,9 +86,11 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('PostgresRecallSources', () => 
   });
 
   it('lists campaigns never indexed, or indexed with another model', async () => {
-    expect(await sources.campaignsToIndex('nomic-embed-text', 256)).toContain(campaign);
-    await sources.setIndexState(campaign, 'nomic-embed-text', 256, 1);
-    expect(await sources.campaignsToIndex('nomic-embed-text', 256)).not.toContain(campaign);
+    expect(await sources.campaignsToIndex('snowflake-arctic-embed:xs', 256)).toContain(campaign);
+    await sources.setIndexState(campaign, 'snowflake-arctic-embed:xs', 256, 1);
+    expect(await sources.campaignsToIndex('snowflake-arctic-embed:xs', 256)).not.toContain(
+      campaign,
+    );
     expect(await sources.campaignsToIndex('other-model', 256)).toContain(campaign);
   });
 
@@ -128,7 +130,7 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('PostgresRecallSources', () => 
   });
 
   it('upgrades a campaign indexed before this layout once', async () => {
-    await sources.setIndexState(campaign, 'nomic-embed-text', 256, 1);
+    await sources.setIndexState(campaign, 'snowflake-arctic-embed:xs', 256, 1);
     expect(await sources.campaignsToUpgrade()).not.toContain(campaign);
     await db.pool.query('UPDATE recall_index_state SET layout = 1 WHERE campaign_id = $1', [
       campaign,

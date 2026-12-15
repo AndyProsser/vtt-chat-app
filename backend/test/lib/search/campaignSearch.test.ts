@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRecallStore } from '../../../src/lib/recall/recallStore.js';
 import { CampaignSearch } from '../../../src/lib/search/campaignSearch.js';
 
-const MODEL = 'nomic-embed-text';
+const MODEL = 'snowflake-arctic-embed:xs';
 const axis = (k: number): number[] => {
   const v = Array.from({ length: 256 }, (_, i) => (i === k ? 1 : 0.01));
   const len = Math.hypot(...v);

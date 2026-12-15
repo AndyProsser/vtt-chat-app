@@ -20,7 +20,7 @@ const unit = (seed: number): number[] => {
 function fakeEmbedder(where: 'local' | 'remote' = 'local') {
   const embedded: string[] = [];
   const e: Embedder = {
-    model: where === 'remote' ? 'nomic-embed-text:v1.5' : 'nomic-embed-text',
+    model: where === 'remote' ? 'arctic' : 'snowflake-arctic-embed:xs',
     where,
     embedDocuments: async (texts) => {
       embedded.push(...texts);
@@ -118,7 +118,7 @@ function setup(
 }
 
 const all = async (passages: MemoryPassageStore, campaignId = 'c1') => {
-  const r = await passages.hybrid(campaignId, 'x', unit(1), 'nomic-embed-text', {}, 1000);
+  const r = await passages.hybrid(campaignId, 'x', unit(1), 'snowflake-arctic-embed:xs', {}, 1000);
   return passages.get(r.vector);
 };
 
@@ -178,7 +178,10 @@ describe('the index-passages job', () => {
     expect(of('chat')).toHaveLength(1); // two lines in one minute
     expect(of('transcript')).toHaveLength(1); // its recordings too
     expect(sources.termEmbeddings.get('t1')).toHaveLength(256);
-    expect(sources.states.get('c1')).toEqual({ model: 'nomic-embed-text', dimensions: 256 });
+    expect(sources.states.get('c1')).toEqual({
+      model: 'snowflake-arctic-embed:xs',
+      dimensions: 256,
+    });
   });
 
   it('indexes each PDF page as its own passage that knows its file and page', async () => {
@@ -208,7 +211,7 @@ describe('the index-passages job', () => {
   it('stores the configured model name, even when a remote with another tag did the work', async () => {
     const { handler, passages } = setup({ where: 'remote' });
     await handler.run(job({ recordingId: 'r1' }));
-    expect(await all(passages)).not.toHaveLength(0); // searchable under 'nomic-embed-text'
+    expect(await all(passages)).not.toHaveLength(0); // searchable under 'snowflake-arctic-embed:xs'
   });
 
   it('still indexes a handout whose PDF cannot be read', async () => {
@@ -244,7 +247,7 @@ describe('the index-passages job', () => {
     const { handler, passages, embedded, sources } = setup({ settings });
     await handler.run(job({ campaignId: 'c1' }));
     expect(embedded).toEqual([]);
-    const found = await passages.hybrid('c1', 'Osric', null, 'nomic-embed-text', {});
+    const found = await passages.hybrid('c1', 'Osric', null, 'snowflake-arctic-embed:xs', {});
     const got = await passages.get(found.text);
     expect(new Set(got.map((p) => p.source))).toEqual(
       new Set(['transcript', 'notes', 'dm-summary', 'dm-notes']),
@@ -298,7 +301,7 @@ describe('scheduleRecallIndexing', () => {
     };
     for (const c of ['c-new', 'c-old', 'c-done']) sources.campaigns.set(c, empty);
     sources.states.set('c-old', { model: 'some-older-model', dimensions: 256 });
-    sources.states.set('c-done', { model: 'nomic-embed-text', dimensions: 256 });
+    sources.states.set('c-done', { model: 'snowflake-arctic-embed:xs', dimensions: 256 });
     const queue = new MemoryJobQueue();
     const n = await scheduleRecallIndexing({
       sources,
@@ -348,7 +351,7 @@ describe('scheduleRecallIndexing', () => {
       terms: [],
     };
     sources.campaigns.set('c-old', empty);
-    sources.states.set('c-old', { model: 'nomic-embed-text', dimensions: 256 });
+    sources.states.set('c-old', { model: 'snowflake-arctic-embed:xs', dimensions: 256 });
     sources.legacy.add('c-old');
     const queue = new MemoryJobQueue();
     await scheduleRecallIndexing({ sources, queue, settings: DEFAULT_AI_SETTINGS, now: 5 });

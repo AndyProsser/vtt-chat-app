@@ -1819,3 +1819,82 @@ button.phone-picture-button {
   min-width: 0;
   white-space: nowrap;
 }
+
+/* A phone on its side (0.8.5): the window is wide and very short, and the desktop-browser card left the chat a
+   line or two. The app takes the whole screen and every bar gets thinner. Keyed on height, so desktop windows and
+   upright phones are untouched; it stays last in this file so it wins over the wide-screen rules above. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone-page-app {
+    padding: 0;
+  }
+  .phone-shell {
+    box-sizing: border-box;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--vtt-bar);
+    /* Clear of a notch on either side. */
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  .phone-header {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding: 2px 12px;
+  }
+  /* One row: the brand, the table's name, then the buttons. */
+  .phone-header > .phone-header-row:first-child {
+    display: contents;
+  }
+  .phone-header > .phone-header-row:not(:first-child) {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+  }
+  .phone-header .phone-header-actions {
+    order: 2;
+  }
+  .phone-header .site-brand img {
+    width: 24px;
+    height: 24px;
+  }
+  .phone-burger {
+    width: 36px;
+    height: 36px;
+  }
+  /* The name beside its icon, not under it. */
+  .phone-tab {
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 2px;
+  }
+  .phone-composer {
+    padding: 4px 12px 5px;
+  }
+  /* One line of typing (it still grows nothing it did not before): the box was two lines tall. */
+  .phone-composer .rt-TextAreaRoot {
+    min-height: 40px;
+    height: 40px;
+  }
+  .phone-composer .rt-TextAreaInput {
+    min-height: 0;
+  }
+  /* The members stay at the side even on a narrow phone: a row across the top would cost the chat its height. */
+  .phone-chat {
+    flex-direction: row;
+  }
+  .phone-rail {
+    border-bottom: 0;
+    border-right: 1px solid var(--vtt-edge);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .phone-rail-list {
+    flex-direction: column;
+    padding: 8px;
+    overflow-x: visible;
+  }
+}

@@ -16,7 +16,7 @@
  *   OLLAMA_STORY_MODEL  the model that tells the tale from the notes (the bard). Unset: OLLAMA_MODEL does both.
  *   OLLAMA_KEEP_ALIVE   how long Ollama keeps the model loaded after a request (e.g. 2m; unset: the
  *                       Ollama server's own setting)
- *   ALLOW_MULTIPLE_WORKERS  1 skips the one-worker-per-database check (unsupported: ROADMAP Stage 18)
+ *   ALLOW_MULTIPLE_WORKERS  1 skips the one-worker-per-database check (unsupported: ROADMAP Stage 20)
  *   WORKER_ID           this worker's stable name (default: the hostname). A restarted worker with the
  *                       same id takes back its own interrupted job at once instead of waiting out the
  *                       5-minute lease; never give two running workers the same id
@@ -72,6 +72,7 @@ import {
   PURGE_RECORDING_JOB,
   scheduleRetentionPurges,
 } from '../lib/records/purgeRecording.js';
+import { createTitleTaleHandler, TITLE_TALE_JOB } from '../lib/records/titleJob.js';
 import { createQuietGate } from '../lib/records/quietGate.js';
 import {
   createIndexingEmbedder,
@@ -316,23 +317,33 @@ async function main(): Promise<void> {
   });
   // A processed session is indexed next, as its own job (a slow embed never holds up the tale). Its words are indexed
   // whether or not Recall is on: History search reads them (0.8.2).
-  const processThenIndex: typeof handler = {
-    ...handler,
+  const thenIndex = (inner: typeof handler): typeof handler => ({
+    ...inner,
     run: async (job) => {
-      await handler.run(job);
+      await inner.run(job);
       if (job.recordingId)
         await queue.enqueue(
           { kind: INDEX_PASSAGES_JOB, recordingId: job.recordingId, dedupeQueuedOnly: true },
           Date.now(),
         );
     },
-  };
+  });
+  // Titles for sessions processed before they got one (0.8.5); the session is indexed again with its new heading.
+  const titleTale = createTitleTaleHandler({
+    records,
+    localGenerate: holdForModel(ollamaGenerate(ollamaModel, SCRIBE_SAMPLING), modelKeeper, hold),
+    localStory: holdForModel(ollamaGenerate(storyModel, BARD_SAMPLING), storyKeeper, hold),
+    gate: createQuietGate({ records, log }),
+    env: process.env,
+    log,
+  });
   const workerId = resolveWorkerId(process.env, hostname());
   const options = {
     queue,
     workerId,
     handlers: {
-      [PROCESS_RECORDING_JOB]: processThenIndex,
+      [PROCESS_RECORDING_JOB]: thenIndex(handler),
+      [TITLE_TALE_JOB]: thenIndex(titleTale),
       [INDEX_PASSAGES_JOB]: indexPassages,
       [INDEX_FILES_JOB]: indexPassages,
       [INDEX_TALES_JOB]: indexPassages,

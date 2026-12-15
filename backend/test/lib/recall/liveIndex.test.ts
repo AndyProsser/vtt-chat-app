@@ -21,7 +21,7 @@ function setup(
   const termVectors = new Map<string, number[]>();
   const queued: string[] = [];
   const embedder: Embedder = {
-    model: 'nomic-embed-text',
+    model: 'snowflake-arctic-embed:xs',
     where: 'local',
     embedDocuments: async (texts) => {
       if (opts.failEmbed) throw new Error('ollama is restarting');
@@ -40,7 +40,7 @@ function setup(
     ...(opts.recordingAt ? { recordingAt: opts.recordingAt } : {}),
   });
   const everything = async () => {
-    const ids = await passages.hybrid('c1', 'x', unit(1), 'nomic-embed-text', {}, 1000);
+    const ids = await passages.hybrid('c1', 'x', unit(1), 'snowflake-arctic-embed:xs', {}, 1000);
     const missing = await passages.missingEmbeddings('c1', 1000);
     return passages.get([...ids.vector, ...missing.map((m) => m.id)]);
   };
@@ -75,7 +75,7 @@ describe('LiveIndex', () => {
     const passages = new MemoryPassageStore();
     let call = 0;
     const slowFirst: Embedder = {
-      model: 'nomic-embed-text',
+      model: 'snowflake-arctic-embed:xs',
       where: 'local',
       // The first write (shared with the party) embeds slowly; the second (hidden from them) quickly.
       embedDocuments: async (texts) => {
@@ -96,7 +96,7 @@ describe('LiveIndex', () => {
     const hidden = live.handout(handout({ visibility: 'some' }));
     const deleted = live.handoutDeleted('c1', 'h1');
     await Promise.all([shared, hidden, deleted]);
-    const ids = await passages.hybrid('c1', 'x', unit(1), 'nomic-embed-text', {}, 1000);
+    const ids = await passages.hybrid('c1', 'x', unit(1), 'snowflake-arctic-embed:xs', {}, 1000);
     expect(ids.vector).toEqual([]); // the delete, made last, wins
   });
 

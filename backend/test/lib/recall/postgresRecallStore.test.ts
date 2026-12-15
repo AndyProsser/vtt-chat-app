@@ -103,9 +103,9 @@ pg('PostgresRecallStore', () => {
     expect((await store.recordings(campaign)).map((r) => r.startedAt)).toEqual([10, 20]);
     expect(await store.indexedModel(campaign)).toBeUndefined();
     await q(
-      `INSERT INTO recall_index_state (campaign_id, model, dimensions, indexed_at) VALUES ($1, 'nomic-embed-text', 256, 1)`,
+      `INSERT INTO recall_index_state (campaign_id, model, dimensions, indexed_at) VALUES ($1, 'snowflake-arctic-embed:xs', 256, 1)`,
       [campaign],
     );
-    expect(await store.indexedModel(campaign)).toBe('nomic-embed-text');
+    expect(await store.indexedModel(campaign)).toBe('snowflake-arctic-embed:xs');
   });
 });

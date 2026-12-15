@@ -60,6 +60,17 @@ describe('the local embedder', () => {
     }
   });
 
+  it('words queries and documents as arctic expects', async () => {
+    const { fetchImpl, calls } = fakeOllama();
+    const e = createLocalEmbedder(LOCAL, 'snowflake-arctic-embed:xs', fetchImpl);
+    await e.embedDocuments(['the trader with the cart']);
+    await e.embedQuery('trader');
+    expect(calls[0]!.body.input).toEqual(['the trader with the cart']);
+    expect(calls[1]!.body.input).toEqual([
+      'Represent this sentence for searching relevant passages: trader',
+    ]);
+  });
+
   it('sends documents in batches of 8', async () => {
     const { fetchImpl, calls } = fakeOllama();
     const e = createLocalEmbedder(LOCAL, 'nomic-embed-text', fetchImpl);
@@ -95,6 +106,27 @@ describe('the indexing embedder', () => {
     });
     expect(e.where).toBe('local');
     expect(log.join(' ')).toMatch(/not the same model/);
+  });
+
+  it('words a remote’s documents for the local model, whatever the remote calls it', async () => {
+    const { fetchImpl, calls } = fakeOllama();
+    let settings = setAiSetting(remote(), 'ai.recall.model', 'snowflake-arctic-embed:xs');
+    settings = setAiSetting(settings, 'ai.recall.indexing.model', 'arctic');
+    const e = await createIndexingEmbedder(settings, { ollamaUrl: LOCAL, fetchImpl });
+    await e.embedDocuments(['a']);
+    expect(calls.at(-1)!.url).toBe(`${REMOTE}/v1/embeddings`);
+    expect(calls.at(-1)!.body.input).toEqual(['a']);
+  });
+
+  it('does not trust a remote whose vectors are a different length', async () => {
+    const short = (async (url: string, init: RequestInit) => {
+      const input = JSON.parse(String(init.body)).input as string[];
+      const dims = new URL(url).origin === REMOTE ? 384 : 768;
+      const data = input.map((_, index) => ({ index, embedding: new Array(dims).fill(1) }));
+      return new Response(JSON.stringify({ data }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const e = await createIndexingEmbedder(remote(), { ollamaUrl: LOCAL, fetchImpl: short });
+    expect(e.where).toBe('local');
   });
 
   it('falls back to local when the remote stays unreachable past the fallback delay', async () => {

@@ -24,7 +24,7 @@ const topicOf = (text: string) =>
 
 let dead: boolean;
 const embedder: Embedder = {
-  model: 'nomic-embed-text',
+  model: 'snowflake-arctic-embed:xs',
   where: 'local',
   embedDocuments: async (texts) => texts.map(topicOf),
   embedQuery: async (text) => {
@@ -62,7 +62,7 @@ async function add(over: Partial<PassageInput>) {
         visibility: 'table',
         sourceIds: [],
         embedding: topicOf(text),
-        model: 'nomic-embed-text',
+        model: 'snowflake-arctic-embed:xs',
         ...over,
         text,
       },
@@ -96,7 +96,7 @@ beforeEach(async () => {
     campaignId,
     sessions.map((id, i) => ({ id, startedAt: (i + 1) * 100, status: 'processed' })),
   );
-  recall.indexed.set(campaignId, 'nomic-embed-text');
+  recall.indexed.set(campaignId, 'snowflake-arctic-embed:xs');
   service = new RecallService({
     store,
     passages,

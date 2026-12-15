@@ -4,6 +4,8 @@ import {
   CANCEL_STOPPED,
   CANCEL_TOO_LATE,
   PROCESS_RECORDING_JOB,
+  NO_SPEECH_TEXT,
+  TITLE_TALE_JOB,
   type LocalAiStatus,
   type OllamaContextStatus,
 } from '@vtt-chat-app/ai';
@@ -120,6 +122,7 @@ describe('settings', () => {
     expect(text).toContain('Recall');
     expect(text).toContain('ai.recall.enabled                    true');
     expect(text).toContain('ai.recall.indexing                   local');
+    expect(text).toContain('ai.recall.model                      snowflake-arctic-embed:xs');
   });
 
   it('lists the keys it accepts', async () => {
@@ -1140,6 +1143,45 @@ describe('jobs and recordings', () => {
     expect((await records.listTracks('r1'))[0]?.transcribedAt).toBe(5); // transcript kept
     expect(await jobs.list(['queued'])).toHaveLength(1);
     expect((await records.getRecording('r1'))?.status).toBe('stopped');
+  });
+
+  it('queues a title for each processed session whose tale has none, once (0.8.5)', async () => {
+    const session = async (id: string, text: string) => {
+      await records.putRecording({
+        id,
+        campaignId: 'c',
+        startedAt: 1,
+        stoppedAt: 2,
+        status: 'processed',
+      });
+      await records.putSummary({
+        recordingId: id,
+        kind: 'session',
+        subject: '',
+        visibility: 'members',
+        text,
+        modelCalls: 1,
+        createdAt: 1,
+      });
+    };
+    await session('untitled', 'The bell rang.');
+    await session('titled', '# The Sunken Bell\n\nThe bell rang.');
+    await session('silent', NO_SPEECH_TEXT);
+    await rec('r1'); // stopped, not processed yet: the job that processes it titles it
+
+    expect(await run('recording title')).toBe(0);
+    expect(await run('recording title')).toBe(0);
+    expect((await jobs.list()).map((j) => [j.kind, j.recordingId])).toEqual([
+      [TITLE_TALE_JOB, 'untitled'],
+    ]);
+  });
+
+  it('says why one session needs no title (0.8.5)', async () => {
+    await rec('r1');
+    expect(await run('recording title r1')).toBe(1);
+    expect(err.join('\n')).toMatch(/not been processed/);
+    expect(await run('recording title nope')).toBe(1);
+    expect(await jobs.list()).toHaveLength(0);
   });
 
   it('lists whether each recording still has its audio', async () => {

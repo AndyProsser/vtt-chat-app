@@ -11,7 +11,7 @@ import {
 } from '../../../src/lib/recall/passageStore.js';
 import { openTestDb, TEST_DATABASE_URL, type TestDb } from '../../../src/lib/testing.js';
 
-const MODEL = 'nomic-embed-text';
+const MODEL = 'snowflake-arctic-embed:xs';
 /** A unit vector pointing mostly along axis `k`: passages on the same axis are "about" the same thing. */
 const axis = (k: number, wobble = 0): number[] =>
   truncateNormalise(

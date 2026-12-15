@@ -27,7 +27,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   recall: {
     enabled: true,
     indexing: { kind: 'local', url: null, model: null },
-    model: 'nomic-embed-text',
+    model: 'snowflake-arctic-embed:xs',
     dimensions: 256,
   },
   processing: { pauseWhileRecording: false, activeConcurrency: 2, cpuThresholdPercent: 70 },
@@ -59,6 +59,8 @@ export const AI_SETTING_KEYS = {
   'ai.memory.enabled': 'true | false (campaign memory: one more model call per session)',
   'ai.recall.enabled':
     "true | false (Recall, the DM's search over the campaign; indexing uses some CPU after sessions)",
+  'ai.recall.model':
+    'snowflake-arctic-embed:xs (default; small and fast on a CPU-only server) | nomic-embed-text (the 0.8.0 to 0.8.4 model; larger and slower); every campaign is indexed again after a change',
   'ai.recall.indexing':
     'local | remote (where bulk indexing runs; searching always stays local; a remote must run the same model)',
   'ai.recall.indexing.url': 'http(s) URL of an OpenAI-compatible server (e.g. Ollama), or "none"',
@@ -110,6 +112,16 @@ const parseText = (value: string): string | null =>
 function parseKind(value: string): 'local' | 'remote' {
   if (value === 'local' || value === 'remote') return value;
   throw new SettingError('must be "local" or "remote"');
+}
+
+/** Only models whose query and passage wording Recall knows (see the embedder's prefixes). */
+export const RECALL_MODELS = ['snowflake-arctic-embed:xs', 'nomic-embed-text'] as const;
+export type RecallModel = (typeof RECALL_MODELS)[number];
+
+function parseRecallModel(value: string): RecallModel {
+  const model = RECALL_MODELS.find((m) => m === value.trim());
+  if (!model) throw new SettingError(`must be ${RECALL_MODELS.join(' or ')}`);
+  return model;
 }
 
 function parsePrice(value: string): number | null {
@@ -226,6 +238,9 @@ export function setAiSetting(settings: AiSettings, key: AiSettingKey, value: str
       break;
     case 'ai.recall.enabled':
       next.recall.enabled = parseBool(value);
+      break;
+    case 'ai.recall.model':
+      next.recall.model = parseRecallModel(value);
       break;
     case 'ai.recall.indexing':
       next.recall.indexing.kind = parseKind(value);

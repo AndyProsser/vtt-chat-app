@@ -19,7 +19,7 @@ afterAll(() => backend.close());
 
 const unit = Array.from({ length: 256 }, (_, i) => (i === 0 ? 1 : 0));
 const embedder: Embedder = {
-  model: 'nomic-embed-text',
+  model: 'snowflake-arctic-embed:xs',
   where: 'local',
   embedDocuments: async (t) => t.map(() => unit),
   embedQuery: async () => unit,
@@ -71,13 +71,14 @@ beforeEach(async () => {
       sourceIds: [],
       text: 'Osric sold the party a forged map.',
       embedding: unit,
-      model: 'nomic-embed-text',
+      model: 'snowflake-arctic-embed:xs',
     },
   ]);
   await passages.refreshLexemes(campaignId);
-  passageId = (await passages.hybrid(campaignId, 'Osric', unit, 'nomic-embed-text', {})).vector[0]!;
+  passageId = (await passages.hybrid(campaignId, 'Osric', unit, 'snowflake-arctic-embed:xs', {}))
+    .vector[0]!;
   const recall = new MemoryRecallStore();
-  recall.indexed.set(campaignId, 'nomic-embed-text');
+  recall.indexed.set(campaignId, 'snowflake-arctic-embed:xs');
   const service = new RecallService({
     store,
     passages,

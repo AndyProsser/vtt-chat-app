@@ -694,7 +694,7 @@ describe('search on the shared index', () => {
         passages,
         recall,
         embedder: {
-          model: 'nomic-embed-text',
+          model: 'snowflake-arctic-embed:xs',
           where: 'local',
           embedDocuments: async () => [],
           embedQuery: async () => [],

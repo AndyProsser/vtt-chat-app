@@ -87,7 +87,7 @@ export interface AiSettings {
   memory: { enabled: boolean };
   /**
    * Recall (0.8.0): the DM's search over everything the campaign holds. On by default, embedding locally with
-   * `nomic-embed-text`. `indexing` is where the bulk indexing runs (a session, a backfill, a re-embed): a remote the
+   * `snowflake-arctic-embed:xs` (`nomic-embed-text` before 0.8.5). `indexing` is where the bulk indexing runs (a session, a backfill, a re-embed): a remote the
    * operator controls is much faster on an old CPU; searching always embeds locally (it must not depend on another
    * machine being awake mid-session). Vectors are 256 dimensions (decided by the spike, 2026-12-04).
    */

@@ -51,7 +51,7 @@ describe('the fixed test questions', () => {
     let top10 = 0;
     const missed: string[] = [];
     for (const q of queries) {
-      const lists = await store.hybrid(C, q.q, null, 'nomic-embed-text', {});
+      const lists = await store.hybrid(C, q.q, null, 'snowflake-arctic-embed:xs', {});
       const found = await store.get(mergeHybrid(lists, 10).words);
       if (found.some((p) => q.expect.includes(p.ref!))) top10++;
       else missed.push(`${q.id} ${q.q}`);

@@ -1,12 +1,14 @@
-import type { AiSettings } from '@vtt-chat-app/shared';
+import { RECALL_MODELS, type AiSettings, type RecallModel } from '@vtt-chat-app/shared';
 
 import { createFailover } from '../providers/failover.js';
 import { ProviderUnavailableError } from '../providers/errors.js';
 
 /**
- * Recall's embeddings (0.8.0). One OpenAI-style `POST /v1/embeddings` call covers Ollama and the clouds. Vectors are
- * `nomic-embed-text`'s 768 cut to {@link RECALL_DIMENSIONS} and re-normalised (Matryoshka truncation; as accurate as
- * 768 in the spike, about a third of the size). Design: docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md.
+ * Recall's embeddings (0.8.0). One OpenAI-style `POST /v1/embeddings` call covers Ollama and the clouds. A model's
+ * vectors are cut to {@link RECALL_DIMENSIONS} and re-normalised: for `nomic-embed-text` (768) that is Matryoshka
+ * truncation, as accurate as 768 in the spike; `snowflake-arctic-embed:xs` (384, 0.8.5) searched as well as nomic when
+ * cut the same way (docs/superpowers/specs/2026-12-15-0.8.5-finish-design.md).
+ * Design: docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md.
  */
 export const RECALL_DIMENSIONS = 256;
 /** Small batches: a 32-batch took over five minutes on a no-AVX CPU in the spike and timed out. */
@@ -32,6 +34,19 @@ export interface Embedder {
   embedDocuments(texts: string[]): Promise<number[][]>;
   embedQuery(text: string, opts?: { keepAlive?: string }): Promise<number[]>;
 }
+
+/** How each model was trained to be addressed: the wrong wording costs accuracy, not an error. */
+const PREFIXES: Record<RecallModel, { document: string; query: string }> = {
+  'nomic-embed-text': { document: 'search_document: ', query: 'search_query: ' },
+  'snowflake-arctic-embed:xs': {
+    document: '',
+    query: 'Represent this sentence for searching relevant passages: ',
+  },
+};
+
+/** A name outside the list (a tag such as `nomic-embed-text:v1.5`, stored by hand) is worded as nomic. */
+const prefixesFor = (model: string): { document: string; query: string } =>
+  PREFIXES[RECALL_MODELS.find((m) => m === model) ?? 'nomic-embed-text'];
 
 /** Keeps the first `dims` values and rescales to unit length, so cosine distance stays right. */
 export function truncateNormalise(v: number[], dims: number): number[] {
@@ -74,7 +89,10 @@ function wrap(
   model: string,
   where: () => 'local' | 'remote',
   timeouts: EmbedTimeouts = {},
+  /** The configured model, which decides the wording even when a remote calls it something else. */
+  wordedFor: string = model,
 ): Embedder {
+  const prefix = prefixesFor(wordedFor);
   return {
     model,
     get where() {
@@ -83,7 +101,7 @@ function wrap(
     async embedDocuments(texts) {
       const out: number[][] = [];
       for (let i = 0; i < texts.length; i += EMBED_BATCH) {
-        const batch = texts.slice(i, i + EMBED_BATCH).map((t) => `search_document: ${t}`);
+        const batch = texts.slice(i, i + EMBED_BATCH).map((t) => `${prefix.document}${t}`);
         for (const v of await raw(
           batch,
           undefined,
@@ -95,7 +113,7 @@ function wrap(
     },
     async embedQuery(text, opts) {
       const [v] = await raw(
-        [`search_query: ${text}`],
+        [`${prefix.query}${text}`],
         opts?.keepAlive,
         timeouts.queryTimeoutMs ?? QUERY_TIMEOUT_MS,
       );
@@ -182,7 +200,9 @@ export async function createIndexingEmbedder(
   } catch {
     log('Recall indexing: the local model could not be asked, so the remote is trusted unchecked');
   }
-  if (localProbe && cosine(localProbe, remoteProbe!) < SAME_MODEL_COSINE) {
+  const same = (a: number[], b: number[]): boolean =>
+    a.length === b.length && cosine(a, b) >= SAME_MODEL_COSINE;
+  if (localProbe && !same(localProbe, remoteProbe!)) {
     log(
       `Recall indexing: ${indexing.url} (${remoteModel}) is not the same model as the local ${localModel}, ` +
         'so its vectors could not be searched together; indexing locally instead',
@@ -193,5 +213,7 @@ export async function createIndexingEmbedder(
     (inputs, keepAlive) => failover.call({ inputs, ...(keepAlive ? { keepAlive } : {}) }),
     remoteModel,
     where,
+    {},
+    localModel,
   );
 }

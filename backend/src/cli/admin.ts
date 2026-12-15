@@ -9,6 +9,7 @@ import {
   validateAiSettings,
   TABLE_RULE_KEYS,
   TABLE_RULE_MAX,
+  splitTaleTitle,
 } from '@vtt-chat-app/shared';
 
 import {
@@ -19,6 +20,8 @@ import {
   DELETE_RECORDING_JOB,
   PROCESS_RECORDING_JOB,
   PURGE_RECORDING_JOB,
+  TITLE_TALE_JOB,
+  NO_SPEECH_TEXT,
   type JobQueue,
   estimateClaudeCost,
   type Job,
@@ -294,6 +297,7 @@ function settingValues(s: InstanceSettings): [string, string | null][] {
     ],
     ['ai.memory.enabled', String(s.ai.memory.enabled)],
     ['ai.recall.enabled', String(s.ai.recall.enabled)],
+    ['ai.recall.model', s.ai.recall.model],
     ['ai.recall.indexing', s.ai.recall.indexing.kind],
     ['ai.recall.indexing.url', s.ai.recall.indexing.url ?? 'none'],
     ['ai.recall.indexing.model', s.ai.recall.indexing.model ?? 'none'],
@@ -1680,6 +1684,45 @@ async function recordings(deps: Ctx, command: string | undefined, rest: string[]
         ui.table(rows, {
           header: ['id', 'status', 'started (UTC)', 'length', 'campaign', 'tracks', 'audio'],
         }).forEach(deps.out);
+      return 0;
+    }
+    case 'title': {
+      const [id] = rest;
+      // Why a session needs no title job, or undefined when it does.
+      const titled = async (recordingId: string): Promise<string | undefined> => {
+        const tale = await deps.records.getSummary(recordingId, 'session', '');
+        if (!tale) return 'that session has no tale';
+        if (tale.text === NO_SPEECH_TEXT) return 'nothing was said in that session';
+        return splitTaleTitle(tale.text).title === null
+          ? undefined
+          : 'that session already has a title';
+      };
+      let ids: string[];
+      if (id) {
+        const recording = await deps.records.getRecording(id);
+        if (!recording) throw new SettingError('no recording with that id');
+        if (recording.status !== 'processed') {
+          throw new SettingError(
+            'that recording has not been processed yet; its title comes with it',
+          );
+        }
+        const why = await titled(id);
+        if (why) throw new SettingError(why);
+        ids = [id];
+      } else {
+        ids = [];
+        for (const r of await deps.records.listRecordings(Number.MAX_SAFE_INTEGER)) {
+          if (r.status === 'processed' && !(await titled(r.id))) ids.push(r.id);
+        }
+      }
+      for (const recordingId of ids) {
+        await deps.jobs.enqueue({ kind: TITLE_TALE_JOB, recordingId }, (deps.now ?? Date.now)());
+      }
+      deps.out(
+        ids.length === 0
+          ? 'every processed session already has a title'
+          : deps.ui.done(`queued ${plural(ids.length, 'title')}: see vtt-admin jobs list`),
+      );
       return 0;
     }
     case 'reprocess': {

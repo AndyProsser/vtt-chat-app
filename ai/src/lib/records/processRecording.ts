@@ -67,6 +67,7 @@ import { stripThinking, takeNotes, writeFromNotes, type SummaryModels } from '..
 import { planSummaries } from '../summaryPlan.js';
 import { createDynamicPool } from './dynamicPool.js';
 import type { RecordsStore } from './recordsStore.js';
+import { titleTale } from './taleTitle.js';
 
 export const PROCESS_RECORDING_JOB = 'process-recording';
 
@@ -801,14 +802,24 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         ...(storyLadder ? { storyLadder } : {}),
         ...(reviewLadder ? { reviewLadder } : {}),
       });
-      const modelCalls = result.modelCalls + uncounted;
+      // A session's tale without a heading gets one (0.8.5). Never a reason to fail a job whose tale is written.
+      let { text } = result;
+      let titleCalls = 0;
+      if (kind === 'session') {
+        try {
+          ({ text, modelCalls: titleCalls } = await titleTale(models.bard, text));
+        } catch (error: unknown) {
+          log(`${recording.id}: the session was not given a title: ${String(error)}`);
+        }
+      }
+      const modelCalls = result.modelCalls + titleCalls + uncounted;
       uncounted = 0;
       await deps.records.putSummary({
         recordingId: recording.id,
         kind,
         subject,
         visibility,
-        text: result.text,
+        text,
         modelCalls,
         createdAt: now(),
       });

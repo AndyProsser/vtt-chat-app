@@ -16,7 +16,7 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
   Whisper slices, LLM progress-watching) was dropped, not scheduled ([tracker](../docs/tracker/0.7-PROTOCOL-5.md)).
   Work on `main` from here ships in 0.8.0 unless Andy cuts a patch.
 - **Campaign memory (0.8.0, protocol 6): design approved 2026-12-04** ([the design](../docs/tracker/specs/2026-12-04-0.8.0-campaign-memory-design.md)): Recall (DM-only, search-only, mid-session) is the headline; spiked 2026-12-04; the [protocol 6 wire inventory](../docs/tracker/specs/2026-12-04-protocol-6-wire-inventory.md) is frozen (2026-12-04; releases 0.8.0 contract + Recall, 0.8.2 memory grows, 0.8.3 the memory stress test and its fixes, 0.8.4 moments in the tale, 0.8.5 lore import). 0.8.0 to 0.8.4 are released and **0.8.4 is closed out (2026-12-13)** (0.8.3 on 2026-12-11, the memory stress test and AI quality; 0.8.4 on 2026-12-13, richer voice,
-  moments in the tale, links to earlier sessions and the 24/7 fixes); next is 0.8.5, lore import plus a faster Recall embedding
+  moments in the tale, links to earlier sessions and the 24/7 fixes); next is 0.8.5, the memory and AI pipeline release, plus a faster Recall embedding
   model, and three problems captured from 0.8.4 use ([BUILD-STATUS](../docs/BUILD-STATUS.md#carried-into-085), [the three problems](../docs/superpowers/specs/2026-12-13-0.8.5-captured-problems.md)). Five small fixes joined it from the outside review
   and are **built and unit-tested (2026-12-14)**: the `/npc` Game Master mislabel, the condense call taking the repair
   ladder, a lost memory step being retried, the model name per chunk in the worker log on a real session, and the crash
@@ -24,7 +24,7 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
   [design](../docs/superpowers/specs/2026-12-14-0.8.5-notes-checkpoints-design.md)).
   **Stage 16's checklist was audited against the code (2026-12-14):** three stale bullets (recall marks becoming
   memory, memory grown, glossary suggestions/`/npc` from the people met) had shipped in 0.8.2 and are now marked done;
-  the lore pipeline is the only feature left open before 0.8.5.
+  the lore pipeline was the only feature left open, and moved with 0.9.x to Stage 17 (2026-12-15); Stage 16 closes with 0.8.5.
 - **Lore Import leads 0.9.0 (design approved 2026-12-15)**: a sources tray beside
   Campaign Notes, changes approved section by section, import and never invention, and disabled features hidden
   ([design](../docs/superpowers/specs/2026-12-15-0.9.0-lore-import-design.md)). 0.8.5 is now the memory and AI pipeline release.

@@ -176,6 +176,10 @@ export const SERVER_SECTIONS: HelpSection[] = [
         summary: 'redo the summaries (and with the flag, the transcripts) from the kept audio',
       },
       {
+        usage: 'recording title [<id>]',
+        summary: 'name sessions whose tale has no title (all of them, or one)',
+      },
+      {
         usage: 'recording purge <id>',
         summary: 'delete the raw audio of one processed recording (the text stays)',
       },

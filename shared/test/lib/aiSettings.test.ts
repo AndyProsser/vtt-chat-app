@@ -287,11 +287,11 @@ describe('the tale settings', () => {
 });
 
 describe('Recall settings (0.8.0)', () => {
-  it('defaults to on, indexing locally with nomic-embed-text at 256 dimensions', () => {
+  it('defaults to on, indexing locally with snowflake-arctic-embed:xs at 256 dimensions', () => {
     expect(DEFAULT_AI_SETTINGS.recall).toEqual({
       enabled: true,
       indexing: { kind: 'local', url: null, model: null },
-      model: 'nomic-embed-text',
+      model: 'snowflake-arctic-embed:xs',
       dimensions: 256,
     });
   });
@@ -304,9 +304,20 @@ describe('Recall settings (0.8.0)', () => {
     expect(s.recall).toEqual({
       enabled: false,
       indexing: { kind: 'remote', url: 'http://gaming-pc:11434', model: 'nomic-embed-text:v1.5' },
-      model: 'nomic-embed-text',
+      model: 'snowflake-arctic-embed:xs',
       dimensions: 256,
     });
+  });
+
+  it('sets the search model to one of the models it knows how to use', () => {
+    const s = setAiSetting(DEFAULT_AI_SETTINGS, 'ai.recall.model', 'nomic-embed-text');
+    expect(s.recall.model).toBe('nomic-embed-text');
+    expect(setAiSetting(s, 'ai.recall.model', 'snowflake-arctic-embed:xs').recall.model).toBe(
+      'snowflake-arctic-embed:xs',
+    );
+    expect(() => setAiSetting(s, 'ai.recall.model', 'llama3.1:8b')).toThrow(
+      /snowflake-arctic-embed:xs or nomic-embed-text/,
+    );
   });
 
   it('flags remote indexing without a URL', () => {

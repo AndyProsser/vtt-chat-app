@@ -48,6 +48,8 @@ function handler(overrides: Partial<Parameters<typeof createProcessRecordingHand
     localGenerate: async (prompt) => {
       prompts.push(prompt);
       if (prompt.startsWith('You keep the campaign memory')) return 'NONE';
+      // No title from the plain fake, so the other tests read the tale as the bard wrote it.
+      if (prompt.startsWith('Name this session')) return '';
       // The scribe lays its notes out under headings (Stage 12 D); the other roles answer in plain text.
       return prompt.startsWith('You are the scribe')
         ? `## Events\n- summary #${prompts.length}`
@@ -92,6 +94,32 @@ describe('process-recording handler', () => {
     expect(records.failedNotified).toEqual([REC]);
     await handler().onGiveUp?.(job(), CANCELLED_MESSAGE);
     expect(records.failedNotified).toEqual([REC]);
+  });
+
+  const titling = (answer: () => string) => async (prompt: string) => {
+    prompts.push(prompt);
+    if (prompt.startsWith('Name this session')) return answer();
+    if (prompt.startsWith('You keep the campaign memory')) return 'NONE';
+    return prompt.startsWith('You are the scribe') ? '## Events\n- a bell' : 'The bell rang.';
+  };
+
+  it('gives an untitled session tale a title of its own, and no other tale one (0.8.5)', async () => {
+    await handler({ localGenerate: titling(() => 'The Sunken Bell') }).run(job());
+    expect((await records.getSummary(REC, 'session', ''))?.text).toBe(
+      '# The Sunken Bell\n\nThe bell rang.',
+    );
+    expect((await records.getSummary(REC, 'dm-only', ''))?.text).not.toContain('The Sunken Bell');
+    expect(prompts.filter((p) => p.startsWith('Name this session'))).toHaveLength(1);
+  });
+
+  it('finishes the job with an untitled tale when the title cannot be had (0.8.5)', async () => {
+    await handler({
+      localGenerate: titling(() => {
+        throw new Error('model gone');
+      }),
+    }).run(job());
+    expect((await records.getSummary(REC, 'session', ''))?.text).toBe('The bell rang.');
+    expect((await records.getRecording(REC))?.status).toBe('processed');
   });
 
   it('names the Game Master from the campaign, never a character the DM typed as (0.8.5)', async () => {
