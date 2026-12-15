@@ -11,6 +11,9 @@ Update this file as threads open, progress, or close — stale entries here are 
 
 _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2026-11.md](../docs/archive/INTENT-HISTORY-2026-11.md); [ROADMAP.md](../ROADMAP.md) and [docs/BUILD-STATUS.md](../docs/BUILD-STATUS.md) are the current record._
 
+- **Stage 16 closed with 0.8.5 (released 2026-12-15, Andy).** Titles for every session, a phone held sideways, one
+  History list, `snowflake-arctic-embed:xs` as the default search model, and the outside review's fixes; no wire change.
+  Next is Stage 17, 0.9.0, Lore Import (design approved 2026-12-15, below), then its protocol 7 wire inventory.
 - **Stage 15, protocol 5 (0.7.0 to 0.7.2): closed 2026-12-04 (Andy).** 0.7.2 released the same day after Andy tested
   every item on real machines. The 0.7.x patch list (hot slots, voice presets as data alone, voice tuning, longer remote
   Whisper slices, LLM progress-watching) was dropped, not scheduled ([tracker](../docs/tracker/0.7-PROTOCOL-5.md)).
@@ -24,7 +27,7 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
   [design](../docs/superpowers/specs/2026-12-14-0.8.5-notes-checkpoints-design.md)).
   **Stage 16's checklist was audited against the code (2026-12-14):** three stale bullets (recall marks becoming
   memory, memory grown, glossary suggestions/`/npc` from the people met) had shipped in 0.8.2 and are now marked done;
-  the lore pipeline was the only feature left open, and moved with 0.9.x to Stage 17 (2026-12-15); Stage 16 closes with 0.8.5.
+  the lore pipeline was the only feature left open, and moved with 0.9.x to Stage 17 (2026-12-15); Stage 16 closed with 0.8.5 (released 2026-12-15).
 - **Lore Import leads 0.9.0 (design approved 2026-12-15)**: a sources tray beside
   Campaign Notes, changes approved section by section, import and never invention, and disabled features hidden
   ([design](../docs/superpowers/specs/2026-12-15-0.9.0-lore-import-design.md)). 0.8.5 is now the memory and AI pipeline release.

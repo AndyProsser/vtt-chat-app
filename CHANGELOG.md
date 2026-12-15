@@ -10,6 +10,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-15
+
 ### Added
 
 - **Every session gets a title.** The storyteller was asked to head each tale with one and usually forgot, so most
@@ -70,6 +72,17 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **The worker log names the model that answered each part.** `docker compose logs worker` now says which model wrote
   each part of a session, so a run that used more than one model can be read back. `vtt-admin jobs show` keeps showing
   what the job is doing.
+
+### Known limits
+
+- **A server that already has AI settings saved keeps `nomic-embed-text`** for Recall, because a default cannot reach
+  settings the operator has already stored. Switch it with
+  `vtt-admin settings set ai.recall.model snowflake-arctic-embed:xs`; every campaign is then indexed again, which takes
+  a while on a CPU-only server (about a second a passage), and Recall searches by words only meanwhile.
+- **Sessions recorded before 0.8.5 have no title until the operator runs `vtt-admin recording title`.** A DM cannot edit
+  a title (that needs a wire change, so it waits for 0.9.0).
+- **The phone layouts were checked in a desktop browser sized as a phone, not yet on a phone.** A phone held sideways, the
+  two-line History rows and the burger menu on the other pages are the places to look.
 
 ## [0.8.4] - 2026-12-13
 
