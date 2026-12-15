@@ -621,6 +621,19 @@ describe('process-recording handler', () => {
     expect((await records.getRecording(REC))?.status).toBe('processed');
   });
 
+  it('reads the transcript again on a reprocess, instead of reusing the saved notes (0.8.5)', async () => {
+    const scribeAsks = () => prompts.filter((p) => p.startsWith('You are the scribe')).length;
+    await handler().run(job());
+    const first = scribeAsks();
+    expect(first).toBeGreaterThan(0);
+
+    // `recording reprocess` without --retranscribe: the operator asks for the work again, with today's model and prompts.
+    await records.resetForReprocess(REC, { transcripts: false });
+    prompts = [];
+    await handler().run(job());
+    expect(scribeAsks()).toBe(first);
+  });
+
   it('tells the table when the summary is ready', async () => {
     await handler().run(job());
     expect(records.notified).toEqual([REC]);
@@ -1596,6 +1609,30 @@ describe('campaign memory (Stage 12 F)', () => {
         expect(asks).toBeGreaterThan(3); // the first pass, then the second
         expect(records.jobModels.get('j')?.repairs?.counts['memory-retried']).toBe(1);
         expect(records.jobModels.get('j')?.repairs?.counts['memory-lost']).toBeUndefined();
+      });
+
+      it('never claims the memory was saved when the check itself fails', async () => {
+        const lines: string[] = [];
+        const model = memoryRung([], () => false);
+        const applied = records.memoryApplied;
+        let checks = 0;
+        records.memoryApplied = async (id) => {
+          checks += 1;
+          if (checks > 1) throw new Error('Connection terminated unexpectedly');
+          return applied(id);
+        };
+        records.saveMemory = async () => {
+          throw new Error('Connection terminated unexpectedly');
+        };
+        await handler({
+          transcribeAudioFile: async () => say(longTalk),
+          rungs: { scribe: [model], story: [model] },
+          log: (line) => void lines.push(line),
+        }).run(job());
+        expect((await records.getRecording(REC))?.status).toBe('processed');
+        expect(lines.filter((l) => l.includes('campaign memory saved'))).toEqual([]);
+        expect(records.jobModels.get('j')?.repairs?.counts['memory-retried']).toBe(1);
+        expect(records.jobModels.get('j')?.repairs?.counts['memory-lost']).toBe(1);
       });
     });
 

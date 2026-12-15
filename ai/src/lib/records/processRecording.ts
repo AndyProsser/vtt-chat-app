@@ -90,6 +90,8 @@ export interface ProcessRecordingDeps {
   };
   now?: () => number;
   log?: (line: string) => void;
+  /** Lines for the worker's log alone: `log` also becomes the job's latest progress. Default: `log`. */
+  detail?: (line: string) => void;
   /** Asked before each Whisper window, model call, and (since Task 5) track dispatch
    *  (`createQuietGate`); absent means never wait. */
   gate?: () => Promise<void>;
@@ -610,6 +612,7 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         ...(remote.length > 0 ? { retireWithin: remote.length } : {}),
         base: role === 'scribe' ? SCRIBE_SAMPLING : BARD_SAMPLING,
         log: (line) => log(`${recording.id}: ${line}`),
+        detail: (line) => (deps.detail ?? log)(`${recording.id}: ${line}`),
       });
       seen.ladders.push(ladder);
       return ladder;
@@ -827,7 +830,9 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
           await learn(await sessionNotes(session.context));
           break;
         } catch (error: unknown) {
-          if (await deps.records.memoryApplied(recording.id).catch(() => true)) {
+          // A check that fails too (the database is what dropped) is no proof of a save: ask again. Repeating is
+          // safe, because `saveMemory` applies a recording once.
+          if (await deps.records.memoryApplied(recording.id).catch(() => false)) {
             log(
               `${recording.id}: campaign memory saved, but its Recall marks were not promoted: ${String(error)}`,
             );

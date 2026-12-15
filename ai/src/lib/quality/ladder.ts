@@ -47,6 +47,8 @@ export interface LadderOptions {
   /** The first model to try (a retry of the job starts one later). Clamped to the list. */
   startRung?: number;
   log?: (line: string) => void;
+  /** Where the routine "answered by" line goes, so it does not replace a job's progress. Default: `log`. */
+  detail?: (line: string) => void;
   /** The everyday sampling of the role this ladder serves, so a repair starts from it (default the scribe's). */
   base?: Sampling;
   /**
@@ -84,6 +86,7 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
   if (rungs.length === 0) throw new Error('a ladder needs at least one model');
   const start = Math.min(Math.max(options.startRung ?? 0, 0), rungs.length - 1);
   const log = options.log ?? (() => undefined);
+  const detail = options.detail ?? log;
   const repairs: Repairs = {
     counts: {
       abort: 0,
@@ -129,7 +132,7 @@ export function createLadder(rungs: readonly Rung[], options: LadderOptions = {}
     if (!repairs.models.includes(rung.model)) repairs.models.push(rung.model);
     // Which model wrote this call (0.8.5): the job's stored models come from settings, so the log is the only place a
     // chunk's actual writer can be seen. Logged for every accepted call, first model or not.
-    log(`answered by ${rung.model}`);
+    detail(`answered by ${rung.model}`);
     if (i > from) {
       const refused = rungs.slice(from, i).map((r) => r.model);
       log(

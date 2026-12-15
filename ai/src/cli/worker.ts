@@ -119,8 +119,9 @@ async function main(): Promise<void> {
   const modelPath = localUrl ? '' : required('WHISPER_MODEL');
   const threads = process.env.WHISPER_THREADS ? Number(process.env.WHISPER_THREADS) : undefined;
   // Inside a job, each line is also that job's latest progress (`vtt-admin jobs show`); outside one it is only logged.
+  const detail = (line: string): void => console.log(`${new Date().toISOString()} ${line}`);
   const log = (line: string): void => {
-    console.log(`${new Date().toISOString()} ${line}`);
+    detail(line);
     reportJobProgress(line);
   };
 
@@ -264,6 +265,7 @@ async function main(): Promise<void> {
     transcribeAudioFile: (file, transcribeWav) => transcribeTrackFile(file, transcribeWav),
     env: process.env,
     log,
+    detail,
   });
 
   const queue = new PostgresJobQueue(pool);

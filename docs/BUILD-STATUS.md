@@ -28,11 +28,17 @@ typecheck, lint and Prettier clean. **Not run on a crashed real session.**
   no pause and no scene there was no checkpoint at all, so a job that died at hour five re-read the whole transcript.
 - **The fix.** `notes_chunk_cache` (migration `0071`) stores each piece's notes as it is read, keyed by recording, note
   unit and piece, with a hash of the piece's text. A resume trusts a saved piece only when its hash still matches; a
-  retranscribed recording misses and re-reads, and `recording reprocess --retranscribe` now clears both scratch caches
-  (before, it kept chapter notes taken from the old transcription).
+  retranscribed recording misses and re-reads. Every `recording reprocess`, with or without `--retranscribe`, clears
+  both scratch caches: it is asked for so that today's model and prompts read the transcript again. Retries and
+  `jobs retry` / `jobs restart` keep them and resume.
 - **Not changed.** The chapter cache still holds each finished chapter, so a resume does not re-condense it; a
   checkpoint write that fails is swallowed rather than failing a job that has already read the piece; and mid-job
   ladder drift stays the documented rough edge.
+- **Checked again 2026-12-15, on Postgres.** CI runs without `TEST_DATABASE_URL`, so two failures had shipped in
+  0.8.5-dev.1: the new table was missing from the campaign export's left-out list, and the Postgres test for the saved
+  pieces could not run. Both fixed, with three faults found reading the code: a reprocess reused the saved notes; a
+  memory save that failed and could not then be checked was logged as saved, with no retry; and the "answered by" line
+  replaced the job's progress in `jobs show`. ai 828 and backend 1329 passed on Postgres.
 
 ## 2026-12-14: Stage 16's checklist audited against the code (docs and markers only)
 

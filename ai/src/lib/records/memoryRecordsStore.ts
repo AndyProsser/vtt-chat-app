@@ -117,17 +117,17 @@ export class MemoryRecordsStore implements RecordsStore {
     for (const key of [...this.summaries.keys()]) {
       if (key.startsWith(`${recordingId}|`)) this.summaries.delete(key);
     }
+    // As in Postgres: a reprocess asks for the work again, so the saved notes go with the summaries.
+    for (const key of [...this.chapterNotesCache.keys()]) {
+      if (key.startsWith(`${recordingId}|`)) this.chapterNotesCache.delete(key);
+    }
+    await this.deleteNotesChunks(recordingId);
     if (!options.transcripts) return;
     for (const t of this.tracks.values()) {
       if (t.recordingId !== recordingId) continue;
       this.segments.delete(t.id);
       t.transcribedAt = null;
     }
-    // The words changed, so notes taken from the old transcription are no longer about this recording (0.8.5).
-    for (const key of [...this.chapterNotesCache.keys()]) {
-      if (key.startsWith(`${recordingId}|`)) this.chapterNotesCache.delete(key);
-    }
-    await this.deleteNotesChunks(recordingId);
   };
 
   listRecordingsForCampaign = async (campaignId: string) =>

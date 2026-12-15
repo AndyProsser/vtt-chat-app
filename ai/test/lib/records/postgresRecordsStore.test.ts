@@ -706,7 +706,8 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
       expect(vocab.find((t) => t.term === 'Vasco Rope')!.aliases).toEqual([]);
     });
 
-    it('keeps the pieces of the notes pass, and drops them when the words change (0.8.5)', async () => {
+    it('keeps the pieces of the notes pass, and drops them when the work is asked for again (0.8.5)', async () => {
+      const recordingId = await recording();
       await store.putNotesChunk(recordingId, '', {
         index: 0,
         hash: 'h0',
@@ -728,13 +729,9 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
         { index: 1, hash: 'h1', notes: '## Events\n- Two.' },
       ]);
 
-      // Redoing only the summaries keeps the notes already taken.
+      // A reprocess asks for the work again, with or without --retranscribe: every saved piece goes. Retries of a
+      // job that failed do not come through here, so they still resume.
       await store.resetForReprocess(recordingId, { transcripts: false });
-      expect(await store.listNotesChunks(recordingId, '')).toHaveLength(2);
-      expect(await store.getChapterNotesCache(recordingId, '1')).toBe('## Events\n- Chapter one.');
-
-      // Transcribing again changes the words, so every saved piece is stale.
-      await store.resetForReprocess(recordingId, { transcripts: true });
       expect(await store.listNotesChunks(recordingId, '')).toEqual([]);
       expect(await store.listNotesChunks(recordingId, '1')).toEqual([]);
       expect(await store.getChapterNotesCache(recordingId, '1')).toBeUndefined();

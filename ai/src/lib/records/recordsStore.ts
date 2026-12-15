@@ -132,7 +132,7 @@ export interface RecordsStore {
    */
   listNotesChunks(recordingId: string, unit: string): Promise<StoredNotesChunk[]>;
   putNotesChunk(recordingId: string, unit: string, chunk: StoredNotesChunk): Promise<void>;
-  /** Drops every saved piece for a recording, for a reprocess that transcribes again: the words themselves changed. */
+  /** Drops every saved piece for a recording (a reprocess does the same, in `resetForReprocess`). */
   deleteNotesChunks(recordingId: string): Promise<void>;
 
   /** Notes that a track's audio file has been deleted. */

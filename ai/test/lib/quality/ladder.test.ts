@@ -116,6 +116,14 @@ describe('createLadder.ask', () => {
     expect(log).toHaveBeenCalledWith('answered by ministral');
   });
 
+  it('keeps the plain "answered by" line out of the log a job shows as its progress (0.8.5)', async () => {
+    const log = vi.fn();
+    const detail = vi.fn();
+    await createLadder([rung('qwen', ['ok'])], { log, detail }).ask('p');
+    expect(detail).toHaveBeenCalledWith('answered by qwen');
+    expect(log).not.toHaveBeenCalled();
+  });
+
   it('logs what it did', async () => {
     const log = vi.fn();
     await createLadder([rung('qwen', [new Error(ABORT), 'ok'])], { log }).ask('p');

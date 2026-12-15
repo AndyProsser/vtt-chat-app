@@ -29,18 +29,21 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **A session's notes survive a crash.** The scribe's notes are now saved piece by piece as each part of the
   transcript is read, so a job that dies at hour five of a long session resumes where it stopped instead of reading
-  the whole session again. Reprocessing a recording with new transcription also drops notes taken from the old one.
+  the whole session again. `vtt-admin recording reprocess` still reads the transcript afresh, so a new model or
+  prompt takes effect.
 - **The Game Master is named correctly in the tales.** When the DM's first line of a session was an `/npc` line, the
   character's name could be taken for the Game Master's, and the tales were then told as if that character could never
   appear. The DM is now named from the campaign itself.
 - **A session no longer loses its campaign memory quietly.** If the memory step failed, the job still finished and only
   `vtt-admin jobs` said why. It is now asked once more before it gives up, and a session whose entries were saved but
-  whose Recall marks were not is no longer reported as lost.
+  whose Recall marks were not is no longer reported as lost. A dropped database connection is not taken to mean the
+  entries were saved.
 - **A shortening pass a model refuses no longer fails the session on its own.** When the notes were too long and the
   first model kept refusing to shorten them, the job failed while the operator's other models sat idle. The shortening
   now takes the same repair ladder as the notes it shortens.
 - **The worker log names the model that answered each part.** `docker compose logs worker` now says which model wrote
-  each part of a session, so a run that used more than one model can be read back.
+  each part of a session, so a run that used more than one model can be read back. `vtt-admin jobs show` keeps showing
+  what the job is doing.
 
 ## [0.8.4] - 2026-12-13
 

@@ -186,6 +186,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   notifications: 'short-lived',
   jobs: 'the worker queue',
   chapter_notes_cache: 'scratch, so a retry does not redo an already-finished chapter',
+  notes_chunk_cache: 'scratch, so a retry does not reread the pieces of transcript already noted',
   chat_reads: 'when each person last read the chat: personal, and starts again on a new server',
   session_reads: 'which sessions each person has read: personal, and starts again on a new server',
   handout_marks: 'each person’s own pins and archive of handouts: personal view state',

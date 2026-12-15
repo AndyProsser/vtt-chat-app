@@ -280,13 +280,11 @@ export class PostgresRecordsStore implements RecordsStore {
           'UPDATE recording_tracks SET transcribed_at = NULL WHERE recording_id = $1',
           [recordingId],
         );
-        // The words changed, so notes taken from the old transcription are no longer about this recording
-        // (0.8.5). Reprocessing without --retranscribe keeps both caches: only the summaries are redone.
-        await client.query('DELETE FROM notes_chunk_cache WHERE recording_id = $1', [recordingId]);
-        await client.query('DELETE FROM chapter_notes_cache WHERE recording_id = $1', [
-          recordingId,
-        ]);
       }
+      // A reprocess asks for the work again, often with another model or prompt, so the saved notes go too (0.8.5).
+      // They exist for retries of a job that failed, which never come through here.
+      await client.query('DELETE FROM notes_chunk_cache WHERE recording_id = $1', [recordingId]);
+      await client.query('DELETE FROM chapter_notes_cache WHERE recording_id = $1', [recordingId]);
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
