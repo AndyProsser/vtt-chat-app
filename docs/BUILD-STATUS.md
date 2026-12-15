@@ -17,6 +17,40 @@ Last full TypeScript run (2026-12-03, on 0.7.1): backend 1041 passed (27 skipped
 
 **Observed by Andy 2026-11-20:** with the microphone and speakers side by side, a scene's sound is briefly picked up by the DM's microphone, and the echo canceller learns to remove it after a short time. Worth watching in the audio measurements (storytelling (0.6.2)): feeding the soundboard to the canceller as a reference from the first sample would shorten it.
 
+## 2026-12-12 to 12-13: the 10x stress run on the VM (0.8.4-dev.2, gaming-PC GPU)
+
+`next --all --length 10 --target vm` on a fresh throwaway campaign: the eight staged sessions padded to 2,300 to 23,000
+words, Whisper skipped, the LLM on the gaming PC's GTX 1080 (`ministral-3:8b`, then `qwen3.5:9b` and `llama3.1:8b`, 16k
+window). **All eight jobs finished first time, none failed or retried.**
+
+| Session | Words  | Minutes | Caught (running total) | Missed | Invented |
+| ------- | ------ | ------- | ---------------------- | ------ | -------- |
+| 1       | 23,009 | 119     | 1                      | 1      | 0        |
+| 2       | 22,511 | 118     | 2                      | 2      | 0        |
+| 3       | 16,631 | 93      | 4                      | 1      | 2        |
+| 4       | 13,443 | 95      | 5                      | 1      | 1        |
+| 5       | 13,789 | 77      | 10                     | 1      | 1        |
+| 6       | 14,308 | 94      | 15                     | 1      | 1        |
+| 7       | 2,306  | 24      | 15                     | 1      | 1        |
+| 8       | 14,604 | 87      | 18                     | 2      | 1        |
+
+**Final: 18 caught, 2 missed, 0 wrong, 0 leaked, 1 invented, 6 for you to judge** (the local 10x run in 0.8.3: 17
+caught). Repairs over the run: 10 model moves, 145 ungrounded and 36 unreadable answers, 4 retired, 1 split; no aborts
+(the 0.8.3 local run had 90). About 12 hours in all, about twice the local run's 5.
+
+- **Missed `p1-key`** (the cracked brass key), as in every run so far.
+- **Missed `p8-fee`, but the fix works.** Hesper Doyle is the DM's own entry, and her fee ("offered 100g for Thessaly's
+  name, 400g for _Tallow Ledger_") now waits as her suggested update (`pending_gist`) for the DM to accept. The
+  scorer reads only accepted gists, so it counts this as missed. **To do:** the scorer should count a suggested update.
+- **Invented:** the session title "The Weeping Ledger". An earlier "Pen Hollow" flag went away; that name is in the
+  misheard script itself.
+- **Why it was slower:** `ministral-3:8b` at a 16k window did not fit the GTX 1080 (25 of 35 layers on the GPU; its
+  KV cache is 2.1 GB), and the local run used `qwen3.5:9b` with a smaller window. In session 2 the notes took 77
+  minutes, the tales 34 and memory with connections about 7. Model swaps between writer and reviewer cost about 3%
+  (3 to 10 s a load). Written up as the [AI tuning guide](guides/AI-TUNING.md). **Since then:** the gaming PC runs
+  `OLLAMA_KV_CACHE_TYPE=q8_0`; not yet timed.
+- **Not covered:** moments in the tale were not scored (the scorer has no check for them); read the tales by eye.
+
 ## 2026-12-14: the notes pass checkpoints each piece (built and unit-tested)
 
 From item 6 of [the outside review](superpowers/specs/2026-12-14-review-triage.md), added to 0.8.5 at Andy's ask the
@@ -230,7 +264,7 @@ Found in Andy's use of 0.8.4 (2026-12-13), captured and not built: [the three pr
 Skipped in 0.8.3 and moved to 0.8.4 (Andy, 2026-12-11). Each is described in the 0.8.3 section below.
 
 - **Misheard names:** a name like `Pen Hollow` (for Penhallow) still becomes its own memory entry instead of a suggested merge. **Built (2026-12-12, unit-tested):** the session's memory update now uses the same near-spelling test as the sweep (it used only the per-word rule, so `Ser Alaric Pen Hollow` became an entry first and was suggested for folding only afterwards), and the test also matches a name against a run of the other's words, so `Pen Hollow` or `Alaric Pen Hollow` beside `Ser Alaric Penhallow` waits as a suggestion. Still not matched: a misheard surname with a different title added (`Captain Pen Hollow`); matching word runs on both sides would also pair relatives such as `Lady Ashgrove` and `Lord Ashgrave`. Not yet seen on a stress run.
-- **Session 8's lost late reveal:** the Aurelio and Thessaly link and Hesper Doyle's fee; the 30-entry memory cap and one model call are the likely cause. **Looked into (2026-12-12, from the dev PC's stress database):** the cap was not it. In the 1x run (before 0.8.3's gap checks) session 8 taught memory 7 entries, all flood scenery, though the notes held the reveal; in the 10x run (with the gap checks) Brother Aurelio carries Magistrate Corvane Thessaly as an alias, so the link is now made. The fee is lost for another reason: Hesper Doyle is the DM's own glossary entry, and news about a DM's entry was thrown away, because the "suggested update" (`pending_gist`, migration 0058, already shown and accepted in the app) was never written by the worker. **Fixed, unit-tested and tested on Postgres:** what a session says of a DM's entry now waits as that suggested update; a promised reward is asked for in a quest's gist; and other names the model copies back with "also " in front (seen: `also Magistrate Corvane Thessaly`) are cleaned. Not yet seen on a stress run.
+- **Session 8's lost late reveal:** the Aurelio and Thessaly link and Hesper Doyle's fee; the 30-entry memory cap and one model call are the likely cause. **Looked into (2026-12-12, from the dev PC's stress database):** the cap was not it. In the 1x run (before 0.8.3's gap checks) session 8 taught memory 7 entries, all flood scenery, though the notes held the reveal; in the 10x run (with the gap checks) Brother Aurelio carries Magistrate Corvane Thessaly as an alias, so the link is now made. The fee is lost for another reason: Hesper Doyle is the DM's own glossary entry, and news about a DM's entry was thrown away, because the "suggested update" (`pending_gist`, migration 0058, already shown and accepted in the app) was never written by the worker. **Fixed, unit-tested and tested on Postgres:** what a session says of a DM's entry now waits as that suggested update; a promised reward is asked for in a quest's gist; and other names the model copies back with "also " in front (seen: `also Magistrate Corvane Thessaly`) are cleaned. **Seen on the VM's 10x run (2026-12-13):** Hesper's fee waits as her suggested update (see the 10x run above).
 - **The six checks left to the DM** (merge suggestions, sparse-session honesty, the sword's aliases).
 - **A real Whisper-fed session or live table** on the 0.8.3 code. Everything so far skipped Whisper.
 - **Job controls on the VM:** a cancelled job not holding up the same campaign's later sessions; a cancel during a failover wait or a Claude call. Both only unit-tested.
