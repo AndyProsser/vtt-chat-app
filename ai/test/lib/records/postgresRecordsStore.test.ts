@@ -671,6 +671,16 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
       expect(await store.forgetMemory(campaign, 'osric')).toBe(0);
     });
 
+    it('never tells Whisper the name of loot that is still on the DM’s shelf', async () => {
+      await db.pool.query(
+        `INSERT INTO loot_items (id, campaign_id, name, dropped_at) VALUES ($1, $3, 'Sunblade', 1), ($2, $3, 'Betrayer Crown', NULL)`,
+        [randomUUID(), randomUUID(), campaign],
+      );
+      const terms = (await store.campaignVocabulary(campaign)).map((t) => t.term);
+      expect(terms).toContain('Sunblade');
+      expect(terms).not.toContain('Betrayer Crown');
+    });
+
     it('tells Whisper the DM’s terms, then the names the sessions have confirmed, and never their nicknames', async () => {
       const add = (
         term: string,

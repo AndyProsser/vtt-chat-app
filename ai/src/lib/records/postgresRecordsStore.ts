@@ -563,7 +563,7 @@ export class PostgresRecordsStore implements RecordsStore {
        UNION ALL SELECT s.name, '[]'::jsonb, 3 FROM scenes s JOIN memberships m ON m.user_id = s.owner_id
                  WHERE m.campaign_id = $1 AND m.role = 'dm'
        UNION ALL SELECT title, '[]'::jsonb, 3 FROM handouts WHERE campaign_id = $1
-       UNION ALL SELECT name, '[]'::jsonb, 4 FROM loot_items WHERE campaign_id = $1`,
+       UNION ALL SELECT name, '[]'::jsonb, 4 FROM loot_items WHERE campaign_id = $1 AND dropped_at IS NOT NULL`,
       [campaignId],
     );
     return rows
