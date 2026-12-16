@@ -35,6 +35,16 @@ describe('docxText', () => {
     expect(() => docxText(strToU8('not a zip at all'))).toThrow();
   });
 
+  it('refuses a document that inflates past the limit while claiming to be small', () => {
+    const bytes = zipSync({ 'word/document.xml': new Uint8Array(25 * 1024 * 1024).fill(32) });
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let at = 0;
+    while (view.getUint32(at, true) !== 0x02014b50) at += 1;
+    view.setUint32(at + 24, 100, true);
+    view.setUint32(22, 100, true);
+    expect(() => docxText(bytes)).toThrow(/too large/);
+  });
+
   it('refuses a document over the size limit, from what the archive declares', () => {
     const big = new Uint8Array(21 * 1024 * 1024).fill(32);
     expect(() => docxText(zipSync({ 'word/document.xml': big }, { level: 0 }))).toThrow(
