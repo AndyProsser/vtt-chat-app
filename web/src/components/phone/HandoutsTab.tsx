@@ -5,8 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useConfirmClick } from '../../hooks/useConfirmClick.js';
 import { useIsDm } from '../../hooks/useIsDm.js';
 import { useLoad } from '../../hooks/useLoad.js';
+import { useReadAfter } from '../../hooks/useReadAfter.js';
 import { useReturnFocus } from '../../hooks/useReturnFocus.js';
 import { ApiError } from '../../lib/api.js';
+import { isUnreadHandout } from '../../lib/phone/handoutReads.js';
 import { isShared } from '../../lib/phone/noteForm.js';
 import {
   allTags,
@@ -21,6 +23,7 @@ import {
   handoutFile,
   handouts,
   hideHandout,
+  markHandout,
   showHandout,
 } from '../../lib/phone/phoneApi.js';
 import { renderFirstPage } from '../../lib/phone/pdfPreview.js';
@@ -52,6 +55,7 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
   // Opened from a chat card: that handout shows at once, and leaving it goes back to the chat, not the list.
   const focus = useRef(usePhoneStore.getState().handoutFocus);
   const setTab = usePhoneStore((s) => s.setTab);
+  const bumpReads = usePhoneStore((s) => s.bumpReads);
   const [view, setView] = useState<View>(() =>
     focus.current ? { page: 'open', id: focus.current } : { page: 'list' },
   );
@@ -69,6 +73,19 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
     (view.page === 'open' || view.page === 'write') && view.id
       ? data?.find((h) => h.id === view.id)
       : undefined;
+  // A handout that stays open two seconds counts as read (a player's own mark; the DM keeps none).
+  useReadAfter(
+    view.page === 'open' && !isDm && open && isUnreadHandout(open) ? open.id : undefined,
+    (id) => {
+      void markHandout(campaignId, id, true)
+        .catch(() => undefined)
+        .then(() => {
+          reload();
+          bumpReads();
+        });
+    },
+    2000,
+  );
   useReturnFocus(view.page === 'list', 'new-note');
   /** Leave a handout: back to the chat when it was opened from there, else to the list. */
   const leave = () => {
@@ -148,6 +165,9 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
         <Flex justify="between" align="center" gap="3">
           <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
             <Text size="3" weight="medium">
+              {!isDm && isUnreadHandout(h) && (
+                <span className="phone-unread-dot" role="img" aria-label="Unread" />
+              )}
               {h.title}
             </Text>
             {h.kind === 'text' && h.body && (
@@ -162,6 +182,7 @@ export function HandoutsTab({ campaignId }: { campaignId: string }) {
             )}
           </Flex>
           <Flex gap="1" align="center" wrap="wrap" justify="end">
+            {h.welcome && <Badge color="violet">Welcome</Badge>}
             {h.pinned && <Badge color="gold">Pinned</Badge>}
             {(isDm || isShared(h)) && (
               <Badge color={isShared(h) ? 'green' : 'amber'}>{shareLabel(h, isDm)}</Badge>

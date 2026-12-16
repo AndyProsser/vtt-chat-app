@@ -58,9 +58,12 @@ pub struct VersionCheck {
     pub app_version: String,
     pub server_version: Option<String>,
     pub relation: VersionRelation,
+    /// What the server runs (`features` in its `/api/version`, protocol 7); `None` from an older server, which
+    /// the app reads as "everything".
+    pub features: Option<serde_json::Value>,
 }
 
-fn result(server_version: Option<String>) -> VersionCheck {
+fn result(server_version: Option<String>, features: Option<serde_json::Value>) -> VersionCheck {
     let app_version = env!("CARGO_PKG_VERSION").to_string();
     let relation = server_version
         .as_deref()
@@ -71,6 +74,7 @@ fn result(server_version: Option<String>) -> VersionCheck {
         app_version,
         server_version,
         relation,
+        features,
     }
 }
 
@@ -85,11 +89,15 @@ pub async fn server_version_check(
         Some(s) => normalise_server(&s).ok(),
         None => accounts.server().await,
     };
-    let version = match target {
-        Some(base) => AccountClient::new(&base).server_version().await,
+    let info = match target {
+        Some(base) => AccountClient::new(&base).server_info().await,
         None => None,
     };
-    Ok(result(version))
+    let version = info
+        .as_ref()
+        .and_then(|body| body.get("version")?.as_str().map(str::to_string));
+    let features = info.as_ref().and_then(|body| body.get("features").cloned());
+    Ok(result(version, features))
 }
 
 #[cfg(test)]

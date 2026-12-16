@@ -126,3 +126,13 @@ describe('shareLabel', () => {
     expect(shareLabel(h('a', { visibility: 'all' }), false)).toBe('Shared with the party');
   });
 });
+
+describe('the welcome handout', () => {
+  it('sorts first among the pinned ones', () => {
+    const r = splitHandouts(
+      [h('a', { pinned: true }), h('w', { pinned: true, welcome: true }), h('b', { pinned: true })],
+      none,
+    );
+    expect(r.pinned.map((x) => x.id)).toEqual(['w', 'a', 'b']);
+  });
+});

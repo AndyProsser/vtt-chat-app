@@ -214,6 +214,13 @@ a **PDF**. Each can have a short caption.
   handout; the filter chips (Pinned, Hidden, Private, Party, and any tag) narrow the list. The phone shows pins, tags and who has a
   handout, and the DM can add a picture or map from it; sharing, pinning and archiving are done on the desktop.
 
+### What is new
+
+A handout you have not read has a small **dot**. Open it, or leave it in view in the list for a couple of seconds, and the dot
+goes; click the dot to mark it unread again. The Handouts button (and the phone's Handouts tab) shows how many you have not
+read. It is yours alone. The **welcome handout**, if the DM made one, is always at the top of your list: you cannot unpin or
+archive it. A new player is also whispered a short welcome from the DM when they join, with a card that opens it.
+
 ## Loot and the party inventory
 
 <img src="../images/screens/desktop-loot-player.png" alt="The party inventory as a player sees it: an item to take, items taken for the party and by a player, coin split five ways" width="400"> <img src="../images/screens/phone-loot.png" alt="The Loot tab on a phone" width="220">

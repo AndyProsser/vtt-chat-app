@@ -171,6 +171,18 @@ export interface ChatMessage {
   lang?: string;
   /** The DM speaking as an NPC: shown instead of their own name. Only the DM can set it. */
   speaker?: string;
+  /** A handout card the whisper carries (protocol 7: the welcome). Snapshotted, so it outlives the handout. */
+  card?: WhisperCard;
+  /** The welcome whisper: hidden from its sender (the DM), who has the welcome screen's count instead. */
+  welcome?: boolean;
+}
+
+/** A handout card inside a whisper: what the chat draws, and what it still says after the handout is deleted. */
+export interface WhisperCard {
+  handoutId: string;
+  title: string;
+  kind: 'image' | 'map' | 'pdf' | 'text';
+  excerpt: string;
 }
 
 export type CampaignCreation = 'closed' | 'open';

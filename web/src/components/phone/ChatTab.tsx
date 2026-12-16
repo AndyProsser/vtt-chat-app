@@ -23,6 +23,7 @@ import type { ChatLine } from '../../types/phone.js';
 import { Composer } from './Composer.js';
 import { AsideStrip } from './AsideStrip.js';
 import { HandoutChatCard } from './HandoutChatCard.js';
+import { WhisperHandoutCard } from './WhisperHandoutCard.js';
 import { LootChatCard } from './LootChatCard.js';
 import { MembersRail } from './MembersRail.js';
 
@@ -145,7 +146,7 @@ export function ChatTab({
           {cardRow(null)}
           {lines.map((line) => (
             <Fragment key={line.id}>
-              <Line line={line} userId={userId} names={names} now={now} />
+              <Line line={line} userId={userId} names={names} now={now} campaignId={campaignId} />
               {cardRow(line.id)}
               {notices
                 .filter((n) => n.after === line.id)
@@ -183,7 +184,9 @@ function Line({
   userId,
   names,
   now,
+  campaignId,
 }: {
+  campaignId: string;
   line: ChatLine;
   userId: string;
   names: Map<string, string>;
@@ -246,6 +249,7 @@ function Line({
           {caption}
         </Text>
       )}
+      {line.card && <WhisperHandoutCard campaignId={campaignId} card={line.card} />}
     </div>
   );
 }

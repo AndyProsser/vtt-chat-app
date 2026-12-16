@@ -57,7 +57,11 @@ export function splitHandouts(
     return [h.title, h.body ?? '', ...(h.tags ?? [])].some((s) => s.toLowerCase().includes(needle));
   });
   return {
-    pinned: kept.filter((h) => h.pinned && !h.archived),
+    // The welcome handout leads the pinned ones; the rest keep the order they came in.
+    pinned: [
+      ...kept.filter((h) => h.pinned && !h.archived && h.welcome),
+      ...kept.filter((h) => h.pinned && !h.archived && !h.welcome),
+    ],
     rest: kept.filter((h) => !h.pinned && !h.archived),
     archived: kept.filter((h) => h.archived),
   };

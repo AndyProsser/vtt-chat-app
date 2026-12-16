@@ -1,4 +1,4 @@
-export type MenuScreen = 'campaign' | 'characters' | 'requests' | 'notes';
+export type MenuScreen = 'campaign' | 'characters' | 'requests' | 'welcome' | 'notes';
 
 export interface MenuEntry {
   id: MenuScreen;
@@ -9,7 +9,7 @@ export interface MenuEntry {
 
 /**
  * The campaign section at the top of the phone menu, as the desktop's Campaign window shows it: everyone gets the
- * campaign itself; players their characters (the DM plays none); the DM the invites and requests, and the notes.
+ * campaign itself; players their characters (the DM plays none); the DM the invites and requests, the welcome every new player is whispered, and the notes.
  */
 export function campaignMenu(role: 'dm' | 'player', pending: number): MenuEntry[] {
   const entries: MenuEntry[] = [{ id: 'campaign', label: 'Campaign' }];
@@ -17,6 +17,7 @@ export function campaignMenu(role: 'dm' | 'player', pending: number): MenuEntry[
   return [
     ...entries,
     { id: 'requests', label: 'Invites & Requests', ...(pending > 0 ? { badge: pending } : {}) },
+    { id: 'welcome', label: 'Welcome' },
     { id: 'notes', label: 'Notes' },
   ];
 }

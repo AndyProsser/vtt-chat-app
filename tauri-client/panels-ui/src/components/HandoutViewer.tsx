@@ -3,7 +3,9 @@ import { ArrowLeft, ArrowRight, Check, ImagePlus, Pencil, Trash2, X } from 'luci
 import { useEffect, useRef, useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
+import { useReadAfter } from '../hooks/useReadAfter.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
+import { useHandoutReads } from '../lib/handoutReadStore.js';
 import { forgetHandoutPictures, handoutPicture } from '../lib/handoutPicture.js';
 import { moveOrder } from '../lib/pictureOrder.js';
 import { handoutIdFromHash } from '../lib/panelName.js';
@@ -199,6 +201,7 @@ export function HandoutViewer({
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
+  const bumpReads = useHandoutReads((st) => st.bump);
 
   useEffect(() => {
     if (!id) return;
@@ -222,6 +225,20 @@ export function HandoutViewer({
       cancelled = true;
     };
   }, [id]);
+
+  // A handout that has stayed open two seconds counts as read (a player's own mark; the DM's is always read).
+  useReadAfter(
+    handout?.read === false ? handout.id : undefined,
+    (readId) => {
+      void campaignApi('POST', `handouts/${readId}/read`)
+        .then(() => {
+          setHandout((h) => (h && h.id === readId ? { ...h, read: true } : h));
+          bumpReads();
+        })
+        .catch(() => undefined);
+    },
+    2000,
+  );
 
   function startEditing() {
     if (!handout) return;

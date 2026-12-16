@@ -2,6 +2,7 @@ import { CHAT_LIMIT } from '../consts/index.js';
 import { kindOf } from './chatStyle.js';
 import type {
   ChatLine,
+  WhisperCard,
   Member,
   PartyView,
   RecordingAction,
@@ -47,6 +48,19 @@ function toLine(raw: unknown): ChatLine | undefined {
     kind: kindOf(o.kind),
     ...(typeof o.lang === 'string' && o.lang !== '' ? { lang: o.lang } : {}),
     ...(typeof o.speaker === 'string' && o.speaker !== '' ? { speaker: o.speaker } : {}),
+    ...cardOf(o.card),
+  };
+}
+
+/** The handout card of a whisper, when it has a well-formed one. */
+function cardOf(raw: unknown): { card: WhisperCard } | Record<string, never> {
+  const c = asObj(raw);
+  if (typeof c.handoutId !== 'string' || typeof c.title !== 'string') return {};
+  const kind = ['image', 'map', 'pdf', 'text'].includes(String(c.kind))
+    ? (c.kind as WhisperCard['kind'])
+    : 'text';
+  return {
+    card: { handoutId: c.handoutId, title: c.title, kind, excerpt: String(c.excerpt ?? '') },
   };
 }
 
@@ -62,6 +76,7 @@ export interface HistoryRow {
   kind?: string | null;
   lang?: string | null;
   speaker?: string | null;
+  card?: unknown;
 }
 
 /** A history row as a chat line; a whisper's recipient is named from the roster when known. */
@@ -82,6 +97,7 @@ export function lineFromHistory(row: HistoryRow, members: Member[] = []): ChatLi
     kind: kindOf(row.kind),
     ...(row.lang ? { lang: row.lang } : {}),
     ...(row.speaker ? { speaker: row.speaker } : {}),
+    ...cardOf(row.card),
   };
 }
 

@@ -35,6 +35,8 @@ export interface JoinRequestRouteDeps {
   campaigns: CampaignService;
   /** Called after a campaign's name, description or Public/Private switch changes, so live clients refresh. */
   onCampaignChanged?: (campaignId: string) => void;
+  /** A request was approved and the membership is committed: the welcome whisper goes out (protocol 7). */
+  onJoined?: (campaignId: string, userId: string) => Promise<void>;
   /** Per client address, so the directory cannot be used to spam DMs. */
   requestLimiter: RateLimiter;
 }
@@ -53,6 +55,7 @@ export function joinRequestRoutes({
   joins,
   campaigns,
   onCampaignChanged,
+  onJoined,
   requestLimiter,
 }: JoinRequestRouteDeps): Router {
   const router = Router();
@@ -90,6 +93,7 @@ export function joinRequestRoutes({
       authOf(res).user.id,
       body.approve,
     );
+    if (joined) await onJoined?.(param(req.params.id), request.userId);
     res.json({ request: { id: request.id, status: request.status }, joined });
   });
 

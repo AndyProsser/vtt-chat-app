@@ -5,6 +5,7 @@ import { actionIconName, Icon, useLanguageSwitches } from '@vtt-chat-app/ui-kit'
 import { languageOf, languageStyle } from '../lib/chatStyle.js';
 import { lineKind } from '../lib/commands.js';
 import { Portrait } from './Portrait.js';
+import { WhisperHandoutCard } from './WhisperHandoutCard.js';
 import { avatarColor } from '../lib/avatarColor.js';
 import { initials, memberAvatar } from '../lib/rail.js';
 import type { ChatLine, Member } from '../types/index.js';
@@ -104,6 +105,7 @@ export const ChatMessage = memo(function ChatMessage({ line, members, selfId }: 
               </div>
             )}
             {language && <div className="vtt-lang-caption">in {language.name}</div>}
+            {line.card && <WhisperHandoutCard card={line.card} />}
           </>
         )}
       </div>

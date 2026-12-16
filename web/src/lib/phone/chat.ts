@@ -15,6 +15,7 @@ interface HistoryRow {
   kind?: unknown;
   lang?: unknown;
   speaker?: unknown;
+  card?: unknown;
 }
 
 /** `kind` and `lang` as the phone keeps them: a missing or unknown kind is `chat`; `lang` only rides on `say`. */
@@ -28,6 +29,26 @@ export function kindFields(kind: unknown, lang: unknown): Pick<ChatLine, 'kind' 
 const speakerField = (speaker: unknown): Pick<ChatLine, 'speaker'> | Record<string, never> =>
   typeof speaker === 'string' && speaker !== '' ? { speaker } : {};
 
+/** The handout card a whisper carries, when it has a well-formed one. */
+export function cardField(raw: unknown): Pick<ChatLine, 'card'> | Record<string, never> {
+  const c = raw as {
+    handoutId?: unknown;
+    title?: unknown;
+    kind?: unknown;
+    excerpt?: unknown;
+  } | null;
+  if (!c || typeof c.handoutId !== 'string' || typeof c.title !== 'string') return {};
+  const kind = c.kind === 'image' || c.kind === 'map' || c.kind === 'pdf' ? c.kind : 'text';
+  return {
+    card: {
+      handoutId: c.handoutId,
+      title: c.title,
+      kind,
+      excerpt: typeof c.excerpt === 'string' ? c.excerpt : '',
+    },
+  };
+}
+
 /** A row of `GET /api/campaigns/:id/chat`. */
 export const lineFromHistory = (m: HistoryRow): ChatLine => ({
   id: m.id,
@@ -38,6 +59,7 @@ export const lineFromHistory = (m: HistoryRow): ChatLine => ({
   text: m.text,
   ...kindFields(m.kind, m.lang),
   ...speakerField(m.speaker),
+  ...cardField(m.card),
 });
 
 interface FrameData {
@@ -49,6 +71,7 @@ interface FrameData {
   kind?: unknown;
   lang?: unknown;
   speaker?: unknown;
+  card?: unknown;
 }
 
 /** The data of a live `chat.message` or `chat.whisper` frame (or an entry of a snapshot's lists). */
@@ -66,6 +89,7 @@ export function lineFromFrame(d: unknown): ChatLine | undefined {
     text: f.text,
     ...kindFields(f.kind, f.lang),
     ...speakerField(f.speaker),
+    ...cardField(f.card),
   };
 }
 

@@ -714,3 +714,46 @@ describe('added to my sheet (protocol 4)', () => {
     expect(JSON.stringify((await lootOf(dm.token))[0].split)).not.toContain('confirmed');
   });
 });
+
+describe('premade loot (prepared ahead, dropped later)', () => {
+  const prepare = (token: string, body: unknown = { name: 'Ember Key' }) =>
+    call('POST', `/api/campaigns/${campaign}/loot/prepared`, token, body);
+  const dropIt = (token: string, id: string, body: unknown = {}) =>
+    call('POST', `/api/campaigns/${campaign}/loot/${id}/drop`, token, body);
+  const list = async (token: string) =>
+    (await call('GET', `/api/campaigns/${campaign}/loot`, token)).body.loot as any[];
+
+  it('keeps a prepared item off every player’s list and out of the live events, while the DM sees it flagged', async () => {
+    const made = await prepare(dm.token);
+    expect(made.status).toBe(201);
+    expect(made.body.item.droppedAt).toBeNull();
+    expect(await list(alice.token)).toEqual([]);
+    expect((await list(dm.token))[0]).toMatchObject({ name: 'Ember Key', droppedAt: null });
+    expect(events).toEqual([]);
+  });
+
+  it('is the DM’s alone, and a player cannot claim what is only on the shelf', async () => {
+    expect((await prepare(alice.token)).status).toBe(403);
+    const id = (await prepare(dm.token)).body.item.id;
+    expect((await dropIt(alice.token, id)).status).toBe(403);
+    expect((await claim(alice.token, id)).status).toBe(404);
+  });
+
+  it('dropping announces it exactly once, and then it is on every member’s list', async () => {
+    const id = (await prepare(dm.token)).body.item.id;
+    const dropped = await dropIt(dm.token, id);
+    expect(dropped.status).toBe(200);
+    expect(dropped.body.item.droppedAt).toBeGreaterThan(0);
+    expect(events).toMatchObject([{ event: 'dropped', id }]);
+    expect((await list(bob.token)).map((i) => i.id)).toEqual([id]);
+    expect((await claim(alice.token, id)).status).toBe(200);
+    expect((await dropIt(dm.token, id)).status).toBe(409);
+  });
+
+  it('can be given to a player and renamed as it drops', async () => {
+    const id = (await prepare(dm.token, { name: 'A strange stone' })).body.item.id;
+    const dropped = await dropIt(dm.token, id, { name: 'The Ember Stone', assignTo: alice.id });
+    expect(dropped.body.item).toMatchObject({ name: 'The Ember Stone', claimedBy: alice.id });
+    expect(events.map((e) => e.event)).toEqual(['dropped', 'claimed']);
+  });
+});

@@ -220,6 +220,60 @@ describe('drafts and showing', () => {
     expect((await call('PUT', `${H(draft)}/me`, alice.token, { pinned: true })).status).toBe(404);
   });
 
+  it('a shared handout is unread for a player until they read it, and always read for the DM', async () => {
+    const id = (await upload(dm.token)).body.handout.id;
+    await showAll(id);
+    expect(await mine(alice.token, id)).toMatchObject({ read: false });
+    expect(await mine(dm.token, id)).toMatchObject({ read: true });
+    expect((await call('POST', `${H(id)}/read`, alice.token)).status).toBe(204);
+    expect(await mine(alice.token, id)).toMatchObject({ read: true });
+    // Per person, and idempotent.
+    expect(await mine(bob.token, id)).toMatchObject({ read: false });
+    expect((await call('POST', `${H(id)}/read`, alice.token)).status).toBe(204);
+    const list = (await call('GET', `/api/campaigns/${campaign}/handouts`, alice.token)).body;
+    expect(list.handouts[0]).toMatchObject({ read: true });
+  });
+
+  it('marks a handout unread again, and keeps pins and archive when it does', async () => {
+    const id = (await upload(dm.token)).body.handout.id;
+    await showAll(id);
+    await call('PUT', `${H(id)}/me`, alice.token, { pinned: true });
+    await call('POST', `${H(id)}/read`, alice.token);
+    expect(await mine(alice.token, id)).toMatchObject({ pinned: true, read: true });
+    expect((await call('POST', `${H(id)}/unread`, alice.token)).status).toBe(204);
+    expect(await mine(alice.token, id)).toMatchObject({ pinned: true, read: false });
+    // Pinning later does not unread it.
+    await call('POST', `${H(id)}/read`, alice.token);
+    await call('PUT', `${H(id)}/me`, alice.token, { archived: true });
+    expect(await mine(alice.token, id)).toMatchObject({ archived: true, read: true });
+  });
+
+  it('counts unread handouts on the campaign list for a player, never for the DM', async () => {
+    const unreadOf = async (token: string) =>
+      (await call('GET', '/api/campaigns', token)).body.campaigns.find(
+        (c: any) => c.campaign.id === campaign,
+      ).unreadHandouts;
+    const id = (await upload(dm.token)).body.handout.id;
+    expect(await unreadOf(alice.token)).toBe(0); // a draft is not hers yet
+    await showAll(id);
+    expect(await unreadOf(alice.token)).toBe(1);
+    expect(await unreadOf(bob.token)).toBe(1);
+    await call('POST', `${H(id)}/read`, alice.token);
+    expect(await unreadOf(alice.token)).toBe(0);
+    expect(await unreadOf(bob.token)).toBe(1);
+    expect(await unreadOf(dm.token)).toBeUndefined();
+  });
+
+  it('refuses the DM a read mark, and a handout the player may not see', async () => {
+    const id = (await upload(dm.token)).body.handout.id;
+    await showAll(id);
+    expect((await call('POST', `${H(id)}/read`, dm.token)).status).toBe(403);
+    expect((await call('POST', `${H(id)}/unread`, dm.token)).status).toBe(403);
+    const draft = (await upload(dm.token)).body.handout.id;
+    expect((await call('POST', `${H(draft)}/read`, alice.token)).status).toBe(404);
+    expect((await call('POST', `${H(id)}/read`, outsider.token)).status).toBe(403);
+  });
+
   it('lets someone it was shown to share it with the whole party, and nobody else', async () => {
     const id = (await upload(dm.token)).body.handout.id;
     await call('POST', `${H(id)}/show`, dm.token, { to: [bob.id] });

@@ -69,7 +69,7 @@ export function historyCards(
   };
   return [
     ...loot
-      .filter((i) => i.droppedAt !== undefined && inWindow(i.droppedAt))
+      .filter((i) => i.droppedAt != null && inWindow(i.droppedAt))
       .map((i) => lootCard(i, anchor(i.droppedAt ?? 0))),
     ...handouts
       .filter((h) => h.visibility !== 'dm' && inWindow(h.createdAt))

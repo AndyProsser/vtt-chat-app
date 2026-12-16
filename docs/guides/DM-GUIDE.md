@@ -122,6 +122,22 @@ not you. It also works from the phone. Only the DM has these.
   Click a handout card in the chat to read it, and the pencil to edit it.
 - **Party inventory** → drop items from the SRD catalogue, roll treasure, or write your own; **give** to a
   named player, **split** coin, **remove** anything.
+- **Prepare loot ahead.** `/loot prep 50gp`, `/loot prep Shortsword` (coin is `gp`, `sp`, `cp`; a bare number is gold)
+  puts it on your **shelf**, the **Prepared** section at the foot of the Loot panel (and the phone's Loot tab). Players
+  never see it. `/loot drop` lists the shelf, `/loot drop ember` drops the matching entry; `/loot drop 50gp` or
+  `/loot drop Longsword` drops something you never prepared. A custom item's name and text can be changed as it drops
+  (the pencil on the shelf); a dropped item is then like any other. The SRD lookup will not guess: if a name matches
+  several items it lists them, and for a custom item use the Loot panel's **Add loot**.
+
+## Welcome new players
+
+Write one **welcome note** once (desktop: **Manage** tab, **Welcome**; phone: menu, **Welcome**). Saving it the first
+time whispers it, as if you had typed it, to every player already at the table; each person who joins later is whispered
+it on joining. Editing the note sends nothing, **Send again to everyone** repeats it on purpose, and the line shows how
+many players have had it. You do not see the whispers in your own chat. **Make the welcome handout** adds the campaign's
+one welcome handout (Markdown: house rules, how the table works) and its card is part of the whisper. Players always have
+it pinned; it cannot be shared or hidden by hand. Deleting it asks first, and cards already sent then read "This handout
+is no longer available."
 
 ## From your phone (the web app)
 

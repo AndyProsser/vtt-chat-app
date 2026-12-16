@@ -9,6 +9,7 @@ import type pg from 'pg';
 
 import type { MediaKind } from '../media/mediaStorage.js';
 import type {
+  CampaignWelcome,
   Handout,
   HandoutMarks,
   HandoutKind,
@@ -24,6 +25,7 @@ import type {
   LootSplit,
   MediaFile,
   TableStore,
+  WelcomeSend,
   Viewer,
 } from './tableStore.js';
 
@@ -86,6 +88,7 @@ const toHandout = (r: Row): Handout => ({
   createdBy: (r.created_by as string | null) ?? null,
   createdAt: r.created_at as number,
   tags: (r.tags as string[] | null) ?? [],
+  welcome: r.welcome === true,
 });
 
 const toLoot = (r: Row): LootItem => ({
@@ -99,7 +102,7 @@ const toLoot = (r: Row): LootItem => ({
   description: r.description as string,
   quantity: r.quantity as number,
   droppedBy: (r.dropped_by as string | null) ?? null,
-  droppedAt: r.dropped_at as number,
+  droppedAt: r.dropped_at === null ? null : (r.dropped_at as number),
   claimedBy: (r.claimed_by as string | null) ?? null,
   claimedAt: (r.claimed_at as number | null) ?? null,
   claimedFor: (r.claimed_for as ClaimedFor | null) ?? null,
@@ -367,9 +370,9 @@ export class PostgresTableStore implements TableStore {
     try {
       await client.query('BEGIN');
       await client.query(
-        `INSERT INTO handouts (id, campaign_id, title, kind, body, visibility, created_by, created_at, tags)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (id) DO UPDATE SET title = $3, kind = $4, body = $5, visibility = $6, tags = $9`,
+        `INSERT INTO handouts (id, campaign_id, title, kind, body, visibility, created_by, created_at, tags, welcome)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         ON CONFLICT (id) DO UPDATE SET title = $3, kind = $4, body = $5, visibility = $6, tags = $9, welcome = $10`,
         [
           h.id,
           h.campaignId,
@@ -380,6 +383,7 @@ export class PostgresTableStore implements TableStore {
           h.createdBy,
           h.createdAt,
           h.tags ?? [],
+          h.welcome === true,
         ],
       );
       await client.query('DELETE FROM handout_files WHERE handout_id = $1', [h.id]);
@@ -467,9 +471,54 @@ export class PostgresTableStore implements TableStore {
     return this.getHandout(handoutId);
   }
 
+  async getCampaignWelcome(campaignId: string): Promise<CampaignWelcome | undefined> {
+    const { rows } = await this.pool.query<Row>(
+      'SELECT * FROM campaign_welcome WHERE campaign_id = $1',
+      [campaignId],
+    );
+    const r = rows[0];
+    return r
+      ? {
+          campaignId: r.campaign_id as string,
+          note: r.note as string,
+          handoutId: (r.handout_id as string | null) ?? null,
+          updatedAt: Number(r.updated_at),
+        }
+      : undefined;
+  }
+
+  async putCampaignWelcome(w: CampaignWelcome): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO campaign_welcome (campaign_id, note, handout_id, updated_at) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (campaign_id) DO UPDATE SET note = $2, handout_id = $3, updated_at = $4`,
+      [w.campaignId, w.note, w.handoutId, w.updatedAt],
+    );
+  }
+
+  async listWelcomeSends(campaignId: string): Promise<WelcomeSend[]> {
+    const { rows } = await this.pool.query<Row>(
+      'SELECT * FROM welcome_sends WHERE campaign_id = $1',
+      [campaignId],
+    );
+    return rows.map((r) => ({
+      userId: r.user_id as string,
+      noteAt: r.note_at === null ? null : Number(r.note_at),
+      handoutId: (r.handout_id as string | null) ?? null,
+      updatedAt: Number(r.updated_at),
+    }));
+  }
+
+  async putWelcomeSend(campaignId: string, s: WelcomeSend): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO welcome_sends (campaign_id, user_id, note_at, handout_id, updated_at) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (campaign_id, user_id) DO UPDATE SET note_at = $3, handout_id = $4, updated_at = $5`,
+      [campaignId, s.userId, s.noteAt, s.handoutId, s.updatedAt],
+    );
+  }
+
   async listHandoutMarks(campaignId: string, userId: string): Promise<Map<string, HandoutMarks>> {
     const { rows } = await this.pool.query<Row>(
-      `SELECT m.handout_id, m.pinned, m.archived FROM handout_marks m
+      `SELECT m.handout_id, m.pinned, m.archived, m.read_at FROM handout_marks m
          JOIN handouts h ON h.id = m.handout_id
         WHERE h.campaign_id = $1 AND m.user_id = $2`,
       [campaignId, userId],
@@ -477,16 +526,20 @@ export class PostgresTableStore implements TableStore {
     return new Map(
       rows.map((r) => [
         r.handout_id as string,
-        { pinned: r.pinned as boolean, archived: r.archived as boolean },
+        {
+          pinned: r.pinned as boolean,
+          archived: r.archived as boolean,
+          readAt: r.read_at === null ? null : Number(r.read_at),
+        },
       ]),
     );
   }
 
   async setHandoutMarks(handoutId: string, userId: string, marks: HandoutMarks): Promise<void> {
     await this.pool.query(
-      `INSERT INTO handout_marks (handout_id, user_id, pinned, archived) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (handout_id, user_id) DO UPDATE SET pinned = $3, archived = $4`,
-      [handoutId, userId, marks.pinned, marks.archived],
+      `INSERT INTO handout_marks (handout_id, user_id, pinned, archived, read_at) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (handout_id, user_id) DO UPDATE SET pinned = $3, archived = $4, read_at = $5`,
+      [handoutId, userId, marks.pinned, marks.archived, marks.readAt],
     );
   }
 
@@ -525,7 +578,7 @@ export class PostgresTableStore implements TableStore {
 
   async listLoot(campaignId: string): Promise<LootItem[]> {
     const { rows } = await this.pool.query<Row>(
-      'SELECT * FROM loot_items WHERE campaign_id = $1 ORDER BY dropped_at, id',
+      'SELECT * FROM loot_items WHERE campaign_id = $1 ORDER BY dropped_at NULLS LAST, id',
       [campaignId],
     );
     return rows.map(toLoot);
@@ -622,8 +675,28 @@ export class PostgresTableStore implements TableStore {
 
   async redropLoot(id: string, at: number): Promise<LootItem | undefined> {
     return this.updateOne(
-      'UPDATE loot_items SET dropped_at = $2 WHERE id = $1 AND claimed_by IS NULL RETURNING *',
+      'UPDATE loot_items SET dropped_at = $2 WHERE id = $1 AND claimed_by IS NULL AND dropped_at IS NOT NULL RETURNING *',
       [id, at],
+    );
+  }
+
+  async dropPreparedLoot(i: LootItem): Promise<LootItem | undefined> {
+    return this.updateOne(
+      `UPDATE loot_items SET name = $2, description = $3, quantity = $4, kind = $5, item_type = $6, rarity = $7,
+              srd_id = $8, dropped_by = $9, dropped_at = $10
+        WHERE id = $1 AND dropped_at IS NULL RETURNING *`,
+      [
+        i.id,
+        i.name,
+        i.description,
+        i.quantity,
+        i.kind,
+        i.itemType,
+        i.rarity,
+        i.srdId,
+        i.droppedBy,
+        i.droppedAt,
+      ],
     );
   }
 

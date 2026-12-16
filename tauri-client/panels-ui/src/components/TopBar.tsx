@@ -4,6 +4,7 @@ import { useSoundActivity } from '../hooks/useSoundActivity.js';
 import { pendingCount } from '../lib/joinRequests.js';
 import { useJoinStore } from '../lib/joinStore.js';
 import { useUnconfirmed } from '../hooks/useUnconfirmed.js';
+import { useUnreadHandouts } from '../hooks/useUnreadHandouts.js';
 import { useUnreadSessions } from '../hooks/useUnreadSessions.js';
 import { CampaignPanel } from './campaign/CampaignPanel.js';
 import { HandoutsPanel } from './HandoutsPanel.js';
@@ -12,6 +13,7 @@ import { LootPanel } from './LootPanel.js';
 import { PanelPopover } from './PanelPopover.js';
 import { CampaignSwitcher } from './CampaignSwitcher.js';
 import { RecordingIndicator } from './RecordingIndicator.js';
+import { ServerFeature } from './ServerFeature.js';
 import { SettingsButton } from './SettingsButton.js';
 import { ToolButton } from './ToolButton.js';
 
@@ -26,13 +28,16 @@ interface Props {
 export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
   const toConfirm = useUnconfirmed(dm);
   const unreadSessions = useUnreadSessions();
+  const unreadHandouts = useUnreadHandouts();
   const waiting = useJoinStore((s) => (dm ? pendingCount(s.inbox) : 0));
   // What is sounding on the deck, shown while the drawer is closed (open, each type's own button says so).
   const playing = useSoundActivity().total;
   return (
     <header className="vtt-top">
       <CampaignSwitcher />
-      <RecordingIndicator dm={dm} />
+      <ServerFeature need="recording">
+        <RecordingIndicator dm={dm} />
+      </ServerFeature>
       <span className="vtt-spacer" />
       {dm && (
         <ToolButton
@@ -53,7 +58,10 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
         title="Handouts"
         width={520}
         trigger={
-          <ToolButton label="Handouts">
+          <ToolButton
+            label={unreadHandouts > 0 ? `Handouts: ${unreadHandouts} unread` : 'Handouts'}
+            badge={unreadHandouts}
+          >
             <FileText size={15} />
           </ToolButton>
         }

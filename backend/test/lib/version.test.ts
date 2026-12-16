@@ -7,12 +7,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { protocolGate, serverVersion, versionRoutes } from '../../src/lib/version.js';
 
+const FEATURES = { ai: true, recording: false, bridge: false, playerMap: false };
+
 let server: Server | undefined;
 afterEach(() => new Promise<void>((done) => (server ? server.close(() => done()) : done())));
 
 async function call(headers: Record<string, string>, path = '/api/ping') {
   const app = express();
-  app.use('/api/version', versionRoutes('0.3.2')); // before the gate: a refused client can still read it
+  app.use('/api/version', versionRoutes('0.3.2', FEATURES)); // before the gate: a refused client can still read it
   app.use('/api', protocolGate('0.3.2'));
   app.get('/api/ping', (_req, res) => res.json({ ok: true }));
   await new Promise<void>((r) => (server = app.listen(0, '127.0.0.1', r)));
@@ -47,7 +49,7 @@ describe('protocol handshake', () => {
   it('reports its version and protocol even to a client that would be refused', async () => {
     const { status, body } = await call({ [PROTOCOL_HEADER]: '0' }, '/api/version');
     expect(status).toBe(200);
-    expect(body).toEqual({ version: '0.3.2', protocol: PROTOCOL_VERSION });
+    expect(body).toEqual({ version: '0.3.2', protocol: PROTOCOL_VERSION, features: FEATURES });
   });
 });
 

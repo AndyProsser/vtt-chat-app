@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { PROTOCOL_HEADER, PROTOCOL_VERSION } from '@vtt-chat-app/shared';
+import { PROTOCOL_HEADER, PROTOCOL_VERSION, type ServerFeatures } from '@vtt-chat-app/shared';
 import type { RequestHandler, Router } from 'express';
 import { Router as makeRouter } from 'express';
 
@@ -38,10 +38,10 @@ export function protocolGate(version: string): RequestHandler {
 }
 
 /** `GET /api/version`: what the app (and an operator's curl) reads to see what this server is. */
-export function versionRoutes(version: string): Router {
+export function versionRoutes(version: string, features: ServerFeatures): Router {
   const router = makeRouter();
   router.get('/', (_req, res) => {
-    res.json({ version, protocol: PROTOCOL_VERSION });
+    res.json({ version, protocol: PROTOCOL_VERSION, features });
   });
   return router;
 }

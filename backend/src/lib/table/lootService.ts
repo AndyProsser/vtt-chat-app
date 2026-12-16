@@ -201,6 +201,65 @@ export class LootService {
       .catch(() => undefined);
   }
 
+  /**
+   * An item that has been dropped, or `undefined`. A prepared item is on the DM's shelf and not yet on the table, so
+   * every player-facing path (claim, split, confirm, stash, give back) reads it as "no such item", and so do the DM's
+   * redrop and assign: it has to be dropped first.
+   */
+  private async dropped(itemId: string): Promise<LootItem | undefined> {
+    const item = await this.deps.table.getLoot(itemId);
+    return item && item.droppedAt !== null ? item : undefined;
+  }
+
+  /** The DM prepares an item ahead: it is stored without a drop time, so no player sees it until it is dropped. */
+  async prepare(user: User, campaignId: string, input: DropInput): Promise<LootItem> {
+    await this.requireDm(user, campaignId);
+    // (`assignTo` has no meaning on the shelf: who gets it is decided when it drops.)
+    const item: LootItem = { ...this.build(user, campaignId, input), droppedAt: null };
+    await this.deps.table.putLoot(item);
+    return item;
+  }
+
+  /**
+   * Drops a prepared item: it gets its drop time and from then on is any other item. The name and text may change as it
+   * drops (a custom item's), and it can go straight to a player. Announced by the route exactly as a live drop is.
+   */
+  async dropPrepared(
+    user: User,
+    campaignId: string,
+    itemId: string,
+    edits: Pick<DropInput, 'name' | 'description' | 'assignTo'> = {},
+  ): Promise<LootItem> {
+    await this.requireDm(user, campaignId);
+    const existing = await this.deps.table.getLoot(itemId);
+    if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
+    if (existing.droppedAt !== null) throw new DomainError('conflict', 'that was already dropped');
+    if (edits.assignTo !== undefined) await this.requirePlayers(campaignId, [edits.assignTo]);
+    const next: LootItem = {
+      ...this.build(user, campaignId, {
+        name: edits.name ?? existing.name,
+        description: edits.description ?? existing.description,
+        quantity: existing.quantity,
+        kind: existing.kind,
+        itemType: existing.itemType,
+        rarity: existing.rarity,
+        ...(existing.srdId === null ? {} : { srdId: existing.srdId }),
+      }),
+      id: existing.id,
+    };
+    const dropped = await this.deps.table.dropPreparedLoot(next);
+    if (!dropped) throw new DomainError('conflict', 'that was already dropped');
+    if (edits.assignTo === undefined) return dropped;
+    const given = await this.deps.table.claimLoot(
+      dropped.id,
+      edits.assignTo,
+      this.now(),
+      'assigned',
+    );
+    if (given) await this.tellGiven(campaignId, given);
+    return given ?? dropped;
+  }
+
   async drop(user: User, campaignId: string, input: DropInput): Promise<LootItem> {
     await this.requireDm(user, campaignId);
     const item = this.build(user, campaignId, input);
@@ -239,7 +298,7 @@ export class LootService {
     if ((await this.role(user, campaignId)) === 'dm') {
       throw new DomainError('forbidden', 'the DM hands loot out and cannot claim it');
     }
-    const existing = await this.deps.table.getLoot(itemId);
+    const existing = await this.dropped(itemId);
     if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
     if (existing.claimedFor === 'party' && forWhom === 'self') {
       // Any player may take from the party stash (decided 2026-11-17).
@@ -259,7 +318,7 @@ export class LootService {
 
   /** Puts an item back on the table, unclaimed: the player who took or was given it, or any player for a party-stash item. */
   async giveBack(user: User, campaignId: string, itemId: string): Promise<LootItem> {
-    const existing = await this.deps.table.getLoot(itemId);
+    const existing = await this.dropped(itemId);
     if (existing?.campaignId === campaignId && existing.claimedFor === 'party') {
       // Any player (never the DM) may put a party-stash item back on the table.
       if ((await this.role(user, campaignId)) === 'dm') {
@@ -280,7 +339,7 @@ export class LootService {
     to: 'party' | null,
   ): Promise<LootItem> {
     await this.role(user, campaignId);
-    const existing = await this.deps.table.getLoot(itemId);
+    const existing = await this.dropped(itemId);
     if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
     if (existing.claimedBy === null) throw new DomainError('conflict', 'nobody has taken that');
     if (existing.claimedBy !== user.id || existing.claimedFor === 'split')
@@ -298,7 +357,7 @@ export class LootService {
     playerId: string,
   ): Promise<LootItem> {
     await this.requireDm(user, campaignId);
-    const existing = await this.deps.table.getLoot(itemId);
+    const existing = await this.dropped(itemId);
     if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
     const target = await this.deps.store.getMembership(campaignId, playerId);
     if (!target || target.role !== 'player') {
@@ -326,7 +385,7 @@ export class LootService {
     userIds?: string[],
   ): Promise<LootItem> {
     await this.role(user, campaignId);
-    const existing = await this.deps.table.getLoot(itemId);
+    const existing = await this.dropped(itemId);
     if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
     if (existing.kind !== 'coin') throw new DomainError('invalid_input', 'only coin can be split');
     const players = (await this.deps.store.listMemberships(campaignId))
@@ -361,7 +420,7 @@ export class LootService {
   ): Promise<LootItem> {
     if ((await this.role(user, campaignId)) === 'dm')
       throw new DomainError('forbidden', 'the confirmed flag belongs to the players');
-    const existing = await this.deps.table.getLoot(itemId);
+    const existing = await this.dropped(itemId);
     if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
     const changed = await this.deps.table.confirmLoot(itemId, user.id, confirmed);
     if (!changed) throw new DomainError('forbidden', "that is not yours or the party's to confirm");
@@ -379,7 +438,7 @@ export class LootService {
   /** The DM posts an item that is still on the table into chat again, for anyone who missed it. */
   async redrop(user: User, campaignId: string, itemId: string): Promise<LootItem> {
     await this.requireDm(user, campaignId);
-    const existing = await this.deps.table.getLoot(itemId);
+    const existing = await this.dropped(itemId);
     if (!existing || existing.campaignId !== campaignId) throw new DomainError('not_found');
     // The card moves: it is drawn where the item was dropped, so a re-drop is a new drop time.
     const moved = await this.deps.table.redropLoot(itemId, this.now());

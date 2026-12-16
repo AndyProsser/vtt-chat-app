@@ -132,3 +132,35 @@ describe('a character’s line (/npc) in the phone’s model', () => {
     ).not.toHaveProperty('speaker');
   });
 });
+
+describe('a whisper’s handout card (the welcome)', () => {
+  const card = { handoutId: 'h1', title: 'Rules', kind: 'text', excerpt: 'Be kind' };
+  const frame = {
+    id: 'w',
+    at: 1,
+    text: 'Welcome',
+    from: { userId: 'dm', name: 'Dee' },
+    to: { userId: 'p' },
+  };
+
+  it('is read from a live frame and from a history row', () => {
+    expect(lineFromFrame({ ...frame, card })?.card).toEqual(card);
+    expect(
+      lineFromHistory({
+        id: 'w',
+        at: 1,
+        senderId: 'dm',
+        senderName: 'Dee',
+        recipientId: 'p',
+        text: 'x',
+        card,
+      }).card,
+    ).toEqual(card);
+  });
+
+  it('is left off when it is missing or malformed', () => {
+    expect(lineFromFrame(frame)).not.toHaveProperty('card');
+    expect(lineFromFrame({ ...frame, card: { title: 'no id' } })).not.toHaveProperty('card');
+    expect(lineFromFrame({ ...frame, card: 'nope' })).not.toHaveProperty('card');
+  });
+});

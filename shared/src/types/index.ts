@@ -5,3 +5,4 @@ export * from './records.js';
 export * from './recall.js';
 export * from './glossary.js';
 export * from './lore.js';
+export * from './features.js';

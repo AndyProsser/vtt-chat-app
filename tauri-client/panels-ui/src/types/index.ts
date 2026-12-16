@@ -84,6 +84,16 @@ export interface ChatLine {
   lang?: string;
   /** The character a DM is speaking as (`/npc`); `from` is then the DM's account only for the DM. */
   speaker?: string;
+  /** A handout card a whisper carries (the welcome, protocol 7): snapshotted, so it outlives the handout. */
+  card?: WhisperCard;
+}
+
+/** The handout card inside a whisper: what the chat draws, and what it still says after the handout is deleted. */
+export interface WhisperCard {
+  handoutId: string;
+  title: string;
+  kind: 'image' | 'map' | 'pdf' | 'text';
+  excerpt: string;
 }
 
 /** One forwarded server event (`sync:event`). */
@@ -228,6 +238,10 @@ export interface Handout {
   /** This person's own pin and archive (per person, never the DM's for everyone). */
   pinned?: boolean;
   archived?: boolean;
+  /** This player has read it (protocol 7). The DM's are all read; absent from an older server. */
+  read?: boolean;
+  /** The campaign's one welcome handout (protocol 7): always pinned for a player, never archived. */
+  welcome?: boolean;
   createdAt?: number;
 }
 
@@ -254,7 +268,7 @@ export interface LootItem {
   /** "Claimed" (added to my sheet): yours, or the party stash's. The server leaves it out for the DM. */
   confirmed?: boolean;
   /** When the DM dropped it (ms); places its chat card when chat is rebuilt from the server. */
-  droppedAt?: number;
+  droppedAt?: number | null;
 }
 
 export type RsvpStatus = 'yes' | 'late' | 'no';

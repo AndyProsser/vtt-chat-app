@@ -20,6 +20,7 @@ import type {
   Membership,
   Session,
   User,
+  WhisperCard,
 } from '../../types/index.js';
 import type { Store } from './store.js';
 
@@ -191,6 +192,8 @@ const toChat = (r: Row): ChatMessage => ({
   kind: ((r.kind as ChatMessage['kind'] | null | undefined) ?? 'chat') as ChatMessage['kind'],
   ...(typeof r.lang === 'string' ? { lang: r.lang } : {}),
   ...(typeof r.speaker === 'string' ? { speaker: r.speaker } : {}),
+  ...(r.card ? { card: r.card as WhisperCard } : {}),
+  ...(r.welcome === true ? { welcome: true } : {}),
 });
 
 const toInvite = (r: Row): Invite => ({
@@ -765,8 +768,8 @@ export class PostgresStore implements Store {
 
   async putChatMessage(m: ChatMessage): Promise<void> {
     await this.db.query(
-      `INSERT INTO chat_messages (id, campaign_id, sender_id, sender_name, recipient_id, text, at, kind, lang, speaker)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO chat_messages (id, campaign_id, sender_id, sender_name, recipient_id, text, at, kind, lang, speaker, card, welcome)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (id) DO NOTHING`,
       [
         m.id,
@@ -779,6 +782,8 @@ export class PostgresStore implements Store {
         m.kind,
         m.lang ?? null,
         m.speaker ?? null,
+        m.card ? JSON.stringify(m.card) : null,
+        m.welcome === true,
       ],
     );
   }
@@ -795,6 +800,7 @@ export class PostgresStore implements Store {
          SELECT * FROM chat_messages
           WHERE campaign_id = $1
             AND (recipient_id IS NULL OR recipient_id = $2 OR sender_id = $2)
+            AND NOT (welcome AND sender_id = $2)
             AND ($3::bigint IS NULL OR at < $3)
             AND (NOT $5::boolean OR recipient_id IS NOT NULL)
           ORDER BY at DESC, id DESC

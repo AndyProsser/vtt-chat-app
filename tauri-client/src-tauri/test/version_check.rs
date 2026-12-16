@@ -57,15 +57,28 @@ fn app_version_itself_parses() {
 
 #[test]
 fn no_server_version_is_unknown() {
-    let r = result(None);
+    let r = result(None, None);
     assert_eq!(r.relation, Unknown);
     assert_eq!(r.server_version, None);
 }
 
 #[test]
 fn serialises_camel_case() {
-    let json = serde_json::to_value(result(Some("0.0.1".into()))).unwrap();
+    let json = serde_json::to_value(result(Some("0.0.1".into()), None)).unwrap();
     assert_eq!(json["relation"], "appNewer");
     assert!(json["appVersion"].is_string());
     assert_eq!(json["serverVersion"], "0.0.1");
+}
+
+#[test]
+fn carries_the_servers_features_through_untouched() {
+    let features = serde_json::json!({ "ai": false, "recording": false });
+    let json = serde_json::to_value(result(Some("0.9.0".into()), Some(features.clone()))).unwrap();
+    assert_eq!(json["features"], features);
+}
+
+#[test]
+fn a_server_that_sends_no_features_leaves_the_field_null() {
+    let json = serde_json::to_value(result(Some("0.8.5".into()), None)).unwrap();
+    assert!(json["features"].is_null());
 }

@@ -293,3 +293,68 @@ describe('editing tags', () => {
     expect((patch?.body as { tags: string[] }).tags).toEqual(['map', 'act1']);
   });
 });
+
+describe('read marks', () => {
+  const dotOf = (host: HTMLElement, row = 0) =>
+    host.querySelectorAll<HTMLButtonElement>('button.vtt-read-dot')[row];
+
+  it('shows a player a dot that marks a handout read, and another to mark it unread again', async () => {
+    asDm = false;
+    // The server lists oldest first and the panel reverses it, so h2 (the newer, unread one) is the first row.
+    handouts = [item('h1', { read: true }), item('h2', { read: false })];
+    const host = await draw();
+    const dots = host.querySelectorAll('button.vtt-read-dot');
+    expect(dots).toHaveLength(2);
+    expect(dots[0]?.getAttribute('aria-label')).toBe('Mark as read');
+    expect(dots[1]?.getAttribute('aria-label')).toBe('Mark as unread');
+    await click(dotOf(host, 0));
+    expect(calls).toContainEqual({ path: 'POST handouts/h2/read', body: undefined });
+    await click(dotOf(host, 1));
+    expect(calls).toContainEqual({ path: 'POST handouts/h1/unread', body: undefined });
+  });
+
+  it('shows the DM no read dots: the DM keeps no read state', async () => {
+    asDm = true;
+    handouts = [item('h1', { read: true })];
+    const host = await draw();
+    expect(host.querySelector('button.vtt-read-dot')).toBeNull();
+  });
+
+  it('draws no dots for a server that sends no read flag', async () => {
+    asDm = false;
+    handouts = [item('h1')];
+    const host = await draw();
+    expect(host.querySelector('button.vtt-read-dot')).toBeNull();
+  });
+});
+
+describe('the welcome handout', () => {
+  it('is labelled, pinned first, and a player gets no pin or archive for it', async () => {
+    asDm = false;
+    handouts = [
+      item('h1', { pinned: true }),
+      item('h2', { welcome: true, pinned: true, archived: false }),
+    ];
+    const host = await draw();
+    // The server lists oldest first and the panel reverses it, but the welcome sorts ahead of the other pinned one.
+    expect(titles(host)[0]).toContain('Handout h2');
+    expect(host.querySelectorAll('.vtt-welcome-badge')).toHaveLength(1);
+    expect(
+      host.querySelector('button[aria-label="Unpin this handout"]')?.closest('article')
+        ?.textContent,
+    ).not.toContain('Handout h2');
+    const menu = labels(await openMenu(host, 0));
+    expect(menu).not.toContain('Unpin');
+    expect(menu).not.toContain('Archive');
+  });
+
+  it('keeps the DM’s own pin and archive for it', async () => {
+    asDm = true;
+    handouts = [item('h2', { welcome: true, pinned: false })];
+    const host = await draw();
+    expect(host.querySelectorAll('.vtt-welcome-badge')).toHaveLength(1);
+    const menu = labels(await openMenu(host, 0));
+    expect(menu).toContain('Pin');
+    expect(menu).toContain('Archive');
+  });
+});

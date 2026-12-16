@@ -206,10 +206,32 @@ export async function handouts(campaignId: string): Promise<HandoutItem[]> {
 
 // ---- the party's loot ----
 
-export async function lootItems(campaignId: string): Promise<LootItem[]> {
+/** The DM's loot list also holds what is prepared and not yet dropped; that is the shelf, not the table. */
+async function lootList(campaignId: string): Promise<LootItem[]> {
   const res = await request<{ loot: LootItem[] }>('GET', `/api/campaigns/${campaignId}/loot`);
   return res.loot;
 }
+
+/** What is on the table: dropped loot. */
+export async function lootItems(campaignId: string): Promise<LootItem[]> {
+  return (await lootList(campaignId)).filter((i) => i.droppedAt !== null);
+}
+
+/** The DM's shelf: loot prepared ahead and not yet dropped (players never get it from the server). */
+export async function lootShelf(campaignId: string): Promise<LootItem[]> {
+  return (await lootList(campaignId)).filter((i) => i.droppedAt === null);
+}
+
+/** Drops a prepared item; a custom item's name and text may be reworded as it goes. */
+export const dropPrepared = (
+  campaignId: string,
+  itemId: string,
+  edits: { name?: string; description?: string } = {},
+) => request('POST', `/api/campaigns/${campaignId}/loot/${itemId}/drop`, { body: edits });
+
+/** Takes an item off the shelf without dropping it. */
+export const removeLoot = (campaignId: string, itemId: string) =>
+  request('DELETE', `/api/campaigns/${campaignId}/loot/${itemId}`);
 
 /** One action on one item: the path and body come from `lootRequest` (shared with the desktop app). */
 export const lootDo = (
@@ -264,6 +286,43 @@ export const updateNote = (
 
 export const showHandout = (campaignId: string, id: string) =>
   request('POST', `/api/campaigns/${campaignId}/handouts/${id}/show`, { body: { to: 'all' } });
+
+// ---- the DM's welcome (protocol 7) ----
+
+export interface WelcomeState {
+  note: string;
+  handout: { id: string; title: string; body: string | null } | null;
+  /** Current players who have been welcomed. */
+  sentTo: number;
+  players: number;
+}
+
+export const welcome = (campaignId: string) =>
+  request<WelcomeState>('GET', `/api/campaigns/${campaignId}/welcome`);
+
+/** Saves the note; the first save sends it to every player already at the table. */
+export const saveWelcomeNote = (campaignId: string, note: string) =>
+  request<WelcomeState>('PUT', `/api/campaigns/${campaignId}/welcome`, { body: { note } });
+
+export const sendWelcomeAgain = (campaignId: string) =>
+  request<{ sentTo: number }>('POST', `/api/campaigns/${campaignId}/welcome/send`, { body: {} });
+
+export const makeWelcomeHandout = (campaignId: string, title: string, text: string) =>
+  request('POST', `/api/campaigns/${campaignId}/welcome/handout`, { body: { title, text } });
+
+/** Whether a handout is still there for this person: a 404 means gone, anything else counts as there. */
+export async function handoutExists(campaignId: string, id: string): Promise<boolean> {
+  try {
+    await request('GET', `/api/campaigns/${campaignId}/handouts/${id}`);
+    return true;
+  } catch (e) {
+    return !(e instanceof ApiError && e.status === 404);
+  }
+}
+
+/** A player's own read mark on a handout (the DM keeps none). */
+export const markHandout = (campaignId: string, id: string, read: boolean) =>
+  request('POST', `/api/campaigns/${campaignId}/handouts/${id}/${read ? 'read' : 'unread'}`);
 
 export const hideHandout = (campaignId: string, id: string) =>
   request('POST', `/api/campaigns/${campaignId}/handouts/${id}/hide`, { body: {} });

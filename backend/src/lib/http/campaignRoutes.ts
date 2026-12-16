@@ -51,6 +51,8 @@ export interface CampaignRouteDeps {
   inviteLimiter: RateLimiter;
   /** Called when roles, members or characters change, so live clients can refresh. */
   onRosterChanged?: (campaignId: string) => void;
+  /** A person has joined through an invite and the membership is committed: the welcome whisper goes out (protocol 7). */
+  onJoined?: (campaignId: string, userId: string) => Promise<void>;
   /** Whether each campaign is recording. */
   recording: RecordingState;
   /** Called after a recording change, so every client can play its local cue. */
@@ -65,6 +67,8 @@ export interface CampaignRouteDeps {
   dmAwayMs?: (campaignId: string) => Promise<number>;
   /** How long the DM may be away before players may pause, resume or stop a recording. */
   recordingGraceMs?: number;
+  /** Handouts a player can see and has not read, for the campaign list (protocol 7). */
+  unreadHandouts?: (campaignId: string, userId: string) => Promise<number>;
 }
 
 function param(value: string | string[] | undefined): string {
@@ -79,6 +83,7 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
     liveKit,
     inviteLimiter,
     onRosterChanged,
+    onJoined,
     recording,
     onRecordingChanged,
     dmAwayMs,
@@ -116,6 +121,15 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
         playerCount: seats.filter((m) => m.role === 'player').length,
         unreadChat: Math.min(unread.chat, MAX_UNREAD_COUNT),
         unreadWhispers: Math.min(unread.whispers, MAX_UNREAD_COUNT),
+        // Players only: the DM keeps no read state on handouts.
+        ...(membership.role === 'player' && deps.unreadHandouts
+          ? {
+              unreadHandouts: Math.min(
+                await deps.unreadHandouts(campaign.id, userId),
+                MAX_UNREAD_COUNT,
+              ),
+            }
+          : {}),
       });
     }
     // Whether this account may make a new table, so the apps can disable the button instead of failing after submit.
@@ -141,6 +155,7 @@ export function campaignRoutes(deps: CampaignRouteDeps): Router {
     }
     const membership = await campaigns.joinWithInvite(authOf(res).user, body.code);
     onRosterChanged?.(membership.campaignId);
+    await onJoined?.(membership.campaignId, membership.userId);
     res.status(201).json({ membership });
   });
 

@@ -8,7 +8,15 @@ import { useTypingOnTouch } from '../../hooks/useTypingOnTouch.js';
 import { takeHandoffToken } from '../../lib/handoff.js';
 import { appPromoHref } from '../../lib/phone/promo.js';
 import { isMobile } from '../../lib/platform.js';
-import { campaigns, joinRequests, me, recordings, redeemCode } from '../../lib/phone/phoneApi.js';
+import {
+  campaigns,
+  handouts,
+  joinRequests,
+  me,
+  recordings,
+  redeemCode,
+} from '../../lib/phone/phoneApi.js';
+import { unreadHandoutCount } from '../../lib/phone/handoutReads.js';
 import { unreadCount } from '../../lib/phone/sessionReads.js';
 import { type Tab, usePhoneStore } from '../../lib/phone/phoneStore.js';
 import { forgetLegacyToken, saveCampaign, savedCampaign } from '../../lib/phone/storage.js';
@@ -32,6 +40,7 @@ import { useRefreshWhileVisible } from '../../hooks/useRefreshWhileVisible.js';
 import { useUnconfirmed } from '../../hooks/useUnconfirmed.js';
 import { CampaignInfoScreen } from './CampaignInfoScreen.js';
 import { GmNotesScreen } from './GmNotesScreen.js';
+import { WelcomeScreen } from './WelcomeScreen.js';
 import { SessionsTab } from './SessionsTab.js';
 import { SignIn } from './SignIn.js';
 import { BackButton } from '../BackButton.js';
@@ -211,6 +220,12 @@ function Shell({
   const unreadSessions = unreadCount(
     useLoad(() => recordings(campaignId), `${campaignId}:${readsRev}:${sessionsRev}:${looks}`)
       .data ?? [],
+  );
+  // Handouts not read yet (a player's; the server calls the DM's read). Looks again when a handout is shown or read.
+  const handoutsRev = usePhoneStore((s) => s.handoutsRev);
+  const unreadHandouts = unreadHandoutCount(
+    useLoad(() => handouts(campaignId), `${campaignId}:${handoutsRev}:${readsRev}:${looks}`).data ??
+      [],
   );
   const live = usePhoneStore((s) => s.live);
   const allTables = usePhoneStore((s) => s.campaigns);
@@ -424,6 +439,11 @@ function Shell({
               <GmNotesScreen campaignId={campaignId} />
             </SubScreen>
           )}
+          {screen === 'welcome' && isDm && (
+            <SubScreen title="Welcome" onBack={() => setScreen(undefined)}>
+              <WelcomeScreen campaignId={campaignId} />
+            </SubScreen>
+          )}
           {screen === 'requests' && isDm && (
             <SubScreen title="Invites & Requests" onBack={() => setScreen(undefined)}>
               <InvitesAndRequests campaignId={campaignId} />
@@ -457,6 +477,11 @@ function Shell({
                 {t.id === 'history' && unreadSessions > 0 && (
                   <Badge color="violet" variant="solid" radius="full" className="phone-tab-badge">
                     {unreadSessions}
+                  </Badge>
+                )}
+                {t.id === 'handouts' && unreadHandouts > 0 && (
+                  <Badge color="violet" variant="solid" radius="full" className="phone-tab-badge">
+                    {unreadHandouts}
                   </Badge>
                 )}
                 {t.id === 'chat' && unread > 0 && (

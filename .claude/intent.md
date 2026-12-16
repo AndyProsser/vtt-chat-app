@@ -11,6 +11,7 @@ Update this file as threads open, progress, or close — stale entries here are 
 
 _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2026-11.md](../docs/archive/INTENT-HISTORY-2026-11.md); [ROADMAP.md](../ROADMAP.md) and [docs/BUILD-STATUS.md](../docs/BUILD-STATUS.md) are the current record._
 
+- **0.9.0 Plan 1 (foundation) built 2026-12-16, uncommitted on `main`** ([plan](../docs/superpowers/plans/2026-12-16-0.9.0-plan-1-foundation.md)): `features` on `/api/version`, handout read marks, the welcome whisper and handout, premade loot with `/loot prep|drop`. Protocol 7 is in force (`PROTOCOL_VERSION` 7). Plans 2 to 5 (Lore Import; timer, prepared whispers, splits, commands; memory edits and previews; export-import and the bridge) are to be written and built; 0.9.0 is released only when all five are done. Nothing tagged or pushed.
 - **Stage 16 closed with 0.8.5 (released 2026-12-15, Andy).** Titles for every session, a phone held sideways, one
   History list, `snowflake-arctic-embed:xs` as the default search model, and the outside review's fixes; no wire change.
   Next is Stage 17, 0.9.0, Lore Import (design approved 2026-12-15, below), then its protocol 7 wire inventory.

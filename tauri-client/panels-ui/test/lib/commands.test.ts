@@ -68,6 +68,26 @@ describe('parseCommand', () => {
     expect(parseCommand('/HELP', player)).toEqual({ kind: 'open', target: 'help' });
   });
 
+  it('hands /loot prep and /loot drop to the DM, and swallows them for a player', () => {
+    expect(parseCommand('/loot prep 50gp', dm)).toEqual({
+      kind: 'loot',
+      command: { kind: 'prep', coin: { amount: 50, unit: 'gp' } },
+    });
+    expect(parseCommand('/loot drop', dm)).toEqual({
+      kind: 'loot',
+      command: { kind: 'listShelf' },
+    });
+    for (const text of ['/loot prep 50gp', '/loot drop', '/loot drop rope', '/loot prep sword']) {
+      expect(parseCommand(text, player)).toEqual({ kind: 'none' });
+    }
+  });
+
+  it('lists prep and drop in the palette for the DM only', () => {
+    const names = (role: 'dm' | 'player') => commandPalette('/loot', role).map((c) => c.name);
+    expect(names('dm')).toEqual(['/loot', '/loot prep', '/loot drop']);
+    expect(names('player')).toEqual(['/loot']);
+  });
+
   it('opens the inventory for /loot', () => {
     expect(parseCommand('/loot', dm)).toEqual({ kind: 'open', target: 'inventory' });
   });

@@ -11,6 +11,9 @@ vi.mock('../../../src/components/campaign/InviteSection.js', () => ({
 vi.mock('../../../src/components/campaign/PlayerListSection.js', () => ({
   PlayerListSection: () => <section data-part="hand-over" />,
 }));
+vi.mock('../../../src/components/campaign/WelcomeSection.js', () => ({
+  WelcomeSection: () => <section data-part="welcome" />,
+}));
 vi.mock('../../../src/components/campaign/LeaveSection.js', () => ({
   LeaveSection: () => <section data-part="leave" />,
 }));
@@ -30,11 +33,11 @@ async function draw(campaignId: string | null): Promise<string[]> {
 }
 
 describe('the DM’s Manage tab', () => {
-  it('shows Join requests, then Invite someone, then Hand over, and no Leave card', async () => {
-    expect(await draw('c1')).toEqual(['join-requests', 'invite', 'hand-over']);
+  it('shows Join requests, then Invite someone, then the Welcome, then Hand over, and no Leave card', async () => {
+    expect(await draw('c1')).toEqual(['join-requests', 'invite', 'welcome', 'hand-over']);
   });
 
   it('leaves out Join requests when there is no campaign yet', async () => {
-    expect(await draw(null)).toEqual(['invite', 'hand-over']);
+    expect(await draw(null)).toEqual(['invite', 'welcome', 'hand-over']);
   });
 });

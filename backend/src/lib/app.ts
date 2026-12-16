@@ -1,4 +1,5 @@
 import type { JobQueue, RecordsStore } from '@vtt-chat-app/ai';
+import { ALL_FEATURES } from '@vtt-chat-app/shared';
 import express, { type Express } from 'express';
 
 import { AccountService } from './auth/accountService.js';
@@ -11,7 +12,7 @@ import { DEFAULT_TRUST_PROXY, type BackendConfig } from './config.js';
 import { signupRoutes } from './http/signupRoutes.js';
 import { helpFiles } from './http/helpRoutes.js';
 import { inviteRoutes, webNotFound, webPages } from './http/joinRoutes.js';
-import type { User } from '../types/index.js';
+import type { User, WhisperCard } from '../types/index.js';
 import type { DdbSyncService } from './ddb/ddbSyncService.js';
 import { avatarRoutes } from './http/avatarRoutes.js';
 import { OidcClient } from './auth/oidc.js';
@@ -26,6 +27,7 @@ import { errorHandler, requireAuth } from './http/middleware.js';
 import { RateLimiter } from './http/rateLimit.js';
 import { gmNotesRoutes } from './http/gmNotesRoutes.js';
 import { handoutRoutes } from './http/handoutRoutes.js';
+import { welcomeRoutes } from './http/welcomeRoutes.js';
 import { lootRoutes } from './http/lootRoutes.js';
 import type { UsageCounter } from './usage/usageCounter.js';
 import { usageMiddleware } from './usage/usageMiddleware.js';
@@ -39,6 +41,8 @@ import { SoundLibraryService } from './soundboard/soundLibraryService.js';
 import type { SoundStore } from './soundboard/soundStore.js';
 import { GmNotesService } from './table/gmNotesService.js';
 import { HandoutService } from './table/handoutService.js';
+import { WelcomeService } from './table/welcomeService.js';
+import { countUnreadHandouts } from './table/handoutUnread.js';
 import type { RecallLive } from './recall/liveIndex.js';
 import type { RecallService } from './recall/recallService.js';
 import type { CampaignSearch } from './search/campaignSearch.js';
@@ -108,6 +112,12 @@ export interface AppDeps {
       dmIds: string[],
     ): void;
     announceHandoutRemoved?(campaignId: string, handoutId: string): void;
+    /** The welcome whisper (protocol 7): one persisted whisper to each recipient, from the DM. */
+    announceWelcome?(
+      campaignId: string,
+      recipientIds: string[],
+      line: { senderId: string; text: string; card?: WhisperCard },
+    ): Promise<void>;
     /** A lore import moved on (row 5): tells the table's DM, nobody else. */
     announceLoreState?(campaignId: string, importId: string, status: string): void;
     announceHandoutChanged?(
@@ -227,7 +237,7 @@ export function createApp({
   // What this server is, readable by any client (even one the gate below refuses), then the gate itself:
   // the desktop app sends its protocol version on every request and is told to update if it differs.
   const version = serverVersion();
-  app.use('/api/version', versionRoutes(version));
+  app.use('/api/version', versionRoutes(version, config.features ?? ALL_FEATURES));
   app.use('/api', protocolGate(version));
 
   const downloads = (dev: boolean) =>
@@ -318,12 +328,34 @@ export function createApp({
         : {}),
     }),
   );
+  // Handouts and the welcome whisper: built here because the two join routes below welcome a new player.
+  const handouts = table
+    ? new HandoutService({ store, table, media, ...(liveIndex ? { liveIndex } : {}) })
+    : undefined;
+  const welcome =
+    table && handouts
+      ? new WelcomeService({
+          store,
+          table,
+          handouts,
+          send: async (campaignId, to, line) => {
+            await realtime?.announceWelcome?.(campaignId, to, line);
+          },
+        })
+      : undefined;
+  const welcomeOnJoin = welcome
+    ? (campaignId: string, userId: string) =>
+        welcome
+          .onJoin(campaignId, userId)
+          .catch((error: unknown) => console.error('[backend] could not welcome a player', error))
+    : undefined;
   app.use(
     '/api/campaigns',
     joinRequestRoutes({
       accounts,
       joins,
       campaigns,
+      ...(welcomeOnJoin ? { onJoined: welcomeOnJoin } : {}),
       requestLimiter: new RateLimiter(10, 60 * MINUTE),
       ...(realtime?.announceCampaignUpdated
         ? { onCampaignChanged: (id: string) => realtime.announceCampaignUpdated!(id) }
@@ -336,6 +368,13 @@ export function createApp({
       accounts,
       campaigns,
       store,
+      ...(welcomeOnJoin ? { onJoined: welcomeOnJoin } : {}),
+      ...(table
+        ? {
+            unreadHandouts: (campaignId: string, userId: string) =>
+              countUnreadHandouts(table, campaignId, userId),
+          }
+        : {}),
       ...(ddb?.enabled
         ? {
             createLinkedCharacter: (user: User, campaignId: string, url: string) =>
@@ -407,13 +446,7 @@ export function createApp({
   if (media) app.use('/api/avatars', avatarRoutes({ accounts, media, store }));
   app.use('/api/ddb', ddbRoutes({ accounts, ...(ddb ? { ddb } : {}) }));
 
-  if (table) {
-    const handouts = new HandoutService({
-      store,
-      table,
-      media,
-      ...(liveIndex ? { liveIndex } : {}),
-    });
+  if (table && handouts && welcome) {
     const maxFileBytes = config.gmNotesMaxBytes ?? 100 * 1024 * 1024;
     const gm = new GmNotesService({
       store,
@@ -471,6 +504,42 @@ export function createApp({
                   )
                   .catch((error: unknown) =>
                     console.error('[backend] could not announce the handout change', error),
+                  );
+              },
+            }
+          : {}),
+        ...(realtime?.announceHandoutRemoved
+          ? {
+              onRemoved: (campaignId, handoutId) =>
+                realtime.announceHandoutRemoved?.(campaignId, handoutId),
+            }
+          : {}),
+      }),
+    );
+  }
+
+  if (welcome) {
+    const announceShown = realtime?.announceHandoutShown;
+    app.use(
+      '/api/campaigns/:campaignId/welcome',
+      welcomeRoutes({
+        accounts,
+        welcome,
+        ...(announceShown
+          ? {
+              onShown: (campaignId, handout, audience) => {
+                void store
+                  .listMemberships(campaignId)
+                  .then((ms) =>
+                    announceShown(
+                      campaignId,
+                      handout,
+                      audience,
+                      ms.filter((m) => m.role === 'dm').map((m) => m.userId),
+                    ),
+                  )
+                  .catch((error: unknown) =>
+                    console.error('[backend] could not announce the welcome handout', error),
                   );
               },
             }

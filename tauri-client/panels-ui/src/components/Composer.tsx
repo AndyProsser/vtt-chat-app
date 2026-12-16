@@ -16,6 +16,7 @@ import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
 import { useVoiceCatalog } from '../hooks/useVoiceCatalog.js';
 import { composerSuggestions, LOCAL, type ComposerSuggestion } from '../lib/composerSuggest.js';
+import { onShelf, resolveLootCommand, type ShelfItem } from '../lib/lootCommand.js';
 import { forgetNpc, loadNpcNames, rememberNpc, withPeopleMet } from '../lib/npcNames.js';
 import { useAccount } from '../hooks/useAccount.js';
 import { parseCommand, type Role } from '../lib/commands.js';
@@ -44,14 +45,34 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
   const [dismissed, setDismissed] = useState<string>();
   // What is still on the table, for /take and /stash: read when one of them is being typed.
   const [available, setAvailable] = useState<{ id: string; name: string; quantity?: number }[]>([]);
+  // The DM's shelf of prepared loot, for /loot drop: read when one of /loot's forms is being typed.
+  const [shelf, setShelf] = useState<ShelfItem[]>([]);
+  const wantsShelf = role === 'dm' && /^\/loot\s/i.test(text);
+  useEffect(() => {
+    if (!wantsShelf) return;
+    let cancelled = false;
+    campaignApi<{ loot: (ShelfItem & { droppedAt?: number | null })[] }>('GET', 'loot').then(
+      (d) => !cancelled && setShelf(onShelf(d.loot)),
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsShelf]);
   const wantsLoot = /^\/(take|stash)(\s|$)/i.test(text);
   useEffect(() => {
     if (!wantsLoot) return;
     let cancelled = false;
     campaignApi<{
-      loot: { id: string; name: string; quantity?: number; claimedBy?: string | null }[];
+      loot: {
+        id: string;
+        name: string;
+        quantity?: number;
+        claimedBy?: string | null;
+        droppedAt?: number | null;
+      }[];
     }>('GET', 'loot').then(
-      (d) => !cancelled && setAvailable(d.loot.filter((i) => !i.claimedBy)),
+      (d) => !cancelled && setAvailable(d.loot.filter((i) => !i.claimedBy && i.droppedAt !== null)),
       () => undefined,
     );
     return () => {
@@ -96,8 +117,8 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
   }, [role, campaignId]);
   const offered = useMemo(() => withPeopleMet(npcNames, peopleMet), [npcNames, peopleMet]);
   const items = useMemo<ComposerSuggestion[]>(
-    () => composerSuggestions(text, ctx, role, voices ?? [], offered),
-    [text, ctx, role, voices, offered],
+    () => composerSuggestions(text, ctx, role, voices ?? [], offered, shelf),
+    [text, ctx, role, voices, offered, shelf],
   );
   const open = items.length > 0 && dismissed !== text;
   const active = Math.min(pick, Math.max(items.length - 1, 0));
@@ -123,6 +144,20 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
       if (isLocal(text)) {
         const parsed = parseCommand(text, { role, selfId, selfName, members, voices });
         if (parsed.kind === 'error') return setError(parsed.message);
+        // A DM-only form typed by a player: nothing is sent and nothing is shown.
+        if (parsed.kind === 'none') return setText('');
+        if (parsed.kind === 'loot') {
+          const todo = resolveLootCommand(parsed.command, shelf);
+          if (todo.do === 'error') return setError(todo.message);
+          if (todo.do === 'dropPrepared') await campaignApi('POST', `loot/${todo.id}/drop`, {});
+          else
+            await campaignApi('POST', todo.do === 'prepare' ? 'loot/prepared' : 'loot', todo.body);
+          setNote(
+            todo.do === 'prepare' ? 'Prepared. It is on your shelf in the Loot panel.' : 'Dropped.',
+          );
+          setText('');
+          return;
+        }
         // Help is always its own window; the inventory drops down (or pops out, by preference).
         if (parsed.kind === 'open') {
           if (parsed.target === 'help') void panelOpen('help').catch(console.error);

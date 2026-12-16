@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-15 · **Latest release:** 0.8.5 (protocol 6), tagged 2026-12-15, which closes Stage 16 · **Next:** Stage 17, 0.9.0 (Lore Import, [design](superpowers/specs/2026-12-15-0.9.0-lore-import-design.md)), not started · **Branch:** `main`
+- **As of:** 2026-12-16 · **Latest release:** 0.8.5 (protocol 6), tagged 2026-12-15, which closes Stage 16 · **Next:** Stage 17, 0.9.0: Plan 1 (foundation) is built and uncommitted on `main`; Lore Import ([design](superpowers/specs/2026-12-15-0.9.0-lore-import-design.md)) and Plans 3 to 5 are not started · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
@@ -50,6 +50,19 @@ caught). Repairs over the run: 10 model moves, 145 ungrounded and 36 unreadable 
   (3 to 10 s a load). Written up as the [AI tuning guide](guides/AI-TUNING.md). **Since then:** the gaming PC runs
   `OLLAMA_KV_CACHE_TYPE=q8_0`; not yet timed.
 - **Not covered:** moments in the tale were not scored (the scorer has no check for them); read the tales by eye.
+
+## 2026-12-16: 0.9.0 Plan 1, the foundation (built and unit-tested; never run at a real table)
+
+Built, on protocol 7 (`PROTOCOL_VERSION` 7, contract regenerated), as the first of five plans: `features` on
+`/api/version` and `useServerFeatures`; handout read marks and the unread count (both apps; a dot, 2 s to read, a badge on
+the Handouts button and the phone tab); the welcome whisper and the one welcome handout (server, desktop Manage tab,
+phone menu screen); and premade loot with `/loot prep` and `/loot drop` and a Prepared shelf (desktop Loot panel and the
+phone's Loot tab). Migrations 0072 to 0074.
+
+**What has run:** the backend suite on a real Postgres (1383 passed, 12 skipped) and in memory (1341 passed, 49 skipped),
+panels-ui 794, web 397, ui-kit 121; typecheck, lint and Prettier clean. **Not run:** any of it by a person, on a real
+table, on a phone, or against the VM; the new Rust bits (`server_info`, `VersionCheck.features`) were compiled in the
+workspace check but their effect was not seen. Not built (still in the frozen inventory): rows 2 and 7 to 17.
 
 ## 2026-12-15: session titles, a phone on its side, a faster search model, one History list (built; not yet run on a real session)
 

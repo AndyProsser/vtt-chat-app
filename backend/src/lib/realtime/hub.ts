@@ -11,7 +11,7 @@ import {
 } from '@vtt-chat-app/shared';
 
 import { CHAT_RETENTION_MESSAGES, SNAPSHOT_CHAT_LINES } from '../../consts/index.js';
-import type { ChatMessage, Session, User } from '../../types/index.js';
+import type { ChatMessage, Session, User, WhisperCard } from '../../types/index.js';
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
 import { RateLimiter } from '../http/rateLimit.js';
@@ -111,6 +111,8 @@ export interface HubOptions {
    * snapshot carries no count (an app then shows none).
    */
   unreadSessions?: (campaignId: string, userId: string) => Promise<number>;
+  /** Handouts a player can see and has not read (protocol 7). Never asked for the DM, who keeps no read state. */
+  unreadHandouts?: (campaignId: string, userId: string) => Promise<number>;
   /** Told about every line typed into the public chat (never a whisper), for a recording's transcript. */
   onPublicChat?: (
     campaignId: string,
@@ -1087,6 +1089,55 @@ export class Hub {
     this.pruneChatSometimes(campaignId);
   }
 
+  /**
+   * The welcome whisper (protocol 7): the DM's greeting, one persisted whisper per recipient, sent to that person's own
+   * sockets only. It is marked `welcome` so the DM's own lists never show six copies of it, and it carries the handout card
+   * snapshotted into the row, so an offline player finds it on resume and it still names a deleted handout.
+   */
+  async announceWelcome(
+    campaignId: string,
+    recipientIds: string[],
+    line: { senderId: string; text: string; card?: WhisperCard },
+  ): Promise<void> {
+    const sender = await this.options.store.getUser(line.senderId);
+    if (!sender) return;
+    const senderName = await this.displayName(campaignId, sender);
+    for (const recipientId of recipientIds) {
+      const recipient = await this.options.store.getUser(recipientId);
+      if (!recipient) continue;
+      const id = randomUUID();
+      const at = Date.now();
+      await this.options.store.putChatMessage({
+        id,
+        campaignId,
+        senderId: sender.id,
+        senderName,
+        recipientId,
+        text: line.text,
+        at,
+        kind: 'chat',
+        welcome: true,
+        ...(line.card ? { card: line.card } : {}),
+      });
+      this.broadcast(
+        campaignId,
+        'chat.whisper',
+        {
+          id,
+          campaignId,
+          from: { userId: sender.id, name: senderName },
+          to: { userId: recipientId, name: await this.displayName(campaignId, recipient) },
+          text: line.text,
+          at,
+          ...(line.card ? { card: line.card } : {}),
+        },
+        { only: (s) => s.auth?.user.id === recipientId },
+      );
+      await this.tellElsewhere(campaignId, 'whisper', { only: recipientId });
+    }
+    this.pruneChatSometimes(campaignId);
+  }
+
   private chatWrites = 0;
   /** Bounded retention (STATE-AND-RESILIENCE.md): trim a campaign's history every so often, not on every line. */
   private pruneChatSometimes(campaignId: string): void {
@@ -1120,6 +1171,7 @@ export class Hub {
         to: { userId: m.recipientId, name: await nameOf(m.recipientId) },
         text: m.text,
         at: m.at,
+        ...(m.card ? { card: m.card } : {}),
       })),
     );
   }
@@ -1517,6 +1569,9 @@ export class Hub {
       }),
       ...(this.options.unreadSessions
         ? { unreadSessions: await this.options.unreadSessions(campaignId, viewerId) }
+        : {}),
+      ...(!viewerIsDm && this.options.unreadHandouts
+        ? { unreadHandouts: await this.options.unreadHandouts(campaignId, viewerId) }
         : {}),
       // Row 3 (0.8.0): the DM's alone.
       ...(viewerIsDm && this.options.recall

@@ -108,3 +108,13 @@ describe('parseTags', () => {
     expect(parseTags('   ')).toEqual([]);
   });
 });
+
+describe('the welcome handout', () => {
+  it('sorts first among the pinned ones, whatever else is pinned', () => {
+    const r = splitHandouts(
+      [h('a', { pinned: true }), h('w', { pinned: true, welcome: true }), h('b', { pinned: true })],
+      none,
+    );
+    expect(r.pinned.map((x) => x.id)).toEqual(['w', 'a', 'b']);
+  });
+});

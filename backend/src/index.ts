@@ -55,6 +55,7 @@ import {
   PostgresTableStore,
   RowPruner,
 } from './lib/index.js';
+import { countUnreadHandouts } from './lib/table/handoutUnread.js';
 import { logValkeyOutages } from './lib/valkeyLog.js';
 import {
   MemoryRecordsStore,
@@ -255,6 +256,7 @@ if (isEntryPoint) {
       );
       return done.filter((r) => !read.has(r.id)).length;
     },
+    unreadHandouts: (campaignId, userId) => countUnreadHandouts(table, campaignId, userId),
     recordingGraceMs: config.recordingGraceSeconds * 1000,
   });
   hubRef.current = hub;

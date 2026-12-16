@@ -822,6 +822,13 @@ impl AccountClient {
     /// The server's own version from the public `GET /api/version`. `None` on any failure, including a
     /// server old enough to lack the route: the check is advice, so it must never raise an error.
     pub async fn server_version(&self) -> Option<String> {
+        let body = self.server_info().await?;
+        body.get("version")?.as_str().map(str::to_string)
+    }
+
+    /// The whole body of the public `GET /api/version`: `version`, `protocol` and, from protocol 7, `features`
+    /// (what the server runs). `None` on any failure.
+    pub async fn server_info(&self) -> Option<Value> {
         let response = self
             .http
             .get(format!("{}/api/version", self.base))
@@ -829,8 +836,7 @@ impl AccountClient {
             .send()
             .await
             .ok()?;
-        let body = Self::read(response).await.ok()?;
-        body.get("version")?.as_str().map(str::to_string)
+        Self::read(response).await.ok()
     }
 
     fn unreachable(err: reqwest::Error) -> AccountError {

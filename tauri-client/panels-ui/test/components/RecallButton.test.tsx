@@ -3,12 +3,17 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const bridge = vi.hoisted(() => ({ panelOpen: vi.fn(async () => {}) }));
+const bridge = vi.hoisted(() => ({
+  panelOpen: vi.fn(async () => {}),
+  serverVersionCheck: vi.fn(async () => ({ features: null })),
+}));
 vi.mock('../../src/lib/tauriBridge.js', () => ({
   ...bridge,
   panelHydrate: async () => null,
   onSyncEvent: async () => () => {},
 }));
+
+vi.mock('../../src/hooks/useConnected.js', () => ({ useConnected: () => true }));
 
 import { RecallButton } from '../../src/components/campaign/RecallButton.js';
 import { useRecallStore } from '../../src/lib/recallStore.js';
@@ -48,6 +53,14 @@ describe('RecallButton', () => {
   it('is there while Recall is still learning', async () => {
     await draw('learning');
     expect(host.querySelector('button')).not.toBeNull();
+  });
+
+  it('is not there on a server that does not run the AI, even if a table says ready', async () => {
+    bridge.serverVersionCheck.mockResolvedValueOnce({
+      features: { ai: false, recording: false, bridge: false, playerMap: false },
+    } as never);
+    await draw('ready');
+    expect(host.querySelector('button')).toBeNull();
   });
 
   it('is not there when Recall is off or unknown', async () => {

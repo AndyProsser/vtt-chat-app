@@ -10,7 +10,37 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+The first part of 0.9.0 (protocol 7, a MINOR bump: `PROTOCOL_VERSION` 7). 0.9.0 is released only when Lore Import and the
+rest of its plans are built too.
+
+### Added
+
+- **Handouts show what is new.** Every handout you have not read has a small dot; open it for two seconds, or have it
+  scroll into view for two seconds in the list, and the dot goes. The Handouts button and the phone's Handouts tab show
+  how many are unread (the DM has no count; a handout you share is already read by you). The dot is per person, so
+  yours never changes anyone else's. Existing handouts count as read after the upgrade, so nobody opens to a wall of dots.
+- **A welcome whisper.** The DM writes one welcome note (Manage tab on the desktop, **Welcome** in the phone's menu) and
+  every player is whispered it when they join, with a card for the campaign's one **welcome handout** (Markdown, pinned
+  for players, who cannot unpin or archive it, and never shared or hidden by hand). Saving the note the first time sends it
+  to everyone already at the table; later joiners get it on joining; editing sends nothing; **Send again to everyone** is
+  the one deliberate repeat. It looks like a whisper the DM typed, and only the players see it in the chat. Deleting the
+  handout leaves old cards saying it is no longer available.
+- **Loot prepared ahead.** The DM can prepare an item or a pile of coin and drop it later. A prepared item is invisible to
+  every player. On the desktop `/loot prep 50gp` (also `20sp`, `5cp`, a bare number is gold) or `/loot prep Shortsword`
+  prepares it and `/loot drop` lists the shelf (or `/loot drop <name>` / `/loot drop 50gp`; something never prepared is
+  dropped straight onto the table). The Loot panel has a **Prepared** section (DM only) where a custom item's name and
+  text can be reworded as it drops; the phone's Loot tab has the same shelf. For a player `/loot prep` and `/loot drop`
+  do nothing and show nothing.
+- **The server says what it can do.** `GET /api/version` now carries `features`, the optional features this server runs,
+  so an app can hide what a server does not offer instead of showing a button that fails (`useServerFeatures` in the
+  desktop app). All off by default except what is built.
+
 ### Changed
+
+- **Protocol 7.** Apps and servers must match on 0.9, as for every MINOR. New routes: `POST …/handouts/:id/read` and
+  `/unread`, `GET`/`PUT …/welcome`, `POST …/welcome/send` and `/handout`, `POST …/loot/prepared` and `…/loot/:id/drop`;
+  new fields: `read` on a handout, `unreadHandouts` on a campaign, `card` and `welcome` on a chat line, `droppedAt` is
+  `null` for prepared loot.
 
 - **History rows are three lines on the phone again.** The two-line row put the chapters and heroes beside the date
   only when they fitted, so rows differed from one another. Every row now stacks the title and status, the date, then

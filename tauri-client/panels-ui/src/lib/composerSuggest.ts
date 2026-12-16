@@ -1,10 +1,11 @@
 import { suggest, type ChatContext, type ChatSuggestion } from '@vtt-chat-app/shared';
 
 import { commandPalette, type Role } from './commands.js';
+import { lootSuggestions, type ShelfItem } from './lootCommand.js';
 import { npcNameSuggestions, type NpcName } from './npcNames.js';
 
 /** The app's own commands (they open a window instead of sending a line), added to the shared command list. */
-export const LOCAL = ['/voice', '/loot', '/help'];
+export const LOCAL = ['/voice', '/loot', '/loot prep', '/loot drop', '/help'];
 
 /**
  * What the composer offers while typing: the shared suggestions, plus the commands only this app has. A command is offered
@@ -16,7 +17,11 @@ export function composerSuggestions(
   role: Role,
   voices: readonly string[],
   npcNames: readonly NpcName[] = [],
+  shelf: readonly ShelfItem[] = [],
 ): ComposerSuggestion[] {
+  // After "/loot " the DM is offered prep and drop, then the shelf or the SRD matches.
+  const loot = lootSuggestions(text, role, shelf);
+  if (loot.length > 0) return dedupe(loot);
   // The DM's remembered NPCs come first while `/npc` is being typed (only a DM is offered them).
   const npcs: ComposerSuggestion[] = role === 'dm' ? npcNameSuggestions(text, npcNames) : [];
   const found = suggest(text, ctx);

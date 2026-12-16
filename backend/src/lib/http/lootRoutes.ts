@@ -34,6 +34,12 @@ const dropBody = z.object({
   srdId: z.string().max(100).optional(),
   assignTo: z.string().min(1).max(64).optional(),
 });
+// What the DM may change as a prepared item drops: its words, and who it goes to.
+const dropEditsBody = z.object({
+  name: z.string().max(200).optional(),
+  description: z.string().max(2000).optional(),
+  assignTo: z.string().min(1).max(64).optional(),
+});
 const batchBody = z.object({ items: z.array(dropBody).max(50) });
 // A POST (a read-only search) so the tray app's REST relay, which refuses query strings, can reach it.
 const catalogQuery = z.object({
@@ -124,6 +130,26 @@ export function lootRoutes(deps: LootRouteDeps): Router {
     deps.onChange?.('dropped', item);
     if (item.claimedBy) deps.onChange?.('claimed', item);
     res.status(201).json({ item });
+  });
+
+  // Premade loot (protocol 7): prepared ahead on the DM's shelf, hidden from every player until it is dropped.
+  router.post('/prepared', async (req, res) => {
+    const body = dropBody.parse(req.body);
+    const item = await loot.prepare(authOf(res).user, campaign(req), body);
+    res.status(201).json({ item });
+  });
+
+  router.post('/:itemId/drop', async (req, res) => {
+    const body = dropEditsBody.parse(req.body ?? {});
+    const item = await loot.dropPrepared(
+      authOf(res).user,
+      campaign(req),
+      param(req.params.itemId),
+      body,
+    );
+    deps.onChange?.('dropped', item);
+    if (item.claimedBy) deps.onChange?.('claimed', item);
+    res.json({ item });
   });
 
   router.post('/:itemId/claim', async (req, res) => {

@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Circle,
   FileText,
   ImagePlus,
   ExternalLink,
@@ -24,7 +25,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
 import { useCampaignQuery } from '../hooks/useCampaignQuery.js';
+import { useSeenFor } from '../hooks/useSeenFor.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
+import { useHandoutReads } from '../lib/handoutReadStore.js';
 import { handoutThumbnail } from '../lib/handoutPicture.js';
 import {
   allTags,
@@ -61,6 +64,9 @@ import { MarkdownView } from './MarkdownView.js';
 import { ShareButton } from './ShareButton.js';
 import { ToolButton } from './ToolButton.js';
 import { EmptyState } from './EmptyState.js';
+
+/** A handout that has stayed in view this long counts as read: a glance while scrolling does not. */
+const READ_HANDOUT_AFTER_MS = 2000;
 
 /** The first picture of a handout, small, in the handouts list (the viewer window flips and zooms). */
 function Picture({ id, title, count }: { id: string; title: string; count: number }) {
@@ -99,6 +105,7 @@ function Item({
   remove,
   save,
   mark,
+  setRead,
   changed,
   onError,
 }: {
@@ -111,6 +118,8 @@ function Item({
   save: (h: Handout, edit: { title: string; text: string; tags: string[] }) => Promise<boolean>;
   /** This person's own pin or archive. */
   mark: (h: Handout, change: { pinned?: boolean; archived?: boolean }) => void;
+  /** This player marks it read or unread (the DM keeps no read state). */
+  setRead: (h: Handout, read: boolean) => void;
   /** Called after a picture was added, moved or removed, so the list shows the new set. */
   changed: () => void;
   /** Called with a problem to show above the list. */
@@ -125,6 +134,12 @@ function Item({
   // Bumped when the pictures change, so the small preview in the list is fetched again.
   const [pictureVersion, setPictureVersion] = useState(0);
   const warning = removalWarning(h);
+  // Seen for two seconds counts as read: a glance while scrolling does not (the same idea as History's five).
+  const seen = useSeenFor<HTMLElement>(
+    () => setRead(h, true),
+    READ_HANDOUT_AFTER_MS,
+    !dm && h.read === false,
+  );
   if (editing) {
     return (
       <article className="vtt-session">
@@ -187,8 +202,13 @@ function Item({
     );
   }
   return (
-    <article className="vtt-session" data-pinned={h.pinned ? 'true' : undefined}>
-      {h.pinned && (
+    <article
+      ref={seen}
+      className="vtt-session"
+      data-pinned={h.pinned ? 'true' : undefined}
+      data-unread={!dm && h.read === false ? 'true' : undefined}
+    >
+      {h.pinned && !(h.welcome && !dm) && (
         <button
           type="button"
           className="vtt-pin-badge"
@@ -200,10 +220,24 @@ function Item({
         </button>
       )}
       <div className="vtt-session-head">
+        {!dm && h.read !== undefined && (
+          <ToolButton
+            label={h.read ? 'Mark as unread' : 'Mark as read'}
+            className="vtt-read-dot"
+            onClick={() => setRead(h, !h.read)}
+          >
+            <Circle size={10} fill={h.read ? 'none' : 'currentColor'} />
+          </ToolButton>
+        )}
         <b className="vtt-session-title" title={h.title}>
           {h.kind === 'text' ? <FileText size={14} style={{ verticalAlign: '-2px' }} /> : null}
           {h.kind === 'pdf' ? <Paperclip size={14} style={{ verticalAlign: '-2px' }} /> : null}{' '}
           {h.title}
+          {h.welcome && (
+            <span className="vtt-welcome-badge" title="The welcome: every player has it, pinned">
+              Welcome
+            </span>
+          )}
           {h.fileCount > 1 ? ` (${h.fileCount} pictures)` : ''}
         </b>
         <span className="vtt-form-row">
@@ -241,13 +275,19 @@ function Item({
                   <Pencil size={14} /> Edit
                 </DropdownMenu.Item>
               )}
-              <DropdownMenu.Item onSelect={() => mark(h, { pinned: !h.pinned })}>
-                {h.pinned ? <PinOff size={14} /> : <Pin size={14} />} {h.pinned ? 'Unpin' : 'Pin'}
-              </DropdownMenu.Item>
-              <DropdownMenu.Item onSelect={() => mark(h, { archived: !h.archived })}>
-                {h.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}{' '}
-                {h.archived ? 'Unarchive' : 'Archive'}
-              </DropdownMenu.Item>
+              {/* Nobody but the DM can put the welcome away: for a player it is always pinned and never archived. */}
+              {(dm || !h.welcome) && (
+                <>
+                  <DropdownMenu.Item onSelect={() => mark(h, { pinned: !h.pinned })}>
+                    {h.pinned ? <PinOff size={14} /> : <Pin size={14} />}{' '}
+                    {h.pinned ? 'Unpin' : 'Pin'}
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item onSelect={() => mark(h, { archived: !h.archived })}>
+                    {h.archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}{' '}
+                    {h.archived ? 'Unarchive' : 'Archive'}
+                  </DropdownMenu.Item>
+                </>
+              )}
               {dm && (
                 <>
                   <DropdownMenu.Separator />
@@ -576,6 +616,7 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
   const [filter, setFilter] = useState<HandoutFilter>('all');
   const [tag, setTag] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const bumpReads = useHandoutReads((s) => s.bump);
   const everything = useMemo(() => newestFirst(data?.handouts ?? []), [data]);
   const groups = useMemo(
     () => splitHandouts(everything, { filter, tag, query }),
@@ -602,6 +643,17 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
     } catch (e) {
       setActionError(accountErrorMessage(e));
     }
+  }
+
+  /** Marks a handout read or unread for this player, then shows the truth (and tells the Handouts icon). */
+  async function setRead(h: Handout, read: boolean) {
+    try {
+      await campaignApi('POST', `handouts/${h.id}/${read ? 'read' : 'unread'}`);
+    } catch {
+      /* the list below shows the truth either way */
+    }
+    reload();
+    bumpReads();
   }
 
   async function save(
@@ -707,6 +759,7 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
           remove={(x) => void remove(x)}
           save={save}
           mark={(x, c) => void mark(x, c)}
+          setRead={(x, r) => void setRead(x, r)}
           changed={reload}
           onError={setActionError}
         />
@@ -734,6 +787,7 @@ export function HandoutsPanel({ embedded = false }: { embedded?: boolean }) {
                 remove={(x) => void remove(x)}
                 save={save}
                 mark={(x, c) => void mark(x, c)}
+                setRead={(x, r) => void setRead(x, r)}
                 changed={reload}
                 onError={setActionError}
               />

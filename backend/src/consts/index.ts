@@ -9,6 +9,7 @@ export {
   MAX_SCENE_LAYERS,
   MAX_SOUND_BYTES,
   MAX_TEXT_HANDOUT_CHARS,
+  WELCOME_NOTE_MAX,
 } from '@vtt-chat-app/shared';
 
 import type { InstanceSettings } from '../types/index.js';

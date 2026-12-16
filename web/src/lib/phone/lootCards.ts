@@ -34,7 +34,11 @@ export function cardsByLine(
   const out = new Map<string | null, ChatCard[]>();
   const oldest = lines[0]?.at;
   const all: { at: number; card: ChatCard }[] = [
-    ...loot.map((item) => ({ at: item.droppedAt, card: { kind: 'loot', item } as ChatCard })),
+    ...loot.flatMap((item) =>
+      item.droppedAt === null
+        ? []
+        : [{ at: item.droppedAt, card: { kind: 'loot', item } as ChatCard }],
+    ),
     ...handouts
       .filter((h) => h.visibility !== 'dm')
       .map((item) => ({ at: item.createdAt, card: { kind: 'handout', item } as ChatCard })),

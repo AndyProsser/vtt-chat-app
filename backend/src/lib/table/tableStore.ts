@@ -40,12 +40,33 @@ export interface Handout {
   createdAt: number;
   /** The DM's tags (lowercase, at most 8): what History and the filters group by. */
   tags: string[];
+  /** The campaign's one welcome handout (protocol 7): shared with everyone, pinned for players, never shared by hand. */
+  welcome?: boolean;
+}
+
+/** A campaign's welcome: the whisper's note, and the handout its card opens (none until the DM makes one). */
+export interface CampaignWelcome {
+  campaignId: string;
+  note: string;
+  handoutId: string | null;
+  updatedAt: number;
+}
+
+/** What one person has been welcomed with: the note (when) and which handout. A rejoin finds both and is silent. */
+export interface WelcomeSend {
+  userId: string;
+  noteAt: number | null;
+  /** The handout last sent. Never cleared: it records what was sent, and stays true after the handout is gone. */
+  handoutId: string | null;
+  updatedAt: number;
 }
 
 /** One person's own marks on a handout. */
 export interface HandoutMarks {
   pinned: boolean;
   archived: boolean;
+  /** When this person read it; `null` while unread, or after they marked it unread again. Players only. */
+  readAt: number | null;
 }
 
 /** Who is asking. The store applies visibility itself, so no caller can forget it. */
@@ -83,7 +104,8 @@ export interface LootItem {
   description: string;
   quantity: number;
   droppedBy: string | null;
-  droppedAt: number;
+  /** When the DM dropped it; `null` while it is prepared, on the DM's shelf and invisible to every player (protocol 7). */
+  droppedAt: number | null;
   /** Set when a player picks it up; `null` while it is still on the table. */
   claimedBy: string | null;
   claimedAt: number | null;
@@ -224,6 +246,10 @@ export interface TableStore {
   /** This person's marks on a campaign's handouts, keyed by handout id; a handout with none is absent. */
   listHandoutMarks(campaignId: string, userId: string): Promise<Map<string, HandoutMarks>>;
   setHandoutMarks(handoutId: string, userId: string, marks: HandoutMarks): Promise<void>;
+  getCampaignWelcome(campaignId: string): Promise<CampaignWelcome | undefined>;
+  putCampaignWelcome(welcome: CampaignWelcome): Promise<void>;
+  listWelcomeSends(campaignId: string): Promise<WelcomeSend[]>;
+  putWelcomeSend(campaignId: string, send: WelcomeSend): Promise<void>;
 
   putLoot(item: LootItem): Promise<void>;
   getLoot(id: string): Promise<LootItem | undefined>;
@@ -268,6 +294,11 @@ export interface TableStore {
    * new drop time. **Atomic**, and only while nobody holds it; otherwise `undefined`.
    */
   redropLoot(id: string, at: number): Promise<LootItem | undefined>;
+  /**
+   * Drops a prepared item: writes the (possibly edited) fields and its drop time. **Atomic**, and only while it is still
+   * prepared (`droppedAt` null); otherwise `undefined`.
+   */
+  dropPreparedLoot(item: LootItem): Promise<LootItem | undefined>;
   deleteLoot(id: string): Promise<void>;
 }
 

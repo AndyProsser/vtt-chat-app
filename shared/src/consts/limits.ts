@@ -16,3 +16,6 @@ export const MAX_TEXT_HANDOUT_CHARS = 20_000;
 export const MAX_HANDOUT_IMAGES = 12;
 /** The note a player may add when asking to join a campaign (docs/architecture/CAMPAIGN-JOIN-REQUESTS.md). */
 export const MAX_JOIN_MESSAGE = 280;
+
+/** The welcome whisper's note: a chat line's limit, so a send can never fail validation. */
+export const WELCOME_NOTE_MAX = 4000;

@@ -25,6 +25,11 @@ import type {
 } from './tableStore.js';
 import type { RecallLive } from '../recall/liveIndex.js';
 
+/** The welcome handout answers to the welcome screen alone: any other route that would change who sees it says so. */
+function refuseWelcome(h: Handout, what: string): void {
+  if (h.welcome) throw new DomainError('conflict', `the welcome handout cannot be ${what}`);
+}
+
 const MAX_TAGS = 8;
 const MAX_TAG_LENGTH = 24;
 
@@ -73,6 +78,11 @@ export class HandoutService {
     const m = await this.deps.store.getMembership(campaignId, user.id);
     if (!m) throw new DomainError('forbidden', 'not a member of this campaign');
     return { userId: user.id, isDm: m.role === 'dm' };
+  }
+
+  /** Whether `user` is this campaign's DM (not a member at all is `forbidden`). */
+  async isDm(user: User, campaignId: string): Promise<boolean> {
+    return (await this.viewer(user, campaignId)).isDm;
   }
 
   /** Throws unless `user` is this campaign's DM. Public so an upload route can ask before it reads the body. */
@@ -277,6 +287,21 @@ export class HandoutService {
     return media;
   }
 
+  /**
+   * The campaign's welcome handout (protocol 7): a text note shared with everyone, flagged so the share and hide
+   * controls, and a player's unpin and archive, leave it alone. One per campaign; the welcome service decides when.
+   */
+  async createWelcome(
+    user: User,
+    campaignId: string,
+    input: { title: string; body: string },
+  ): Promise<Handout> {
+    const made = await this.createText(user, campaignId, input);
+    const welcome: Handout = { ...made, visibility: 'all', welcome: true };
+    await this.save(welcome);
+    return welcome;
+  }
+
   /** Don't leave an orphaned file behind if a database write failed. */
   /** Every handout write goes through here, so Recall sees each change (fire-and-forget). */
   private async save(handout: Handout): Promise<void> {
@@ -310,6 +335,7 @@ export class HandoutService {
   ): Promise<{ handout: Handout; audience: Audience }> {
     await this.requireDm(user, campaignId);
     const handout = await this.own(campaignId, handoutId);
+    refuseWelcome(handout, 'shared by hand: it goes to every player on its own');
     let next: Handout;
     if (to === 'all') {
       next = { ...handout, visibility: 'all', recipients: [] };
@@ -333,8 +359,10 @@ export class HandoutService {
   /** Takes a handout back to a DM-only draft. */
   async hide(user: User, campaignId: string, handoutId: string): Promise<Handout> {
     await this.requireDm(user, campaignId);
+    const current = await this.own(campaignId, handoutId);
+    refuseWelcome(current, 'taken back: delete it instead');
     const next: Handout = {
-      ...(await this.own(campaignId, handoutId)),
+      ...current,
       visibility: 'dm',
       recipients: [],
     };
@@ -388,13 +416,37 @@ export class HandoutService {
     changes: Partial<HandoutMarks>,
   ): Promise<HandoutMarks> {
     const handout = await this.get(user, campaignId, handoutId);
+    // Players cannot lose it: it is always pinned and never archived for them. The DM's own marks are their own.
+    if (handout.welcome && !(await this.viewer(user, campaignId)).isDm) {
+      if (changes.pinned === false || changes.archived === true) {
+        throw new DomainError(
+          'conflict',
+          'the welcome handout stays pinned and cannot be archived',
+        );
+      }
+    }
     const current = (await this.deps.table.listHandoutMarks(campaignId, user.id)).get(handout.id);
     const next: HandoutMarks = {
       pinned: changes.pinned ?? current?.pinned ?? false,
       archived: changes.archived ?? current?.archived ?? false,
+      readAt: current?.readAt ?? null,
     };
     await this.deps.table.setHandoutMarks(handout.id, user.id, next);
     return next;
+  }
+
+  /** A player marks a handout they may see as read (idempotent), or unread again. The DM has no read state. */
+  async setRead(user: User, campaignId: string, handoutId: string, read: boolean): Promise<void> {
+    const handout = await this.get(user, campaignId, handoutId);
+    const viewer = await this.viewer(user, campaignId);
+    if (viewer.isDm) throw new DomainError('forbidden', 'only players keep a read mark');
+    const current = (await this.deps.table.listHandoutMarks(campaignId, user.id)).get(handout.id);
+    if (read && current?.readAt) return;
+    await this.deps.table.setHandoutMarks(handout.id, user.id, {
+      pinned: current?.pinned ?? false,
+      archived: current?.archived ?? false,
+      readAt: read ? this.now() : null,
+    });
   }
 
   /**
@@ -407,6 +459,9 @@ export class HandoutService {
     handoutId: string,
   ): Promise<{ handout: Handout; audience: Audience }> {
     await this.viewer(user, campaignId);
+    const seen = await this.deps.table.getHandout(handoutId);
+    if (seen?.campaignId === campaignId && seen.welcome)
+      refuseWelcome(seen, 'shared by hand: every player already has it');
     // One conditional update, not read-then-write: if the DM hides or changes it meanwhile, this does nothing.
     const widened = await this.deps.table.widenHandoutToParty(campaignId, handoutId, user.id);
     if (!widened) throw new DomainError('not_found');

@@ -7,6 +7,8 @@ import {
 
 import { isIP } from 'node:net';
 
+import type { ServerFeatures } from '@vtt-chat-app/shared';
+
 import { UPDATER_PUBLIC_KEY } from '../consts/index.js';
 import type { OidcConfig } from './auth/oidc.js';
 import { parseDay, parseHour } from './digest/digestSchedule.js';
@@ -59,6 +61,8 @@ export interface BackendConfig {
    * worker). Setting it switches audio capture on; unset, recording is only a state flag.
    */
   recordingsDir: string | undefined;
+  /** What this server runs, told to every app in `GET /api/version` (protocol 7). Optional so tests can omit it. */
+  features?: ServerFeatures;
   /**
    * How long the DM (or everyone) may be disconnected during a recording before something happens: after
    * this long without the DM, any player may pause, resume or stop it; after this long with nobody
@@ -131,6 +135,20 @@ export interface BackendConfig {
  * development. The dev LiveKit key/secret are public defaults — a deployed instance must set its
  * own (see ROADMAP Stage 3, which also adds session secrets once accounts exist).
  */
+/**
+ * What this server runs. `FEATURE_AI` and `FEATURE_RECORDING` (`true` or `false`) say so; unset, an install that
+ * has a recordings directory stays "AI and recording" with no action from the operator, and one without stays
+ * plain. Recording without AI is not offered. The bridge and the player map have no switch until they are built.
+ */
+export function featuresFromEnv(env: NodeJS.ProcessEnv): ServerFeatures {
+  const flag = (value: string | undefined): boolean | undefined =>
+    value === 'true' ? true : value === 'false' ? false : undefined;
+  const recordsHere = Boolean(env.RECORDINGS_DIR);
+  const ai = flag(env.FEATURE_AI) ?? recordsHere;
+  const recording = ai && (flag(env.FEATURE_RECORDING) ?? recordsHere);
+  return { ai, recording, bridge: false, playerMap: false };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): BackendConfig {
   // Emailed links need an address to point at; without one the mail would carry nothing to click.
   if (env.SMTP_URL && !env.PUBLIC_URL) {
@@ -147,6 +165,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BackendConfig 
     databaseUrl: env.DATABASE_URL || undefined,
     valkeyUrl: env.VALKEY_URL || undefined,
     recordingsDir: env.RECORDINGS_DIR || undefined,
+    features: featuresFromEnv(env),
     recordingGraceSeconds: graceSeconds(env.RECORDING_GRACE_SECONDS),
     recordSoundboard: env.RECORD_SOUNDBOARD === '1',
     starterSounds: env.STARTER_SOUNDS !== '0',

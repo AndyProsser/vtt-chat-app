@@ -1,5 +1,6 @@
 import {
   canSeeHandout,
+  type CampaignWelcome,
   type Handout,
   type HandoutMarks,
   type ClaimedFor,
@@ -12,6 +13,7 @@ import {
   type LootSplit,
   type MediaFile,
   type TableStore,
+  type WelcomeSend,
   type Viewer,
 } from './tableStore.js';
 
@@ -137,7 +139,24 @@ export class MemoryTableStore implements TableStore {
       .filter((h) => h.campaignId === campaignId && canSeeHandout(h, viewer))
       .sort((a, b) => a.createdAt - b.createdAt)
       .map(copy);
-  deleteHandout = async (id: string) => void this.handouts.delete(id);
+  deleteHandout = async (id: string) => {
+    this.handouts.delete(id);
+    // The database's ON DELETE SET NULL: the welcome keeps its note and loses its link.
+    for (const w of this.welcomes.values()) if (w.handoutId === id) w.handoutId = null;
+  };
+  private readonly welcomes = new Map<string, CampaignWelcome>();
+  private readonly welcomeSends = new Map<string, WelcomeSend>();
+  getCampaignWelcome = async (campaignId: string) => {
+    const w = this.welcomes.get(campaignId);
+    return w ? { ...w } : undefined;
+  };
+  putCampaignWelcome = async (w: CampaignWelcome) => void this.welcomes.set(w.campaignId, { ...w });
+  listWelcomeSends = async (campaignId: string) =>
+    [...this.welcomeSends.entries()]
+      .filter(([key]) => key.startsWith(`${campaignId}:`))
+      .map(([, s]) => ({ ...s }));
+  putWelcomeSend = async (campaignId: string, s: WelcomeSend) =>
+    void this.welcomeSends.set(`${campaignId}:${s.userId}`, { ...s });
   widenHandoutToParty = async (campaignId: string, handoutId: string, userId: string) => {
     const h = this.handouts.get(handoutId);
     if (!h || h.campaignId !== campaignId) return undefined;
@@ -166,7 +185,8 @@ export class MemoryTableStore implements TableStore {
   listLoot = async (campaignId: string) =>
     [...this.loot.values()]
       .filter((i) => i.campaignId === campaignId)
-      .sort((a, b) => a.droppedAt - b.droppedAt)
+      // Prepared items (no drop time) come last.
+      .sort((a, b) => (a.droppedAt ?? Infinity) - (b.droppedAt ?? Infinity))
       .map(copy);
   // No await between the check and the write, so this is atomic on the single JS thread.
   claimLoot = async (
@@ -233,8 +253,24 @@ export class MemoryTableStore implements TableStore {
   };
   redropLoot = async (id: string, at: number) => {
     const item = this.loot.get(id);
-    if (!item || item.claimedBy !== null) return undefined;
+    if (!item || item.claimedBy !== null || item.droppedAt === null) return undefined;
     item.droppedAt = at;
+    return copy(item);
+  };
+  dropPreparedLoot = async (next: LootItem) => {
+    const item = this.loot.get(next.id);
+    if (!item || item.droppedAt !== null) return undefined;
+    Object.assign(item, {
+      name: next.name,
+      description: next.description,
+      quantity: next.quantity,
+      kind: next.kind,
+      itemType: next.itemType,
+      rarity: next.rarity,
+      srdId: next.srdId,
+      droppedBy: next.droppedBy,
+      droppedAt: next.droppedAt,
+    });
     return copy(item);
   };
   deleteLoot = async (id: string) => void this.loot.delete(id);

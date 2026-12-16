@@ -167,6 +167,23 @@ comes online. It is `app` if any of their connections is the desktop app (frame 
 session cookie). Clients use it only for wording: a person out of voice on the web app reads "On the web (chat only)"
 instead of "Offline (chat only)". It is an additive field, so the old wording is what an older client still shows.
 
+## Protocol 7 (0.9.0): what has been added
+
+Frozen in [the protocol 7 wire inventory](../superpowers/specs/2026-12-16-protocol-7-wire-inventory.md). Built so far
+(Plan 1): rows 1, 3, 4, 5, 6, 13 and 18. `PROTOCOL_VERSION` is **7**.
+
+| Row | Wire                                                                                                                                                                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `GET /api/version` carries `features` (`ServerFeatures`, `shared/src/types/features.ts`): the optional features this server runs; the operator sets them with the environment (`featuresFromEnv`)                                                                       |
+| 3   | A handout view gains `read` and `welcome`; `POST …/handouts/:id/read` and `/unread` (a per-person mark in `handout_marks.read_at`; migration 0072 marks everything read)                                                                                                |
+| 4   | `unreadHandouts` on each campaign of `GET /api/campaigns` and on a player's snapshot (never the DM's); the count is of handouts visible to that player, not archived, not read                                                                                          |
+| 5   | `GET`/`PUT …/welcome` (the note), `POST …/welcome/send` (send again), `POST …/welcome/handout` (create or replace), all DM-only; the one welcome handout is a partial unique index on `handouts.welcome`                                                                |
+| 6   | `card` (a snapshot of the handout card) and `welcome` on a chat line and in `recentWhispers`; the DM's own `listChat` leaves their welcome lines out                                                                                                                    |
+| 13  | `loot_items.dropped_at` may be `NULL` (prepared, on the DM's shelf; migration 0074). `POST …/loot/prepared` (DM) prepares, `POST …/loot/:id/drop` (DM) drops it, optionally renamed or given to a player. A player's list, snapshot, events and counts never include it |
+
+A prepared item is "not found" to every player-facing path (claim, split, confirm, stash) and to `redrop` and `assign`:
+it has to be dropped first. The DM may delete one from the shelf.
+
 ## Protocol 6 (0.8.0): what was added
 
 Frozen in [the protocol 6 wire inventory](../tracker/specs/2026-12-04-protocol-6-wire-inventory.md); all DM-only.

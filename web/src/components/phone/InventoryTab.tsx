@@ -18,6 +18,7 @@ import { Fragment, useEffect, useState } from 'react';
 
 import { holder } from '../../lib/phone/lootCards.js';
 import { GiveSelect } from './GiveSelect.js';
+import { PreparedShelf } from './PreparedShelf.js';
 import { LootBench } from './LootBench.js';
 import { LootButtons } from './LootButtons.js';
 
@@ -149,6 +150,7 @@ export function InventoryTab({ campaignId }: { campaignId: string }) {
                 : 'Nothing in this list.'}
         </Text>
       )}
+      {dm && <PreparedShelf campaignId={campaignId} />}
       {shown.map((item) => {
         const actions = lootActions(item, selfId, dm);
         const onSheet = isConfirmed(item, selfId);

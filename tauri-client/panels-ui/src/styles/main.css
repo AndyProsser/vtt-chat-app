@@ -4329,3 +4329,53 @@ html.vtt-popout #root {
   padding: 2px 4px 2px 12px;
   border-left: 2px solid var(--vtt-accent);
 }
+
+/* The welcome handout: a small label beside its title, and the handout card inside a whisper. */
+.vtt-welcome-badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-a4);
+  color: var(--accent-11);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+.vtt-whisper-card {
+  margin-top: 6px;
+  width: 100%;
+  text-align: left;
+}
+.vtt-whisper-card-gone {
+  opacity: 0.75;
+}
+
+/* The DM's prepared loot shelf (0.9.0): quiet, below the table's own list. */
+.vtt-prepared {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--vtt-line, var(--gray-6));
+}
+.vtt-prepared h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--gray-11);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.vtt-prepared-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.vtt-prepared-edit input {
+  padding: 4px 8px;
+  border: 1px solid var(--gray-7);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}

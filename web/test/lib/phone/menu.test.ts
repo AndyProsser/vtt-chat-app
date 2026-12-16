@@ -10,8 +10,8 @@ describe('the phone menu’s campaign section', () => {
     expect(labels('player')).toEqual(['Campaign', 'Characters']);
   });
 
-  it('gives the DM Campaign, Invites & Requests and Notes, and no Characters', () => {
-    expect(labels('dm')).toEqual(['Campaign', 'Invites & Requests', 'Notes']);
+  it('gives the DM Campaign, Invites & Requests, Welcome and Notes, and no Characters', () => {
+    expect(labels('dm')).toEqual(['Campaign', 'Invites & Requests', 'Welcome', 'Notes']);
   });
 
   it('badges Invites & Requests only while requests are waiting', () => {

@@ -42,7 +42,7 @@ function param(value: string | string[] | undefined): string {
 }
 
 /** What a client may see of a handout. The file itself is fetched separately, with its own check. */
-const view = (h: Handout, marks?: HandoutMarks) => ({
+export const handoutView = (h: Handout, marks?: HandoutMarks, dm = false) => ({
   id: h.id,
   title: h.title,
   kind: h.kind,
@@ -53,9 +53,13 @@ const view = (h: Handout, marks?: HandoutMarks) => ({
   recipients: h.recipients,
   createdAt: h.createdAt,
   tags: h.tags,
+  // The campaign's one welcome handout (protocol 7). A player always sees it pinned and never archived.
+  welcome: h.welcome === true,
   // This person's own marks (pinned and archived are per person, never the DM's for everyone).
-  pinned: marks?.pinned ?? false,
-  archived: marks?.archived ?? false,
+  pinned: (!dm && h.welcome === true) || (marks?.pinned ?? false),
+  archived: !(!dm && h.welcome === true) && (marks?.archived ?? false),
+  // Players keep a read mark per handout; the DM has no read state, so for them everything is read.
+  read: dm || (marks?.readAt ?? null) !== null,
 });
 
 /** Mounted at `/api/campaigns/:campaignId/handouts`. */
@@ -73,7 +77,8 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
       handouts.list(user, campaign(req)),
       handouts.marksFor(user, campaign(req)),
     ]);
-    res.json({ handouts: list.map((h) => view(h, marks.get(h.id))) });
+    const dm = await handouts.isDm(user, campaign(req));
+    res.json({ handouts: list.map((h) => handoutView(h, marks.get(h.id), dm)) });
   });
 
   router.post('/', async (req, res) => {
@@ -82,7 +87,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
       title: body.title,
       body: body.text,
     });
-    res.status(201).json({ handout: view(h) });
+    res.status(201).json({ handout: handoutView(h, undefined, true) });
   });
 
   // A raw file body (not multipart): the type is decided from the bytes, never from this header.
@@ -101,14 +106,17 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
         bytes,
         originalName: query.data.name,
       });
-      res.status(201).json({ handout: view(h) });
+      res.status(201).json({ handout: handoutView(h, undefined, true) });
     },
   );
 
   router.get('/:handoutId', async (req, res) => {
     const { user } = authOf(res);
     const h = await handouts.get(user, campaign(req), param(req.params.handoutId));
-    res.json({ handout: view(h, (await handouts.marksFor(user, campaign(req))).get(h.id)) });
+    const marks = await handouts.marksFor(user, campaign(req));
+    res.json({
+      handout: handoutView(h, marks.get(h.id), await handouts.isDm(user, campaign(req))),
+    });
   });
 
   // The caller's own pin and archive, for a handout they may see.
@@ -122,6 +130,16 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
     res.json(marks);
   });
 
+  // A player's own read mark: opening a handout marks it read, and the row menu can mark it unread again.
+  router.post('/:handoutId/read', async (req, res) => {
+    await handouts.setRead(authOf(res).user, campaign(req), param(req.params.handoutId), true);
+    res.status(204).end();
+  });
+  router.post('/:handoutId/unread', async (req, res) => {
+    await handouts.setRead(authOf(res).user, campaign(req), param(req.params.handoutId), false);
+    res.status(204).end();
+  });
+
   // Someone it was shown to passes it to the whole party.
   router.post('/:handoutId/share-party', async (req, res) => {
     const { handout, audience } = await handouts.shareWithParty(
@@ -130,7 +148,12 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
       param(req.params.handoutId),
     );
     deps.onShown?.(handout.campaignId, handout, audience);
-    res.json({ handout: view(handout) });
+    res.json({
+      handout: handoutView(
+        handout,
+        (await handouts.marksFor(authOf(res).user, campaign(req))).get(handout.id),
+      ),
+    });
   });
 
   const sendFile = async (
@@ -169,7 +192,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
       param(req.params.handoutId),
       index,
     );
-    res.json({ handout: view(h) });
+    res.json({ handout: handoutView(h, undefined, true) });
   });
 
   router.put('/:handoutId/files', async (req, res) => {
@@ -182,7 +205,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
       param(req.params.handoutId),
       body.order,
     );
-    res.json({ handout: view(h) });
+    res.json({ handout: handoutView(h, undefined, true) });
   });
 
   // Another picture for a picture handout: a raw body like the first upload.
@@ -200,7 +223,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
         param(req.params.handoutId),
         { bytes, originalName: query.data.name },
       );
-      res.json({ handout: view(h) });
+      res.json({ handout: handoutView(h, undefined, true) });
     },
   );
 
@@ -213,7 +236,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
       body,
     );
     if (handout.visibility !== 'dm') deps.onChanged?.(handout.campaignId, handout);
-    res.json({ handout: view(handout) });
+    res.json({ handout: handoutView(handout, undefined, true) });
   });
 
   router.post('/:handoutId/show', async (req, res) => {
@@ -225,7 +248,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
       body.to,
     );
     deps.onShown?.(handout.campaignId, handout, audience);
-    res.json({ handout: view(handout) });
+    res.json({ handout: handoutView(handout, undefined, true) });
   });
 
   router.post('/:handoutId/hide', async (req, res) => {
@@ -235,7 +258,7 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
       param(req.params.handoutId),
     );
     deps.onRemoved?.(handout.campaignId, handout.id);
-    res.json({ handout: view(handout) });
+    res.json({ handout: handoutView(handout, undefined, true) });
   });
 
   router.delete('/:handoutId', async (req, res) => {

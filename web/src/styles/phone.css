@@ -1910,3 +1910,18 @@ button.phone-picture-button {
     overflow-x: visible;
   }
 }
+
+/* A handout the player has not read yet: a small accent dot before its title. */
+.phone-unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent-9);
+  vertical-align: 1px;
+}
+
+.phone-whisper-card-gone {
+  opacity: 0.75;
+}

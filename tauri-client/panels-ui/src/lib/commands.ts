@@ -1,4 +1,5 @@
 import type { ChatLine, Member } from '../types/index.js';
+import { parseLootCommand, type LootCommand } from './lootCommand.js';
 
 export type Role = 'dm' | 'player';
 
@@ -6,6 +7,9 @@ export type Parsed =
   | { kind: 'say'; text: string }
   | { kind: 'whisper'; toUserId: string; text: string }
   | { kind: 'voice'; name: string }
+  | { kind: 'loot'; command: LootCommand }
+  /** A form that is not for this person: swallowed, nothing sent and nothing shown. */
+  | { kind: 'none' }
   | { kind: 'open'; target: 'inventory' | 'help' }
   | { kind: 'error'; message: string };
 
@@ -43,6 +47,18 @@ export const COMMANDS: readonly CommandInfo[] = [
   },
   { name: '/help', usage: '/help', help: 'Open the help guide', roles: ['dm', 'player'] },
   { name: '/loot', usage: '/loot', help: 'Open the party inventory', roles: ['dm', 'player'] },
+  {
+    name: '/loot prep',
+    usage: '/loot prep <item or 50gp>',
+    help: 'Prepare loot to drop later',
+    roles: ['dm'],
+  },
+  {
+    name: '/loot drop',
+    usage: '/loot drop <item or 50gp>',
+    help: 'Drop prepared loot, or anything',
+    roles: ['dm'],
+  },
 ];
 
 const err = (message: string): Parsed => ({ kind: 'error', message });
@@ -90,8 +106,13 @@ export function parseCommand(input: string, ctx: CommandContext): Parsed {
       return body
         ? { kind: 'say', text: `* ${ctx.selfName} ${body}` }
         : err('Do what? Try /me waves');
-    case '/loot':
-      return { kind: 'open', target: 'inventory' };
+    case '/loot': {
+      const command = parseLootCommand(body, ctx.role);
+      if (command.kind === 'none') return { kind: 'none' };
+      return command.kind === 'open'
+        ? { kind: 'open', target: 'inventory' }
+        : { kind: 'loot', command };
+    }
     case '/help':
       return { kind: 'open', target: 'help' };
     case '/voice': {

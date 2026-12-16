@@ -457,6 +457,8 @@ export interface VersionCheck {
   appVersion: string;
   serverVersion: string | null;
   relation: VersionRelation;
+  /** What the server runs (protocol 7); `null` from an older server, which the app reads as everything. */
+  features?: unknown;
 }
 /** Asks the saved server (or `server`, on the signed-out screen) for its version (`server_version_check`). */
 export const serverVersionCheck = (server?: string) =>

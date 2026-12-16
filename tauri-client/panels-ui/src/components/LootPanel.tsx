@@ -46,6 +46,8 @@ import { ItemIcon } from './ItemIcon.js';
 import { LootActions } from './LootActions.js';
 import { SplitButton, SplitFieldset, useCoinSplit } from './CoinSplit.js';
 import { LootWorkbench } from './LootWorkbench.js';
+import { PreparedLoot } from './PreparedLoot.js';
+import { onShelf, onTable } from '../lib/lootCommand.js';
 import { RoundCheck } from './RoundCheck.js';
 import { ToolButton } from './ToolButton.js';
 import { EmptyState } from './EmptyState.js';
@@ -100,7 +102,9 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
   const split = useCoinSplit(players, reload);
   const problem = error ?? (actionError?.id ? undefined : actionError?.text);
   const view = filtersFor(dm).includes(filter) ? filter : defaultFilter(dm);
-  const loot = data?.loot;
+  // The DM's list also holds what is prepared and not yet dropped: that is the shelf, not the table.
+  const loot = useMemo(() => (data ? onTable(data.loot) : undefined), [data]);
+  const prepared = useMemo(() => (data && dm ? onShelf(data.loot) : []), [data, dm]);
   const filtered = useMemo(
     () => filterLoot(loot ?? [], view, status?.userId ?? null),
     [loot, view, status?.userId],
@@ -242,7 +246,7 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
       </Tabs.Root>
       {data &&
         shown.length === 0 &&
-        (data.loot.length === 0 ? (
+        (loot?.length === 0 ? (
           <EmptyState>Nothing in the pool yet.</EmptyState>
         ) : view === 'available' ? (
           <p className="vtt-muted">Nothing left to take.</p>
@@ -303,6 +307,7 @@ export function LootPanel({ embedded = false }: { embedded?: boolean }) {
             );
           })
         : shown.map(renderItem)}
+      <PreparedLoot items={prepared} onChanged={reload} />
       <p className="vtt-attribution">
         Item names and rules text: System Reference Document 5.1 © Wizards of the Coast LLC,
         CC-BY-4.0.

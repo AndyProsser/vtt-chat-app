@@ -177,6 +177,8 @@ export const TABLES: readonly TableSpec[] = [
     where: 'campaign_id = $1',
     refs: ['campaign_id', 'recording_id'],
   },
+  // The welcome note and the handout its card opens. After `handouts`, so the link is remapped with it.
+  { name: 'campaign_welcome', where: 'campaign_id = $1', refs: ['campaign_id', 'handout_id'] },
 ];
 
 /** Tables that hang off a campaign or its recordings and are deliberately left out, and why. */
@@ -190,6 +192,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   chat_reads: 'when each person last read the chat: personal, and starts again on a new server',
   session_reads: 'which sessions each person has read: personal, and starts again on a new server',
   handout_marks: 'each person’s own pins and archive of handouts: personal view state',
+  welcome_sends:
+    'who has been welcomed with which parts: personal, and an imported table’s players start again',
   campaign_memory_premerge:
     'the pre-0.8 memory, kept for one release after the move: its rows are in glossary_terms',
   recall_passages:

@@ -67,6 +67,16 @@ export interface ChatLine {
   lang?: string;
   /** The character a DM is speaking as (`/npc`). A player's copy has no account (`fromId` null) and `fromName` is this name. */
   speaker?: string;
+  /** A handout card a whisper carries (the welcome, protocol 7): snapshotted, so it outlives the handout. */
+  card?: WhisperCard;
+}
+
+/** The handout card inside a whisper: what the chat draws, and what it still says after the handout is deleted. */
+export interface WhisperCard {
+  handoutId: string;
+  title: string;
+  kind: HandoutKind;
+  excerpt: string;
 }
 
 export type RsvpStatus = 'yes' | 'late' | 'no';
@@ -103,6 +113,10 @@ export interface HandoutItem {
   /** This person's own pin and archive. Absent from an older server. */
   pinned?: boolean;
   archived?: boolean;
+  /** This player has read it (protocol 7). Absent from an older server; the DM's are always read. */
+  read?: boolean;
+  /** The campaign's one welcome handout (protocol 7): always pinned for a player, never archived. */
+  welcome?: boolean;
   createdAt: number;
 }
 
@@ -155,7 +169,10 @@ export interface LootItem {
   name: string;
   description: string;
   quantity: number;
-  droppedAt: number;
+  /** When the DM dropped it; `null` while it is prepared, on the DM's shelf (protocol 7). */
+  droppedAt: number | null;
+  /** The SRD item it was made from; `null` for a custom item. */
+  srdId?: string | null;
   claimedBy: string | null;
   claimedFor: LootClaimedFor | null;
   split: {

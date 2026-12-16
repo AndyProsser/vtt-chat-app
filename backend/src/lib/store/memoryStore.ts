@@ -411,6 +411,8 @@ export class MemoryStore implements Store {
         (m) =>
           m.campaignId === campaignId &&
           (m.recipientId === null || m.recipientId === viewerId || m.senderId === viewerId) &&
+          // The welcome is the DM's greeting to each player: the DM's own list would be six copies of it.
+          !(m.welcome === true && m.senderId === viewerId) &&
           (!options.whispersOnly || m.recipientId !== null) &&
           (options.before === undefined || m.at < options.before),
       )
