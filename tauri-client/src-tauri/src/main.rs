@@ -16,7 +16,7 @@ fn main() {
             eprintln!("{message}");
             std::process::exit(2);
         }
-        Some(control::Request::Action(_)) => {
+        Some(control::Request::Action(_) | control::Request::Deck(_)) => {
             if !control::read_current().running {
                 eprintln!("VTT Chat is not running.");
                 std::process::exit(1);

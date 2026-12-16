@@ -184,6 +184,12 @@ pub fn refresh_tray(app: &AppHandle) {
         crate::control::Status {
             running: true,
             state: state.name().into(),
+            status: match crate::status_commands::current(app) {
+                crate::status::Status::Online => "online",
+                crate::status::Status::Away => "away",
+                crate::status::Status::Offline => "offline",
+            }
+            .into(),
             connected,
             in_voice,
             muted,

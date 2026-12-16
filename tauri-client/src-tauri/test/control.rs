@@ -67,6 +67,7 @@ fn what_the_running_app_publishes_is_what_is_read() {
     let status = Status {
         running: true,
         state: "paused".into(),
+        status: "away".into(),
         connected: true,
         in_voice: true,
         muted: true,
@@ -77,7 +78,7 @@ fn what_the_running_app_publishes_is_what_is_read() {
     assert_eq!(read(dir.path()), status);
     assert_eq!(
         serde_json::to_string(&read(dir.path())).unwrap(),
-        r#"{"running":true,"state":"paused","connected":true,"inVoice":true,"muted":true,"recording":"paused","unread":3}"#
+        r#"{"running":true,"state":"paused","status":"away","connected":true,"inVoice":true,"muted":true,"recording":"paused","unread":3}"#
     );
 }
 
@@ -137,4 +138,20 @@ fn publishing_never_writes_through_a_link_left_in_the_directory() {
     });
     assert_eq!(std::fs::read_to_string(&victim).unwrap(), "untouched");
     assert_eq!(read(dir.path()).unread, 2);
+}
+
+#[test]
+fn the_deck_actions_are_recognised_and_listed() {
+    assert_eq!(
+        parse(&["--action", "toggle-loot"]),
+        Some(Request::Deck(crate::deck::DeckAction::ToggleLoot))
+    );
+    assert_eq!(
+        parse(&["--action=stop_sounds"]),
+        Some(Request::Deck(crate::deck::DeckAction::StopSounds))
+    );
+    let Some(Request::Invalid(message)) = parse(&["--action", "nope"]) else {
+        panic!()
+    };
+    assert!(message.contains("toggle-recording-pause"), "{message}");
 }

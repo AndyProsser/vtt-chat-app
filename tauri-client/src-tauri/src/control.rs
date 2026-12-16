@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 
+use crate::deck::DeckAction;
 use crate::hotkeys::HotkeyAction;
 
 const DIR_NAME: &str = "vtt-chat";
@@ -28,6 +29,7 @@ const ACTIONS: [&str; 3] = ["toggle-mute", "end-aside", "open-recall"];
 pub enum Request {
     Status,
     Action(HotkeyAction),
+    Deck(DeckAction),
     Invalid(String),
 }
 
@@ -46,13 +48,20 @@ pub fn parse_args(args: &[String]) -> Option<Request> {
             continue;
         };
         let dashed = name.replace('_', "-");
+        if let Some(action) = DeckAction::from_name(&dashed) {
+            return Some(Request::Deck(action));
+        }
         let action = ACTIONS
             .contains(&dashed.as_str())
             .then(|| HotkeyAction::from_name(&dashed.replace('-', "_")))
             .flatten();
         return Some(match action {
             Some(action) => Request::Action(action),
-            None => Request::Invalid(format!("--action takes one of: {}", ACTIONS.join(", "))),
+            None => {
+                let mut names = ACTIONS.to_vec();
+                names.extend(crate::deck::ALL.map(DeckAction::name));
+                Request::Invalid(format!("--action takes one of: {}", names.join(", ")))
+            }
         });
     }
     None
@@ -64,6 +73,8 @@ pub struct Status {
     pub running: bool,
     /// The one word the tray icon shows: `disconnected`, `not-in-call`, `in-call`, `away`, `recording` or `paused`.
     pub state: String,
+    /// The player's own status: `online`, `away` or `offline`.
+    pub status: String,
     /// Signed in and connected to the server.
     pub connected: bool,
     pub in_voice: bool,
@@ -78,6 +89,7 @@ impl Default for Status {
         Self {
             running: false,
             state: "disconnected".into(),
+            status: "offline".into(),
             connected: false,
             in_voice: false,
             muted: false,

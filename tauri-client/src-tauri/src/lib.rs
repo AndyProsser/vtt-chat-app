@@ -10,6 +10,7 @@ mod clipboard;
 mod commands;
 mod consts;
 pub mod control;
+mod deck;
 mod deeplink;
 mod help;
 mod hotkeys;
@@ -87,6 +88,10 @@ pub fn run() {
             // `--action` from a Stream Deck or a shortcut acts where the app is: no window in the way.
             if let Some(control::Request::Action(action)) = control::parse_args(&args) {
                 hotkeys::dispatch(app, action);
+                return;
+            }
+            if let Some(control::Request::Deck(action)) = control::parse_args(&args) {
+                deck::run(app, action);
                 return;
             }
             deeplink::handle(app, args);
