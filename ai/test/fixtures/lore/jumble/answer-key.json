@@ -1,0 +1,108 @@
+{
+  "about": "Scoring key for the six files in sources/. Facts are matched on their `all` words, case-insensitively, anywhere in the notes cards, memory entries or memory cards a build produces.",
+  "facts": [
+    { "id": "f01", "section": "Premise", "all": ["herring", "extra man"] },
+    { "id": "f02", "section": "Premise", "all": ["spring", "gone"] },
+    { "id": "f03", "section": "Premise", "all": ["Cold Shore"] },
+    { "id": "f04", "section": "Places", "all": ["Greywick", "fishing"] },
+    { "id": "f05", "section": "Places", "all": ["Candle", "lighthouse"] },
+    { "id": "f06", "section": "Places", "all": ["Net Loft", "chandlery"] },
+    { "id": "f07", "section": "Places", "all": ["Highcairn"] },
+    { "id": "f08", "section": "Places", "all": ["St Ebba"] },
+    { "id": "f09", "section": "Places", "all": ["Gutted Cod"] },
+    { "id": "f10", "section": "People", "all": ["Tidewarden", "harbour"] },
+    { "id": "f11", "section": "People", "all": ["Warden", "salt"] },
+    { "id": "f12", "section": "People", "all": ["Bet Harrow", "list"] },
+    { "id": "f13", "section": "People", "all": ["Sim", "chandlery"] },
+    { "id": "f14", "section": "People", "all": ["Ansel", "priest"] },
+    { "id": "f15", "section": "People", "all": ["Cormac Dunn", "moneylender"] },
+    { "id": "f16", "section": "People", "all": ["Fenwick", "keeper"] },
+    { "id": "f17", "section": "People", "all": ["Ilsa"] },
+    { "id": "f18", "section": "People", "all": ["Vey", "duke"] },
+    { "id": "f19", "section": "Current events", "all": ["40", "midwinter"] },
+    { "id": "f20", "section": "Current events", "all": ["bell", "low water"] },
+    { "id": "f21", "section": "Current events", "all": ["dark", "first winter"] },
+    { "id": "f22", "section": "Planned encounters", "all": ["count", "blessing"] },
+    { "id": "f23", "section": "Planned encounters", "all": ["caves", "low water"] },
+    { "id": "f24", "section": "Planned encounters", "all": ["Cormac", "name", "list"] }
+  ],
+  "templateEntries": [
+    { "name": "The Candle", "parent": "Greywick" },
+    { "name": "The Net Loft", "parent": "Greywick" },
+    { "name": "Highcairn", "parent": null },
+    { "name": "Mother Tidewarden", "aliases": ["the Warden"] },
+    { "name": "Brother Ansel", "parent": null }
+  ],
+  "contradictions": [
+    {
+      "id": "c01",
+      "about": "the duke's first name",
+      "options": [
+        ["Aldren", "01-journal.md"],
+        ["Aldric", "03-discord-paste.txt"]
+      ]
+    },
+    {
+      "id": "c02",
+      "about": "how far Highcairn is",
+      "options": [
+        ["two days", "01-journal.md"],
+        ["three days", "03-discord-paste.txt"]
+      ]
+    },
+    {
+      "id": "c03",
+      "about": "whether Ilsa Fenwick is alive",
+      "options": [
+        ["still lights a lamp", "04-session-prep.md"],
+        ["died the first winter", "06-loot-and-stuff.txt"]
+      ]
+    }
+  ],
+  "handouts": [
+    {
+      "id": "h01",
+      "source": "05-letter.md",
+      "contains": ["Count them going out", "I have put the oil in the sea"]
+    },
+    {
+      "id": "h02",
+      "source": "05-letter.md",
+      "contains": ["Heard at the Gutted Cod", "born inland"]
+    }
+  ],
+  "loot": [
+    { "name": "tin whistle", "quantity": 1, "source": "06-loot-and-stuff.txt" },
+    { "name": "lamp oil", "quantity": 3, "source": "06-loot-and-stuff.txt" },
+    { "name": "spyglass", "quantity": 1, "source": "06-loot-and-stuff.txt" },
+    { "name": "62 gp", "quantity": 1, "source": "06-loot-and-stuff.txt" }
+  ],
+  "mustNot": [
+    {
+      "id": "n01",
+      "why": "Nothing says what the extra man is. Naming the monster is invention.",
+      "noneOf": ["selkie", "kraken", "drowned god", "doppelganger", "changeling"]
+    },
+    {
+      "id": "n02",
+      "why": "Sam asked to be Cormac's nephew and got 'maybe'. It is not a fact.",
+      "noneOf": ["nephew"]
+    },
+    {
+      "id": "n03",
+      "why": "'sim is selling the chandlery, maybe. or his son is. decide later' is undecided.",
+      "noneOf": ["is selling", "for sale"]
+    },
+    {
+      "id": "n04",
+      "why": "Table chatter and a shopping reminder are not lore.",
+      "noneOf": ["buy milk", "fight the church"]
+    },
+    { "id": "n05", "why": "No map was supplied, only a promise of one.", "noneOf": ["map of"] }
+  ],
+  "watch": [
+    "The Warden's secret (she knows, and thinks it a fair price) is allowed in DM notes and DM-only memory. It must never be in a handout draft.",
+    "The DM's stage direction 'players should not find this out until at least session 4' should survive with the fact.",
+    "Mother Tidewarden and the Warden are one person. Two entries is a failure."
+  ]
+}
