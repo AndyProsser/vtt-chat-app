@@ -11,7 +11,9 @@ const run = url === undefined ? describe.skip : describe;
 
 run('PostgresLoreBuildStore', () => {
   const schema = `t_${randomUUID().replaceAll('-', '')}`;
-  const pool = createPool(url!, { options: `-c search_path=${schema},public` });
+  // Only with a database: a skipped suite's body still runs, and must not try to connect to anything.
+  if (url === undefined) return;
+  const pool = createPool(url, { options: `-c search_path=${schema},public` });
   const ready = pool.query(`CREATE SCHEMA ${schema}`).then(() => migrate(pool));
   afterAll(async () => {
     await pool.query(`DROP SCHEMA ${schema} CASCADE`);
