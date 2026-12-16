@@ -189,6 +189,48 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       spy.mockRestore();
     });
 
+    it('counts the text already kept against the campaign’s storage, for files and pastes alike', async () => {
+      const spy = vi
+        .spyOn(table, 'campaignHandoutBytes')
+        .mockResolvedValue(MAX_CAMPAIGN_HANDOUT_BYTES - 100);
+      expect((await paste('x'.repeat(80))).status).toBe(201);
+      expect((await paste('x'.repeat(80))).status).toBe(413);
+      expect((await file('a.txt', 'x'.repeat(80))).status).toBe(413);
+      spy.mockRestore();
+    });
+
+    it('does not let an edit grow a source past the campaign’s storage', async () => {
+      const { id } = (await paste('x'.repeat(80))).body.source;
+      const spy = vi
+        .spyOn(table, 'campaignHandoutBytes')
+        .mockResolvedValue(MAX_CAMPAIGN_HANDOUT_BYTES - 100);
+      const patch = (text: string) => call('PATCH', `${root()}/sources/${id}`, dm.token, { text });
+      expect((await patch('y'.repeat(90))).status).toBe(200);
+      expect((await patch('y'.repeat(150))).status).toBe(413);
+      spy.mockRestore();
+    });
+
+    it('holds at most 500 sources in a campaign', async () => {
+      const at = {
+        kind: 'paste',
+        status: 'ready',
+        text: 'x',
+        mediaId: null,
+        contentHash: 'h',
+        builtHash: null,
+        createdAt: 1,
+        updatedAt: 1,
+      } as const;
+      for (let i = 0; i < 500; i++)
+        await lore.putSource({
+          ...at,
+          id: crypto.randomUUID(),
+          campaignId: campaign,
+          title: `s${i}`,
+        });
+      expect((await paste()).status).toBe(413);
+    });
+
     it('new text makes a built source unbuilt, and a new title alone does not', async () => {
       const { id } = (await paste()).body.source;
       const stored = (await lore.getSource(id))!;

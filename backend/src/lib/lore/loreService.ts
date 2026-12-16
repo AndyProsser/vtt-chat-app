@@ -24,6 +24,9 @@ export interface LoreServiceDeps {
 export const sha256 = (value: string | Buffer): string =>
   createHash('sha256').update(value).digest('hex');
 
+/** The most sources one campaign holds. Far more than a DM's notes, and a bound on what a build has to look at. */
+const MAX_SOURCES = 500;
+
 const TEXT_KINDS: Record<string, 'text' | 'markdown'> = {
   txt: 'text',
   md: 'markdown',
@@ -87,9 +90,6 @@ export class LoreService {
     } catch {
       throw new DomainError('unsupported_media', 'that file is not text this server can read');
     }
-    const used = await this.deps.table.campaignHandoutBytes(campaignId);
-    if (used + input.bytes.length > MAX_CAMPAIGN_HANDOUT_BYTES)
-      throw new DomainError('too_large', 'this campaign has used up its file storage');
     return this.insert(campaignId, kind, input.name.slice(0, dot), cleanText(decoded));
   }
 
@@ -117,6 +117,8 @@ export class LoreService {
       if (current.status === 'reading')
         throw new DomainError('conflict', 'that source is still being read');
       const text = cleanText(input.text);
+      const grows = Buffer.byteLength(text) - Buffer.byteLength(current.text ?? '');
+      if (grows > 0) await this.requireRoom(campaignId, grows);
       if ([...text].length > Math.max(LORE_PASTE_MAX, [...(current.text ?? '')].length))
         throw new DomainError('too_large', 'that is too long');
       next = { ...next, text, status: 'ready', contentHash: sha256(text) };
@@ -135,6 +137,16 @@ export class LoreService {
     }
   }
 
+  /** Text is kept in the database, so it counts against the same allowance as the campaign's files. */
+  private async requireRoom(campaignId: string, bytes: number): Promise<void> {
+    const [files, text] = await Promise.all([
+      this.deps.table.campaignHandoutBytes(campaignId),
+      this.deps.lore.textBytes(campaignId),
+    ]);
+    if (files + text + bytes > MAX_CAMPAIGN_HANDOUT_BYTES)
+      throw new DomainError('too_large', 'this campaign has used up its file storage');
+  }
+
   private async own(campaignId: string, id: string): Promise<LoreSourceRecord> {
     const record = await this.deps.lore.getSource(id);
     // A source of another campaign is indistinguishable from a missing one.
@@ -148,6 +160,9 @@ export class LoreService {
     title: string,
     text: string,
   ): Promise<LoreSource> {
+    if ((await this.deps.lore.listSources(campaignId)).length >= MAX_SOURCES)
+      throw new DomainError('too_large', `a campaign holds at most ${MAX_SOURCES} sources`);
+    await this.requireRoom(campaignId, Buffer.byteLength(text));
     const at = this.now();
     const record: LoreSourceRecord = {
       id: this.newId(),

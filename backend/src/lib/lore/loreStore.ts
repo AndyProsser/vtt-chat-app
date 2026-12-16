@@ -28,6 +28,8 @@ export interface LoreStore {
   listSources(campaignId: string): Promise<LoreSourceRecord[]>;
   /** Returns what was deleted, or `undefined` if there was nothing. */
   deleteSource(id: string): Promise<LoreSourceRecord | undefined>;
+  /** How much text this campaign's sources hold, in bytes: it counts against the campaign's storage. */
+  textBytes(campaignId: string): Promise<number>;
   latestBuild(campaignId: string): Promise<LoreBuild | null>;
   putBuild(campaignId: string, build: LoreBuild): Promise<void>;
   getItem(id: string): Promise<LoreItemRecord | undefined>;
@@ -58,6 +60,10 @@ export class MemoryLoreStore implements LoreStore {
     this.sources.delete(id);
     return r;
   };
+  textBytes = async (campaignId: string) =>
+    [...this.sources.values()]
+      .filter((r) => r.campaignId === campaignId)
+      .reduce((n, r) => n + Buffer.byteLength(r.text ?? ''), 0);
   latestBuild = async (campaignId: string) =>
     structuredClone(this.builds.get(campaignId)?.at(-1) ?? null);
   putBuild = async (campaignId: string, build: LoreBuild) => {
@@ -200,6 +206,14 @@ export class PostgresLoreStore implements LoreStore {
       );
       return rows[0] ? sourceFrom(rows[0]) : undefined;
     });
+  }
+
+  async textBytes(campaignId: string): Promise<number> {
+    const { rows } = await this.pool.query<{ n: string }>(
+      `SELECT COALESCE(SUM(octet_length(text)), 0)::bigint AS n FROM lore_sources WHERE campaign_id = $1`,
+      [campaignId],
+    );
+    return Number(rows[0]?.n ?? 0);
   }
 
   async latestBuild(campaignId: string): Promise<LoreBuild | null> {
