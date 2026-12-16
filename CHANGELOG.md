@@ -10,6 +10,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **More Stream Deck buttons.** `--action` also takes `toggle-recording`, `toggle-recording-pause`, `toggle-soundboard` and
+  `stop-sounds` for the DM, and `toggle-handouts` and `toggle-loot` for everyone. `--status` gains `status`: online, away
+  or offline.
+
 ### Fixed
 
 - **The `/` command list is compact again.** The longest descriptions wrapped onto two or three lines; every command

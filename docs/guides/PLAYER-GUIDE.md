@@ -156,12 +156,25 @@ a mute key that works while another app has focus). The app has to be running al
 | `vtt-chat-app --action open-recall` | Opens Recall (DM)                                                   |
 | `vtt-chat-app --status`             | Prints the app's state, for a button that shows it                  |
 
+There are more for a deck. A button that does not apply does nothing, such as a player pressing a DM's button, and none
+of them opens the main window:
+
+| `--action`               | Who      | What it does                                                                  |
+| ------------------------ | -------- | ----------------------------------------------------------------------------- |
+| `toggle-recording`       | DM       | Starts recording (from a call), or stops the open recording                   |
+| `toggle-recording-pause` | DM       | Pauses or resumes the recording                                               |
+| `toggle-soundboard`      | DM       | Opens or closes the soundboard                                                |
+| `stop-sounds`            | DM       | Stops sounds, scenes and your voice effect for the table, like `/sounds stop` |
+| `toggle-handouts`        | Everyone | Opens or closes the handouts                                                  |
+| `toggle-loot`            | Everyone | Opens or closes the party inventory                                           |
+
 `--status` answers at once with one line of JSON:
 
 ```json
 {
   "running": true,
   "state": "in-call",
+  "status": "online",
   "connected": true,
   "inVoice": true,
   "muted": false,
@@ -183,7 +196,8 @@ are the same two things the tray icon shows:
 | `paused`       | A red ring               |
 
 When you are in a call with your microphone closed, `muted` is `true` and the icon has a white slash through its dot.
-If the app is not running, `running` is `false`. Push-to-talk is not offered: a button whose release went missing would
+`status` is your own status, `online`, `away` or `offline`, including when the app marks you Away by itself. If the app is
+not running, `running` is `false`. Push-to-talk is not offered: a button whose release went missing would
 leave your microphone open.
 
 ## Chat and whispers
