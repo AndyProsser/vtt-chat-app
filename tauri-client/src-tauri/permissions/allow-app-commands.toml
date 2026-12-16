@@ -32,6 +32,7 @@ commands.allow = [
   "update_check",
   "sound_upload",
   "gm_note_upload",
+  "lore_upload",
   "open_external_link",
   "server_version_check",
   "help_fetch",

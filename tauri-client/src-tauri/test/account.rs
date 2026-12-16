@@ -752,3 +752,16 @@ fn recall_paths_check_the_query_the_sessions_and_the_ids() {
     );
     assert!(recall_passage_path("c1", "../x").is_err());
 }
+
+#[test]
+fn a_lore_upload_path_encodes_the_name_and_the_panel_may_reach_lore() {
+    assert_eq!(
+        crate::account::lore_upload_path("c1", "Session zero & more.md").unwrap(),
+        "/api/campaigns/c1/lore/sources?name=Session+zero+%26+more.md"
+    );
+    assert!(crate::account::lore_upload_path("c1/../x", "n").is_err());
+    assert_eq!(
+        relay_path("c1", "lore/review/i-1").unwrap(),
+        "/api/campaigns/c1/lore/review/i-1"
+    );
+}

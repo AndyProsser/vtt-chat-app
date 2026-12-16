@@ -1015,6 +1015,27 @@ pub async fn gm_note_upload(
         .await
 }
 
+/// Adds a file to Lore Import's sources. `data` is the file, base64; the server checks what it is and how big.
+#[tauri::command]
+pub async fn lore_upload(
+    state: State<'_, AccountState>,
+    name: String,
+    data: String,
+) -> Result<Value, AccountError> {
+    use base64::Engine;
+    let (server, token, campaign) = credentials(&state).await?;
+    let path = crate::account::lore_upload_path(&campaign, &name)?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(data.as_bytes())
+        .map_err(|_| error("invalid_input", "that file could not be read"))?;
+    if bytes.is_empty() || bytes.len() > crate::account::MAX_GM_UPLOAD_BYTES {
+        return Err(error("invalid_input", "the file is empty or too large"));
+    }
+    AccountClient::new(&server)
+        .upload(&token, &path, bytes)
+        .await
+}
+
 /// Opens a link from the DM's notes in the system's default browser, never inside the app. Only `http`
 /// and `https` addresses are accepted (no `file:`, no custom schemes).
 #[tauri::command]

@@ -260,6 +260,10 @@ export const joinDecide = (campaignId: string, requestId: string, approve: boole
 export const joinAllow = (campaignId: string, allow: boolean) =>
   invoke<unknown>('join_api', { action: 'allow', campaignId, flag: allow });
 
+/** Adds a file to Lore Import's sources (`lore_upload`); `data` is the file as base64. */
+export const loreUpload = (name: string, data: string) =>
+  invoke<unknown>('lore_upload', { name, data });
+
 /** Attaches a picture or PDF to the DM's notes (`gm_note_upload`); `data` is the file as base64. */
 export const gmNoteUpload = (name: string, data: string) =>
   invoke<{ file: GmNoteFile }>('gm_note_upload', { name, data });

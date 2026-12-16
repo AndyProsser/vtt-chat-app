@@ -135,7 +135,8 @@ fn write_private(path: &Path, saved: &Saved) -> std::io::Result<()> {
 /// The parts of the REST API a panel may reach, all under the signed-in campaign (or the DM's own
 /// sound library). The server still checks who is allowed to do what; this only stops a panel — which
 /// loads nothing but our own pages — from being turned into a general-purpose HTTP client.
-const RELAY_CAMPAIGN_AREAS: [&str; 14] = [
+const RELAY_CAMPAIGN_AREAS: [&str; 15] = [
+    "lore",
     "handouts",
     "recordings",
     "loot",
@@ -453,6 +454,15 @@ pub const MAX_GM_UPLOAD_BYTES: usize = 512 * 1024 * 1024;
 
 /// `/api/campaigns/<id>/gm/notes/files?name=…`: an attachment to the DM's notes, the name percent-encoded.
 pub fn gm_note_upload_path(campaign_id: &str, name: &str) -> Result<String, AccountError> {
+    named_upload_path(campaign_id, "gm/notes/files", name)
+}
+
+/// `/api/campaigns/<id>/lore/sources?name=…`: a file added to Lore Import.
+pub fn lore_upload_path(campaign_id: &str, name: &str) -> Result<String, AccountError> {
+    named_upload_path(campaign_id, "lore/sources", name)
+}
+
+fn named_upload_path(campaign_id: &str, route: &str, name: &str) -> Result<String, AccountError> {
     if campaign_id.is_empty()
         || !campaign_id
             .chars()
@@ -467,7 +477,7 @@ pub fn gm_note_upload_path(campaign_id: &str, name: &str) -> Result<String, Acco
     url.query_pairs_mut()
         .append_pair("name", &name.chars().take(200).collect::<String>());
     Ok(format!(
-        "/api/campaigns/{campaign_id}/gm/notes/files?{}",
+        "/api/campaigns/{campaign_id}/{route}?{}",
         url.query().unwrap_or_default()
     ))
 }

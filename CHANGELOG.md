@@ -12,6 +12,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Lore Import (DM).** Campaign → Notes has a new list beside your notes: add text or Markdown files, or paste what
+  you already have, and press **Build**. The server's AI reads it, adds the people and places it is sure of to your
+  memory (hidden from players) and leaves the rest as suggestions to accept or skip. You get a notification when it is
+  done. Needs a 0.9.1 server with AI on.
+
 - **More Stream Deck buttons.** `--action` also takes `toggle-recording`, `toggle-recording-pause`, `toggle-soundboard` and
   `stop-sounds` for the DM, and `toggle-handouts` and `toggle-loot` for everyone. `--status` gains `status`: online, away
   or offline.

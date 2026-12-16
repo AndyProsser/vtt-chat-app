@@ -1,0 +1,56 @@
+import { serverAtLeast } from '@vtt-chat-app/shared';
+import { useState } from 'react';
+
+import { useLore } from '../../hooks/useLore.js';
+import { useServerFeatures } from '../../hooks/useServerFeatures.js';
+import { useVersionCheck } from '../../hooks/useVersionCheck.js';
+import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
+import { AddSource } from './AddSource.js';
+import { BuildButton } from './BuildButton.js';
+import { SourceRow } from './SourceRow.js';
+
+function Tray() {
+  const { overview, reload, build, error } = useLore();
+  const [removeError, setRemoveError] = useState<string>();
+
+  async function remove(id: string) {
+    setRemoveError(undefined);
+    try {
+      await campaignApi('DELETE', `lore/sources/${id}`);
+    } catch (e) {
+      setRemoveError(accountErrorMessage(e));
+    }
+    reload();
+  }
+
+  const problem = removeError ?? error;
+  return (
+    <aside className="vtt-lore" aria-label="Lore Import">
+      <b className="vtt-head">Lore Import</b>
+      <span className="vtt-muted">
+        Bring in what you already have. Build sorts it into your notes and memory, and asks before
+        changing anything.
+      </span>
+      {overview?.sources.map((s) => (
+        <SourceRow key={s.id} source={s} onRemove={() => void remove(s.id)} />
+      ))}
+      <AddSource onAdded={reload} />
+      {overview && overview.sources.length > 0 && (
+        <BuildButton overview={overview} onBuild={() => void build()} />
+      )}
+      {problem && (
+        <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
+          {problem}
+        </div>
+      )}
+    </aside>
+  );
+}
+
+/** Lore Import's sources, beside the DM's notes. Gone entirely on a server without AI or older than 0.9.1. */
+export function SourcesTray() {
+  const { ai } = useServerFeatures();
+  const check = useVersionCheck();
+  if (!ai || !serverAtLeast(check?.serverVersion, '0.9.1')) return null;
+  return <Tray />;
+}
