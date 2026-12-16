@@ -83,8 +83,8 @@ export interface AppDeps {
   store: Store;
   /** Lore Import's tables. The routes are mounted only with this and `features.ai`. */
   lore?: LoreStore;
-  /** Queues a Lore Import build for the worker. */
-  loreEnqueue?: (campaignId: string) => Promise<void>;
+  /** Queues Lore Import's work for the worker: a build, or reading uploaded files. */
+  loreEnqueue?: (campaignId: string, job: 'build' | 'read') => Promise<void>;
   /** D&D Beyond character sync (link, sync now, unlink). Routes answer 'disabled' without it. */
   ddb?: DdbSyncService;
   /** The public status data at `/api/status`. */
@@ -473,8 +473,8 @@ export function createApp({
             maxFileBytes,
             ...(loreEnqueue
               ? {
-                  enqueue: async (id: string) => {
-                    await loreEnqueue(id);
+                  enqueue: async (id: string, job: 'build' | 'read') => {
+                    await loreEnqueue(id, job);
                     realtime?.watchLore?.(id);
                   },
                 }

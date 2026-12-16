@@ -3,7 +3,8 @@ import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 
-export type MediaKind = 'image' | 'pdf' | 'audio';
+/** `document` is a Word file kept for Lore Import's worker to read; `detectMedia` never returns it. */
+export type MediaKind = 'image' | 'pdf' | 'audio' | 'document';
 
 export interface DetectedMedia {
   kind: MediaKind;

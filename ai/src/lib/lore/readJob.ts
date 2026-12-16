@@ -1,0 +1,60 @@
+/**
+ * Lore Import's reading: turns a campaign's uploaded files into text, one source at a time. A file that cannot be read
+ * is that source's problem and nobody else's. A picture has no text and is kept for what it is.
+ */
+import type { JobHandler } from '../jobs/worker.js';
+import type { LoreReadStore, ReadResult, SourceFile } from './readStore.js';
+
+export const LORE_READ_JOB = 'lore-read';
+
+export interface LoreReadDeps {
+  store: LoreReadStore;
+  pdfText: (mediaId: string) => Promise<string>;
+  docxText: (mediaId: string) => Promise<string>;
+  log?: (message: string) => void;
+}
+
+/** The most text kept from one file, in characters: a long book, and a bound on what one row holds. */
+const MAX_TEXT_CHARS = 2_000_000;
+
+function textResult(raw: string): ReadResult {
+  const text = raw
+    .replace(/\r\n?|\f/g, '\n')
+    .replaceAll('\u0000', '')
+    .slice(0, MAX_TEXT_CHARS)
+    .trim();
+  return text === '' ? { status: 'no-text' } : { status: 'ready', text };
+}
+
+export function createLoreReadHandler(deps: LoreReadDeps): JobHandler {
+  async function read(file: SourceFile): Promise<ReadResult> {
+    if (file.kind === 'image') return { status: 'no-text' };
+    if (!file.mediaId) throw new Error('the file is gone');
+    if (file.kind === 'pdf') return textResult(await deps.pdfText(file.mediaId));
+    if (file.kind === 'docx') return textResult(await deps.docxText(file.mediaId));
+    throw new Error(`nothing here reads ${file.kind}`);
+  }
+
+  return {
+    run: async (job) => {
+      if (!job.campaignId) return;
+      for (const file of await deps.store.waiting(job.campaignId)) {
+        let result: ReadResult;
+        try {
+          result = await read(file);
+        } catch (error) {
+          deps.log?.(
+            `${job.campaignId}: a ${file.kind} source could not be read: ${String(error)}`,
+          );
+          result = { status: 'failed' };
+        }
+        await deps.store.finish(file.id, result);
+      }
+    },
+    onGiveUp: async (job) => {
+      if (!job.campaignId) return;
+      for (const file of await deps.store.waiting(job.campaignId))
+        await deps.store.finish(file.id, { status: 'failed' });
+    },
+  };
+}

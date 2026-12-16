@@ -10,9 +10,9 @@ import {
 import { MAX_CAMPAIGN_HANDOUT_BYTES } from '../../consts/index.js';
 import type { User } from '../../types/index.js';
 import { DomainError } from '../errors.js';
-import type { MediaStorage } from '../media/mediaStorage.js';
+import { detectMedia, type DetectedMedia, type MediaStorage } from '../media/mediaStorage.js';
 import type { Store } from '../store/store.js';
-import type { TableStore } from '../table/tableStore.js';
+import type { MediaFile, TableStore } from '../table/tableStore.js';
 import type { LoreSourceRecord, LoreStore } from './loreStore.js';
 
 export interface LoreServiceDeps {
@@ -22,10 +22,41 @@ export interface LoreServiceDeps {
   media: MediaStorage | undefined;
   /** The largest single file, in bytes (the operator's `GM_NOTES_MAX_MB`). */
   maxFileBytes: number;
-  /** Queues the worker's build of a campaign. Absent on a server with no database, where nothing could run it. */
-  enqueue?: (campaignId: string) => Promise<void>;
+  /**
+   * Queues work for the worker on a campaign: a build, or reading uploaded files. Absent on a server with no database,
+   * where nothing could run it.
+   */
+  enqueue?: (campaignId: string, job: LoreJob) => Promise<void>;
   now?: () => number;
   newId?: () => string;
+}
+
+export type LoreJob = 'build' | 'read';
+
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const EXTENSIONS: Record<string, LoreSource['kind']> = {
+  docx: 'docx',
+  pdf: 'pdf',
+  png: 'image',
+  jpg: 'image',
+  jpeg: 'image',
+  gif: 'image',
+  webp: 'image',
+};
+
+/** What a file's first bytes say it is, when that agrees with its extension. */
+function detectSource(
+  kind: LoreSource['kind'],
+  bytes: Buffer,
+):
+  | Omit<MediaFile, 'id' | 'ownerId' | 'bytes' | 'sha256' | 'originalName' | 'createdAt'>
+  | undefined {
+  if (kind === 'docx')
+    return bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))
+      ? { kind: 'document', mime: DOCX_MIME }
+      : undefined;
+  const found: DetectedMedia | undefined = detectMedia(bytes);
+  return found?.kind === kind ? found : undefined;
 }
 
 export const sha256 = (value: string | Buffer): string =>
@@ -86,7 +117,7 @@ export class LoreService {
       const build: LoreBuild = { id: this.newId(), status: 'queued', done: 0, total: 0 };
       await lore.putBuild(campaignId, build);
       try {
-        await enqueue(campaignId);
+        await enqueue(campaignId, 'build');
       } catch (error) {
         await lore.putBuild(campaignId, { ...build, status: 'failed' });
         throw error;
@@ -116,9 +147,15 @@ export class LoreService {
     if (input.bytes.length > this.deps.maxFileBytes)
       throw new DomainError('too_large', 'that file is larger than this server allows');
     const dot = input.name.lastIndexOf('.');
-    const kind = TEXT_KINDS[input.name.slice(dot + 1).toLowerCase()];
-    if (dot === -1 || !kind)
-      throw new DomainError('unsupported_media', 'sources are text (.txt) and Markdown (.md)');
+    const extension = dot === -1 ? '' : input.name.slice(dot + 1).toLowerCase();
+    const binary = EXTENSIONS[extension];
+    if (binary) return this.locked(campaignId, () => this.store(user, campaignId, binary, input));
+    const kind = TEXT_KINDS[extension];
+    if (!kind)
+      throw new DomainError(
+        'unsupported_media',
+        'sources are text, Markdown, Word (.docx), PDFs and pictures',
+      );
     let decoded: string;
     try {
       decoded = new TextDecoder('utf-8', { fatal: true }).decode(input.bytes);
@@ -126,6 +163,64 @@ export class LoreService {
       throw new DomainError('unsupported_media', 'that file is not text this server can read');
     }
     return this.insert(campaignId, kind, input.name.slice(0, dot), cleanText(decoded));
+  }
+
+  /** A file the worker reads: kept as media, listed as `reading` until it has been looked at. */
+  private async store(
+    user: User,
+    campaignId: string,
+    kind: LoreSource['kind'],
+    input: { bytes: Buffer; name: string },
+  ): Promise<LoreSource> {
+    const { media, table, lore, enqueue } = this.deps;
+    if (!media || !enqueue)
+      throw new DomainError('conflict', 'this server cannot keep files for Lore Import');
+    const detected = detectSource(kind, input.bytes);
+    if (!detected)
+      throw new DomainError('unsupported_media', 'that file is not what its name says it is');
+    if ((await lore.listSources(campaignId)).length >= MAX_SOURCES)
+      throw new DomainError('too_large', `a campaign holds at most ${MAX_SOURCES} sources`);
+    await this.requireRoom(campaignId, input.bytes.length);
+    const at = this.now();
+    const file: MediaFile = {
+      ...detected,
+      id: this.newId(),
+      ownerId: user.id,
+      bytes: input.bytes.length,
+      sha256: sha256(input.bytes),
+      originalName: input.name.slice(0, 200),
+      createdAt: at,
+    };
+    const record: LoreSourceRecord = {
+      id: this.newId(),
+      campaignId,
+      title: cleanTitle(input.name.slice(0, input.name.lastIndexOf('.'))),
+      kind,
+      status: 'reading',
+      text: null,
+      mediaId: file.id,
+      contentHash: file.sha256,
+      builtHash: null,
+      createdAt: at,
+      updatedAt: at,
+    };
+    await media.put(file.id, input.bytes);
+    try {
+      await table.putMedia(file);
+      await lore.putSource(record);
+    } catch (error) {
+      await media.delete(file.id).catch(() => undefined);
+      await table.deleteMedia(file.id).catch(() => undefined);
+      throw error;
+    }
+    try {
+      await enqueue(campaignId, 'read');
+    } catch {
+      const failed = { ...record, status: 'failed' as const };
+      await lore.putSource(failed);
+      return view(failed);
+    }
+    return view(record);
   }
 
   async read(

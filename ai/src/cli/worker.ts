@@ -38,7 +38,7 @@ import {
   SCRIBE_SAMPLING,
   type Sampling,
 } from '../consts/index.js';
-import { rmdir, unlink } from 'node:fs/promises';
+import { readFile, rmdir, unlink } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import path from 'node:path';
 
@@ -76,6 +76,9 @@ import { createTitleTaleHandler, TITLE_TALE_JOB } from '../lib/records/titleJob.
 import { createQuietGate } from '../lib/records/quietGate.js';
 import { createLoreBuildHandler, LORE_BUILD_JOB } from '../lib/lore/buildJob.js';
 import { PostgresLoreBuildStore } from '../lib/lore/postgresStore.js';
+import { docxText } from '../lib/lore/docx.js';
+import { createLoreReadHandler, LORE_READ_JOB } from '../lib/lore/readJob.js';
+import { PostgresLoreReadStore } from '../lib/lore/readStore.js';
 import { buildJobProviders } from '../lib/providers/fromSettings.js';
 import {
   createIndexingEmbedder,
@@ -364,6 +367,17 @@ async function main(): Promise<void> {
     gate: createQuietGate({ records, log }),
     log,
   });
+  const mediaFile = (mediaId: string): string => {
+    if (!mediaDir || !/^[0-9a-f-]{36}$/i.test(mediaId))
+      throw new Error('MEDIA_DIR is not set for the worker');
+    return path.join(mediaDir, mediaId);
+  };
+  const loreRead = createLoreReadHandler({
+    store: new PostgresLoreReadStore(pool),
+    pdfText: async (mediaId) => pdfText(mediaFile(mediaId)),
+    docxText: async (mediaId) => docxText(await readFile(mediaFile(mediaId))),
+    log,
+  });
   const workerId = resolveWorkerId(process.env, hostname());
   const options = {
     queue,
@@ -375,6 +389,7 @@ async function main(): Promise<void> {
       [INDEX_FILES_JOB]: indexPassages,
       [INDEX_TALES_JOB]: indexPassages,
       [LORE_BUILD_JOB]: loreBuild,
+      [LORE_READ_JOB]: loreRead,
       [PURGE_RECORDING_JOB]: purge,
       [DELETE_RECORDING_JOB]: removeRecording,
     },

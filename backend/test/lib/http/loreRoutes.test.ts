@@ -45,6 +45,7 @@ let alice: { token: string };
 let campaign: string;
 let other: string;
 let queued: string[];
+let reads: string[];
 
 async function call(method: string, path: string, token?: string, body?: unknown, raw?: Buffer) {
   const response = await fetch(`${base}${path}`, {
@@ -79,6 +80,7 @@ async function person(name: string) {
 
 async function start(ai = true) {
   queued = [];
+  reads = [];
   const store = await backend.reset();
   table =
     backend.kind === 'postgres' ? new PostgresTableStore(backend.pool!) : new MemoryTableStore();
@@ -89,7 +91,8 @@ async function start(ai = true) {
     table,
     lore,
     media: new MemoryMediaStorage(),
-    loreEnqueue: async (campaignId: string) => void queued.push(campaignId),
+    loreEnqueue: async (campaignId: string, job: 'build' | 'read') =>
+      void (job === 'build' ? queued : reads).push(campaignId),
   });
   await new Promise<void>((resolve) => {
     server = app.listen(0, '127.0.0.1', resolve);
@@ -266,6 +269,49 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       const { id } = (await paste()).body.source;
       expect((await call('DELETE', `${root()}/sources/${id}`, dm.token)).status).toBe(204);
       expect((await call('GET', root(), dm.token)).body.sources).toEqual([]);
+    });
+  });
+
+  describe('files the worker reads', () => {
+    beforeEach(() => start());
+    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4]);
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+
+    it.each([
+      ['Lore.docx', zip, 'docx'],
+      ['Gazetteer.pdf', Buffer.from('%PDF-1.4 hello'), 'pdf'],
+      ['harbour-map.png', png, 'image'],
+    ])('takes %s as a source to be read, and queues the reading', async (name, bytes, kind) => {
+      const res = await file(name, bytes);
+      expect(res.status).toBe(201);
+      expect(res.body.source).toMatchObject({ kind, status: 'reading', built: false });
+      expect(reads).toEqual([campaign]);
+    });
+
+    it.each([
+      ['Lore.docx', Buffer.from('not a zip')],
+      ['Gazetteer.pdf', Buffer.from('not a pdf')],
+      ['map.png', Buffer.from('<svg></svg>')],
+      ['old.doc', zip],
+    ])('refuses %s when it is not what it says', async (name, bytes) => {
+      expect((await file(name, bytes)).status).toBe(415);
+      expect(reads).toEqual([]);
+    });
+
+    it('counts the file against the campaign’s storage', async () => {
+      const spy = vi
+        .spyOn(table, 'campaignHandoutBytes')
+        .mockResolvedValue(MAX_CAMPAIGN_HANDOUT_BYTES - 4);
+      expect((await file('Lore.docx', zip)).status).toBe(413);
+      spy.mockRestore();
+    });
+
+    it('takes the stored file with it when the source is deleted', async () => {
+      const { id } = (await file('Lore.docx', zip)).body.source;
+      const mediaId = (await lore.getSource(id))!.mediaId!;
+      expect(await table.getMedia(mediaId)).toBeDefined();
+      expect((await call('DELETE', `${root()}/sources/${id}`, dm.token)).status).toBe(204);
+      expect(await table.getMedia(mediaId)).toBeUndefined();
     });
   });
 
