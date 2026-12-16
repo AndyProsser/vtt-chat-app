@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-16
+
+Lore Import: bring the notes you already have into your campaign. Update the server first, then the apps follow by
+themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
+
 ### Added
 
 - **A server can have the AI without recording.** `get.sh --ai` (or `--ai-remote` for models on another machine) runs
@@ -35,6 +40,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
   while the session is recorded, with a slash through the dot when you are muted. It used to show green outside a call,
   amber for muted, and nothing for mute while recording. `vtt-chat-app --status` reports the same thing in a new `state`
   field, for a Stream Deck button.
+
+### Known limits
+
+- Lore Import needs the AI switched on for the server. How good the suggestions are depends on the model; that is why
+  everything except plainly named, new people and places waits for you to accept it.
+- A scanned PDF has no text to read, and nothing reads the words in a picture. Both can still be kept as sources.
+- A narration is transcribed by the server's Whisper: on a small CPU that takes a while, and names are often misheard.
+  You can correct the transcript before you press Build.
+- **Record** needs the microphone to itself: mute or leave voice first. There is no recording from the web app.
 
 ## [0.9.0] - 2026-12-16
 
