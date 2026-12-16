@@ -106,6 +106,18 @@ Re-read minutes later, after Andy set him to 0 HP and rolled two successful save
 - **D&D Beyond did not add Unconscious (id 15) at 0 HP.** "Down" must come from current HP and `deathSaves`, never from
   the conditions list.
 
+A second sheet, 150276899 (Sorcerer 5 with magic items and feat spells), for spent resources:
+
+- **Limited uses live in three places:** `actions.*[].limitedUse` (Sorcery Points 5, Innate Sorcery 2),
+  `inventory[].limitedUse` (Wand of Fireballs, 6 of 7 charges used) and `spells.*[].limitedUse` (Misty Step from a feat,
+  once per long rest). Read all three. Skip `maxUses: 0` (spells cast on an item's charges, already counted on the item).
+- **`spellSlots[].available` is 0 even for a caster; only `used` is real.** The maximum comes from
+  `classes[].definition.spellRules.levelSpellSlots[level]` (`[4, 3, 2, ...]` here). Multiclass casters need the combined
+  table; until that is built, report slots used without a maximum.
+- **Consumables** (`resetType: "Consumable"`, potions and scrolls) are inventory, not a resource: leave them out.
+- **Spent means spent this session:** compare start to end. The wand may have sat at 6/7 for weeks, and reporting it as
+  non-default would repeat it every session. An item that _ended_ empty is still worth a line.
+
 ## Left to the builder
 
 Table and migration shape, HP band thresholds, the exact phrases, and how the notes view composes the state on.
