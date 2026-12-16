@@ -476,6 +476,15 @@ if (isEntryPoint) {
   }
   const app = createApp({
     lore,
+    ...(pool
+      ? {
+          loreEnqueue: async (campaignId: string) =>
+            void (await new PostgresJobQueue(pool).enqueue(
+              { kind: 'lore-build', campaignId },
+              Date.now(),
+            )),
+        }
+      : {}),
     config,
     store,
     ddb,

@@ -1,6 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 
-import { LORE_PASTE_MAX, type LoreOverview, type LoreSource } from '@vtt-chat-app/shared';
+import {
+  LORE_PASTE_MAX,
+  type LoreBuild,
+  type LoreOverview,
+  type LoreSource,
+} from '@vtt-chat-app/shared';
 
 import { MAX_CAMPAIGN_HANDOUT_BYTES } from '../../consts/index.js';
 import type { User } from '../../types/index.js';
@@ -17,6 +22,8 @@ export interface LoreServiceDeps {
   media: MediaStorage | undefined;
   /** The largest single file, in bytes (the operator's `GM_NOTES_MAX_MB`). */
   maxFileBytes: number;
+  /** Queues the worker's build of a campaign. Absent on a server with no database, where nothing could run it. */
+  enqueue?: (campaignId: string) => Promise<void>;
   now?: () => number;
   newId?: () => string;
 }
@@ -59,6 +66,33 @@ export class LoreService {
       this.deps.lore.listItems(campaignId, 'waiting'),
     ]);
     return { sources: sources.map(view), build, waiting: waiting.length };
+  }
+
+  async startBuild(user: User, campaignId: string): Promise<LoreBuild> {
+    await this.requireDm(user, campaignId);
+    const { enqueue, lore } = this.deps;
+    if (!enqueue) throw new DomainError('conflict', 'this server cannot run a build');
+    return this.locked(campaignId, async () => {
+      const latest = await lore.latestBuild(campaignId);
+      if (latest?.status === 'queued' || latest?.status === 'running')
+        throw new DomainError('conflict', 'a build is already running');
+      const [sources, waiting] = await Promise.all([
+        lore.listSources(campaignId),
+        lore.listItems(campaignId, 'waiting'),
+      ]);
+      const behind = new Set(waiting.flatMap((i) => i.sourceIds));
+      if (!sources.some((s) => s.status === 'ready' && (!view(s).built || behind.has(s.id))))
+        throw new DomainError('conflict', 'there is nothing new to build from');
+      const build: LoreBuild = { id: this.newId(), status: 'queued', done: 0, total: 0 };
+      await lore.putBuild(campaignId, build);
+      try {
+        await enqueue(campaignId);
+      } catch (error) {
+        await lore.putBuild(campaignId, { ...build, status: 'failed' });
+        throw error;
+      }
+      return build;
+    });
   }
 
   async addPaste(

@@ -44,6 +44,7 @@ let dm: { token: string };
 let alice: { token: string };
 let campaign: string;
 let other: string;
+let queued: string[];
 
 async function call(method: string, path: string, token?: string, body?: unknown, raw?: Buffer) {
   const response = await fetch(`${base}${path}`, {
@@ -77,6 +78,7 @@ async function person(name: string) {
 }
 
 async function start(ai = true) {
+  queued = [];
   const store = await backend.reset();
   table =
     backend.kind === 'postgres' ? new PostgresTableStore(backend.pool!) : new MemoryTableStore();
@@ -87,6 +89,7 @@ async function start(ai = true) {
     table,
     lore,
     media: new MemoryMediaStorage(),
+    loreEnqueue: async (campaignId: string) => void queued.push(campaignId),
   });
   await new Promise<void>((resolve) => {
     server = app.listen(0, '127.0.0.1', resolve);
@@ -263,6 +266,61 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       const { id } = (await paste()).body.source;
       expect((await call('DELETE', `${root()}/sources/${id}`, dm.token)).status).toBe(204);
       expect((await call('GET', root(), dm.token)).body.sources).toEqual([]);
+    });
+  });
+
+  describe('building and reviewing', () => {
+    beforeEach(() => start());
+    const build = () => call('POST', `${root()}/build`, dm.token);
+
+    it('queues a build of a new source, and refuses a second while it waits', async () => {
+      await paste();
+      const first = await build();
+      expect(first.status).toBe(202);
+      expect(first.body.build).toMatchObject({ status: 'queued', done: 0, total: 0 });
+      expect(queued).toEqual([campaign]);
+      expect((await build()).status).toBe(409);
+    });
+
+    it('refuses a build with nothing to read', async () => {
+      expect((await build()).status).toBe(409);
+      expect(queued).toEqual([]);
+    });
+
+    it('serves the waiting suggestions and takes an answer', async () => {
+      const { id: sourceId } = (await paste('x', 'Scribbles')).body.source;
+      const id = crypto.randomUUID();
+      await lore.insertItems([
+        {
+          id,
+          campaignId: campaign,
+          body: { kind: 'notes', section: 'Premise', before: '', after: 'A curse.', excerpts: [] },
+          sourceIds: [sourceId],
+          fingerprint: 'f',
+          state: 'waiting',
+          createdAt: 1,
+        },
+      ]);
+      expect((await call('GET', `${root()}/review`, dm.token)).body.items).toEqual([
+        expect.objectContaining({ id, kind: 'notes', outOfDate: false }),
+      ]);
+      expect(
+        (await call('POST', `${root()}/review/${id}`, dm.token, { answer: 'accept' })).status,
+      ).toBe(204);
+      expect((await call('GET', `/api/campaigns/${campaign}/gm/notes`, dm.token)).body.body).toBe(
+        '## Premise\nA curse.',
+      );
+      expect(
+        (await call('POST', `${root()}/review/${id}`, dm.token, { answer: 'skip' })).status,
+      ).toBe(409);
+    });
+
+    it.each([
+      ['POST', '/build', undefined],
+      ['GET', '/review', undefined],
+      ['POST', '/review/00000000-0000-4000-8000-000000000000', { answer: 'skip' }],
+    ])('refuses a player %s %s', async (method, path, body) => {
+      expect((await call(method, `${root()}${path}`, alice.token, body)).status).toBe(403);
     });
   });
 

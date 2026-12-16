@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
+import type { LoreReview } from '../lore/loreReview.js';
 import type { LoreService } from '../lore/loreService.js';
 import { checkFirst } from './checkFirst.js';
 import { authOf, requireAuth } from './middleware.js';
@@ -11,6 +12,7 @@ import { authOf, requireAuth } from './middleware.js';
 export interface LoreRouteDeps {
   accounts: AccountService;
   lore: LoreService;
+  review: LoreReview;
   /** The largest file, so the raw-body reader refuses more before it is buffered. */
   maxFileBytes: number;
 }
@@ -20,6 +22,10 @@ const JSON_LIMIT = LORE_PASTE_MAX * 6 + 1024;
 
 const pasteBody = z.object({ title: z.string().max(1000).optional(), text: z.string() });
 const patchBody = z.object({ title: z.string().max(1000).optional(), text: z.string().optional() });
+const answerBody = z.union([
+  z.object({ answer: z.literal('accept'), pick: z.number().int().min(0).max(100).optional() }),
+  z.object({ answer: z.literal('skip') }),
+]);
 const fileQuery = z.object({ name: z.string().max(300) });
 
 function param(value: string | string[] | undefined): string {
@@ -83,6 +89,28 @@ export function loreRoutes(deps: LoreRouteDeps): Router {
 
   router.delete('/sources/:sourceId', async (req, res) => {
     await lore.remove(authOf(res).user, campaign(req), param(req.params.sourceId));
+    res.status(204).end();
+  });
+
+  router.post('/build', async (req, res) => {
+    res.status(202).json({ build: await lore.startBuild(authOf(res).user, campaign(req)) });
+  });
+
+  router.get('/review', async (req, res) => {
+    res.json({ items: await deps.review.list(authOf(res).user, campaign(req)) });
+  });
+
+  router.post('/review/:itemId', json, async (req, res) => {
+    const body = answerBody.safeParse(req.body);
+    if (!body.success) throw new DomainError('invalid_input', 'say accept or skip');
+    const answer =
+      body.data.answer === 'skip'
+        ? body.data
+        : {
+            answer: body.data.answer,
+            ...(body.data.pick === undefined ? {} : { pick: body.data.pick }),
+          };
+    await deps.review.answer(authOf(res).user, campaign(req), param(req.params.itemId), answer);
     res.status(204).end();
   });
 

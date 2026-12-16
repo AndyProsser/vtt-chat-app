@@ -26,6 +26,7 @@ import { NoMailTransport, type MagicLinkSender } from './http/delivery.js';
 import { errorHandler, requireAuth } from './http/middleware.js';
 import { RateLimiter } from './http/rateLimit.js';
 import { loreRoutes } from './http/loreRoutes.js';
+import { LoreReview } from './lore/loreReview.js';
 import { LoreService } from './lore/loreService.js';
 import type { LoreStore } from './lore/loreStore.js';
 import { gmNotesRoutes } from './http/gmNotesRoutes.js';
@@ -82,6 +83,8 @@ export interface AppDeps {
   store: Store;
   /** Lore Import's tables. The routes are mounted only with this and `features.ai`. */
   lore?: LoreStore;
+  /** Queues a Lore Import build for the worker. */
+  loreEnqueue?: (campaignId: string) => Promise<void>;
   /** D&D Beyond character sync (link, sync now, unlink). Routes answer 'disabled' without it. */
   ddb?: DdbSyncService;
   /** The public status data at `/api/status`. */
@@ -187,6 +190,7 @@ export function createApp({
   usage,
   media,
   lore,
+  loreEnqueue,
   sounds,
   schedule,
   onNotified,
@@ -459,7 +463,15 @@ export function createApp({
         '/api/campaigns/:campaignId/lore',
         loreRoutes({
           accounts,
-          lore: new LoreService({ store, table, lore, media, maxFileBytes }),
+          lore: new LoreService({
+            store,
+            table,
+            lore,
+            media,
+            maxFileBytes,
+            ...(loreEnqueue ? { enqueue: loreEnqueue } : {}),
+          }),
+          review: new LoreReview({ lore, gm }),
           maxFileBytes,
         }),
       );
