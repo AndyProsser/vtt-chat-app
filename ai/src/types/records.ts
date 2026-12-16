@@ -30,6 +30,8 @@ export interface RecordingTrack {
 }
 
 export type RecordingEventName =
+  /** A step of the campaign timer (protocol 7; written from 0.9.2). */
+  | 'timer'
   | 'started'
   | 'paused'
   | 'resumed'

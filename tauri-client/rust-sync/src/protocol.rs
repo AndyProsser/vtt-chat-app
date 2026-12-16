@@ -193,6 +193,9 @@ pub fn is_table_frame(t: &str) -> bool {
             // Recall's state and lore imports (0.8.0, protocol 6 rows 3 and 5): sent to the DM only.
             | "recall.state"
             | "lore.state"
+            // Declared in 0.9.0 (protocol 7): the campaign timer (0.9.2) and whether an AI helper is connected (0.9.4).
+            | "timer.state"
+            | "bridge.state"
             // Nobody left connected after the game (0.8.1).
             | "table.rules"
             | "table.hangup"

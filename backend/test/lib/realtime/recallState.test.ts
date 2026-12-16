@@ -156,3 +156,59 @@ describe('lore.state (row 5)', () => {
     expect(pat.of('lore.state')).toEqual([]);
   });
 });
+
+// Protocol 7, declared in 0.9.0 and first used by 0.9.2 (the timer) and 0.9.4 (the AI helper).
+describe('the timer on the wire', () => {
+  const running = {
+    id: 't1',
+    name: 'The Mountain Groans',
+    steps: 6,
+    step: 2,
+    sound: 'bell' as const,
+    intervalSec: 60,
+    paused: false,
+    nextTickAt: 1000,
+  };
+
+  it('is null on everyone’s snapshot', async () => {
+    expect((await join('d', 'dm')).of('snapshot')[0].timer).toBeNull();
+    expect((await join('p', 'pat')).of('snapshot')[0].timer).toBeNull();
+  });
+
+  it('gives the DM the clock and a player only the name and the steps', async () => {
+    const dm = await join('d', 'dm');
+    const pat = await join('p', 'pat');
+    hub.announceTimer(campaignId, running, true);
+    await settle(20);
+    expect(dm.of('timer.state')).toEqual([{ campaignId, timer: running, cue: true }]);
+    expect(pat.of('timer.state')).toEqual([
+      {
+        campaignId,
+        timer: { id: 't1', name: 'The Mountain Groans', steps: 6, step: 2, sound: 'bell' },
+        cue: true,
+      },
+    ]);
+  });
+
+  it('says when the timer has gone', async () => {
+    const pat = await join('p', 'pat');
+    hub.announceTimer(campaignId, null, false);
+    await settle(20);
+    expect(pat.of('timer.state')).toEqual([{ campaignId, timer: null, cue: false }]);
+  });
+});
+
+describe('the AI helper on the wire', () => {
+  it('is off on the snapshot', async () => {
+    expect((await join('p', 'pat')).of('snapshot')[0].aiHelper).toBe(false);
+  });
+
+  it('tells the whole table when one connects', async () => {
+    const dm = await join('d', 'dm');
+    const pat = await join('p', 'pat');
+    hub.announceBridgeState(campaignId, true);
+    await settle(20);
+    expect(dm.of('bridge.state')).toEqual([{ campaignId, connected: true }]);
+    expect(pat.of('bridge.state')).toEqual([{ campaignId, connected: true }]);
+  });
+});

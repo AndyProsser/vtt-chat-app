@@ -1,4 +1,4 @@
-import type { LoreStateEvent } from '@vtt-chat-app/shared';
+import type { LoreStateEvent, BridgeStateEvent, TimerDm, TimerPublic } from '@vtt-chat-app/shared';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -1429,6 +1429,40 @@ export class Hub {
       );
   }
 
+  /**
+   * The campaign timer changed (protocol 7). The DM gets the clock; a player gets the name and the steps, never a
+   * time. Nothing calls this until 0.9.2.
+   */
+  announceTimer(campaignId: string, timer: TimerDm | null, cue: boolean): void {
+    void this.dmUserIds(campaignId)
+      .then((dms) => {
+        const isDm = (state: ConnState) => state.auth != null && dms.has(state.auth.user.id);
+        const shown: TimerPublic | null = timer && {
+          id: timer.id,
+          name: timer.name,
+          steps: timer.steps,
+          step: timer.step,
+          sound: timer.sound,
+        };
+        this.broadcast(campaignId, 'timer.state', { campaignId, timer, cue }, { only: isDm });
+        this.broadcast(
+          campaignId,
+          'timer.state',
+          { campaignId, timer: shown, cue },
+          { only: (state) => !isDm(state) },
+        );
+      })
+      .catch((error: unknown) => console.error('[realtime] could not announce the timer', error));
+  }
+
+  /** An AI helper connected or left (protocol 7): the whole table is told. Nothing calls this until 0.9.4. */
+  announceBridgeState(campaignId: string, connected: boolean): void {
+    this.broadcast(campaignId, 'bridge.state', {
+      campaignId,
+      connected,
+    } satisfies BridgeStateEvent);
+  }
+
   // ---- Recall's state (row 3) ----
 
   /** Campaigns whose Recall is still learning while their DM is connected: looked at again until it is not. */
@@ -1587,6 +1621,9 @@ export class Hub {
             await this.options.schedule.listNotifications(viewerId, { unreadOnly: true, limit: 50 })
           ).map(notificationView)
         : [],
+      // Protocol 7: no timer until 0.9.2 and no AI helper until 0.9.4.
+      timer: null,
+      aiHelper: false,
       // Only this viewer's own whispers; never part of the shared stream.
       recentWhispers: await this.recentWhispers(campaignId, viewerId),
     };

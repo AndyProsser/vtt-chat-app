@@ -427,3 +427,9 @@ fn the_end_of_session_frames_pass_both_ways() {
     assert_eq!(sent["t"], "table.hangup");
     assert_eq!(sent["d"], json!({ "campaignId": "c1" }));
 }
+
+#[test]
+fn the_timer_and_the_ai_helper_reach_the_app() {
+    assert!(is_table_frame("timer.state"));
+    assert!(is_table_frame("bridge.state"));
+}
