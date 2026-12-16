@@ -25,11 +25,7 @@ export function UpdateBanner() {
         disabled={busy === 'installing'}
         onClick={() => void install()}
       >
-        {busy === 'installing'
-          ? 'Installing…'
-          : canInstall
-            ? 'Restart to update'
-            : 'Download update'}
+        {busy === 'installing' ? 'Updating…' : canInstall ? 'Restart to update' : 'Download update'}
       </button>
       <button type="button" className="vtt-pill" onClick={() => setDismissed(available.version)}>
         Later

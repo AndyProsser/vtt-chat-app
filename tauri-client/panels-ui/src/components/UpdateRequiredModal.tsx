@@ -65,7 +65,7 @@ export function UpdateRequiredModal() {
           )}
           {fixable && available && (
             <Button disabled={installing} onClick={() => void install()}>
-              {installing ? 'Installing…' : canInstall ? 'Update now' : 'Open download page'}
+              {installing ? 'Updating…' : canInstall ? 'Update now' : 'Open download page'}
             </Button>
           )}
         </div>

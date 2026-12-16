@@ -51,8 +51,16 @@ export function AppSection() {
               {update.busy === 'checking' ? 'Checking…' : 'Check for updates'}
             </Button>
             {update.available && (
-              <Button size="1" onClick={() => void update.install()}>
-                {update.canInstall ? 'Restart to update' : 'Download update'}
+              <Button
+                size="1"
+                disabled={update.busy === 'installing'}
+                onClick={() => void update.install()}
+              >
+                {update.busy === 'installing'
+                  ? 'Updating…'
+                  : update.canInstall
+                    ? 'Restart to update'
+                    : 'Download update'}
               </Button>
             )}
           </Flex>
