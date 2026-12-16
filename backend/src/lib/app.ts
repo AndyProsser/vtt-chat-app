@@ -25,6 +25,9 @@ import { campaignRoutes } from './http/campaignRoutes.js';
 import { NoMailTransport, type MagicLinkSender } from './http/delivery.js';
 import { errorHandler, requireAuth } from './http/middleware.js';
 import { RateLimiter } from './http/rateLimit.js';
+import { loreRoutes } from './http/loreRoutes.js';
+import { LoreService } from './lore/loreService.js';
+import type { LoreStore } from './lore/loreStore.js';
 import { gmNotesRoutes } from './http/gmNotesRoutes.js';
 import { handoutRoutes } from './http/handoutRoutes.js';
 import { welcomeRoutes } from './http/welcomeRoutes.js';
@@ -77,6 +80,8 @@ export interface AppDeps {
   /** Server dev mode: a DM may delete a session of any length (with the app's dev builds on too). */
   devMode?: boolean;
   store: Store;
+  /** Lore Import's tables. The routes are mounted only with this and `features.ai`. */
+  lore?: LoreStore;
   /** D&D Beyond character sync (link, sync now, unlink). Routes answer 'disabled' without it. */
   ddb?: DdbSyncService;
   /** The public status data at `/api/status`. */
@@ -181,6 +186,7 @@ export function createApp({
   search,
   usage,
   media,
+  lore,
   sounds,
   schedule,
   onNotified,
@@ -218,8 +224,11 @@ export function createApp({
   });
   // The DM's notes page reads its own, larger JSON body (gmNotesRoutes.ts); everything else stays small.
   const smallJson = express.json({ limit: '100kb' });
+  // So does Lore Import: a paste is large, and nobody but the DM gets a body read at all (loreRoutes.ts).
   app.use((req, res, next) =>
-    /^\/api\/campaigns\/[^/]+\/gm\/notes$/.test(req.path) ? next() : smallJson(req, res, next),
+    /^\/api\/campaigns\/[^/]+\/(gm\/notes$|lore(\/|$))/i.test(req.path)
+      ? next()
+      : smallJson(req, res, next),
   );
 
   app.get('/api/health', (_req, res) => {
@@ -445,6 +454,16 @@ export function createApp({
         : {}),
     });
     app.use('/api/campaigns/:campaignId/gm', gmNotesRoutes({ accounts, gm, maxFileBytes }));
+    if (lore && (config.features ?? ALL_FEATURES).ai) {
+      app.use(
+        '/api/campaigns/:campaignId/lore',
+        loreRoutes({
+          accounts,
+          lore: new LoreService({ store, table, lore, media, maxFileBytes }),
+          maxFileBytes,
+        }),
+      );
+    }
     app.use(
       '/api/campaigns/:campaignId/handouts',
       handoutRoutes({

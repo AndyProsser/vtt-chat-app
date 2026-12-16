@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "e4fc6d79e7a982314f03bba1c937572a50445d8fd53e262e67e8127391643d72",
+  "hash": "645a4bbd4b387e3f9ba4e20f4940d12993af8bb64a2f2b069b9457aca4cf0544",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -79,6 +79,7 @@
       "app.ts USE /api/campaigns/:campaignId/gm",
       "app.ts USE /api/campaigns/:campaignId/handouts",
       "app.ts USE /api/campaigns/:campaignId/loot",
+      "app.ts USE /api/campaigns/:campaignId/lore",
       "app.ts USE /api/campaigns/:campaignId/recall",
       "app.ts USE /api/campaigns/:campaignId/recordings",
       "app.ts USE /api/campaigns/:campaignId/sessions",
@@ -188,6 +189,11 @@
       "http/lootRoutes.ts POST /prepared",
       "http/lootRoutes.ts POST /roll",
       "http/lootRoutes.ts POST /roll/reroll",
+      "http/loreRoutes.ts DELETE /sources/:sourceId",
+      "http/loreRoutes.ts GET /",
+      "http/loreRoutes.ts GET /sources/:sourceId",
+      "http/loreRoutes.ts PATCH /sources/:sourceId",
+      "http/loreRoutes.ts POST /sources",
       "http/oidcRoutes.ts GET /",
       "http/oidcRoutes.ts GET /callback",
       "http/recallRoutes.ts GET /",

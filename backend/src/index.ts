@@ -3,6 +3,7 @@ export * from './consts/index.js';
 export * from './lib/index.js';
 
 import { processingLocation } from '@vtt-chat-app/shared';
+import { MemoryLoreStore, PostgresLoreStore } from './lib/lore/loreStore.js';
 import { UsageCounter } from './lib/usage/usageCounter.js';
 import { PostgresUsageStore } from './lib/usage/usageStore.js';
 import { PostgresConsentStore } from './lib/recording/consentStore.js';
@@ -112,6 +113,7 @@ if (isEntryPoint) {
   }
   const records: RecordsStore = pool ? new PostgresRecordsStore(pool) : new MemoryRecordsStore();
   const table = pool ? new PostgresTableStore(pool) : new MemoryTableStore();
+  const lore = pool ? new PostgresLoreStore(pool) : new MemoryLoreStore();
   // Usage counters (0.8.2): kept for the operator, who switches them on (`usage.counters`); needs the database.
   const usage = pool
     ? new UsageCounter({
@@ -473,6 +475,7 @@ if (isEntryPoint) {
     setInterval(() => void digest.run().catch(digestFailed), 3_600_000).unref();
   }
   const app = createApp({
+    lore,
     config,
     store,
     ddb,

@@ -148,7 +148,8 @@ export class PostgresTableStore implements TableStore {
       `SELECT m.id FROM media_files m
         WHERE m.kind IN ('image', 'pdf') AND m.created_at < $1
           AND NOT EXISTS (SELECT 1 FROM handout_files f WHERE f.media_id = m.id)
-          AND NOT EXISTS (SELECT 1 FROM gm_note_files g WHERE g.media_id = m.id)`,
+          AND NOT EXISTS (SELECT 1 FROM gm_note_files g WHERE g.media_id = m.id)
+          AND NOT EXISTS (SELECT 1 FROM lore_sources l WHERE l.media_id = m.id)`,
       [olderThan],
     );
     return rows.map((r) => r.id);
@@ -170,6 +171,8 @@ export class PostgresTableStore implements TableStore {
             JOIN media_files m ON m.id = f.media_id WHERE h.campaign_id = $1)
        + (SELECT COALESCE(SUM(m.bytes), 0) FROM gm_note_files g
             JOIN media_files m ON m.id = g.media_id WHERE g.campaign_id = $1)
+       + (SELECT COALESCE(SUM(m.bytes), 0) FROM lore_sources l
+            JOIN media_files m ON m.id = l.media_id WHERE l.campaign_id = $1)
        )::bigint AS n`,
       [campaignId],
     );

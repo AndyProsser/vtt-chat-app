@@ -1,0 +1,221 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- tests inspect loosely-typed JSON bodies */
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { MAX_CAMPAIGN_HANDOUT_BYTES } from '../../../src/consts/index.js';
+import { createApp } from '../../../src/lib/app.js';
+import type { BackendConfig } from '../../../src/lib/config.js';
+import {
+  MemoryLoreStore,
+  PostgresLoreStore,
+  type LoreStore,
+} from '../../../src/lib/lore/loreStore.js';
+import { MemoryMediaStorage } from '../../../src/lib/media/mediaStorage.js';
+import { openTestBackend } from '../../../src/lib/store/testing.js';
+import { MemoryTableStore } from '../../../src/lib/table/memoryTableStore.js';
+import { PostgresTableStore } from '../../../src/lib/table/postgresTableStore.js';
+import type { TableStore } from '../../../src/lib/table/tableStore.js';
+
+const backend = await openTestBackend();
+afterAll(() => backend.close());
+
+const config = (ai: boolean): BackendConfig => ({
+  port: 0,
+  liveKitUrl: 'ws://lk.test',
+  liveKitApiKey: 'k',
+  liveKitApiSecret: 's',
+  databaseUrl: undefined,
+  valkeyUrl: undefined,
+  recordingsDir: undefined,
+  mediaDir: undefined,
+  liveKitApiUrl: 'http://lk.test',
+  webDir: undefined,
+  clientDownloads: {},
+  features: { ai, recording: ai, bridge: false, playerMap: false },
+});
+
+let server: Server;
+let base: string;
+let table: TableStore;
+let lore: LoreStore;
+let dm: { token: string };
+let alice: { token: string };
+let campaign: string;
+let other: string;
+
+async function call(method: string, path: string, token?: string, body?: unknown, raw?: Buffer) {
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers: {
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(raw ? { 'Content-Type': 'application/octet-stream' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    ...(raw
+      ? { body: new Uint8Array(raw) }
+      : body !== undefined
+        ? { body: JSON.stringify(body) }
+        : {}),
+  });
+  const text = await response.text();
+  return {
+    status: response.status,
+    body: (response.headers.get('content-type') ?? '').includes('json') ? JSON.parse(text) : null,
+  } as { status: number; body: any };
+}
+
+async function person(name: string) {
+  const { body } = await call('POST', '/api/auth/register', undefined, {
+    email: `${name}@example.com`,
+    displayName: name,
+    password: 'correct horse battery',
+    acceptedConsentVersion: '1',
+  });
+  return { token: body.sessionToken as string };
+}
+
+async function start(ai = true) {
+  const store = await backend.reset();
+  table =
+    backend.kind === 'postgres' ? new PostgresTableStore(backend.pool!) : new MemoryTableStore();
+  lore = backend.kind === 'postgres' ? new PostgresLoreStore(backend.pool!) : new MemoryLoreStore();
+  const app = createApp({
+    config: config(ai),
+    store,
+    table,
+    lore,
+    media: new MemoryMediaStorage(),
+  });
+  await new Promise<void>((resolve) => {
+    server = app.listen(0, '127.0.0.1', resolve);
+  });
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  dm = await person('dm');
+  alice = await person('alice');
+  campaign = (await call('POST', '/api/campaigns', dm.token, { name: 'A' })).body.campaign.id;
+  other = (await call('POST', '/api/campaigns', dm.token, { name: 'B' })).body.campaign.id;
+  const { code } = (await call('POST', `/api/campaigns/${campaign}/invites`, dm.token, {})).body;
+  await call('POST', '/api/campaigns/join', alice.token, { code });
+}
+
+afterEach(() => new Promise<void>((resolve) => void server.close(() => resolve())));
+
+const root = (c = campaign) => `/api/campaigns/${c}/lore`;
+const paste = (text = 'Greywick is cursed.', title?: string) =>
+  call('POST', `${root()}/sources`, dm.token, { text, ...(title ? { title } : {}) });
+const file = (name: string, bytes: Buffer | string) =>
+  call('POST', `${root()}/sources?name=${name}`, dm.token, undefined, Buffer.from(bytes));
+
+describe(`Lore Import sources (${backend.kind})`, () => {
+  describe('on a server with AI', () => {
+    beforeEach(() => start());
+
+    it('starts empty', async () => {
+      expect((await call('GET', root(), dm.token)).body).toEqual({
+        sources: [],
+        build: null,
+        waiting: 0,
+      });
+    });
+
+    it.each([
+      ['GET', '', undefined],
+      ['POST', '/sources', { text: 'hi' }],
+      ['GET', '/sources/00000000-0000-4000-8000-000000000000', undefined],
+      ['PATCH', '/sources/00000000-0000-4000-8000-000000000000', { text: 'hi' }],
+      ['DELETE', '/sources/00000000-0000-4000-8000-000000000000', undefined],
+    ])('refuses a player %s %s', async (method, path, body) => {
+      expect((await call(method, `${root()}${path}`, alice.token, body)).status).toBe(403);
+    });
+
+    it('refuses a player before reading a body that is over the limit', async () => {
+      const huge = { text: 'x'.repeat(2_000_000) };
+      expect((await call('POST', `${root()}/sources`, alice.token, huge)).status).toBe(403);
+    });
+
+    it('keeps a paste, ready, and gives its text back', async () => {
+      const made = await paste('Greywick is cursed.', 'Scribbles');
+      expect(made.status).toBe(201);
+      expect(made.body.source).toMatchObject({
+        title: 'Scribbles',
+        kind: 'paste',
+        status: 'ready',
+        built: false,
+      });
+      expect(
+        (await call('GET', `${root()}/sources/${made.body.source.id}`, dm.token)).body.text,
+      ).toBe('Greywick is cursed.');
+    });
+
+    it('takes a paste of the full 200,000 characters, and not one more', async () => {
+      expect((await paste('x'.repeat(200_000))).status).toBe(201);
+      expect((await paste('x'.repeat(200_001))).status).toBe(413);
+    });
+
+    it('refuses a paste with nothing in it', async () => {
+      expect((await paste('   \n ')).status).toBe(400);
+    });
+
+    it('does not find another campaign’s source', async () => {
+      const { id } = (await paste()).body.source;
+      expect((await call('GET', `${root(other)}/sources/${id}`, dm.token)).status).toBe(404);
+      expect((await call('DELETE', `${root(other)}/sources/${id}`, dm.token)).status).toBe(404);
+    });
+
+    it.each([
+      ['scribbles.md', 'markdown', 'scribbles'],
+      ['journal.txt', 'text', 'journal'],
+    ])('reads %s', async (name, kind, title) => {
+      const made = await file(name, 'The harbour freezes.');
+      expect(made.status).toBe(201);
+      expect(made.body.source).toMatchObject({ kind, title, status: 'ready' });
+    });
+
+    it('refuses the old .doc', async () => {
+      expect((await file('old.doc', 'anything')).status).toBe(415);
+    });
+
+    it('refuses a .txt that is not text', async () => {
+      expect((await file('a.txt', Buffer.from([0xff, 0xfe, 0xfd, 0xc0]))).status).toBe(415);
+    });
+
+    it('refuses a file that would take the campaign past its storage', async () => {
+      const spy = vi
+        .spyOn(table, 'campaignHandoutBytes')
+        .mockResolvedValue(MAX_CAMPAIGN_HANDOUT_BYTES);
+      expect((await file('a.txt', 'one more')).status).toBe(413);
+      spy.mockRestore();
+    });
+
+    it('new text makes a built source unbuilt, and a new title alone does not', async () => {
+      const { id } = (await paste()).body.source;
+      const stored = (await lore.getSource(id))!;
+      await lore.putSource({ ...stored, builtHash: stored.contentHash });
+
+      const renamed = await call('PATCH', `${root()}/sources/${id}`, dm.token, {
+        title: 'Harbour',
+      });
+      expect(renamed.body.source).toMatchObject({ title: 'Harbour', built: true });
+      const edited = await call('PATCH', `${root()}/sources/${id}`, dm.token, {
+        text: 'It thawed.',
+      });
+      expect(edited.body.source).toMatchObject({ title: 'Harbour', built: false });
+    });
+
+    it('deletes a source', async () => {
+      const { id } = (await paste()).body.source;
+      expect((await call('DELETE', `${root()}/sources/${id}`, dm.token)).status).toBe(204);
+      expect((await call('GET', root(), dm.token)).body.sources).toEqual([]);
+    });
+  });
+
+  describe('on a server without AI', () => {
+    beforeEach(() => start(false));
+
+    it('has no Lore Import at all', async () => {
+      expect((await call('GET', root(), dm.token)).status).toBe(404);
+    });
+  });
+});
