@@ -1,0 +1,84 @@
+# Character state at the start and end of a session
+
+**Status:** design approved by Andy, 2026-12-16. Nothing built; no implementation plan yet.
+
+## Why
+
+The audio tells us what happened but is poor at where everyone ended up: "he's poisoned and on 4 HP" is often never
+said out loud. A linked D&D Beyond sheet probably already holds it, in the public response we fetch today. Reading it
+when a recording starts and stops gives the summaries that state, and what changed between sessions ("level 6 now,
+healed, no longer poisoned").
+
+## Goals, non-goals, anti-goals
+
+- **Goals:** exact state for the DM (scribe's notes and DM brief); a story-shaped hint the tale _may_ use.
+- **Non-goals:** the DDB Game Log, any DDB login or cookie, monster or token conditions, live HP or condition badges,
+  polling during a session, spell slots.
+- **Anti-goals:** a stat or a number from a sheet appearing in a tale. Start or stop of a recording waiting on, or
+  failing because of, D&D Beyond. New work for the DM.
+
+## Approaches
+
+|       | Approach                                                         | Trade-off                                                              |
+| ----- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| A     | Put the numbers in the notes, tell the bard not to say them      | Least code; a small model will leak them                               |
+| **B** | **Keep the state separate and word it in code, once per reader** | **A small mapping function and a table; the bard never sees a number** |
+| C     | Scribe and brief only                                            | No leak risk; loses the best case, where nobody said it aloud          |
+
+**Andy picked B** (2026-12-16): scribe and DM brief only, and the tale picks it up if it fits the story. "If Thrain is
+on 4 of 48 HP, then the bard should only mention that Thrain looks like he's been through hell."
+
+## Design
+
+```mermaid
+flowchart TD
+  start[Recording starts] -->|fire and forget| snap[Sync linked active characters<br/>save snapshot]
+  stop[Recording stops] -->|fire and forget, no delay| snap
+  snap --> db[(character snapshots<br/>per recording, start / end)]
+  db --> diff[Compare: last session's end,<br/>this start, this end]
+  diff --> exact[Exact wording<br/>4/48 HP, poisoned]
+  diff --> story[Story wording, no digits<br/>battered, sick with poison]
+  exact --> notes[Scribe's notes view<br/>joined on for the DM]
+  exact --> brief[DM brief<br/>appended after it is written]
+  story --> bard[Session and character tales<br/>optional hint in the prompt]
+```
+
+- **Parse** `conditions`, `removedHitPoints`, `temporaryHitPoints` and `deathSaves` in `ddb/`.
+- **Snapshot** level, current/max/temp HP, conditions and death saves for each linked character, in a new table keyed by
+  recording, character and `start`/`end`, deleted with the recording. Pause and resume take none. A reprocess uses the
+  stored snapshots and never re-reads the sheet.
+- **Report only what says something:** a change, or a non-default value. A full-health, unchanged character produces no
+  line, because many players track HP on paper.
+- **Story wording** comes from a pure function: HP bands (hurt / battered / barely standing / down), conditions as
+  phrases, a level-up as "seems more capable than when last seen". No digits, no "HP", no "level". A character's tale
+  gets only that character's line. Chapter tales get none, since end state is wrong for an earlier chapter.
+- **The prompt** marks the hint as optional, and says the transcript wins where the two disagree.
+
+### Where the numbers must not go
+
+Three paths would carry them back to the bard, so exact wording is **never** part of:
+
+1. **The stored `notes` summary.** A retry reads it back in as the bard's input. The DM's view joins the state on
+   when it is displayed.
+2. **Recall's index of the notes**, which is `table` visibility, and opened passages are offered to the memory step.
+3. **The memory step's input**, because memory feeds later sessions' tales. The same applies to the section appended
+   to the brief if anything later starts reading the brief.
+
+## Constraints
+
+- Only runs with `DDB_SYNC=1` and a linked, public sheet. Otherwise summaries are exactly as they are today.
+- A missing snapshot (private sheet, DDB down, server restarted) means no lines for that character, nothing more.
+- No change to the client/server wire contract is intended. If the DM's view needs a new field rather than composed
+  text, that makes it a MINOR bump; prefer composed text.
+
+## Verification
+
+- **First, before anything else is built:** fetch a real public sheet with damage, a condition and a failed death save
+  set, and confirm the four fields are present. If they are not, stop.
+- Unit tests for the parse, the diff and both wordings, including "no digits in story wording".
+- A records-job test that asserts no exact line reaches a bard prompt or the memory prompt, **on a first run and on a
+  retry**. Store changes also run against Postgres.
+
+## Left to the builder
+
+Table and migration shape, HP band thresholds, the exact phrases, and how the notes view composes the state on.
