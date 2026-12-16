@@ -29,6 +29,8 @@ export function detectMedia(b: Buffer): DetectedMedia | undefined {
   if (ascii(0, 'OggS')) return { kind: 'audio', mime: 'audio/ogg' };
   if (ascii(0, 'RIFF') && ascii(8, 'WAVE')) return { kind: 'audio', mime: 'audio/wav' };
   if (ascii(0, 'fLaC')) return { kind: 'audio', mime: 'audio/flac' };
+  // A phone's voice memo. Only the audio brand: a plain MP4 may be a film.
+  if (ascii(4, 'ftypM4A ')) return { kind: 'audio', mime: 'audio/mp4' };
   if (ascii(0, 'ID3') || (b[0] === 0xff && ((b[1] ?? 0) & 0xe0) === 0xe0))
     return { kind: 'audio', mime: 'audio/mpeg' };
   return undefined;

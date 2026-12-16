@@ -15,8 +15,9 @@ function setup(files: SourceFile[]) {
   const store = new MemoryLoreReadStore(files);
   const pdfText = vi.fn(async () => 'The harbour is cursed.');
   const docx = vi.fn(async () => 'Ma Tide runs the harbour.');
-  const handler = createLoreReadHandler({ store, pdfText, docxText: docx });
-  return { store, pdfText, docx, run: () => handler.run(job), handler };
+  const transcribe = vi.fn(async () => 'So, the harbour froze in June.');
+  const handler = createLoreReadHandler({ store, pdfText, docxText: docx, transcribe });
+  return { store, pdfText, docx, transcribe, run: () => handler.run(job), handler };
 }
 
 describe('the Lore Import read job', () => {
@@ -69,6 +70,30 @@ describe('the Lore Import read job', () => {
     t.pdfText.mockResolvedValue('salt\u0000 and iron');
     await t.run();
     expect(t.store.results.get('a')).toEqual({ status: 'ready', text: 'salt and iron' });
+  });
+
+  it('turns a narration into text', async () => {
+    const t = setup([file('a', 'audio')]);
+    await t.run();
+    expect(t.store.results.get('a')).toEqual({
+      status: 'ready',
+      text: 'So, the harbour froze in June.',
+    });
+    expect(t.transcribe).toHaveBeenCalledWith('m-a');
+  });
+
+  it('says a silent narration has no text', async () => {
+    const t = setup([file('a', 'audio')]);
+    t.transcribe.mockResolvedValue('');
+    await t.run();
+    expect(t.store.results.get('a')).toEqual({ status: 'no-text' });
+  });
+
+  it('marks a narration that could not be transcribed as failed', async () => {
+    const t = setup([file('a', 'audio')]);
+    t.transcribe.mockRejectedValue(new Error('whisper is down'));
+    await t.run();
+    expect(t.store.results.get('a')).toEqual({ status: 'failed' });
   });
 
   it('marks what is still waiting as failed when the job is given up on', async () => {

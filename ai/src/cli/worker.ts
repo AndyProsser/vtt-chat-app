@@ -55,7 +55,7 @@ import {
 import { createOllamaContextChecker } from '../lib/localAi/contextChecker.js';
 import type { OllamaContextStatus } from '../types/localAi.js';
 import { createLocalAiReporter, reportWorst, writeLocalAiStatus } from '../lib/localAi/status.js';
-import type { GenerateText } from '../types/index.js';
+import type { GenerateText, TranscribeWav } from '../types/index.js';
 import { createOllamaGenerate } from '../lib/ollama.js';
 import { buildRungs, parseFallbackModels } from '../lib/quality/rungs.js';
 import { ollamaNumCtx } from '../lib/tokenBudget.js';
@@ -219,6 +219,29 @@ async function main(): Promise<void> {
     : undefined;
   const hold = { signal: abort.signal };
 
+  const localTranscribe = (language: string, prompt?: string): TranscribeWav =>
+    localUrl && whisperReady
+      ? holdForWhisper(
+          createOpenAiTranscribe({
+            baseUrl: localUrl,
+            model: 'whisper-1',
+            language,
+            ...(prompt ? { prompt } : {}),
+            // The local Whisper is whisper.cpp: have it encode only as much audio as each window holds, when the
+            // model is one that was measured to cope (not turbo: it repeats itself).
+            fitAudioContext: fitAudioContext(process.env),
+          }),
+          whisperReady,
+          hold,
+        )
+      : (wav) =>
+          transcribeWavWithWhisperCli(wav, wav.replace(/\.wav$/, ''), {
+            ...(process.env.WHISPER_BIN ? { bin: process.env.WHISPER_BIN } : {}),
+            modelPath,
+            ...(threads ? { threads } : {}),
+            language,
+            ...(prompt ? { prompt } : {}),
+          });
   const records = new PostgresRecordsStore(pool);
   const handler = createProcessRecordingHandler({
     records,
@@ -229,29 +252,7 @@ async function main(): Promise<void> {
     // How many tracks transcribe at once right now: presence-first, CPU load a backup clamp.
     trackConcurrency: createActivityGovernor({ records, settings: records.getAiSettings })
       .trackConcurrency,
-    localTranscribe: (language, prompt) =>
-      localUrl && whisperReady
-        ? holdForWhisper(
-            createOpenAiTranscribe({
-              baseUrl: localUrl,
-              model: 'whisper-1',
-              language,
-              ...(prompt ? { prompt } : {}),
-              // The local Whisper is whisper.cpp: have it encode only as much audio as each window holds, when the
-              // model is one that was measured to cope (not turbo: it repeats itself).
-              fitAudioContext: fitAudioContext(process.env),
-            }),
-            whisperReady,
-            hold,
-          )
-        : (wav) =>
-            transcribeWavWithWhisperCli(wav, wav.replace(/\.wav$/, ''), {
-              ...(process.env.WHISPER_BIN ? { bin: process.env.WHISPER_BIN } : {}),
-              modelPath,
-              ...(threads ? { threads } : {}),
-              language,
-              ...(prompt ? { prompt } : {}),
-            }),
+    localTranscribe,
     // The bard always gets its own generator: the same model may be both, but it samples differently.
     localGenerate: holdForModel(ollamaGenerate(ollamaModel, SCRIBE_SAMPLING), modelKeeper, hold),
     localStory: holdForModel(ollamaGenerate(storyModel, BARD_SAMPLING), storyKeeper, hold),
@@ -376,6 +377,22 @@ async function main(): Promise<void> {
     store: new PostgresLoreReadStore(pool),
     pdfText: async (mediaId) => pdfText(mediaFile(mediaId)),
     docxText: async (mediaId) => docxText(await readFile(mediaFile(mediaId))),
+    transcribe: async (mediaId) => {
+      const providers = buildJobProviders(await records.getAiSettings(), {
+        localTranscribe,
+        localGenerate: async () => '',
+        env: process.env,
+      });
+      const gate = createQuietGate({ records, log });
+      const segments = await transcribeTrackFile(mediaFile(mediaId), async (wav) => {
+        await gate();
+        return providers.transcribe.call(wav);
+      });
+      return segments
+        .map((s) => s.text.trim())
+        .filter(Boolean)
+        .join(' ');
+    },
     log,
   });
   const workerId = resolveWorkerId(process.env, hostname());

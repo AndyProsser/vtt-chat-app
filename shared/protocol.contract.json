@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "bc13675d980cab76595505ef22a64cadd554f086a9035ebcd4ce2afc571b9281",
+  "hash": "973b90b7cbb094d7936a6af4fa1a720d9e094691212d2d4777007632d7926f83",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -197,6 +197,7 @@
       "http/loreRoutes.ts POST /build",
       "http/loreRoutes.ts POST /review/:itemId",
       "http/loreRoutes.ts POST /sources",
+      "http/loreRoutes.ts POST /sources/:sourceId/read",
       "http/oidcRoutes.ts GET /",
       "http/oidcRoutes.ts GET /callback",
       "http/recallRoutes.ts GET /",

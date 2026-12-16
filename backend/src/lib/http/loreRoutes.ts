@@ -92,6 +92,15 @@ export function loreRoutes(deps: LoreRouteDeps): Router {
     res.status(204).end();
   });
 
+  router.post('/sources/:sourceId/read', async (req, res) => {
+    const source = await lore.readAgain(
+      authOf(res).user,
+      campaign(req),
+      param(req.params.sourceId),
+    );
+    res.status(202).json({ source });
+  });
+
   router.post('/build', async (req, res) => {
     res.status(202).json({ build: await lore.startBuild(authOf(res).user, campaign(req)) });
   });

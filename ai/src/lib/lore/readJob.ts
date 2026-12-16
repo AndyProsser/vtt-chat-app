@@ -11,6 +11,8 @@ export interface LoreReadDeps {
   store: LoreReadStore;
   pdfText: (mediaId: string) => Promise<string>;
   docxText: (mediaId: string) => Promise<string>;
+  /** The words of a narration, or '' when nobody speaks in it. */
+  transcribe: (mediaId: string) => Promise<string>;
   log?: (message: string) => void;
 }
 
@@ -32,7 +34,7 @@ export function createLoreReadHandler(deps: LoreReadDeps): JobHandler {
     if (!file.mediaId) throw new Error('the file is gone');
     if (file.kind === 'pdf') return textResult(await deps.pdfText(file.mediaId));
     if (file.kind === 'docx') return textResult(await deps.docxText(file.mediaId));
-    throw new Error(`nothing here reads ${file.kind}`);
+    return textResult(await deps.transcribe(file.mediaId));
   }
 
   return {

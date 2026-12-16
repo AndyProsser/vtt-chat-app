@@ -14,10 +14,13 @@ function Tray({ onNotesChanged }: { onNotesChanged: () => void }) {
   const { overview, reload, build, error } = useLore();
   const [removeError, setRemoveError] = useState<string>();
 
-  async function remove(id: string) {
+  const remove = (id: string) => ask('DELETE', `lore/sources/${id}`);
+  const readAgain = (id: string) => ask('POST', `lore/sources/${id}/read`);
+
+  async function ask(method: 'DELETE' | 'POST', path: string) {
     setRemoveError(undefined);
     try {
-      await campaignApi('DELETE', `lore/sources/${id}`);
+      await campaignApi(method, path);
     } catch (e) {
       setRemoveError(accountErrorMessage(e));
     }
@@ -33,7 +36,13 @@ function Tray({ onNotesChanged }: { onNotesChanged: () => void }) {
         changing anything.
       </span>
       {overview?.sources.map((s) => (
-        <SourceRow key={s.id} source={s} onRemove={() => void remove(s.id)} />
+        <SourceRow
+          key={s.id}
+          source={s}
+          onRemove={() => void remove(s.id)}
+          onReadAgain={() => void readAgain(s.id)}
+          onChanged={reload}
+        />
       ))}
       {overview && (
         <ReviewList

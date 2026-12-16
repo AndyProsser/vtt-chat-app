@@ -42,7 +42,15 @@ const EXTENSIONS: Record<string, LoreSource['kind']> = {
   jpeg: 'image',
   gif: 'image',
   webp: 'image',
+  m4a: 'audio',
+  mp3: 'audio',
+  wav: 'audio',
+  ogg: 'audio',
+  flac: 'audio',
 };
+
+/** How many narrations a campaign may have waiting with their audio still stored. */
+const MAX_NARRATIONS_HOLDING_AUDIO = 2;
 
 /** What a file's first bytes say it is, when that agrees with its extension. */
 function detectSource(
@@ -56,7 +64,10 @@ function detectSource(
       ? { kind: 'document', mime: DOCX_MIME }
       : undefined;
   const found: DetectedMedia | undefined = detectMedia(bytes);
-  return found?.kind === kind ? found : undefined;
+  if (found?.kind !== kind) return undefined;
+  // A narration is stored as a `document`: it is for the worker to read once, and must not count as one of the
+  // DM's soundboard clips.
+  return found.kind === 'audio' ? { kind: 'document', mime: found.mime } : found;
 }
 
 export const sha256 = (value: string | Buffer): string =>
@@ -89,8 +100,44 @@ export class LoreService {
     if (m.role !== 'dm') throw new DomainError('forbidden', 'only the DM can read this');
   }
 
+  /**
+   * Deletes the audio of narrations that have been transcribed. Done here and not by the worker, whose view of the
+   * media directory is read-only; asked for whenever the DM looks, which the app does as soon as a reading ends.
+   */
+  async releaseAudio(campaignId: string): Promise<void> {
+    const { lore, media, table } = this.deps;
+    for (const s of await lore.listSources(campaignId)) {
+      if (s.kind !== 'audio' || !s.mediaId || (s.status !== 'ready' && s.status !== 'no-text'))
+        continue;
+      await media?.delete(s.mediaId);
+      await table.deleteMedia(s.mediaId);
+      await lore.clearMedia(s.id);
+    }
+  }
+
+  /** Puts a source whose reading failed back in the queue. */
+  async readAgain(user: User, campaignId: string, id: string): Promise<LoreSource> {
+    await this.requireDm(user, campaignId);
+    return this.locked(campaignId, async () => {
+      const record = await this.own(campaignId, id);
+      const { enqueue, lore } = this.deps;
+      if (record.status !== 'failed' || !record.mediaId || !enqueue)
+        throw new DomainError('conflict', 'there is nothing to read again');
+      const next: LoreSourceRecord = { ...record, status: 'reading', updatedAt: this.now() };
+      await lore.putSource(next);
+      try {
+        await enqueue(campaignId, 'read');
+      } catch (error) {
+        await lore.putSource(record);
+        throw error;
+      }
+      return view(next);
+    });
+  }
+
   async overview(user: User, campaignId: string): Promise<LoreOverview> {
     await this.requireDm(user, campaignId);
+    await this.releaseAudio(campaignId);
     const [sources, build, waiting] = await Promise.all([
       this.deps.lore.listSources(campaignId),
       this.deps.lore.latestBuild(campaignId),
@@ -154,7 +201,7 @@ export class LoreService {
     if (!kind)
       throw new DomainError(
         'unsupported_media',
-        'sources are text, Markdown, Word (.docx), PDFs and pictures',
+        'sources are text, Markdown, Word (.docx), PDFs, pictures and audio',
       );
     let decoded: string;
     try {
@@ -178,8 +225,19 @@ export class LoreService {
     const detected = detectSource(kind, input.bytes);
     if (!detected)
       throw new DomainError('unsupported_media', 'that file is not what its name says it is');
-    if ((await lore.listSources(campaignId)).length >= MAX_SOURCES)
+    await this.releaseAudio(campaignId);
+    const sources = await lore.listSources(campaignId);
+    if (sources.length >= MAX_SOURCES)
       throw new DomainError('too_large', `a campaign holds at most ${MAX_SOURCES} sources`);
+    if (
+      kind === 'audio' &&
+      sources.filter((s) => s.kind === 'audio' && s.mediaId !== null).length >=
+        MAX_NARRATIONS_HOLDING_AUDIO
+    )
+      throw new DomainError(
+        'conflict',
+        'two narrations are already waiting to be transcribed: let them finish, or delete one',
+      );
     await this.requireRoom(campaignId, input.bytes.length);
     const at = this.now();
     const file: MediaFile = {

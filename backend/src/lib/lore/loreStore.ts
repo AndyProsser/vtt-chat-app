@@ -28,6 +28,8 @@ export interface LoreStore {
   listSources(campaignId: string): Promise<LoreSourceRecord[]>;
   /** Returns what was deleted, or `undefined` if there was nothing. */
   deleteSource(id: string): Promise<LoreSourceRecord | undefined>;
+  /** Forgets a source's stored file, touching nothing else about it. */
+  clearMedia(id: string): Promise<void>;
   /** How much text this campaign's sources hold, in bytes: it counts against the campaign's storage. */
   textBytes(campaignId: string): Promise<number>;
   latestBuild(campaignId: string): Promise<LoreBuild | null>;
@@ -59,6 +61,10 @@ export class MemoryLoreStore implements LoreStore {
     const r = this.sources.get(id);
     this.sources.delete(id);
     return r;
+  };
+  clearMedia = async (id: string) => {
+    const r = this.sources.get(id);
+    if (r) r.mediaId = null;
   };
   textBytes = async (campaignId: string) =>
     [...this.sources.values()]
@@ -206,6 +212,10 @@ export class PostgresLoreStore implements LoreStore {
       );
       return rows[0] ? sourceFrom(rows[0]) : undefined;
     });
+  }
+
+  async clearMedia(id: string): Promise<void> {
+    await this.pool.query('UPDATE lore_sources SET media_id = NULL WHERE id = $1', [id]);
   }
 
   async textBytes(campaignId: string): Promise<number> {

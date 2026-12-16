@@ -315,6 +315,73 @@ describe(`Lore Import sources (${backend.kind})`, () => {
     });
   });
 
+  describe('narrations', () => {
+    beforeEach(() => start());
+    const wav = Buffer.concat([Buffer.from('RIFF\0\0\0\0WAVE'), Buffer.alloc(16)]);
+    const m4a = Buffer.concat([Buffer.from('\0\0\0\x20ftypM4A '), Buffer.alloc(16)]);
+    const add = async (name = 'session-zero.wav') =>
+      (await file(name, wav)).body.source.id as string;
+    const settle = async (id: string, status: 'ready' | 'no-text' | 'failed') => {
+      const r = (await lore.getSource(id))!;
+      await lore.putSource({ ...r, status, text: status === 'ready' ? 'words' : null });
+      return r.mediaId!;
+    };
+    const look = () => call('GET', root(), dm.token);
+
+    it.each([
+      ['memo.m4a', m4a],
+      ['memo.wav', wav],
+      ['memo.mp3', Buffer.from('ID3\x04 hello')],
+      ['memo.ogg', Buffer.from('OggS hello')],
+    ])('takes %s as a narration to transcribe', async (name, bytes) => {
+      const res = await file(name, bytes);
+      expect(res.status).toBe(201);
+      expect(res.body.source).toMatchObject({ kind: 'audio', status: 'reading' });
+    });
+
+    it('refuses a third while two still hold their audio', async () => {
+      await add();
+      const second = await add();
+      expect((await file('three.wav', wav)).status).toBe(409);
+      await settle(second, 'ready');
+      await look();
+      expect((await file('three.wav', wav)).status).toBe(201);
+    });
+
+    it.each(['ready', 'no-text'] as const)('deletes the audio once it is %s', async (status) => {
+      const id = await add();
+      const mediaId = await settle(id, status);
+      await look();
+      expect(await table.getMedia(mediaId)).toBeUndefined();
+      expect((await lore.getSource(id))!.mediaId).toBeNull();
+    });
+
+    it('keeps the audio of one that failed, and reads it again when asked', async () => {
+      const id = await add();
+      const mediaId = await settle(id, 'failed');
+      await look();
+      expect(await table.getMedia(mediaId)).toBeDefined();
+      reads.length = 0;
+      const res = await call('POST', `${root()}/sources/${id}/read`, dm.token);
+      expect(res.status).toBe(202);
+      expect(res.body.source.status).toBe('reading');
+      expect(reads).toEqual([campaign]);
+    });
+
+    it('will not read again what has not failed, or for a player', async () => {
+      const id = await add();
+      expect((await call('POST', `${root()}/sources/${id}/read`, dm.token)).status).toBe(409);
+      expect((await call('POST', `${root()}/sources/${id}/read`, alice.token)).status).toBe(403);
+    });
+
+    it('deletes the audio of a narration deleted while it is being transcribed', async () => {
+      const id = await add();
+      const mediaId = (await lore.getSource(id))!.mediaId!;
+      await call('DELETE', `${root()}/sources/${id}`, dm.token);
+      expect(await table.getMedia(mediaId)).toBeUndefined();
+    });
+  });
+
   describe('building and reviewing', () => {
     beforeEach(() => start());
     const build = () => call('POST', `${root()}/build`, dm.token);
