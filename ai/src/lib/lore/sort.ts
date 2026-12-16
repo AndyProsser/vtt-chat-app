@@ -13,6 +13,7 @@ export interface KnownEntry {
   name: string;
   aliases: string[];
   dmOwned: boolean;
+  gist?: string;
 }
 
 type Found = FoundEntry & { template?: boolean };
@@ -26,6 +27,19 @@ function writtenAsAName(text: string, name: string): boolean {
   }
   return text.includes(bare);
 }
+const words = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** A suggestion that would change nothing: every name is one the entry has, and what it says the entry already says. */
+function saysNothingNew(e: Found, known: KnownEntry): boolean {
+  const names = namesOf(known);
+  if (![e.name, ...e.aliases].every((n) => names.includes(keyOf(n)))) return false;
+  return words(e.gist) === '' || ` ${words(known.gist ?? '')} `.includes(` ${words(e.gist)} `);
+}
+
 type MemoryBody = Extract<LoreItemBody, { kind: 'memory' }>;
 
 export function sortEntries(
@@ -51,7 +65,8 @@ export function sortEntries(
     seen.add(key);
     const same = known.find((k) => namesOf(k).includes(key));
     if (same) {
-      ask.push(card(e, same.id));
+      // Every rebuild reads its own earlier entries again: only what would change something is worth a card.
+      if (!saysNothingNew(e, same)) ask.push(card(e, same.id));
       continue;
     }
     const near = known.find((k) =>

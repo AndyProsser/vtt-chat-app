@@ -37,7 +37,7 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
 
   async known(campaignId: string): Promise<KnownEntry[]> {
     const { rows } = await this.pool.query<KnownEntry>(
-      `SELECT id, term AS name, aliases, dm_owned AS "dmOwned" FROM glossary_terms WHERE campaign_id = $1`,
+      `SELECT id, term AS name, aliases, gist, dm_owned AS "dmOwned" FROM glossary_terms WHERE campaign_id = $1`,
       [campaignId],
     );
     return rows;

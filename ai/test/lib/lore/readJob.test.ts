@@ -82,11 +82,13 @@ describe('the Lore Import read job', () => {
     expect(t.transcribe).toHaveBeenCalledWith('m-a');
   });
 
-  it('says a silent narration has no text', async () => {
+  // Failed, not no-text: a transcribed narration's audio is deleted, and "Whisper heard nothing" must not cost the DM
+  // their recording (a wrong language, a remote that answers empty).
+  it('treats a narration nothing was heard in as failed, so its audio is kept to try again', async () => {
     const t = setup([file('a', 'audio')]);
     t.transcribe.mockResolvedValue('');
     await t.run();
-    expect(t.store.results.get('a')).toEqual({ status: 'no-text' });
+    expect(t.store.results.get('a')).toEqual({ status: 'failed' });
   });
 
   it('marks a narration that could not be transcribed as failed', async () => {

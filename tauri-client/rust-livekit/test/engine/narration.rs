@@ -57,3 +57,20 @@ fn discarding_leaves_nothing_to_take() {
     assert!(narrator.wav().is_none());
     assert_eq!(narrator.status().phase, Phase::Idle);
 }
+
+#[test]
+fn a_recording_nobody_is_watching_any_more_is_abandoned() {
+    let narrator = Narrator::default();
+    let seen = Instant::now();
+    narrator.seen_at(seen);
+    assert!(!narrator.abandoned(seen + Duration::from_secs(3)));
+    assert!(narrator.abandoned(seen + Duration::from_secs(16)));
+}
+
+#[test]
+fn asking_how_it_is_going_counts_as_watching() {
+    let narrator = Narrator::default();
+    narrator.seen_at(Instant::now() - Duration::from_secs(60));
+    narrator.status();
+    assert!(!narrator.abandoned(Instant::now()));
+}

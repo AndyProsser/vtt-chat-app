@@ -71,3 +71,39 @@ describe('what is saved without asking', () => {
     expect(sorted.ask.map((c) => c.name)).toEqual([name]);
   });
 });
+
+describe('an entry the campaign already has, found again', () => {
+  const known = [
+    {
+      id: 'k1',
+      name: 'Greywick',
+      aliases: ['the Wick'],
+      dmOwned: true,
+      gist: 'A cursed fishing town.',
+    },
+  ];
+  const again = (over: object) => ({
+    entryKind: 'place' as const,
+    name: 'Greywick',
+    aliases: [] as string[],
+    gist: 'a cursed fishing town.',
+    parent: null,
+    excerpt: 'Greywick',
+    ...over,
+  });
+  const sorted = (over: object) => sortEntries([again(over)], known, 'Greywick');
+
+  it.each([{}, { gist: '' }, { aliases: ['The Wick'] }, { gist: 'cursed fishing town' }])(
+    'is no card when it says nothing new: %j',
+    (over) => {
+      expect(sorted(over)).toEqual({ save: [], ask: [] });
+    },
+  );
+
+  it.each([{ gist: 'Its harbour froze in June.' }, { aliases: ['Grey Harbour'] }])(
+    'is a card when it does: %j',
+    (over) => {
+      expect(sorted(over).ask).toEqual([expect.objectContaining({ entryId: 'k1' })]);
+    },
+  );
+});

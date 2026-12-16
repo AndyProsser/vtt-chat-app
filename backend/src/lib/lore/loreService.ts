@@ -330,7 +330,11 @@ export class LoreService {
   async remove(user: User, campaignId: string, id: string): Promise<void> {
     await this.requireDm(user, campaignId);
     await this.own(campaignId, id);
-    const gone = await this.deps.lore.deleteSource(id);
+    const gone = await this.locked(campaignId, async () => {
+      const deleted = await this.deps.lore.deleteSource(id);
+      await this.deps.lore.dropOrphanItems(campaignId);
+      return deleted;
+    });
     void this.deps.recall?.lore(campaignId, id, '', '');
     if (gone?.mediaId) {
       await this.deps.media?.delete(gone.mediaId).catch(() => undefined);

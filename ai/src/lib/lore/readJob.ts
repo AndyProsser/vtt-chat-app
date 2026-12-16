@@ -36,7 +36,9 @@ export function createLoreReadHandler(deps: LoreReadDeps): JobHandler {
     if (!file.mediaId) throw new Error('the file is gone');
     if (file.kind === 'pdf') return textResult(await deps.pdfText(file.mediaId));
     if (file.kind === 'docx') return textResult(await deps.docxText(file.mediaId));
-    return textResult(await deps.transcribe(file.mediaId));
+    const heard = textResult(await deps.transcribe(file.mediaId));
+    // Not `no-text`: that deletes the audio, and hearing nothing may be Whisper's fault. Failed keeps it, to try again.
+    return heard.status === 'ready' ? heard : { status: 'failed' };
   }
 
   return {

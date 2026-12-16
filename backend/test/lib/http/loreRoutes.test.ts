@@ -400,6 +400,26 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       expect(queued).toEqual([]);
     });
 
+    it('takes a deleted source’s suggestions with it, and keeps those another source still backs', async () => {
+      const gone = (await paste('a', 'Old draft')).body.source.id as string;
+      const kept = (await paste('b', 'Town')).body.source.id as string;
+      const card = (sourceIds: string[], fingerprint: string) => ({
+        id: crypto.randomUUID(),
+        campaignId: campaign,
+        body: { kind: 'loot' as const, name: fingerprint, description: '', quantity: 1 },
+        sourceIds,
+        fingerprint,
+        state: 'waiting' as const,
+        createdAt: 1,
+      });
+      await lore.insertItems([card([gone], 'only'), card([gone, kept], 'both')]);
+      expect((await call('DELETE', `${root()}/sources/${gone}`, dm.token)).status).toBe(204);
+      expect((await lore.listItems(campaign, 'waiting')).map((i) => i.fingerprint)).toEqual([
+        'both',
+      ]);
+      expect((await call('GET', root(), dm.token)).body.waiting).toBe(1);
+    });
+
     it('serves the waiting suggestions and takes an answer', async () => {
       const { id: sourceId } = (await paste('x', 'Scribbles')).body.source;
       const id = crypto.randomUUID();

@@ -1,7 +1,7 @@
 //! Campaign → Notes → Lore Import → Record: a narration, captured by `rust_livekit::engine::narration` and uploaded as
 //! a source. This turns the player's saved audio settings into its inputs and does the upload.
 
-use rust_livekit::engine::narration::Narrator;
+use rust_livekit::engine::narration::{Narrator, Phase};
 use rust_livekit::engine::voice_test::TestSettings;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, State};
@@ -17,12 +17,7 @@ fn may_record(in_voice: bool, muted: bool) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
-pub async fn narration_start(
-    app: AppHandle,
-    narrator: State<'_, Narrator>,
-    max_bytes: usize,
-) -> Result<(), String> {
+fn may_record_now(app: &AppHandle) -> Result<(), String> {
     let in_voice = app
         .state::<rust_livekit::SharedClient>()
         .lock()
@@ -31,7 +26,16 @@ pub async fn narration_start(
     may_record(
         in_voice,
         app.state::<crate::mic_gate::MicGate>().user_muted(),
-    )?;
+    )
+}
+
+#[tauri::command]
+pub async fn narration_start(
+    app: AppHandle,
+    narrator: State<'_, Narrator>,
+    max_bytes: usize,
+) -> Result<(), String> {
+    may_record_now(&app)?;
     let dir = crate::account::data_dir(&app).ok_or("no place to read the audio settings")?;
     let prefs = AudioPrefs::load(&dir);
     narrator.start(
@@ -57,14 +61,22 @@ pub async fn narration_stop(narrator: State<'_, Narrator>) -> Result<(), String>
 }
 
 #[tauri::command]
-pub fn narration_status(narrator: State<'_, Narrator>) -> Value {
+pub async fn narration_status(
+    app: AppHandle,
+    narrator: State<'_, Narrator>,
+) -> Result<Value, String> {
+    // Asked four times a second while recording, which is also when to notice they have gone live in voice.
+    if narrator.status().phase == Phase::Recording && may_record_now(&app).is_err() {
+        let narrator = narrator.inner().clone();
+        let _ = tokio::task::spawn_blocking(move || narrator.stop()).await;
+    }
     let status = narrator.status();
-    json!({
+    Ok(json!({
         "phase": status.phase.name(),
         "elapsedMs": status.elapsed_ms,
         "level": status.level,
         "error": status.error,
-    })
+    }))
 }
 
 /// Uploads the held recording to `campaign_id` as a Lore Import source. It is forgotten only once the server has it.

@@ -19,6 +19,9 @@ const OUT_RATE: u32 = 16_000;
 /// Input frames that make one output sample: the capture chain runs at 48 kHz.
 const DECIMATE: usize = 3;
 const HEADER_BYTES: usize = 44;
+/// The panel asks how the recording is going four times a second. If nobody has asked for this long, the panel is
+/// gone (a closed window runs no cleanup), and the microphone is let go of.
+const ABANDONED_AFTER: Duration = Duration::from_secs(15);
 
 /// Audio as it will be uploaded, built up as the capture delivers it.
 pub struct Clip {
@@ -122,6 +125,8 @@ struct Inner {
     error: Option<String>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
+    /// When the panel last asked how it is going.
+    seen: Option<Instant>,
 }
 
 #[derive(Clone, Default)]
@@ -134,7 +139,18 @@ impl Narrator {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn seen_at(&self, at: Instant) {
+        self.lock().seen = Some(at);
+    }
+
+    fn abandoned(&self, now: Instant) -> bool {
+        self.lock()
+            .seen
+            .is_some_and(|seen| now.saturating_duration_since(seen) > ABANDONED_AFTER)
+    }
+
     pub fn status(&self) -> Status {
+        self.seen_at(Instant::now());
         let inner = self.lock();
         let recording = inner.phase == Phase::Recording;
         Status {
@@ -163,6 +179,7 @@ impl Narrator {
         inner.error = None;
         inner.clip = None;
         inner.started = Some(Instant::now());
+        inner.seen = inner.started;
         let this = self.clone();
         match std::thread::Builder::new()
             .name("narration".into())
@@ -210,7 +227,7 @@ impl Narrator {
         };
         let mut clip = Clip::new(max_bytes);
         let mut room = true;
-        while room && !stop.load(Ordering::Relaxed) {
+        while room && !stop.load(Ordering::Relaxed) && !self.abandoned(Instant::now()) {
             std::thread::sleep(Duration::from_millis(50));
             let heard = std::mem::take(&mut *tap.lock().unwrap_or_else(|e| e.into_inner()));
             room = clip.push(&heard, 1);

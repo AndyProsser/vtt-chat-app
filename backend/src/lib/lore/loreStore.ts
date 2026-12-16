@@ -28,6 +28,8 @@ export interface LoreStore {
   listSources(campaignId: string): Promise<LoreSourceRecord[]>;
   /** Returns what was deleted, or `undefined` if there was nothing. */
   deleteSource(id: string): Promise<LoreSourceRecord | undefined>;
+  /** Deletes the campaign's waiting suggestions that no existing source backs any more. */
+  dropOrphanItems(campaignId: string): Promise<void>;
   /** Forgets a source's stored file, touching nothing else about it. */
   clearMedia(id: string): Promise<void>;
   /** How much text this campaign's sources hold, in bytes: it counts against the campaign's storage. */
@@ -61,6 +63,15 @@ export class MemoryLoreStore implements LoreStore {
     const r = this.sources.get(id);
     this.sources.delete(id);
     return r;
+  };
+  dropOrphanItems = async (campaignId: string) => {
+    for (const [id, item] of this.items)
+      if (
+        item.campaignId === campaignId &&
+        item.state === 'waiting' &&
+        !item.sourceIds.some((s) => this.sources.has(s))
+      )
+        this.items.delete(id);
   };
   clearMedia = async (id: string) => {
     const r = this.sources.get(id);
@@ -212,6 +223,15 @@ export class PostgresLoreStore implements LoreStore {
       );
       return rows[0] ? sourceFrom(rows[0]) : undefined;
     });
+  }
+
+  async dropOrphanItems(campaignId: string): Promise<void> {
+    await this.pool.query(
+      `DELETE FROM lore_items i
+        WHERE i.campaign_id = $1 AND i.state = 'waiting'
+          AND NOT EXISTS (SELECT 1 FROM lore_sources s WHERE i.source_ids ? s.id::text)`,
+      [campaignId],
+    );
   }
 
   async clearMedia(id: string): Promise<void> {
