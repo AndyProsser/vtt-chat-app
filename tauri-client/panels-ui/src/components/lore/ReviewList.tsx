@@ -3,6 +3,9 @@ import type { LoreAnswer, LoreReviewItem } from '@vtt-chat-app/shared';
 import { useState } from 'react';
 
 import { useLoreReview } from '../../hooks/useLoreReview.js';
+import { ContradictionCard } from './ContradictionCard.js';
+import { HandoutCard } from './HandoutCard.js';
+import { LootCard } from './LootCard.js';
 import { MemoryCard } from './MemoryCard.js';
 import { NotesCard } from './NotesCard.js';
 
@@ -51,6 +54,19 @@ function Cards({ onChanged, onBuildAgain }: Omit<Props, 'waiting'>) {
             return <NotesCard key={item.id} item={item} {...common} onBuildAgain={onBuildAgain} />;
           case 'memory':
             return <MemoryCard key={item.id} item={item} {...common} />;
+          case 'contradiction':
+            return (
+              <ContradictionCard
+                key={item.id}
+                item={item}
+                onAccept={(pick) => void give([item], { answer: 'accept', pick })}
+                onSkip={common.onSkip}
+              />
+            );
+          case 'handout':
+            return <HandoutCard key={item.id} item={item} {...common} />;
+          case 'loot':
+            return <LootCard key={item.id} item={item} {...common} />;
           default:
             return null;
         }

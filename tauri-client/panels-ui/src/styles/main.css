@@ -4500,3 +4500,8 @@ html.vtt-popout #root {
   justify-content: flex-end;
   margin-top: 12px;
 }
+.vtt-lore-pre {
+  white-space: pre-wrap;
+  max-height: 12em;
+  overflow-y: auto;
+}

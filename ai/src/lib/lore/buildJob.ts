@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { LORE_SECTIONS, readSection, type LoreItemBody } from '@vtt-chat-app/shared';
 
 import { chunkLines } from '../chunk.js';
+import { findContradictions, type Claim } from './contradictions.js';
 import type { JobHandler } from '../jobs/worker.js';
 import type { Job } from '../../types/index.js';
 import {
@@ -53,6 +54,32 @@ interface Read {
   source: SourceToRead;
   notes: PieceResult['notes'];
   entries: (FoundEntry & { template?: boolean })[];
+  handouts: NonNullable<PieceResult['handouts']>;
+  loot: NonNullable<PieceResult['loot']>;
+}
+
+/** The longest text handout the app can make. */
+const MAX_HANDOUT_CHARS = 20_000;
+
+const escaped = (words: string): string =>
+  words
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('\\s+');
+
+/** The stretch of the source from `from` to `to`, in the source's own words, or null if they are not both in it. */
+function cutOut(text: string, from: string, to: string): string | null {
+  const start = new RegExp(escaped(from), 'i').exec(text);
+  if (!start) return null;
+  const last = new RegExp(escaped(to), 'ig');
+  last.lastIndex = start.index;
+  const end = last.exec(text);
+  if (!end) return null;
+  const body = text
+    .slice(start.index, Math.max(end.index + end[0].length, start.index + start[0].length))
+    .trim();
+  return body.length > 0 && body.length <= MAX_HANDOUT_CHARS ? body : null;
 }
 
 const squash = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -71,7 +98,10 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       return {
         source,
         template,
-        pieces: rest === '' ? [] : chunkLines(rest.split('\n'), deps.pieceChars ?? PIECE_CHARS),
+        pieces:
+          source.picture || rest === ''
+            ? []
+            : chunkLines(rest.split('\n'), deps.pieceChars ?? PIECE_CHARS),
       };
     });
     const total = plans.reduce((n, p) => n + p.pieces.length, 0);
@@ -83,6 +113,8 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
     for (const { source, template, pieces } of plans) {
       const read: Read = {
         source,
+        handouts: [],
+        loot: [],
         notes: template.map((t) => ({ section: t.section, text: t.line, excerpt: t.line })),
         entries: template.map((t) => ({
           entryKind: t.entryKind,
@@ -105,6 +137,8 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
         }
         read.notes.push(...result.notes);
         read.entries.push(...result.entries);
+        read.handouts.push(...(result.handouts ?? []));
+        read.loot.push(...(result.loot ?? []));
         done += 1;
         await store.setBuild(campaignId, { status: 'running', done, total });
         log(`${campaignId}: read piece ${done} of ${total}`);
@@ -114,6 +148,60 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
 
     const [body, known] = await Promise.all([store.notes(campaignId), store.known(campaignId)]);
     const items: NewItem[] = [];
+    const add = (item: LoreItemBody, source: SourceToRead): void => {
+      const print = fingerprint(item, [source.contentHash]);
+      if (!items.some((i) => i.fingerprint === print))
+        items.push({ body: item, sourceIds: [source.id], fingerprint: print });
+    };
+    for (const read of reads) {
+      const { source } = read;
+      if (source.picture)
+        add(
+          { kind: 'handout', title: source.title, body: null, pictureSourceId: source.id },
+          source,
+        );
+      for (const h of read.handouts) {
+        const cut = cutOut(source.text, h.from, h.to);
+        if (cut)
+          add(
+            { kind: 'handout', title: h.title.slice(0, 200), body: cut, pictureSourceId: null },
+            source,
+          );
+      }
+      const said = squash(source.text);
+      for (const l of read.loot) {
+        if (!said.includes(squash(l.name)) || l.name.length > 200) continue;
+        const described = l.description !== '' && said.includes(squash(l.description));
+        add(
+          {
+            kind: 'loot',
+            name: l.name,
+            description: described ? l.description.slice(0, 2000) : '',
+            quantity: l.quantity,
+          },
+          source,
+        );
+      }
+    }
+
+    const claims: Claim[] = reads.flatMap((read) =>
+      read.notes.map((n) => ({ section: n.section, text: n.text, sourceId: read.source.id })),
+    );
+    const disputed = new Set<string>();
+    if (new Set(claims.map((c) => c.sourceId)).size >= 2) {
+      const contradictions = await findContradictions(claims, async (prompt) => {
+        ask ??= await deps.ask(job);
+        await deps.gate?.();
+        return ask(prompt);
+      });
+      for (const item of contradictions) {
+        const ids = item.options.map((o) => o.sourceId);
+        const hashes = ids.map((id) => sources.find((s) => s.id === id)!.contentHash);
+        items.push({ body: item, sourceIds: ids, fingerprint: fingerprint(item, hashes) });
+        for (const o of item.options) disputed.add(squash(o.text));
+      }
+    }
+
     for (const section of LORE_SECTIONS) {
       const before = readSection(body, section) ?? '';
       const there = squash(before);
@@ -123,7 +211,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       for (const read of reads)
         for (const note of read.notes) {
           const text = squash(note.text);
-          if (note.section !== section || there.includes(text)) continue;
+          if (note.section !== section || there.includes(text) || disputed.has(text)) continue;
           if (added.some((a) => squash(a) === text)) continue;
           added.push(note.text);
           excerpts.push(note.excerpt);

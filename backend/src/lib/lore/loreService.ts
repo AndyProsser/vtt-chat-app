@@ -112,7 +112,7 @@ export class LoreService {
         lore.listItems(campaignId, 'waiting'),
       ]);
       const behind = new Set(waiting.flatMap((i) => i.sourceIds));
-      if (!sources.some((s) => s.status === 'ready' && (!view(s).built || behind.has(s.id))))
+      if (!sources.some((s) => buildable(s) && (!view(s).built || behind.has(s.id))))
         throw new DomainError('conflict', 'there is nothing new to build from');
       const build: LoreBuild = { id: this.newId(), status: 'queued', done: 0, total: 0 };
       await lore.putBuild(campaignId, build);
@@ -340,6 +340,10 @@ export class LoreService {
     return view(record);
   }
 }
+
+/** Something a build reads: text, or a picture (which becomes a handout draft). */
+const buildable = (s: LoreSourceRecord): boolean =>
+  s.status === 'ready' || (s.kind === 'image' && s.status === 'no-text');
 
 const view = (r: LoreSourceRecord): LoreSource => ({
   id: r.id,

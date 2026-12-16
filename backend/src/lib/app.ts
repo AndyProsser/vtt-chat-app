@@ -480,7 +480,13 @@ export function createApp({
                 }
               : {}),
           }),
-          review: new LoreReview({ lore, gm }),
+          review: new LoreReview({
+            lore,
+            gm,
+            handouts,
+            media,
+            loot: new LootService({ store, table }),
+          }),
           maxFileBytes,
         }),
       );

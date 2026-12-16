@@ -152,3 +152,65 @@ describe('the Lore Import review', () => {
     expect(document.querySelectorAll('.vtt-lore-card')).toHaveLength(1);
   });
 });
+
+describe('the other kinds of suggestion', () => {
+  const base = { sources: [{ id: 's1', title: 'Harbour scribbles' }], outOfDate: false };
+  const contradiction = {
+    ...base,
+    id: 'x',
+    kind: 'contradiction',
+    section: 'Places',
+    about: 'who rules Greywick',
+    options: [
+      { text: 'Aldric rules.', sourceId: 's1' },
+      { text: 'Mara rules.', sourceId: 's2' },
+    ],
+  };
+
+  it('asks which of two versions is right, and accepts nothing until one is picked', async () => {
+    env.items = [contradiction];
+    await open1();
+    expect(document.body.textContent).toContain('who rules Greywick');
+    expect(buttons('Accept')[0]?.disabled).toBe(true);
+    const radio = document.querySelectorAll<HTMLButtonElement>('[role="radio"]')[1]!;
+    await act(async () => radio.click());
+    await click('Accept');
+    expect(api).toEqual([{ call: 'POST lore/review/x', body: { answer: 'accept', pick: 1 } }]);
+  });
+
+  it('skips on Neither', async () => {
+    env.items = [contradiction];
+    await open1();
+    await click('Neither');
+    expect(api).toEqual([{ call: 'POST lore/review/x', body: { answer: 'skip' } }]);
+  });
+
+  it('shows a handout draft with its text', async () => {
+    env.items = [
+      {
+        ...base,
+        id: 'h',
+        kind: 'handout',
+        title: 'A warning',
+        body: 'Run.',
+        pictureSourceId: null,
+      },
+    ];
+    await open1();
+    expect(document.querySelector('.vtt-lore-card')?.textContent).toContain('A warning');
+    expect(document.querySelector('.vtt-lore-card')?.textContent).toContain('Run.');
+  });
+
+  it('shows loot with how many', async () => {
+    env.items = [
+      { ...base, id: 'l', kind: 'loot', name: 'Brass lantern', description: '', quantity: 2 },
+    ];
+    await open1();
+    expect(document.querySelector('.vtt-lore-card')?.textContent).toContain('2 × Brass lantern');
+  });
+
+  async function open1() {
+    await draw();
+    await click('1 suggested change');
+  }
+});

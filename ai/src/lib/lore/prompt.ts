@@ -23,20 +23,28 @@ export interface FoundEntry {
 export interface PieceResult {
   notes: { section: LoreSection; text: string; excerpt: string }[];
   entries: FoundEntry[];
+  /** Where a handout starts and ends in the material; the words themselves are cut out of the source. */
+  handouts?: { title: string; from: string; to: string }[];
+  loot?: { name: string; description: string; quantity: number }[];
 }
 
 export function buildPiecePrompt(title: string, piece: string): string {
   return `You are sorting a Dungeon Master's own notes for their tabletop campaign.
 Read the material and write down only what it says. Never invent a name, a fact or a detail. Keep the DM's wording where you can.
 
-Answer with one record per line, fields separated by " | ", and nothing else. Two kinds of record:
+Answer with one record per line, fields separated by " | ", and nothing else. Four kinds of record:
 
 NOTE | section | one or two sentences for that section | the words in the material it came from
 ENTRY | kind | name | other names, comma separated, or - | one sentence about it | the place it is inside, or - | the words in the material it came from
+HANDOUT | short title | the first few words of it | the last few words of it
+LOOT | name of the thing | what the material says about it, or - | how many
 
 A section is one of: ${LORE_SECTIONS.join(', ')}.
 A kind is one of: person, creature, place, group, item, quest, thread, spell, other.
-Write an ENTRY for each named person, place, group, creature or item. If the material has nothing to sort, answer NONE.
+Write an ENTRY for each named person, place, group, creature or item.
+Write a HANDOUT only for text written to be handed or read to the players as it stands: a letter, a poster, a riddle.
+Write a LOOT only for treasure or gear the players could be given.
+If the material has nothing to sort, answer NONE.
 
 Material, from "${title}":
 """
@@ -47,7 +55,7 @@ ${piece}
 const orNull = (field: string): string | null => (field === '' || field === '-' ? null : field);
 
 export function parsePieceAnswer(answer: string): PieceResult {
-  const out: PieceResult = { notes: [], entries: [] };
+  const out: Required<PieceResult> = { notes: [], entries: [], handouts: [], loot: [] };
   for (const raw of answer.split('\n')) {
     const fields = raw
       .trim()
@@ -55,7 +63,14 @@ export function parsePieceAnswer(answer: string): PieceResult {
       .split('|')
       .map((f) => f.trim());
     const [tag, ...rest] = fields;
-    if (tag === 'NOTE' && rest.length >= 3) {
+    if (tag === 'HANDOUT' && rest.length >= 3) {
+      const [title, from, to] = rest as [string, string, string];
+      if (title && orNull(from)) out.handouts.push({ title, from, to: orNull(to) ?? from });
+    } else if (tag === 'LOOT' && rest.length >= 3) {
+      const [name, description, count] = rest as [string, string, string];
+      const quantity = Math.min(100_000, Math.max(1, Math.trunc(Number(count)) || 1));
+      if (orNull(name)) out.loot.push({ name, description: orNull(description) ?? '', quantity });
+    } else if (tag === 'NOTE' && rest.length >= 3) {
       const section = LORE_SECTIONS.find((s) => s.toLowerCase() === rest[0]!.toLowerCase());
       const text = rest[1]!;
       if (section && text) out.notes.push({ section, text, excerpt: rest.slice(2).join(' | ') });
@@ -76,7 +91,13 @@ export function parsePieceAnswer(answer: string): PieceResult {
       });
     }
   }
-  return out;
+  // Only the kinds this piece had, so an ordinary answer is stored as notes and entries alone.
+  return {
+    notes: out.notes,
+    entries: out.entries,
+    ...(out.handouts.length > 0 ? { handouts: out.handouts } : {}),
+    ...(out.loot.length > 0 ? { loot: out.loot } : {}),
+  };
 }
 
 export interface TemplateFound extends TemplateLine {

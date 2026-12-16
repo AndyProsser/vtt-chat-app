@@ -9,6 +9,9 @@ import {
 
 import type { User } from '../../types/index.js';
 import { DomainError } from '../errors.js';
+import type { MediaStorage } from '../media/mediaStorage.js';
+import type { HandoutService } from '../table/handoutService.js';
+import type { LootService } from '../table/lootService.js';
 import type { GmNotesService } from '../table/gmNotesService.js';
 import type { LoreItemRecord, LoreStore } from './loreStore.js';
 
@@ -16,6 +19,11 @@ export interface LoreReviewDeps {
   lore: LoreStore;
   /** What an accepted card is written through: the same notes and glossary the DM edits by hand, with its checks. */
   gm: GmNotesService;
+  /** Where accepted handout drafts go. Absent on a server with no file storage. */
+  handouts?: HandoutService | undefined;
+  /** Where accepted loot goes: the DM's shelf. */
+  loot?: LootService | undefined;
+  media?: MediaStorage | undefined;
 }
 
 /** The suggestions a build left for the DM, and what accepting one does. DM only (the notes service checks too). */
@@ -53,7 +61,7 @@ export class LoreReview {
           throw new DomainError('conflict', 'that was already answered');
         return;
       }
-      const apply = await this.prepare(user, campaignId, item);
+      const apply = await this.prepare(user, campaignId, item, a.pick);
       if (!(await this.deps.lore.settleItem(itemId, 'accepted')))
         throw new DomainError('conflict', 'that was already answered');
       try {
@@ -70,6 +78,7 @@ export class LoreReview {
     user: User,
     campaignId: string,
     item: LoreItemRecord,
+    pick: number | undefined,
   ): Promise<() => Promise<unknown>> {
     const { gm } = this.deps;
     const card = item.body;
@@ -80,6 +89,47 @@ export class LoreReview {
       return () => gm.save(user, campaignId, writeSection(body, card.section, card.after));
     }
     if (card.kind === 'memory') return () => this.remember(user, campaignId, card);
+    if (card.kind === 'contradiction') {
+      const chosen = pick === undefined ? undefined : card.options[pick];
+      if (!chosen) throw new DomainError('invalid_input', 'pick one of the two');
+      const { body } = await gm.get(user, campaignId);
+      const before = readSection(body, card.section) ?? '';
+      const after = before ? `${before}\n\n${chosen.text}` : chosen.text;
+      return () => gm.save(user, campaignId, writeSection(body, card.section, after));
+    }
+    if (card.kind === 'handout') {
+      const { handouts } = this.deps;
+      if (!handouts) throw new DomainError('conflict', 'this server cannot keep handouts');
+      if (card.body !== null) {
+        const text = card.body;
+        return () => handouts.createText(user, campaignId, { title: card.title, body: text });
+      }
+      const source = card.pictureSourceId
+        ? await this.deps.lore.getSource(card.pictureSourceId)
+        : undefined;
+      const bytes =
+        source?.campaignId === campaignId && source.mediaId
+          ? await this.deps.media?.get(source.mediaId)
+          : undefined;
+      if (!bytes) throw new DomainError('conflict', 'that picture has been deleted since');
+      return () =>
+        handouts.createFile(user, campaignId, {
+          title: card.title,
+          kind: 'image',
+          bytes,
+          originalName: card.title,
+        });
+    }
+    if (card.kind === 'loot') {
+      const { loot } = this.deps;
+      if (!loot) throw new DomainError('conflict', 'this server cannot keep loot');
+      return () =>
+        loot.prepare(user, campaignId, {
+          name: card.name,
+          description: card.description,
+          quantity: card.quantity,
+        });
+    }
     throw new DomainError('invalid_input', 'this kind of suggestion cannot be accepted yet');
   }
 

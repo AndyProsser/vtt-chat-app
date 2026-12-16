@@ -8,6 +8,8 @@ import { LoreService } from '../../../src/lib/lore/loreService.js';
 import { MemoryLoreStore } from '../../../src/lib/lore/loreStore.js';
 import { MemoryMediaStorage } from '../../../src/lib/media/mediaStorage.js';
 import { MemoryStore } from '../../../src/lib/store/memoryStore.js';
+import { HandoutService } from '../../../src/lib/table/handoutService.js';
+import { LootService } from '../../../src/lib/table/lootService.js';
 import { GmNotesService } from '../../../src/lib/table/gmNotesService.js';
 import { MemoryTableStore } from '../../../src/lib/table/memoryTableStore.js';
 import type { User } from '../../../src/types/index.js';
@@ -21,6 +23,9 @@ let table: MemoryTableStore;
 let gm: GmNotesService;
 let review: LoreReview;
 let sourceId: string;
+let handouts: HandoutService;
+let loot: LootService;
+let mediaStore: MemoryMediaStorage;
 
 beforeEach(async () => {
   const store = new MemoryStore();
@@ -29,7 +34,10 @@ beforeEach(async () => {
   table = new MemoryTableStore();
   const media = new MemoryMediaStorage();
   gm = new GmNotesService({ store, table, media, maxFileBytes: 1000 });
-  review = new LoreReview({ lore, gm });
+  handouts = new HandoutService({ store, table, media });
+  loot = new LootService({ store, table });
+  review = new LoreReview({ lore, gm, handouts, loot, media });
+  mediaStore = media;
   const service = new LoreService({ store, table, lore, media, maxFileBytes: 1000 });
   sourceId = (await service.addPaste(dm, campaignId, { title: 'Scribbles', text: 'x' })).id;
   await gm.save(dm, campaignId, page);
@@ -163,5 +171,88 @@ describe('the Lore Import review', () => {
     await expect(review.answer(dm, 'c2', id, { answer: 'skip' })).rejects.toMatchObject({
       code: 'not_found',
     });
+  });
+});
+
+describe('the other kinds of suggestion', () => {
+  const contradiction = () =>
+    card({
+      kind: 'contradiction',
+      section: 'Places',
+      about: 'who rules',
+      options: [
+        { text: 'Aldric rules.', sourceId },
+        { text: 'Mara rules.', sourceId },
+      ],
+    });
+
+  it('writes the answer the DM picked under its section', async () => {
+    await review.answer(dm, campaignId, await contradiction(), { answer: 'accept', pick: 1 });
+    expect(await notes()).toBe(
+      '## House rules\nno elves\n\n## Places\nold text\n\nMara rules.\n\n## My plans\nkeep me',
+    );
+  });
+
+  it.each([7, undefined])('refuses a pick of %s, and the card keeps waiting', async (pick) => {
+    const id = await contradiction();
+    await expect(
+      review.answer(dm, campaignId, id, {
+        answer: 'accept',
+        ...(pick === undefined ? {} : { pick }),
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_input' });
+    expect((await lore.getItem(id))?.state).toBe('waiting');
+  });
+
+  it('writes nothing when a contradiction is skipped', async () => {
+    await review.answer(dm, campaignId, await contradiction(), { answer: 'skip' });
+    expect(await notes()).toBe(page);
+  });
+
+  it('makes a text handout nobody but the DM can see', async () => {
+    await accept(
+      await card({ kind: 'handout', title: 'A warning', body: 'Run.', pictureSourceId: null }),
+    );
+    expect(await table.listHandouts(campaignId, { userId: 'dm', isDm: true })).toEqual([
+      expect.objectContaining({
+        title: 'A warning',
+        body: 'Run.',
+        visibility: 'dm',
+        recipients: [],
+      }),
+    ]);
+  });
+
+  it('makes a picture handout from a copy, which outlives the source', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+    await mediaStore.put('0a0a0a0a-0000-4000-8000-000000000001', png);
+    const at = (await lore.getSource(sourceId))!;
+    await lore.putSource({ ...at, kind: 'image', mediaId: '0a0a0a0a-0000-4000-8000-000000000001' });
+    await accept(
+      await card({ kind: 'handout', title: 'map', body: null, pictureSourceId: sourceId }),
+    );
+    const [made] = await table.listHandouts(campaignId, { userId: 'dm', isDm: true });
+    expect(made).toMatchObject({ kind: 'image', visibility: 'dm' });
+    expect(made!.mediaIds[0]).not.toBe('0a0a0a0a-0000-4000-8000-000000000001');
+    await mediaStore.delete('0a0a0a0a-0000-4000-8000-000000000001');
+    expect(await mediaStore.get(made!.mediaIds[0]!)).toEqual(png);
+  });
+
+  it('says so when the picture has been deleted since, and keeps the card', async () => {
+    const id = await card({
+      kind: 'handout',
+      title: 'map',
+      body: null,
+      pictureSourceId: randomUUID(),
+    });
+    await expect(accept(id)).rejects.toMatchObject({ code: 'conflict' });
+    expect((await lore.getItem(id))?.state).toBe('waiting');
+  });
+
+  it('puts accepted loot on the DM’s shelf, not dropped', async () => {
+    await accept(await card({ kind: 'loot', name: 'Brass lantern', description: '', quantity: 2 }));
+    expect(await table.listLoot(campaignId)).toEqual([
+      expect.objectContaining({ name: 'Brass lantern', quantity: 2, droppedAt: null }),
+    ]);
   });
 });

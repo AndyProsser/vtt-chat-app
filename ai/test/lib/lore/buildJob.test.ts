@@ -194,3 +194,111 @@ describe('the build job', () => {
     expect(t.store.build?.status).toBe('failed');
   });
 });
+
+describe('handouts, loot and contradictions', () => {
+  const kinds = (t: ReturnType<typeof setup>) => t.store.items.map((i) => i.body);
+
+  it('cuts a handout out of the source, word for word', async () => {
+    const t = setup([{ id: 's1', text: 'To whoever finds this: run.' }]);
+    t.answers(async () => 'HANDOUT | A warning | To whoever finds | this: run.');
+    await t.run();
+    expect(kinds(t)).toEqual([
+      {
+        kind: 'handout',
+        title: 'A warning',
+        body: 'To whoever finds this: run.',
+        pictureSourceId: null,
+      },
+    ]);
+  });
+
+  it('drops a handout whose words are not in the source', async () => {
+    const t = setup([{ id: 's1', text: 'The harbour is quiet.' }]);
+    t.answers(async () => 'HANDOUT | A warning | To whoever finds | this: run.');
+    await t.run();
+    expect(kinds(t)).toEqual([]);
+  });
+
+  it('makes a handout of a picture, titled from its file, without asking the model', async () => {
+    const t = setup([]);
+    t.store.sources.set('p1', {
+      id: 'p1',
+      title: 'harbour-map',
+      text: '',
+      picture: true,
+      contentHash: 'h-p1',
+      builtHash: null,
+    });
+    await t.run();
+    expect(t.asked).toEqual([]);
+    expect(kinds(t)).toEqual([
+      { kind: 'handout', title: 'harbour-map', body: null, pictureSourceId: 'p1' },
+    ]);
+    expect(t.store.sources.get('p1')?.builtHash).toBe('h-p1');
+  });
+
+  it('suggests loot the source names, without a description it does not contain', async () => {
+    const t = setup([{ id: 's1', text: '2 brass lanterns' }]);
+    t.answers(async () => 'LOOT | brass lanterns | forged by elves | 2');
+    await t.run();
+    expect(kinds(t)).toEqual([
+      { kind: 'loot', name: 'brass lanterns', description: '', quantity: 2 },
+    ]);
+  });
+
+  it('drops loot whose name is not in the source', async () => {
+    const t = setup([{ id: 's1', text: 'An empty room.' }]);
+    t.answers(async () => 'LOOT | Vorpal sword | - | 1');
+    await t.run();
+    expect(kinds(t)).toEqual([]);
+  });
+
+  it('turns two sources that disagree into one question, and suggests neither as notes', async () => {
+    const t = setup([
+      { id: 's1', text: 'Aldric rules.' },
+      { id: 's2', text: 'Mara rules.' },
+    ]);
+    t.answers(async (prompt) => {
+      if (prompt.includes('CONFLICT')) return 'CONFLICT | 1 | 2 | who rules Greywick';
+      return prompt.includes('Aldric')
+        ? 'NOTE | Places | Greywick is ruled by Aldric. | Aldric rules'
+        : 'NOTE | Places | Greywick is ruled by Mara. | Mara rules';
+    });
+    await t.run();
+    expect(kinds(t)).toEqual([
+      {
+        kind: 'contradiction',
+        section: 'Places',
+        about: 'who rules Greywick',
+        options: [
+          { text: 'Greywick is ruled by Aldric.', sourceId: 's1' },
+          { text: 'Greywick is ruled by Mara.', sourceId: 's2' },
+        ],
+      },
+    ]);
+    expect(t.store.items[0]?.sourceIds.sort()).toEqual(['s1', 's2']);
+  });
+
+  it('does not look for contradictions within a single source', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.answers(async () => note);
+    await t.run();
+    expect(t.asked.some((p) => p.includes('CONFLICT'))).toBe(false);
+  });
+
+  it('keeps the notes when the answer about contradictions points at nothing', async () => {
+    const t = setup([
+      { id: 's1', text: 'Aldric rules.' },
+      { id: 's2', text: 'Mara rules.' },
+    ]);
+    t.answers(async (prompt) => {
+      if (prompt.includes('CONFLICT'))
+        return 'CONFLICT | 1 | 99 | nonsense\nCONFLICT | 1 | 1 | itself';
+      return prompt.includes('Aldric')
+        ? 'NOTE | Places | Aldric rules. | x'
+        : 'NOTE | Places | Mara rules. | x';
+    });
+    await t.run();
+    expect(kinds(t).map((b) => b.kind)).toEqual(['notes']);
+  });
+});

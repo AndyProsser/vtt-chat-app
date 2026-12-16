@@ -13,9 +13,11 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
 
   async sourcesToRead(campaignId: string): Promise<SourceToRead[]> {
     const { rows } = await this.pool.query<SourceToRead>(
-      `SELECT s.id, s.title, s.text, s.content_hash AS "contentHash"
+      `SELECT s.id, s.title, COALESCE(s.text, '') AS text, s.content_hash AS "contentHash",
+              s.kind = 'image' AS picture
          FROM lore_sources s
-        WHERE s.campaign_id = $1 AND s.status = 'ready' AND s.text IS NOT NULL
+        WHERE s.campaign_id = $1
+          AND ((s.status = 'ready' AND s.text IS NOT NULL) OR (s.kind = 'image' AND s.status = 'no-text'))
           AND (s.built_hash IS DISTINCT FROM s.content_hash
                OR EXISTS (SELECT 1 FROM lore_items i
                            WHERE i.campaign_id = $1 AND i.state = 'waiting' AND i.source_ids ? s.id::text))

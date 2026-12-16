@@ -7,7 +7,10 @@ import { ToolButton } from '../ToolButton.js';
 
 export function SourceRow({ source, onRemove }: { source: LoreSource; onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
-  const label = SOURCE_STATUS_LABEL[source.status];
+  const label =
+    source.kind === 'image' && source.status === 'no-text'
+      ? 'Picture'
+      : SOURCE_STATUS_LABEL[source.status];
   return (
     <div className="vtt-lore-row">
       {source.kind === 'paste' ? <ClipboardType size={14} /> : <FileText size={14} />}

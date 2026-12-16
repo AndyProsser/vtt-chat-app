@@ -67,6 +67,18 @@ run('PostgresLoreBuildStore', () => {
     expect(ids).not.toContain(answered);
   });
 
+  it('reads a picture once it has been looked at, as a picture with no text', async () => {
+    const id = randomUUID();
+    await pool.query(
+      `INSERT INTO lore_sources (id, campaign_id, title, kind, status, content_hash, created_at, updated_at)
+       VALUES ($1, $2, 'map', 'image', 'no-text', 'b1', 1, 1)`,
+      [id, campaign],
+    );
+    expect(await store.sourcesToRead(campaign)).toEqual([
+      { id, title: 'map', text: '', contentHash: 'b1', picture: true },
+    ]);
+  });
+
   it('commits entries as the DM’s own and hidden, links a place to its parent, and marks the source read', async () => {
     const id = await source();
     const ok = await store.commit(campaign, [{ id, contentHash: 'h1' }], {

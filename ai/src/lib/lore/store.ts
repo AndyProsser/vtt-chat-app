@@ -7,8 +7,10 @@ import type { KnownEntry } from './sort.js';
 export interface SourceToRead {
   id: string;
   title: string;
+  /** Empty for a picture. */
   text: string;
   contentHash: string;
+  picture?: boolean;
 }
 
 export interface NewItem {
@@ -49,7 +51,14 @@ export interface LoreBuildStore {
 export class MemoryLoreBuildStore implements LoreBuildStore {
   readonly sources = new Map<
     string,
-    { id: string; title: string; text: string; contentHash: string; builtHash: string | null }
+    {
+      id: string;
+      title: string;
+      text: string;
+      picture?: boolean;
+      contentHash: string;
+      builtHash: string | null;
+    }
   >();
   notesBody = '';
   readonly entries: FoundEntry[] = [];
@@ -63,7 +72,13 @@ export class MemoryLoreBuildStore implements LoreBuildStore {
     );
     return [...this.sources.values()]
       .filter((s) => s.contentHash !== s.builtHash || waiting.has(s.id))
-      .map(({ id, title, text, contentHash }) => ({ id, title, text, contentHash }));
+      .map(({ id, title, text, picture, contentHash }) => ({
+        id,
+        title,
+        text,
+        contentHash,
+        ...(picture ? { picture } : {}),
+      }));
   }
   async notes(): Promise<string> {
     return this.notesBody;
