@@ -77,6 +77,12 @@ export interface HubOptions {
     state(campaignId: string): Promise<'off' | 'learning' | 'ready'>;
     warmUp(campaignId: string): Promise<void>;
   };
+  /** Lore Import's state, looked at while a build runs or a source is being read and the DM is connected (0.9.1). */
+  lore?: {
+    state(campaignId: string): Promise<LoreWatchState>;
+  };
+  /** How often to look (default 5 s; tests shorten it). */
+  lorePollMs?: number;
   /** How often to look again while a connected DM's Recall is still learning (default 30 s; tests shorten it). */
   recallPollMs?: number;
   presence?: PresenceTracker;
@@ -135,6 +141,16 @@ export interface HubOptions {
   /** Malformed frames tolerated per connection before it is dropped. */
   maxBadFrames?: number;
 }
+
+interface LoreWatchState {
+  build: { status: string; done: number; total: number } | null;
+  /** A source is still being turned into text. */
+  reading: boolean;
+  waiting: number;
+}
+
+const loreActive = (s: LoreWatchState): boolean =>
+  s.reading || s.build?.status === 'queued' || s.build?.status === 'running';
 
 interface ConnState {
   conn: Connection;
@@ -604,6 +620,8 @@ export class Hub {
   }
 
   close(): void {
+    for (const watch of this.loreWatches.values()) clearInterval(watch.timer);
+    this.loreWatches.clear();
     for (const watch of this.recallWatches.values()) clearInterval(watch.timer);
     this.recallWatches.clear();
     for (const timer of this.emptyTimers.values()) clearTimeout(timer);
@@ -742,6 +760,7 @@ export class Hub {
     }
 
     this.cancelAutoStop(campaignId);
+    if (membership.role === 'dm') queueMicrotask(() => this.watchLore(campaignId));
     const newlyOnline = !state.campaigns.has(campaignId)
       ? this.presence.connect(
           campaignId,
@@ -1461,6 +1480,62 @@ export class Hub {
       campaignId,
       connected,
     } satisfies BridgeStateEvent);
+  }
+
+  // ---- Lore Import's state (0.9.1) ----
+
+  private readonly loreWatches = new Map<
+    string,
+    { timer: ReturnType<typeof setInterval>; last: LoreWatchState | null }
+  >();
+
+  /**
+   * Look at this campaign's Lore Import until nothing is running, telling its DM when something changes. Called when
+   * a DM arrives and when something is queued; a campaign already watched, or with nothing going on, costs nothing more.
+   * The worker is another process, so the database is where progress is seen.
+   */
+  watchLore(campaignId: string): void {
+    const lore = this.options.lore;
+    if (!lore || this.loreWatches.has(campaignId)) return;
+    const timer = setInterval(
+      () => void this.loreTick(campaignId),
+      this.options.lorePollMs ?? 5_000,
+    );
+    timer.unref?.();
+    const watch = { timer, last: null as LoreWatchState | null };
+    this.loreWatches.set(campaignId, watch);
+    void this.loreTick(campaignId);
+  }
+
+  private unwatchLore(campaignId: string): void {
+    clearInterval(this.loreWatches.get(campaignId)?.timer);
+    this.loreWatches.delete(campaignId);
+  }
+
+  private async loreTick(campaignId: string): Promise<void> {
+    const watch = this.loreWatches.get(campaignId);
+    const lore = this.options.lore;
+    if (!watch || !lore) return;
+    try {
+      const dms = await this.dmUserIds(campaignId);
+      const here = [...this.connections.values()].some(
+        (s) => s.auth != null && s.campaigns.has(campaignId) && dms.has(s.auth.user.id),
+      );
+      if (!here) return this.unwatchLore(campaignId);
+      const now = await lore.state(campaignId);
+      if (this.loreWatches.get(campaignId) !== watch) return;
+      const last = watch.last;
+      watch.last = now;
+      if (last && JSON.stringify(last) !== JSON.stringify(now)) {
+        const finished =
+          now.build?.status === 'done' &&
+          (last.build?.status === 'queued' || last.build?.status === 'running');
+        this.announceLoreState(campaignId, finished && now.waiting > 0);
+      }
+      if (!loreActive(now)) this.unwatchLore(campaignId);
+    } catch (error) {
+      console.error('[realtime] could not look at a lore import', error);
+    }
   }
 
   // ---- Recall's state (row 3) ----

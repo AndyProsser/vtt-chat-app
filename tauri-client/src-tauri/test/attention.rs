@@ -274,3 +274,30 @@ fn a_mute_request_always_pops_up_because_the_window_is_usually_hidden() {
     assert!(!classify(&ask, &away(true)).unread, "no unread dot for it");
     assert_eq!(classify(&ask, &away(false)), Attention::default());
 }
+
+#[test]
+fn a_finished_lore_import_pops_up_unless_session_news_is_off() {
+    let ready = table(
+        "lore.state",
+        json!({ "campaignId": "c1", "reviewReady": true }),
+    );
+    let attention = classify(&ready, &away(false));
+    assert_eq!(
+        attention.notify.map(|(title, _)| title).as_deref(),
+        Some("Lore Import is ready to review")
+    );
+    let progress = table(
+        "lore.state",
+        json!({ "campaignId": "c1", "reviewReady": false }),
+    );
+    assert_eq!(classify(&progress, &away(false)), Attention::default());
+    static NO_SESSIONS: std::sync::LazyLock<NotifyPrefs> =
+        std::sync::LazyLock::new(|| NotifyPrefs {
+            sessions: false,
+            ..NotifyPrefs::default()
+        });
+    assert_eq!(
+        classify(&ready, &with_prefs(false, &NO_SESSIONS)),
+        Attention::default()
+    );
+}

@@ -94,6 +94,8 @@ export interface AppDeps {
   /** Realtime hooks, so REST changes reach live sockets. Optional: REST works without a hub. */
   realtime?: {
     revokeSession(sessionId: string): void;
+    /** Something was queued for Lore Import: watch it for the DM. */
+    watchLore?(campaignId: string): void;
     announceRosterChanged(campaignId: string): void | Promise<void>;
     /** A campaign's name, description or Public/Private setting changed. */
     announceCampaignUpdated?(campaignId: string): void;
@@ -469,7 +471,14 @@ export function createApp({
             lore,
             media,
             maxFileBytes,
-            ...(loreEnqueue ? { enqueue: loreEnqueue } : {}),
+            ...(loreEnqueue
+              ? {
+                  enqueue: async (id: string) => {
+                    await loreEnqueue(id);
+                    realtime?.watchLore?.(id);
+                  },
+                }
+              : {}),
           }),
           review: new LoreReview({ lore, gm }),
           maxFileBytes,

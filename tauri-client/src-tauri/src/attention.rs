@@ -123,6 +123,20 @@ fn classify_kinds(event: &ServerEvent, ctx: &Context<'_>) -> Attention {
                         .into(),
                 )),
             },
+            // Lore Import finished and left the DM something to look at. Grouped with "summary ready": rare, and the
+            // reason they walked away from the window.
+            "lore.state"
+                if prefs.sessions
+                    && data.get("reviewReady").and_then(Value::as_bool) == Some(true) =>
+            {
+                Attention {
+                    unread: false,
+                    notify: Some((
+                        "Lore Import is ready to review".into(),
+                        "Open DM Tools to see what it found.".into(),
+                    )),
+                }
+            }
             "notification" => match text(data, "kind").as_str() {
                 // Who has answered an invitation is the DM's business, not worth a pop-up.
                 "rsvp.changed" => Attention::default(),

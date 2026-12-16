@@ -221,6 +221,20 @@ if (isEntryPoint) {
   parties.startTicking();
   const hub = new Hub({
     store,
+    lore: {
+      state: async (campaignId) => {
+        const [build, sources, waiting] = await Promise.all([
+          lore.latestBuild(campaignId),
+          lore.listSources(campaignId),
+          lore.listItems(campaignId, 'waiting'),
+        ]);
+        return {
+          build: build ?? null,
+          reading: sources.some((s) => s.status === 'reading'),
+          waiting: waiting.length,
+        };
+      },
+    },
     ...(usage ? { usage } : {}),
     ...(liveIndex ? { liveIndex } : {}),
     ...(recall
