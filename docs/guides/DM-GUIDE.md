@@ -129,6 +129,11 @@ not you. It also works from the phone. Only the DM has these.
   (the pencil on the shelf); a dropped item is then like any other. The SRD lookup will not guess: if a name matches
   several items it lists them, and for a custom item use the Loot panel's **Add loot**.
 
+## Open things from the message box
+
+On the desktop, type `/handouts`, `/history`, `/sounds` (sound effects and voices), `/campaign` (your notes and glossary)
+or `/recall the trader with the cart` (Recall, already searching) and press Enter.
+
 ## Welcome new players
 
 Write one **welcome note** once (desktop: **Manage** tab, **Welcome**; phone: menu, **Welcome**). Saving it the first

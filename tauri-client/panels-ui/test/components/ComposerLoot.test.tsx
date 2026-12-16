@@ -28,8 +28,16 @@ vi.mock('../../src/lib/tauriBridge.js', () => ({
 vi.mock('../../src/hooks/useAccount.js', () => ({
   useAccount: () => ({ status: { campaignId: 't1', userId: 'dm' } }),
 }));
+vi.mock('../../src/hooks/useRecallState.js', () => ({ useRecallState: () => null }));
+vi.mock('../../src/hooks/useServerFeatures.js', () => ({
+  useServerFeatures: () => ({ ai: true }),
+}));
 vi.mock('../../src/hooks/useVoiceCatalog.js', () => ({ useVoiceCatalog: () => undefined }));
-vi.mock('../../src/lib/panelHost.js', () => ({ showPanel: vi.fn() }));
+const shown = vi.hoisted(() => [] as string[]);
+vi.mock('../../src/lib/panelHost.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/lib/panelHost.js')>()),
+  showPanel: (target: string) => void shown.push(target),
+}));
 
 import { Composer } from '../../src/components/Composer.js';
 import { useTableStore } from '../../src/lib/tableStore.js';
@@ -40,6 +48,7 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   sent.length = 0;
   api.length = 0;
+  shown.length = 0;
   useTableStore.setState({
     members: [{ userId: 'dm', displayName: 'Dee', role: 'dm', online: true }] as never,
   });
@@ -101,6 +110,39 @@ describe('/loot prep and /loot drop in the composer', () => {
     await type('/loot drop Ember Key');
     await submit();
     expect(api).toEqual([{ call: 'POST loot/s1/drop', body: {} }]);
+  });
+
+  it('opens the inventory on Enter at /loot, even with the picker up', async () => {
+    await draw('dm');
+    await type('/loot');
+    expect(rows().length).toBeGreaterThan(1);
+    await act(async () => {
+      area().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(shown).toEqual(['inventory']);
+    expect(area().value).toBe('');
+  });
+
+  it('confirms a prepare with a toast that goes away by itself', async () => {
+    await draw('dm');
+    await type('/loot prep 50gp');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await act(async () => {
+        host
+          .querySelector('form')!
+          .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      });
+      const toast = host.querySelector('.vtt-composer-toast');
+      expect(toast?.getAttribute('role')).toBe('status');
+      expect(toast?.textContent).toContain('Prepared');
+      expect(host.querySelector('.vtt-composer-note')).toBeNull();
+      await act(async () => void vi.advanceTimersByTime(4000));
+      expect(host.querySelector('.vtt-composer-toast')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does nothing and shows nothing for a player', async () => {

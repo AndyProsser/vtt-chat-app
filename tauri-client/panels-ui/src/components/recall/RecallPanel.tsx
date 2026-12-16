@@ -1,10 +1,11 @@
 import { IconButton, SegmentedControl, TextField } from '@radix-ui/themes';
 import type { RecallContext, RecallPassage } from '@vtt-chat-app/shared';
 import { Search, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useRecall, type RecallWhen } from '../../hooks/useRecall.js';
 import { useRecallState } from '../../hooks/useRecallState.js';
+import { watchRecallQueries } from '../../lib/recallRequest.js';
 import { recallMark, recallPassage } from '../../lib/tauriBridge.js';
 import { RecallEntryCard } from './RecallEntryCard.js';
 import { RecallPassageRow } from './RecallPassageRow.js';
@@ -16,6 +17,8 @@ import { RecallPassageRow } from './RecallPassageRow.js';
 export function RecallPanel() {
   const state = useRecallState();
   const [query, setQuery] = useState('');
+  // `/recall <words>` in the chat, whether this window was open already or is just opening.
+  useEffect(() => watchRecallQueries(setQuery), []);
   const [when, setWhen] = useState<RecallWhen>('all');
   const { result, error } = useRecall(query, when);
   const [open, setOpen] = useState<string | null>(null);

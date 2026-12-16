@@ -10,7 +10,8 @@ export type Parsed =
   | { kind: 'loot'; command: LootCommand }
   /** A form that is not for this person: swallowed, nothing sent and nothing shown. */
   | { kind: 'none' }
-  | { kind: 'open'; target: 'inventory' | 'help' }
+  | { kind: 'open'; target: 'inventory' | 'help' | 'handouts' | 'history' | 'sounds' | 'campaign' }
+  | { kind: 'recall'; query: string }
   | { kind: 'error'; message: string };
 
 export interface CommandContext {
@@ -45,6 +46,16 @@ export const COMMANDS: readonly CommandInfo[] = [
     help: 'Change your voice',
     roles: ['dm'],
   },
+  { name: '/handouts', usage: '/handouts', help: 'Open the handouts', roles: ['dm', 'player'] },
+  { name: '/history', usage: '/history', help: 'Open session history', roles: ['dm', 'player'] },
+  { name: '/sounds', usage: '/sounds', help: 'Open sound effects and voices', roles: ['dm'] },
+  {
+    name: '/recall',
+    usage: '/recall <words>',
+    help: 'Search the campaign’s memory',
+    roles: ['dm'],
+  },
+  { name: '/campaign', usage: '/campaign', help: 'Open your notes and glossary', roles: ['dm'] },
   { name: '/help', usage: '/help', help: 'Open the help guide', roles: ['dm', 'player'] },
   { name: '/loot', usage: '/loot', help: 'Open the party inventory', roles: ['dm', 'player'] },
   {
@@ -115,6 +126,21 @@ export function parseCommand(input: string, ctx: CommandContext): Parsed {
     }
     case '/help':
       return { kind: 'open', target: 'help' };
+    case '/handouts':
+    case '/history': {
+      const target = command.toLowerCase() === '/handouts' ? 'handouts' : 'history';
+      if (!body) return { kind: 'open', target };
+      // `/handouts share` will be the DM's; until it is built it is explained to them and silent for a player.
+      return ctx.role === 'dm' ? err(`Only ${command} by itself works for now.`) : { kind: 'none' };
+    }
+    case '/sounds':
+    case '/campaign': {
+      if (ctx.role !== 'dm') return { kind: 'none' };
+      if (body) return err(`Only ${command} by itself works for now.`);
+      return { kind: 'open', target: command.toLowerCase() === '/sounds' ? 'sounds' : 'campaign' };
+    }
+    case '/recall':
+      return ctx.role === 'dm' ? { kind: 'recall', query: body } : { kind: 'none' };
     case '/voice': {
       if (ctx.role !== 'dm') return err('Only the DM can change voices.');
       const name = rest[0]?.toLowerCase();

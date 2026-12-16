@@ -16,6 +16,8 @@ export const STORAGE_KEYS = {
   viewRequest: 'vtt.view.request',
   /** Which DM Notes heading Recall asked the Campaign window to open at. */
   notesHeading: 'vtt.notes.heading',
+  /** What `/recall <words>` asked the Recall window to search for. */
+  recallQuery: 'vtt.recall.query',
   /** The Players panel: connection graphs or numbers. */
   linkView: 'vtt.linkView',
   /** What other tables show in the switcher: none, own (whispers to you) or default (all chat). */

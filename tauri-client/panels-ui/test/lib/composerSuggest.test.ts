@@ -22,6 +22,27 @@ describe('what the composer offers', () => {
   });
 });
 
+describe('the app’s own commands as you keep typing', () => {
+  // They must not depend on a shared command happening to start the same way (`/l` matches `/late`; `/lo` matches nothing).
+  it.each(['/l', '/lo', '/loo', '/loot'])(
+    '%s still offers /loot, prep and drop to the DM',
+    (typed) => {
+      const inserts = composerSuggestions(typed, ctx, 'dm', []).map((i) => i.insert);
+      expect(inserts).toEqual(expect.arrayContaining(['/loot ', '/loot prep ', '/loot drop ']));
+    },
+  );
+  it('/vo still offers /voice', () => {
+    const inserts = composerSuggestions('/vo', ctx, 'dm', ['giant']).map((i) => i.insert);
+    expect(inserts).toEqual(['/voice ']);
+  });
+  it('a player is offered /loot alone', () => {
+    expect(composerSuggestions('/lo', ctx, 'player', []).map((i) => i.insert)).toEqual(['/loot ']);
+  });
+  it('a word that is no command offers nothing', () => {
+    expect(composerSuggestions('/zzz', ctx, 'dm', [])).toEqual([]);
+  });
+});
+
 describe('remembered NPC names in the list', () => {
   const dmCtx = {
     selfId: 'dm',

@@ -334,6 +334,20 @@ body,
   opacity: 0.85;
   padding: 2px 8px;
 }
+.vtt-composer-toast {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  max-width: 100%;
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--vtt-edge);
+  background: var(--color-panel-solid);
+  box-shadow: var(--shadow-3);
+  pointer-events: none;
+}
 .vtt-composer {
   position: relative;
   flex: 1;

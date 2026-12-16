@@ -2,7 +2,7 @@ import { AsideBanner } from './AsideBanner.js';
 import { AsideEffectsOff } from './AsideEffectsOff.js';
 import { MuteAskNotice } from './MuteAskNotice.js';
 import { MuteRequestNotice } from './MuteRequestNotice.js';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { useAccount } from '../hooks/useAccount.js';
 import { usePanelBridge } from '../hooks/usePanelBridge.js';
@@ -13,6 +13,7 @@ import { useJoinFeed } from '../hooks/useJoinFeed.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
 import { gateState } from '../lib/gate.js';
 import { readMonitorPref } from '../lib/monitorPref.js';
+import { usePanelHost } from '../lib/panelHost.js';
 import { soundboardMonitorSet } from '../lib/tauriBridge.js';
 import { isDm } from '../lib/tableModel.js';
 import { useTableStore } from '../lib/tableStore.js';
@@ -57,14 +58,17 @@ function Table({ selfId }: { selfId: string | null }) {
   useMarkRead(account?.campaignId ?? null);
   const members = useTableStore((s) => s.members);
   const dm = isDm(members, selfId);
-  const [drawer, setDrawer] = useState(false);
+  const drawer = usePanelHost((s) => s.effectsOpen);
+  const setDrawer = usePanelHost((s) => s.setEffectsOpen);
+  // Each table starts with the drawer shut.
+  useEffect(() => () => setDrawer(false), [setDrawer]);
   // Tell the sound engine whether this DM wants to hear effects locally (their saved choice).
   useEffect(() => {
     void soundboardMonitorSet(readMonitorPref()).catch(() => undefined);
   }, []);
   return (
     <div className="vtt-main">
-      <TopBar dm={dm} effectsOpen={drawer} onToggleEffects={() => setDrawer((d) => !d)} />
+      <TopBar dm={dm} effectsOpen={drawer} onToggleEffects={() => setDrawer(!drawer)} />
       <UpdateBanner />
       <JoinNotice />
       <div className="vtt-body">

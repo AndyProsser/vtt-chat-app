@@ -15,7 +15,17 @@ import { nextUpcoming, planSend } from '../lib/chatSend.js';
 import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
 import { useVoiceCatalog } from '../hooks/useVoiceCatalog.js';
-import { composerSuggestions, LOCAL, type ComposerSuggestion } from '../lib/composerSuggest.js';
+import {
+  composerSuggestions,
+  LOCAL,
+  RUNS_BARE,
+  type ComposerSuggestion,
+} from '../lib/composerSuggest.js';
+import { useRecallState } from '../hooks/useRecallState.js';
+import { useServerFeatures } from '../hooks/useServerFeatures.js';
+import { requestNotesHeading } from '../lib/notesRequest.js';
+import { usePanelHost } from '../lib/panelHost.js';
+import { requestRecallQuery } from '../lib/recallRequest.js';
 import { onShelf, resolveLootCommand, type ShelfItem } from '../lib/lootCommand.js';
 import { forgetNpc, loadNpcNames, rememberNpc, withPeopleMet } from '../lib/npcNames.js';
 import { useAccount } from '../hooks/useAccount.js';
@@ -37,9 +47,19 @@ const isLocal = (text: string) => LOCAL.includes(text.trim().split(/\s+/)[0]!.to
 export function Composer({ selfId, role }: { selfId: string | null; role: Role }) {
   const members = useTableStore((s) => s.members);
   const voices = useVoiceCatalog()?.characters.map((v) => v.name);
+  const recallState = useRecallState();
+  const hasRecall =
+    useServerFeatures().ai && (recallState === 'ready' || recallState === 'learning');
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
   const [note, setNote] = useState<string>();
+  // A confirmation that needs no answer: it floats over the chat and takes itself away.
+  const [toast, setToast] = useState<string>();
+  useEffect(() => {
+    if (toast === undefined) return;
+    const timer = setTimeout(() => setToast(undefined), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
   const [armed, setArmed] = useState<string>();
   const [pick, setPick] = useState(0);
   const [dismissed, setDismissed] = useState<string>();
@@ -117,8 +137,17 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
   }, [role, campaignId]);
   const offered = useMemo(() => withPeopleMet(npcNames, peopleMet), [npcNames, peopleMet]);
   const items = useMemo<ComposerSuggestion[]>(
-    () => composerSuggestions(text, ctx, role, voices ?? [], offered, shelf),
-    [text, ctx, role, voices, offered, shelf],
+    () =>
+      composerSuggestions(
+        text,
+        ctx,
+        role,
+        voices ?? [],
+        offered,
+        shelf,
+        hasRecall ? [] : ['/recall'],
+      ),
+    [text, ctx, role, voices, offered, shelf, hasRecall],
   );
   const open = items.length > 0 && dismissed !== text;
   const active = Math.min(pick, Math.max(items.length - 1, 0));
@@ -152,7 +181,7 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
           if (todo.do === 'dropPrepared') await campaignApi('POST', `loot/${todo.id}/drop`, {});
           else
             await campaignApi('POST', todo.do === 'prepare' ? 'loot/prepared' : 'loot', todo.body);
-          setNote(
+          setToast(
             todo.do === 'prepare' ? 'Prepared. It is on your shelf in the Loot panel.' : 'Dropped.',
           );
           setText('');
@@ -161,7 +190,16 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
         // Help is always its own window; the inventory drops down (or pops out, by preference).
         if (parsed.kind === 'open') {
           if (parsed.target === 'help') void panelOpen('help').catch(console.error);
-          else showPanel(parsed.target);
+          else if (parsed.target === 'sounds') usePanelHost.getState().setEffectsOpen(true);
+          else {
+            // `/campaign` is for the DM's notes and glossary, so the screen opens on Notes.
+            if (parsed.target === 'campaign') requestNotesHeading('');
+            showPanel(parsed.target);
+          }
+        } else if (parsed.kind === 'recall') {
+          if (!hasRecall) return setError('Recall isn’t on for this table.');
+          if (parsed.query) requestRecallQuery(parsed.query);
+          await panelOpen('recall');
         } else if (parsed.kind === 'voice') await voiceEffectSet(parsed.name);
         setText('');
         return;
@@ -266,6 +304,11 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
         </div>
       )}
       {note && <div className="vtt-composer-note">{note}</div>}
+      {toast && (
+        <div className="vtt-composer-toast" role="status">
+          {toast}
+        </div>
+      )}
       <TextArea
         spellCheck
         size="2"
@@ -298,7 +341,12 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
               setPick((active - 1 + items.length) % items.length);
               return;
             }
-            if (e.key === 'Tab' || (e.key === 'Enter' && items[active]!.insert !== text)) {
+            // A command that opens something is whole by itself: Enter runs it, Tab (or an arrow first) picks from the list.
+            const runsAsTyped = RUNS_BARE.includes(text) && items[active]!.insert === `${text} `;
+            if (
+              e.key === 'Tab' ||
+              (e.key === 'Enter' && !runsAsTyped && items[active]!.insert !== text)
+            ) {
               e.preventDefault();
               choose(items[active]!);
               return;

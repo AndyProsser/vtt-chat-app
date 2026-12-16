@@ -11,6 +11,9 @@ interface PanelHost {
   open: HostedPanel | null;
   /** The handout shown large over the main window. */
   handoutId: string | null;
+  /** The DM's sound drawer in the main window (the top bar's button, and `/sounds`). */
+  effectsOpen: boolean;
+  setEffectsOpen: (open: boolean) => void;
   setOpen: (panel: HostedPanel | null) => void;
   setHandout: (id: string | null) => void;
 }
@@ -18,6 +21,8 @@ interface PanelHost {
 export const usePanelHost = create<PanelHost>((set) => ({
   open: null,
   handoutId: null,
+  effectsOpen: false,
+  setEffectsOpen: (effectsOpen) => set({ effectsOpen }),
   setOpen: (open) => set({ open }),
   setHandout: (handoutId) => set({ handoutId }),
 }));

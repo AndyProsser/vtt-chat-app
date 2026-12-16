@@ -16,6 +16,10 @@ vi.mock('../../src/lib/tauriBridge.js', () => ({
 vi.mock('../../src/hooks/useAccount.js', () => ({
   useAccount: () => ({ status: { campaignId: 't1', userId: 'dm' } }),
 }));
+vi.mock('../../src/hooks/useRecallState.js', () => ({ useRecallState: () => null }));
+vi.mock('../../src/hooks/useServerFeatures.js', () => ({
+  useServerFeatures: () => ({ ai: true }),
+}));
 vi.mock('../../src/hooks/useVoiceCatalog.js', () => ({ useVoiceCatalog: () => undefined }));
 
 import { Composer } from '../../src/components/Composer.js';

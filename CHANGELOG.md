@@ -35,6 +35,10 @@ rest of its plans are built too.
   so an app can hide what a server does not offer instead of showing a button that fails (`useServerFeatures` in the
   desktop app). All off by default except what is built.
 
+- **Open things from the message box (desktop).** `/handouts` and `/history` open those screens for everyone. The DM
+  also has `/sounds` (sound effects and voices), `/campaign` (notes and glossary) and `/recall <words>` (Recall, already
+  searching; offered only where the server runs it). The DM's commands do nothing for a player.
+
 ### Changed
 
 - **Protocol 7.** Apps and servers must match on 0.9, as for every MINOR. New routes: `POST …/handouts/:id/read` and
@@ -52,6 +56,9 @@ rest of its plans are built too.
   a server with dev builds switched on (`UPDATES_INCLUDE_DEV`) offers its newest dev build to every player, whether or
   not they turned on "Include dev builds": it is the only app that can talk to that server. The full release takes over
   when it ships.
+- **The `/` picker no longer drops out halfway through a command.** `/lo` showed nothing until `/loot ` was typed in full
+  (and `/vo` the same for `/voice`). "Prepared" and "Dropped" confirmations are now a short toast instead of a message
+  beside the message box.
 
 - **History rows are three lines on the phone again.** The two-line row put the chapters and heroes beside the date
   only when they fitted, so rows differed from one another. Every row now stacks the title and status, the date, then
