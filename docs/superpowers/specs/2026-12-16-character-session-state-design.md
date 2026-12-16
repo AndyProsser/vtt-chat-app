@@ -13,7 +13,8 @@ healed, no longer poisoned").
 
 - **Goals:** exact state for the DM (scribe's notes and DM brief); a story-shaped hint the tale _may_ use.
 - **Non-goals:** the DDB Game Log, any DDB login or cookie, monster or token conditions, live HP or condition badges,
-  polling during a session, spell slots.
+  polling during a session, inventory or loot matching, backstories and traits (they hold secrets and need their own
+  design), stats, feats, XP, alignment.
 - **Anti-goals:** a stat or a number from a sheet appearing in a tale. Start or stop of a recording waiting on, or
   failing because of, D&D Beyond. New work for the DM.
 
@@ -43,8 +44,11 @@ flowchart TD
   story --> bard[Session and character tales<br/>optional hint in the prompt]
 ```
 
-- **Parse** `conditions`, `removedHitPoints`, `temporaryHitPoints` and `deathSaves` in `ddb/`.
-- **Snapshot** level, current/max/temp HP, conditions and death saves for each linked character, in a new table keyed by
+- **Parse** `conditions`, `removedHitPoints`, `temporaryHitPoints` and `deathSaves` in `ddb/`, plus what has been spent
+  (`actions.*.limitedUse`, `spellSlots`, `pactMagic`, `classes[].hitDiceUsed`), `inspiration`, and the appearance fields
+  `gender`, `height`, `hair`, `eyes` and `skin` (added 2026-12-16, Andy).
+- **Snapshot** level, current/max/temp HP, conditions, death saves, spent resources, inspiration and appearance for each
+  linked character, in a new table keyed by
   recording, character and `start`/`end`, deleted with the recording. Pause and resume take none. A reprocess uses the
   stored snapshots and never re-reads the sheet.
 - **Report only what says something:** a change, or a non-default value. A full-health, unchanged character produces no
@@ -52,6 +56,11 @@ flowchart TD
 - **Story wording** comes from a pure function: HP bands (hurt / battered / barely standing / down), conditions as
   phrases, a level-up as "seems more capable than when last seen". No digits, no "HP", no "level". A character's tale
   gets only that character's line. Chapter tales get none, since end state is wrong for an earlier chapter.
+- **Who gets which:** limited uses and spell slots go to the scribe and brief exactly (`used 3/3 rages`) and to the bard
+  as story ("had nothing left to give"). Hit dice and inspiration go to the scribe and brief only.
+- **Appearance goes to the bard as the player wrote it** (session tales, and that character's own tale), for pronouns and
+  description. It is not state: it is not diffed, and the no-digits rule does not apply to it (a height is fine). It is
+  player-written text, so the prompt treats it as description and never as instructions.
 - **The prompt** marks the hint as optional, and says the transcript wins where the two disagree.
 
 ### Where the numbers must not go
