@@ -38,8 +38,8 @@ import {
   SCRIBE_SAMPLING,
   type Sampling,
 } from '../consts/index.js';
-import { readFile, rmdir, unlink } from 'node:fs/promises';
-import { hostname } from 'node:os';
+import { mkdtemp, readFile, rm, rmdir, unlink } from 'node:fs/promises';
+import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { PostgresJobQueue } from '../lib/jobs/postgresQueue.js';
@@ -77,6 +77,7 @@ import { createQuietGate } from '../lib/records/quietGate.js';
 import { createLoreBuildHandler, LORE_BUILD_JOB } from '../lib/lore/buildJob.js';
 import { PostgresLoreBuildStore } from '../lib/lore/postgresStore.js';
 import { docxText } from '../lib/lore/docx.js';
+import { decodeNarration } from '../lib/lore/decode.js';
 import { createLoreReadHandler, LORE_READ_JOB } from '../lib/lore/readJob.js';
 import { PostgresLoreReadStore } from '../lib/lore/readStore.js';
 import { buildJobProviders } from '../lib/providers/fromSettings.js';
@@ -384,10 +385,19 @@ async function main(): Promise<void> {
         env: process.env,
       });
       const gate = createQuietGate({ records, log });
-      const segments = await transcribeTrackFile(mediaFile(mediaId), async (wav) => {
-        await gate();
-        return providers.transcribe.call(wav);
-      });
+      const dir = await mkdtemp(path.join(tmpdir(), 'vtt-narration-'));
+      let segments;
+      try {
+        // ffmpeg never probes the upload: it is decoded as what it is first, and the rest works from that.
+        const audio = path.join(dir, 'narration.wav');
+        await decodeNarration(mediaFile(mediaId), audio);
+        segments = await transcribeTrackFile(audio, async (wav) => {
+          await gate();
+          return providers.transcribe.call(wav);
+        });
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
       return segments
         .map((s) => s.text.trim())
         .filter(Boolean)
