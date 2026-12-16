@@ -231,6 +231,17 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       expect((await paste()).status).toBe(413);
     });
 
+    it('lets only one of several pastes at once into the last of the room', async () => {
+      const spy = vi
+        .spyOn(table, 'campaignHandoutBytes')
+        .mockResolvedValue(MAX_CAMPAIGN_HANDOUT_BYTES - 100);
+      const statuses = await Promise.all(
+        Array.from({ length: 6 }, () => paste('x'.repeat(80)).then((r) => r.status)),
+      );
+      expect(statuses.sort()).toEqual([201, 413, 413, 413, 413, 413]);
+      spy.mockRestore();
+    });
+
     it('new text makes a built source unbuilt, and a new title alone does not', async () => {
       const { id } = (await paste()).body.source;
       const stored = (await lore.getSource(id))!;

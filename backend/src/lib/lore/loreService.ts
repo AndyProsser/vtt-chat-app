@@ -37,6 +37,7 @@ const TEXT_KINDS: Record<string, 'text' | 'markdown'> = {
 export class LoreService {
   private readonly now: () => number;
   private readonly newId: () => string;
+  private readonly queues = new Map<string, Promise<unknown>>();
 
   constructor(private readonly deps: LoreServiceDeps) {
     this.now = deps.now ?? Date.now;
@@ -110,6 +111,14 @@ export class LoreService {
     input: { title?: string | undefined; text?: string | undefined },
   ): Promise<LoreSource> {
     await this.requireDm(user, campaignId);
+    return this.locked(campaignId, () => this.change(campaignId, id, input));
+  }
+
+  private async change(
+    campaignId: string,
+    id: string,
+    input: { title?: string | undefined; text?: string | undefined },
+  ): Promise<LoreSource> {
     const current = await this.own(campaignId, id);
     let next: LoreSourceRecord = { ...current, updatedAt: this.now() };
     if (input.title !== undefined) next.title = cleanTitle(input.title);
@@ -147,6 +156,18 @@ export class LoreService {
       throw new DomainError('too_large', 'this campaign has used up its file storage');
   }
 
+  /** One write at a time per campaign (the backend is one process), so a check against a limit and the write hold together. */
+  private async locked<T>(campaignId: string, work: () => Promise<T>): Promise<T> {
+    const turn = (this.queues.get(campaignId) ?? Promise.resolve()).then(work, work);
+    const settled = turn.catch(() => undefined);
+    this.queues.set(campaignId, settled);
+    try {
+      return await turn;
+    } finally {
+      if (this.queues.get(campaignId) === settled) this.queues.delete(campaignId);
+    }
+  }
+
   private async own(campaignId: string, id: string): Promise<LoreSourceRecord> {
     const record = await this.deps.lore.getSource(id);
     // A source of another campaign is indistinguishable from a missing one.
@@ -154,7 +175,16 @@ export class LoreService {
     return record;
   }
 
-  private async insert(
+  private insert(
+    campaignId: string,
+    kind: LoreSource['kind'],
+    title: string,
+    text: string,
+  ): Promise<LoreSource> {
+    return this.locked(campaignId, () => this.write(campaignId, kind, title, text));
+  }
+
+  private async write(
     campaignId: string,
     kind: LoreSource['kind'],
     title: string,
