@@ -70,3 +70,22 @@ fn a_program_is_found_only_where_the_path_has_it() {
     assert!(on_path("pkexec", Some(&path)));
     assert!(!on_path("pkexec", None));
 }
+
+// The signature says the bytes are ours, not which release they are: the feed's version is the server's word.
+#[test]
+fn only_this_apps_package_at_the_advertised_version_may_be_installed() {
+    assert!(check_contents("vtt-chat", "0.9.1", "0.9.1").is_ok());
+    assert!(check_contents("vtt-chat", "0.9.0-dev.5", "0.9.0-dev.5").is_ok());
+    let old = check_contents("vtt-chat", "0.8.0", "9.9.9").unwrap_err();
+    assert!(old.contains("0.8.0") && old.contains("9.9.9"), "{old}");
+    assert!(check_contents("something-else", "0.9.1", "0.9.1").is_err());
+    assert!(check_contents("vtt-chat", "", "0.9.1").is_err());
+}
+
+#[test]
+fn a_file_that_cannot_be_read_as_a_package_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("package.deb");
+    std::fs::write(&path, "not a package").unwrap();
+    assert!(read_contents(PackageKind::Deb, &path).is_err());
+}

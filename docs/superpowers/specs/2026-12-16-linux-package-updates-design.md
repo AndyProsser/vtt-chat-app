@@ -43,6 +43,9 @@ sequenceDiagram
 - **One prompt, no fallback to another one.** Cancel means cancel. The app never asks for or handles a password.
 - **The download page stays as the fallback**: no `pkexec`, a server whose feed has no package for this install, or an
   install that failed.
+- **The package must be this app, at the version that was offered.** The signature proves the file is one of ours, not
+  which release it is, so before the password box the app reads the package's own name and version. Otherwise a bad
+  server could offer an old signed release as new and have it installed as root.
 - **AppImage, Windows and macOS do not change.**
 - **The feed gains `linux-<arch>-deb` and `linux-<arch>-rpm` entries.** It is not a new route, so it goes into 0.9.0.
 

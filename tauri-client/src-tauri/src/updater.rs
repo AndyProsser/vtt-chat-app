@@ -259,10 +259,12 @@ pub async fn update_install(
                 .download(|_, _| {}, || {})
                 .await
                 .map_err(|e| e.to_string())?;
-            let outcome =
-                tauri::async_runtime::spawn_blocking(move || package_update::install(kind, &bytes))
-                    .await
-                    .map_err(|e| e.to_string())?;
+            let advertised = update.version.clone();
+            let outcome = tauri::async_runtime::spawn_blocking(move || {
+                package_update::install(kind, &bytes, &advertised)
+            })
+            .await
+            .map_err(|e| e.to_string())?;
             match outcome {
                 InstallOutcome::Installed => {}
                 InstallOutcome::Cancelled => return Ok(InstallResult::Cancelled),

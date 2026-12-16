@@ -77,6 +77,50 @@ pub fn install_args(kind: PackageKind, path: &Path) -> Vec<OsString> {
     vec![program.into(), flag.into(), path.into()]
 }
 
+/// What dpkg and rpm call this app.
+const PACKAGE_NAME: &str = "vtt-chat";
+
+/// The name and version the package says it is, read from the file itself.
+pub fn read_contents(kind: PackageKind, path: &Path) -> Result<(String, String), String> {
+    let ask = |program: &str, args: &[&OsStr]| -> Result<String, String> {
+        match std::process::Command::new(program).args(args).output() {
+            Ok(out) if out.status.success() => {
+                Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+            }
+            _ => Err("the update could not be read as a package".to_string()),
+        }
+    };
+    let file = path.as_os_str();
+    let field = |deb: &str, rpm: &str| match kind {
+        PackageKind::Deb => ask("dpkg-deb", &["-f".as_ref(), file, deb.as_ref()]),
+        PackageKind::Rpm => ask(
+            "rpm",
+            &["-qp".as_ref(), "--qf".as_ref(), rpm.as_ref(), file],
+        ),
+    };
+    Ok((
+        field("Package", "%{NAME}")?,
+        field("Version", "%{VERSION}")?,
+    ))
+}
+
+/// The updater's signature proves the file is one of our packages, but not which one: the version it was offered
+/// under is the server's word. So the package must say it is this app, at that version, or an old signed release
+/// could be installed as root by calling it new.
+pub fn check_contents(name: &str, version: &str, advertised: &str) -> Result<(), String> {
+    if name != PACKAGE_NAME {
+        return Err(format!(
+            "the update is a package called “{name}”, not this app"
+        ));
+    }
+    if version != advertised {
+        return Err(format!(
+            "the server offered version {advertised} but the package is version {version}"
+        ));
+    }
+    Ok(())
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum InstallOutcome {
     Installed,
@@ -98,7 +142,7 @@ pub fn outcome_of(code: Option<i32>, stderr: &str) -> InstallOutcome {
 
 /// Writes the verified package into a new private folder, installs it, and removes the folder whatever happened.
 /// Blocks while the password box is open: call it off the async runtime's threads.
-pub fn install(kind: PackageKind, bytes: &[u8]) -> InstallOutcome {
+pub fn install(kind: PackageKind, bytes: &[u8], advertised: &str) -> InstallOutcome {
     let dir = match tempfile::Builder::new()
         .prefix("vtt-chat-update-")
         .tempdir()
@@ -109,6 +153,12 @@ pub fn install(kind: PackageKind, bytes: &[u8]) -> InstallOutcome {
     let path = dir.path().join(format!("package.{}", kind.extension()));
     if let Err(e) = std::fs::write(&path, bytes) {
         return InstallOutcome::Failed(format!("could not save the update: {e}"));
+    }
+    // Before anyone is asked for a password.
+    if let Err(why) = read_contents(kind, &path)
+        .and_then(|(name, version)| check_contents(&name, &version, advertised))
+    {
+        return InstallOutcome::Failed(why);
     }
     match std::process::Command::new("pkexec")
         .args(install_args(kind, &path))
