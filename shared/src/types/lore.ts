@@ -1,33 +1,67 @@
 import type { GlossaryKind } from '../consts/gm.js';
+import type { LoreSection } from '../consts/lore.js';
 
 /**
- * Lore import (0.8.0 routes, protocol 6 row 5; the pipeline is 0.8.3). DM only. Confident proposals are applied at once;
- * `proposals` lists only the unsure ones for the DM to tick (key rule 1, Andy 2026-12-05). Nothing is lost if the DM
- * never looks.
+ * Lore Import (0.9.1): the DM's sources, a build that reads them, and the suggestions it leaves for the DM to accept or
+ * skip. All of it is DM only.
  */
-export type LoreStatus = 'queued' | 'transcribing' | 'extracting' | 'ready' | 'failed' | 'applied';
+export type LoreSourceKind = 'text' | 'markdown' | 'paste' | 'docx' | 'pdf' | 'image' | 'audio';
+export type LoreSourceStatus = 'reading' | 'ready' | 'no-text' | 'failed';
 
-export interface LoreImport {
+export interface LoreSource {
   id: string;
   title: string;
-  kind: 'text' | 'audio';
-  status: LoreStatus;
+  kind: LoreSourceKind;
+  status: LoreSourceStatus;
+  /** Read by a finished build, as it is now. */
+  built: boolean;
   createdAt: number;
-  appliedAt: number | null;
+  updatedAt: number;
 }
 
-export interface LoreProposal {
-  tempId: string;
-  kind: GlossaryKind;
-  name: string;
-  aliases: string[];
-  gist: string;
-  relations: { otherName: string; fact: string }[];
-  action: 'new' | 'merge';
-  mergeIntoId: string | null;
-  /** The passage it came from. */
-  excerpt: string;
+export interface LoreBuild {
+  id: string;
+  status: 'queued' | 'running' | 'failed' | 'done';
+  done: number;
+  total: number;
 }
+
+export interface LoreOverview {
+  sources: LoreSource[];
+  build: LoreBuild | null;
+  waiting: number;
+}
+
+export type LoreItemBody =
+  | { kind: 'notes'; section: LoreSection; before: string; after: string; excerpts: string[] }
+  | {
+      kind: 'memory';
+      entryId: string | null;
+      name: string;
+      entryKind: GlossaryKind;
+      aliases: string[];
+      gist: string;
+      excerpt: string;
+    }
+  | {
+      kind: 'contradiction';
+      section: LoreSection;
+      about: string;
+      options: { text: string; sourceId: string }[];
+    }
+  | { kind: 'handout'; title: string; body: string | null; pictureSourceId: string | null }
+  | { kind: 'loot'; name: string; description: string; quantity: number }
+  /** Declared now, produced from 0.9.2: adding a kind to this response later would be a wire change. */
+  | { kind: 'whisper'; recipientName: string | null; text: string };
+
+export type LoreReviewItem = LoreItemBody & {
+  id: string;
+  sources: { id: string; title: string }[];
+  /** Notes only: the DM changed the section after the build. Computed when served. */
+  outOfDate: boolean;
+};
+
+export type LoreAnswer = { answer: 'accept'; pick?: number } | { answer: 'skip' };
 
 /** `lore.state` (protocol 7), to the campaign's DM only: whether there is anything waiting in Lore Import's review. */
 export interface LoreStateEvent {

@@ -74,7 +74,8 @@ export const TABLES: readonly TableSpec[] = [
   {
     name: 'media_files',
     where: `id IN (SELECT hf.media_id FROM handout_files hf JOIN handouts h ON h.id = hf.handout_id WHERE h.campaign_id = $1
-      UNION SELECT g.media_id FROM gm_note_files g WHERE g.campaign_id = $1)`,
+      UNION SELECT g.media_id FROM gm_note_files g WHERE g.campaign_id = $1
+      UNION SELECT l.media_id FROM lore_sources l WHERE l.campaign_id = $1)`,
     ids: ['id'],
     users: ['owner_id'],
   },
@@ -103,7 +104,13 @@ export const TABLES: readonly TableSpec[] = [
     name: 'glossary_terms',
     where: 'campaign_id = $1',
     ids: ['id'],
-    refs: ['campaign_id', 'first_recording_id', 'last_recording_id', 'pending_gist_recording_id'],
+    refs: [
+      'campaign_id',
+      'parent_id',
+      'first_recording_id',
+      'last_recording_id',
+      'pending_gist_recording_id',
+    ],
   },
   {
     name: 'loot_items',
@@ -153,13 +160,14 @@ export const TABLES: readonly TableSpec[] = [
   { name: 'summaries', where: IN_CAMPAIGN_RECORDINGS, ids: ['id'], refs: ['recording_id'] },
   // Campaign memory lives in glossary_terms since 0.8.0 (it is exported above). The marker table travels so a
   // re-imported session is not counted twice; relations come after both ends of them.
-  // Lore imports (0.8.0): the DM's background text and what it proposed; a narration's audio is not kept.
+  // Lore Import (0.9.1): the DM's sources, and their suggestions with how each was answered (so skipped stays skipped).
   {
-    name: 'lore_imports',
+    name: 'lore_sources',
     where: 'campaign_id = $1',
     ids: ['id'],
     refs: ['campaign_id', 'media_id'],
   },
+  { name: 'lore_items', where: 'campaign_id = $1', ids: ['id'], refs: ['campaign_id'] },
   {
     name: 'glossary_relations',
     where: 'campaign_id = $1',
@@ -187,6 +195,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   join_requests: 'short-lived',
   notifications: 'short-lived',
   jobs: 'the worker queue',
+  lore_builds: 'how far the last Lore Import build got: a new server builds again',
+  lore_chunks: 'scratch, so a retry does not reread the pieces of a source already read',
   chapter_notes_cache: 'scratch, so a retry does not redo an already-finished chapter',
   notes_chunk_cache: 'scratch, so a retry does not reread the pieces of transcript already noted',
   chat_reads: 'when each person last read the chat: personal, and starts again on a new server',

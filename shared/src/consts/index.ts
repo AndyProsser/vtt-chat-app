@@ -35,3 +35,4 @@ export const DM_DELETE_MAX_MINUTES = 30;
 
 /** The longest chat line (public or whisper), in characters. The server enforces it; composers check it first. */
 export const CHAT_TEXT_MAX = 4000;
+export * from './lore.js';

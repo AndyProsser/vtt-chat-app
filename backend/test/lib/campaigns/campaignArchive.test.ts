@@ -250,6 +250,35 @@ describe.runIf(run)('campaign export and import', () => {
     ).toBe(0);
   });
 
+  it('brings Lore Import’s sources and answers along, pointing a copy’s suggestions at the copy’s sources', async () => {
+    const s = await seed();
+    const [source, item] = [randomUUID(), randomUUID()];
+    await backend.pool!.query(
+      `INSERT INTO lore_sources (id, campaign_id, title, kind, status, text, content_hash, created_at, updated_at)
+       VALUES ($1, $2, 'scribbles', 'paste', 'ready', 'Greywick', 'h', 1, 1)`,
+      [source, s.campaign],
+    );
+    await backend.pool!.query(
+      `INSERT INTO lore_items (id, campaign_id, body, source_ids, fingerprint, state, created_at)
+       VALUES ($1, $2, '{"kind":"loot"}', $3::jsonb, 'f', 'skipped', 1)`,
+      [item, s.campaign, JSON.stringify([source])],
+    );
+    const media = memoryMedia();
+    media.files.set(s.media, Buffer.from('PNG!'));
+    const { bytes } = await pack(await exportCampaign(backend.pool!, s.campaign), media);
+    const copy = await importCampaign(backend.pool!, readArchive(bytes), { media, asNew: true });
+    const { rows } = await backend.pool!.query(
+      `SELECT i.state, i.source_ids ->> 0 AS points_at, src.id AS source
+         FROM lore_items i JOIN lore_sources src ON src.campaign_id = i.campaign_id
+        WHERE i.campaign_id = $1`,
+      [copy.campaignId],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].state).toBe('skipped');
+    expect(rows[0].source).not.toBe(source);
+    expect(rows[0].points_at).toBe(rows[0].source);
+  });
+
   it('makes a placeholder account for a member with no account here, and matches the rest by email', async () => {
     const s = await seed();
     const media = memoryMedia();
