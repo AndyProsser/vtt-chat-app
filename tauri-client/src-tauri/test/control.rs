@@ -109,3 +109,31 @@ fn a_new_run_does_not_show_the_last_runs_state() {
     assert!(now.running);
     assert_eq!(now.unread, 0);
 }
+
+// /tmp is shared: anyone on the machine could have made our directory first and put links in it.
+#[cfg(unix)]
+#[test]
+fn without_a_runtime_dir_the_state_goes_under_home_never_the_shared_temp_dir() {
+    let dir = dir_for(Some("/run/user/1000".into()), Some("/home/mira".into()));
+    assert_eq!(dir, Some(PathBuf::from("/run/user/1000/vtt-chat")));
+    let dir = dir_for(None, Some("/home/mira".into()));
+    assert_eq!(dir, Some(PathBuf::from("/home/mira/.cache/vtt-chat")));
+    assert_eq!(dir_for(Some("".into()), None), None);
+}
+
+#[cfg(unix)]
+#[test]
+fn publishing_never_writes_through_a_link_left_in_the_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let victim = dir.path().join("victim");
+    std::fs::write(&victim, "untouched").unwrap();
+    std::os::unix::fs::symlink(&victim, dir.path().join("status.json.new")).unwrap();
+    let publisher = Publisher::start(dir.path()).unwrap();
+    publisher.publish(&Status {
+        running: true,
+        unread: 2,
+        ..Status::default()
+    });
+    assert_eq!(std::fs::read_to_string(&victim).unwrap(), "untouched");
+    assert_eq!(read(dir.path()).unread, 2);
+}

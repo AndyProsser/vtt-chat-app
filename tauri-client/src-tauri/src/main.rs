@@ -8,7 +8,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     match control::parse_args(&args) {
         Some(control::Request::Status) => {
-            let status = control::read(&control::default_dir());
+            let status = control::read_current();
             println!("{}", serde_json::to_string(&status).unwrap_or_default());
             return;
         }
@@ -17,7 +17,7 @@ fn main() {
             std::process::exit(2);
         }
         Some(control::Request::Action(_)) => {
-            if !control::read(&control::default_dir()).running {
+            if !control::read_current().running {
                 eprintln!("VTT Chat is not running.");
                 std::process::exit(1);
             }

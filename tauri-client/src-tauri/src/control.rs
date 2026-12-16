@@ -5,7 +5,10 @@
 //! small state file up to date and the flag prints it. Whether that file is to be believed is decided by a lock
 //! the running app holds, which the OS drops with the process, so a crash cannot leave a stale "connected".
 
+#[cfg(unix)]
+use std::ffi::OsString;
 use std::fs::{self, File};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -81,16 +84,32 @@ impl Default for Status {
     }
 }
 
-/// Where the lock and the state file live: the user's runtime directory where there is one (Linux), otherwise the
-/// temp directory, which is per-user on Windows and macOS.
-pub fn default_dir() -> PathBuf {
-    match std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) {
-        Some(dir) => PathBuf::from(dir).join(DIR_NAME),
-        None => {
-            let user = std::env::var("USER").unwrap_or_default();
-            std::env::temp_dir().join(format!("{DIR_NAME}-{user}"))
-        }
+/// Where the lock and the state file live, or `None` if there is nowhere private to keep them.
+pub fn default_dir() -> Option<PathBuf> {
+    #[cfg(unix)]
+    return dir_for(
+        std::env::var_os("XDG_RUNTIME_DIR"),
+        std::env::var_os("HOME"),
+    );
+    // Windows' temp directory is inside the user's own profile.
+    #[cfg(not(unix))]
+    return Some(std::env::temp_dir().join(DIR_NAME));
+}
+
+/// The user's runtime directory where there is one, otherwise their own cache. Never a shared `/tmp`, where
+/// another user could have made the directory first.
+#[cfg(unix)]
+fn dir_for(runtime: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
+    let set = |v: Option<OsString>| v.filter(|d| !d.is_empty()).map(PathBuf::from);
+    match set(runtime) {
+        Some(dir) => Some(dir.join(DIR_NAME)),
+        None => Some(set(home)?.join(".cache").join(DIR_NAME)),
     }
+}
+
+/// [`read`] from the usual place.
+pub fn read_current() -> Status {
+    default_dir().map(|dir| read(&dir)).unwrap_or_default()
 }
 
 /// What the running app says about itself, or the "not running" default.
@@ -151,16 +170,23 @@ impl Publisher {
         let Ok(json) = serde_json::to_vec(status) else {
             return;
         };
-        let next = self.dir.join(format!("{STATUS_FILE}.new"));
-        if fs::write(&next, json).is_ok() {
-            let _ = fs::rename(&next, self.dir.join(STATUS_FILE));
+        // A new file under a random name, created exclusively: a link waiting at a guessable name is never followed.
+        let Ok(mut next) = tempfile::NamedTempFile::new_in(&self.dir) else {
+            return;
+        };
+        if next.write_all(&json).is_ok() {
+            let _ = next.persist(self.dir.join(STATUS_FILE));
         }
     }
 }
 
 /// Called once by the running app, after single-instance has decided it is the one.
 pub fn start(app: &AppHandle) {
-    match Publisher::start(&default_dir()) {
+    let Some(dir) = default_dir() else {
+        eprintln!("[src-tauri] --status will not work: no private directory to keep it in");
+        return;
+    };
+    match Publisher::start(&dir) {
         Ok(publisher) => {
             app.manage(publisher);
         }
