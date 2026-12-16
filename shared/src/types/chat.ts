@@ -80,7 +80,13 @@ export interface ChatSuggestion {
   /** The full replacement text for the composer line. */
   insert: string;
   description: string;
+  /** On a command: the heading it is listed under. */
+  group?: CommandGroup;
+  /** On a command: only the DM has it. */
+  dmOnly?: boolean;
 }
+
+export type CommandGroup = 'In character' | 'Talk' | 'Loot' | 'Run the table' | 'Open' | 'Status';
 
 export interface ChatSuggestions {
   kind: 'commands' | 'members' | 'languages' | 'loot' | 'none';

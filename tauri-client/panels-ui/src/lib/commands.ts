@@ -12,6 +12,9 @@ export type Parsed =
   | { kind: 'none' }
   | { kind: 'open'; target: 'inventory' | 'help' | 'handouts' | 'history' | 'sounds' | 'campaign' }
   | { kind: 'recall'; query: string }
+  /** Start the named scene, or stop the one playing (`null`). */
+  | { kind: 'scene'; name: string | null }
+  | { kind: 'sounds-stop' }
   | { kind: 'error'; message: string };
 
 export interface CommandContext {
@@ -44,6 +47,13 @@ export const COMMANDS: readonly CommandInfo[] = [
     name: '/voice',
     usage: '/voice <name>',
     help: 'Change your voice',
+    roles: ['dm'],
+  },
+  { name: '/scene', usage: '/scene <name>', help: 'Start or stop a scene', roles: ['dm'] },
+  {
+    name: '/sounds stop',
+    usage: '/sounds stop',
+    help: 'Stop all sounds, scenes and voices',
     roles: ['dm'],
   },
   { name: '/handouts', usage: '/handouts', help: 'Open the handouts', roles: ['dm', 'player'] },
@@ -133,19 +143,25 @@ export function parseCommand(input: string, ctx: CommandContext): Parsed {
       // `/handouts share` will be the DM's; until it is built it is explained to them and silent for a player.
       return ctx.role === 'dm' ? err(`Only ${command} by itself works for now.`) : { kind: 'none' };
     }
+    case '/scene': {
+      if (ctx.role !== 'dm') return { kind: 'none' };
+      return { kind: 'scene', name: !body || body.toLowerCase() === 'stop' ? null : body };
+    }
     case '/sounds':
     case '/campaign': {
       if (ctx.role !== 'dm') return { kind: 'none' };
+      if (command.toLowerCase() === '/sounds' && body.toLowerCase() === 'stop')
+        return { kind: 'sounds-stop' };
       if (body) return err(`Only ${command} by itself works for now.`);
       return { kind: 'open', target: command.toLowerCase() === '/sounds' ? 'sounds' : 'campaign' };
     }
     case '/recall':
       return ctx.role === 'dm' ? { kind: 'recall', query: body } : { kind: 'none' };
     case '/voice': {
-      if (ctx.role !== 'dm') return err('Only the DM can change voices.');
+      if (ctx.role !== 'dm') return { kind: 'none' };
       const name = rest[0]?.toLowerCase();
       const voices = ctx.voices ?? [];
-      if (!name) return err(`Which voice?${voices.length > 0 ? ` ${voices.join(', ')}` : ''}`);
+      if (!name || name === 'stop') return { kind: 'voice', name: 'normal' };
       if (voices.length > 0 && !voices.includes(name)) {
         return err(`No voice called “${name}”. Try: ${voices.join(', ')}`);
       }

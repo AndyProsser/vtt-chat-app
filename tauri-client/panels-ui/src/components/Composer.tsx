@@ -9,12 +9,15 @@ import {
   type ChatSuggestion,
 } from '@vtt-chat-app/shared';
 import { X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 
 import { nextUpcoming, planSend } from '../lib/chatSend.js';
 import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
+import { useActiveScene } from '../hooks/useActiveScene.js';
+import { useAsideOn } from '../hooks/useAsideOn.js';
 import { useVoiceCatalog } from '../hooks/useVoiceCatalog.js';
+import { useVoiceEffect } from '../hooks/useVoiceEffect.js';
 import {
   composerSuggestions,
   LOCAL,
@@ -35,6 +38,7 @@ import {
   campaignApi,
   chatSend,
   panelOpen,
+  syncCommand,
   voiceEffectSet,
 } from '../lib/tauriBridge.js';
 import { useTableStore } from '../lib/tableStore.js';
@@ -47,6 +51,9 @@ const isLocal = (text: string) => LOCAL.includes(text.trim().split(/\s+/)[0]!.to
 export function Composer({ selfId, role }: { selfId: string | null; role: Role }) {
   const members = useTableStore((s) => s.members);
   const voices = useVoiceCatalog()?.characters.map((v) => v.name);
+  const { current: voice } = useVoiceEffect();
+  const scene = useActiveScene();
+  const aside = useAsideOn();
   const recallState = useRecallState();
   const hasRecall =
     useServerFeatures().ai && (recallState === 'ready' || recallState === 'learning');
@@ -79,6 +86,20 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
       cancelled = true;
     };
   }, [wantsShelf]);
+  // The DM's scenes, for /scene: read when it is being typed.
+  const [scenes, setScenes] = useState<{ id: string; name: string }[]>([]);
+  const wantsScenes = role === 'dm' && /^\/scene(\s|$)/i.test(text);
+  useEffect(() => {
+    if (!wantsScenes) return;
+    let cancelled = false;
+    campaignApi<{ scenes?: { id: string; name: string }[] }>('GET', 'soundboard/library').then(
+      (d) => !cancelled && setScenes(d.scenes ?? []),
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsScenes]);
   const wantsLoot = /^\/(take|stash)(\s|$)/i.test(text);
   useEffect(() => {
     if (!wantsLoot) return;
@@ -146,18 +167,48 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
         offered,
         shelf,
         hasRecall ? [] : ['/recall'],
+        { voices: voices ?? [], voice, scenes, scene },
       ),
-    [text, ctx, role, voices, offered, shelf, hasRecall],
+    [text, ctx, role, voices, offered, shelf, hasRecall, voice, scenes, scene],
   );
   const open = items.length > 0 && dismissed !== text;
   const active = Math.min(pick, Math.max(items.length - 1, 0));
   const self = members.find((m) => m.userId === selfId);
   const selfName = self?.character?.name ?? self?.displayName ?? 'Someone';
 
-  const choose = (item: ChatSuggestion) => {
-    setText(item.insert);
+  const choose = (item: ComposerSuggestion) => {
     setPick(0);
+    if (item.run) return void send(item.insert);
+    setText(item.insert);
   };
+
+  /** `/voice`, `/scene` and `/sounds stop`: what the sound drawer's controls do. */
+  async function runSound(
+    parsed:
+      | { kind: 'voice'; name: string }
+      | { kind: 'scene'; name: string | null }
+      | { kind: 'sounds-stop' },
+  ): Promise<boolean> {
+    const off = 'Effects are off during a private talk.';
+    if (parsed.kind === 'voice') {
+      if (aside && parsed.name !== 'normal') return (setError(off), false);
+      await voiceEffectSet(parsed.name);
+    } else if (parsed.kind === 'sounds-stop') {
+      await syncCommand('sound.stop', {});
+      await syncCommand('scene.stop', {});
+      await voiceEffectSet('normal');
+    } else if (parsed.name === null) {
+      if (scene) await syncCommand('scene.stop', {});
+      else setToast('No scene is playing.');
+    } else {
+      if (aside) return (setError(off), false);
+      const wanted = parsed.name.toLowerCase();
+      const found = scenes.find((s) => s.name.toLowerCase() === wanted);
+      if (!found) return (setError(`No scene called “${parsed.name}”.`), false);
+      await syncCommand('scene.start', { sceneId: found.id });
+    }
+    return true;
+  }
 
   async function rsvpNext(status: RsvpStatus) {
     const { sessions } = await campaignApi<{ sessions: SessionView[] }>('GET', 'sessions');
@@ -165,13 +216,13 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
     if (next) await campaignApi('PUT', `sessions/${next.session.id}/rsvp`, { status });
   }
 
-  async function send() {
-    if (text.trim() === '') return;
+  async function send(line = text) {
+    if (line.trim() === '') return;
     setError(undefined);
     setNote(undefined);
     try {
-      if (isLocal(text)) {
-        const parsed = parseCommand(text, { role, selfId, selfName, members, voices });
+      if (isLocal(line)) {
+        const parsed = parseCommand(line, { role, selfId, selfName, members, voices });
         if (parsed.kind === 'error') return setError(parsed.message);
         // A DM-only form typed by a player: nothing is sent and nothing is shown.
         if (parsed.kind === 'none') return setText('');
@@ -200,7 +251,13 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
           if (!hasRecall) return setError('Recall isn’t on for this table.');
           if (parsed.query) requestRecallQuery(parsed.query);
           await panelOpen('recall');
-        } else if (parsed.kind === 'voice') await voiceEffectSet(parsed.name);
+        } else if (
+          parsed.kind === 'voice' ||
+          parsed.kind === 'scene' ||
+          parsed.kind === 'sounds-stop'
+        ) {
+          if (!(await runSound(parsed))) return;
+        }
         setText('');
         return;
       }
@@ -259,42 +316,49 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
       {open && (
         <ul className="vtt-palette" role="listbox" id="vtt-composer-list" aria-label="Suggestions">
           {items.map((c, i) => (
-            <li
-              key={c.insert}
-              id={`vtt-composer-opt-${i}`}
-              role="option"
-              aria-selected={i === active}
-              className={
-                [
-                  i === active ? 'vtt-palette-on' : '',
-                  c.forget !== undefined ? 'vtt-palette-npc' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ') || undefined
-              }
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choose(c);
-              }}
-            >
-              <b>{c.label}</b> <span>{c.description}</span>
-              {c.forget !== undefined && campaignId && (
-                <button
-                  type="button"
-                  className="vtt-palette-forget"
-                  aria-label={`Forget ${c.forget}`}
-                  title={`Forget ${c.forget}`}
-                  // Pressing the X must not also pick the name.
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setNpcNames(forgetNpc(campaignId, c.forget!));
-                  }}
-                >
-                  <X size={12} aria-hidden />
-                </button>
+            <Fragment key={c.insert}>
+              {text === '/' && c.group && c.group !== items[i - 1]?.group && (
+                <li role="presentation" className="vtt-palette-group">
+                  {c.group}
+                </li>
               )}
-            </li>
+              <li
+                id={`vtt-composer-opt-${i}`}
+                role="option"
+                aria-selected={i === active}
+                className={
+                  [
+                    i === active ? 'vtt-palette-on' : '',
+                    c.forget !== undefined ? 'vtt-palette-npc' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(c);
+                }}
+              >
+                <b>{c.label}</b> <span>{c.description}</span>
+                {c.dmOnly && <em className="vtt-palette-dm">DM</em>}
+                {c.forget !== undefined && campaignId && (
+                  <button
+                    type="button"
+                    className="vtt-palette-forget"
+                    aria-label={`Forget ${c.forget}`}
+                    title={`Forget ${c.forget}`}
+                    // Pressing the X must not also pick the name.
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setNpcNames(forgetNpc(campaignId, c.forget!));
+                    }}
+                  >
+                    <X size={12} aria-hidden />
+                  </button>
+                )}
+              </li>
+            </Fragment>
           ))}
         </ul>
       )}

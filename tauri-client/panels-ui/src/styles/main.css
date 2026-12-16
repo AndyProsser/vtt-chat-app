@@ -413,6 +413,22 @@ body,
 .vtt-palette li > span {
   opacity: 0.75;
 }
+.vtt-palette li.vtt-palette-group {
+  padding: 6px 8px 2px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  cursor: default;
+}
+.vtt-palette-dm {
+  float: right;
+  margin-left: 6px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--vtt-gold);
+}
 .vtt-palette-on {
   background: color-mix(in srgb, var(--vtt-gold) 20%, transparent);
 }

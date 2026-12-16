@@ -7,7 +7,7 @@ import {
   parseComposerInput,
   suggest,
 } from '@vtt-chat-app/shared';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import {
   chatContext,
@@ -181,18 +181,25 @@ export function Composer({
         {open && (
           <ul id={listId} role="listbox" aria-label="Suggestions" className="phone-suggest">
             {items.map((item, i) => (
-              <li
-                key={item.insert}
-                id={optionId(i)}
-                role="option"
-                aria-selected={i === active}
-                className={`phone-suggest-item ${i === active ? 'is-active' : ''}`}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(i)}
-              >
-                <span className="phone-suggest-label">{item.label}</span>
-                <span className="phone-suggest-desc">{item.description}</span>
-              </li>
+              <Fragment key={item.insert}>
+                {text === '/' && item.group && item.group !== items[i - 1]?.group && (
+                  <li role="presentation" className="phone-suggest-group">
+                    {item.group}
+                  </li>
+                )}
+                <li
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={i === active}
+                  className={`phone-suggest-item ${i === active ? 'is-active' : ''}`}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pick(i)}
+                >
+                  <span className="phone-suggest-label">{item.label}</span>
+                  {item.dmOnly && <span className="phone-suggest-dm">DM</span>}
+                  <span className="phone-suggest-desc">{item.description}</span>
+                </li>
+              </Fragment>
             ))}
           </ul>
         )}

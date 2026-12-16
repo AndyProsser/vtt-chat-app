@@ -96,15 +96,33 @@ describe('parseCommand', () => {
     expect(parseCommand('/voice giant', dm)).toEqual({ kind: 'voice', name: 'giant' });
     expect(parseCommand('/voice  Robot ', dm)).toEqual({ kind: 'voice', name: 'robot' });
     expect(parseCommand('/voice normal', dm)).toEqual({ kind: 'voice', name: 'normal' });
-    expect(parseCommand('/voice giant', player)).toMatchObject({ kind: 'error' });
+    expect(parseCommand('/voice giant', player)).toEqual({ kind: 'none' });
     const unknown = parseCommand('/voice chipmunk', dm) as { message: string };
     expect(unknown.message).toContain('giant');
-    expect(parseCommand('/voice', dm)).toMatchObject({ kind: 'error' });
+    expect(parseCommand('/voice', dm)).toEqual({ kind: 'voice', name: 'normal' });
+    expect(parseCommand('/voice stop', dm)).toEqual({ kind: 'voice', name: 'normal' });
     // Before the app has listed its voices, the app itself judges the name.
     expect(parseCommand('/voice chipmunk', { ...dm, voices: [] })).toEqual({
       kind: 'voice',
       name: 'chipmunk',
     });
+  });
+
+  it('starts a scene by name, and stops it with nothing or with stop', () => {
+    expect(parseCommand('/scene Tavern brawl', dm)).toEqual({
+      kind: 'scene',
+      name: 'Tavern brawl',
+    });
+    expect(parseCommand('/scene', dm)).toEqual({ kind: 'scene', name: null });
+    expect(parseCommand('/scene STOP', dm)).toEqual({ kind: 'scene', name: null });
+    expect(parseCommand('/scene tavern', player)).toEqual({ kind: 'none' });
+  });
+
+  it('stops everything with /sounds stop, for the DM alone', () => {
+    expect(parseCommand('/sounds stop', dm)).toEqual({ kind: 'sounds-stop' });
+    expect(parseCommand('/sounds', dm)).toEqual({ kind: 'open', target: 'sounds' });
+    expect(parseCommand('/sounds loud', dm)).toMatchObject({ kind: 'error' });
+    expect(parseCommand('/sounds stop', player)).toEqual({ kind: 'none' });
   });
 
   it('errors on an unknown command and a lone slash', () => {

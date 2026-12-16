@@ -43,8 +43,14 @@ rest of its plans are built too.
   password box, and the app restarts into the new version. Cancelling changes nothing. 0.9.0 itself is installed by hand
   one last time. An operator needs nothing new: the update sync offers the packages once the server is on 0.9.0.
 
+- **Voices and scenes from the message box (desktop, DM).** `/voice giant` changes your voice and `/scene tavern` starts a
+  scene, each with a list to pick from once you type the space. `/voice` or `/scene` on its own stops it, and
+  `/sounds stop` stops every sound, the scene and the voice at once.
+
 ### Changed
 
+- **The `/` command list is grouped** by what you are doing (In character, Talk, Loot, Run the table, Open, Status), with
+  a DM tag on the DM's own commands, on the desktop and the phone. The DM is no longer offered `/dm`.
 - **Protocol 7.** Apps and servers must match on 0.9, as for every MINOR. New routes: `POST …/handouts/:id/read` and
   `/unread`, `GET`/`PUT …/welcome`, `POST …/welcome/send` and `/handout`, `POST …/loot/prepared` and `…/loot/:id/drop`;
   new fields: `read` on a handout, `unreadHandouts` on a campaign, `card` and `welcome` on a chat line, `droppedAt` is

@@ -157,3 +157,17 @@ picture or a map from the phone too (on **Handouts**); a PDF is added in the des
 ## Connection screen
 
 **Settings → Players** shows each player's delay, jitter and loss over the last two minutes, to see who is struggling.
+
+## Sounds from the message box
+
+In the desktop app you don't need to open the sound drawer mid-scene:
+
+| Type            | What it does                                                  |
+| --------------- | ------------------------------------------------------------- |
+| `/voice giant`  | Changes your voice. Type `/voice` and a space to see the list |
+| `/voice`        | Back to your own voice                                        |
+| `/scene tavern` | Starts that scene. Type `/scene` and a space to see the list  |
+| `/scene`        | Stops the scene that is playing                               |
+| `/sounds stop`  | Stops everything: sounds, the scene and the voice             |
+
+During a private talk only the stops work.

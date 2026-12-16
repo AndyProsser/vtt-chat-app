@@ -71,3 +71,101 @@ describe('remembered NPC names in the list', () => {
     expect(composerSuggestions('/npc ', player, 'player', [], names)).toEqual([]);
   });
 });
+
+describe('the grouped list', () => {
+  const as = (role: 'dm' | 'player') =>
+    ({ selfId: 's', members: [{ id: 's', name: 'S', role }], loot: [] }) as never;
+  const offered = (text: string, role: 'dm' | 'player') =>
+    composerSuggestions(text, as(role), role, ['giant']).map((i) => i.insert.trim());
+
+  it('is in the agreed order for the DM', () => {
+    expect(offered('/', 'dm')).toEqual([
+      '/say',
+      '/npc-say',
+      '/do',
+      '/npc-do',
+      '/tell',
+      '/ooc',
+      '/loot',
+      '/take',
+      '/stash',
+      '/loot prep',
+      '/loot drop',
+      '/voice',
+      '/scene',
+      '/sounds',
+      '/sounds stop',
+      '/recall',
+      '/handouts',
+      '/history',
+      '/campaign',
+      '/help',
+      '/brb',
+      '/afk',
+      '/back',
+      '/late',
+      '/cant',
+      '/work',
+    ]);
+  });
+  it('and for a player', () => {
+    expect(offered('/', 'player')).toEqual([
+      '/say',
+      '/do',
+      '/tell',
+      '/dm',
+      '/ooc',
+      '/loot',
+      '/take',
+      '/stash',
+      '/handouts',
+      '/history',
+      '/help',
+      '/brb',
+      '/afk',
+      '/back',
+      '/late',
+      '/cant',
+      '/work',
+    ]);
+  });
+  it('keeps that order while filtering', () => {
+    expect(offered('/l', 'dm')).toEqual(['/loot', '/loot prep', '/loot drop', '/late']);
+  });
+});
+
+describe('choosing a voice or a scene', () => {
+  const sound = {
+    voices: ['normal', 'giant', 'imp'],
+    voice: 'imp',
+    scenes: [
+      { id: 's1', name: 'Tavern' },
+      { id: 's2', name: 'Dungeon drip' },
+    ],
+    scene: 's2',
+  };
+  const offer = (text: string, role: 'dm' | 'player' = 'dm') =>
+    composerSuggestions(text, ctx, role, sound.voices, [], [], [], sound);
+
+  it('lists the voices after the space, stop first and the current one marked', () => {
+    const items = offer('/voice ');
+    expect(items.map((i) => i.insert)).toEqual(['/voice stop', '/voice giant', '/voice imp']);
+    expect(items[2]?.description).toContain('now');
+    expect(items.every((i) => i.run)).toBe(true);
+  });
+  it('filters them as you type', () => {
+    expect(offer('/voice gi').map((i) => i.insert)).toEqual(['/voice giant']);
+  });
+  it('lists the scenes the same way', () => {
+    expect(offer('/scene ').map((i) => i.insert)).toEqual([
+      '/scene stop',
+      '/scene Tavern',
+      '/scene Dungeon drip',
+    ]);
+    expect(offer('/scene dun').map((i) => i.insert)).toEqual(['/scene Dungeon drip']);
+  });
+  it('offers a player neither', () => {
+    expect(offer('/voice ', 'player')).toEqual([]);
+    expect(offer('/scene ', 'player')).toEqual([]);
+  });
+});

@@ -453,6 +453,18 @@ body,
 .phone-suggest-label {
   font-weight: 600;
 }
+.phone-suggest-group {
+  padding: 8px 10px 2px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.phone-suggest-dm {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.75;
+}
 .phone-suggest-desc {
   font-size: 0.8em;
   opacity: 0.75;

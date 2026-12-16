@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   accountErrorMessage,
@@ -8,17 +8,22 @@ import {
   voiceEffectSet,
 } from '../lib/tauriBridge.js';
 
+/**
+ * The voice the server was last told about, shared by every watcher in this window: the sound drawer and the message
+ * box both use this hook, and one change must be one line in the recording's timeline.
+ */
+let reported = 'normal';
+
 /** The DM's current character voice, followed live (it resets to `normal` when voice is left). */
 export function useVoiceEffect() {
   const [current, setCurrent] = useState('normal');
   const [error, setError] = useState<string>();
-  const reported = useRef('normal');
   useEffect(() => {
     let cancelled = false;
     void voiceEffectGet().then(
       (v) => {
         if (cancelled) return;
-        reported.current = v;
+        reported = v;
         setCurrent(v);
       },
       () => undefined,
@@ -28,8 +33,8 @@ export function useVoiceEffect() {
       setCurrent(v);
       // Tell the server (metadata only, for the recording's timeline: the voice runs in Rust, so the
       // server cannot see it). A failure must never disturb the voice.
-      if (v !== reported.current) {
-        reported.current = v;
+      if (v !== reported) {
+        reported = v;
         void campaignApi('POST', 'recordings/voice-effect', { voice: v }).catch(() => undefined);
       }
     });

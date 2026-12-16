@@ -13,6 +13,9 @@ const shelf = vi.hoisted(() => ({
   ],
 }));
 vi.mock('../../src/lib/tauriBridge.js', () => ({
+  voiceEffectGet: vi.fn(async () => 'normal'),
+  onVoiceEffect: vi.fn(async () => () => undefined),
+  onSyncEvent: vi.fn(async () => () => undefined),
   chatSend: vi.fn(async (...args: unknown[]) => {
     sent.push(args);
   }),

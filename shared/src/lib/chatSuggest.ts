@@ -1,6 +1,7 @@
 import { BASE_CHAT_COMMANDS, CHAT_LANGUAGES } from '../consts/chat.js';
 import type { ChatCommand, ChatContext, ChatSuggestion, ChatSuggestions } from '../types/chat.js';
 import { findChatLanguage } from './chatCommands.js';
+import { orderCommands } from './orderCommands.js';
 
 const NONE: ChatSuggestions = { kind: 'none', items: [] };
 
@@ -167,7 +168,10 @@ export const suggest = (input: string, ctx: ChatContext): ChatSuggestions => {
     }
     // Once each: the character form may already have been listed in its own place.
     const seen = new Set<string>();
-    const once = items.filter((i) => !seen.has(i.insert) && !!seen.add(i.insert));
+    const once = orderCommands(
+      items.filter((i) => !seen.has(i.insert) && !!seen.add(i.insert)),
+      isDm,
+    );
     return once.length ? { kind: 'commands', items: once } : NONE;
   }
   return NONE;
