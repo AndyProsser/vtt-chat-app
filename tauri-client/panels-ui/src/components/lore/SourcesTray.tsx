@@ -7,9 +7,10 @@ import { useVersionCheck } from '../../hooks/useVersionCheck.js';
 import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
 import { AddSource } from './AddSource.js';
 import { BuildButton } from './BuildButton.js';
+import { ReviewList } from './ReviewList.js';
 import { SourceRow } from './SourceRow.js';
 
-function Tray() {
+function Tray({ onNotesChanged }: { onNotesChanged: () => void }) {
   const { overview, reload, build, error } = useLore();
   const [removeError, setRemoveError] = useState<string>();
 
@@ -34,6 +35,16 @@ function Tray() {
       {overview?.sources.map((s) => (
         <SourceRow key={s.id} source={s} onRemove={() => void remove(s.id)} />
       ))}
+      {overview && (
+        <ReviewList
+          waiting={overview.waiting}
+          onChanged={() => {
+            reload();
+            onNotesChanged();
+          }}
+          onBuildAgain={() => void build()}
+        />
+      )}
       <AddSource onAdded={reload} />
       {overview && overview.sources.length > 0 && (
         <BuildButton overview={overview} onBuild={() => void build()} />
@@ -48,9 +59,9 @@ function Tray() {
 }
 
 /** Lore Import's sources, beside the DM's notes. Gone entirely on a server without AI or older than 0.9.1. */
-export function SourcesTray() {
+export function SourcesTray({ onNotesChanged = () => undefined }: { onNotesChanged?: () => void }) {
   const { ai } = useServerFeatures();
   const check = useVersionCheck();
   if (!ai || !serverAtLeast(check?.serverVersion, '0.9.1')) return null;
-  return <Tray />;
+  return <Tray onNotesChanged={onNotesChanged} />;
 }

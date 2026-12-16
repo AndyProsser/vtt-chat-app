@@ -26,7 +26,7 @@ import { ManageTab } from './ManageTab.js';
 import { RecallButton } from './RecallButton.js';
 
 function NotesTab() {
-  const notes = useCampaignQuery<GmNotesData>('gm/notes', []);
+  const notes = useCampaignQuery<GmNotesData>('gm/notes', ['lore.state']);
   return (
     <div className="vtt-settings-page vtt-notes-page">
       {notes.error && <span className="vtt-composer-error">{notes.error}</span>}
@@ -34,7 +34,7 @@ function NotesTab() {
       {notes.data && (
         <div className="vtt-notes-with-lore">
           <NotesPage data={notes.data} reload={notes.reload} />
-          <SourcesTray />
+          <SourcesTray onNotesChanged={notes.reload} />
         </div>
       )}
     </div>

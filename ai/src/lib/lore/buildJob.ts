@@ -148,9 +148,8 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
     const taken = [...known];
     for (const read of reads) {
       const sorted = sortEntries(read.entries, taken, read.source.text);
-      for (const { template: _template, ...e } of sorted.save) {
-        entries.push(e);
-      }
+      for (const { entryKind, name, aliases, gist, parent, excerpt } of sorted.save)
+        entries.push({ entryKind, name, aliases, gist, parent, excerpt });
       for (const card of sorted.ask) {
         // A later source naming what an earlier one in this build already gave is not a second card.
         if (card.entryId === null && entries.some((e) => squash(e.name) === squash(card.name)))

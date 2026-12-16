@@ -35,7 +35,16 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
   const [headings, setHeadings] = useState<Heading[]>([]);
   const content = useRef<HTMLDivElement>(null);
   const seeded = useRef(false);
-  const dirty = editing && draft !== data.body && draft !== editorStart(data.body);
+  // The notes as they were when editing began. They can change underneath (an accepted Lore Import suggestion, another
+  // window): an untouched editor takes the new text, a touched one asks before its Save replaces it.
+  const [base, setBase] = useState<{ body: string; updatedAt: number | null }>(data);
+  const [clash, setClash] = useState(false);
+  const dirty = editing && draft !== base.body && draft !== editorStart(base.body);
+  const changedUnderneath = editing && data.updatedAt !== base.updatedAt;
+  if (changedUnderneath && !dirty) {
+    setBase(data);
+    setDraft(editorStart(data.body));
+  }
 
   // The headings are read from what was drawn, so the sidebar always matches the page, whatever the Markdown.
   useEffect(() => {
@@ -77,13 +86,21 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
   }, [data.body, reload]);
 
   function startEditing() {
-    setDraft(editorStart(data.body));
+    takeCurrent();
     setError(undefined);
     setDiscarding(false);
     setEditing(true);
   }
 
-  async function save() {
+  function takeCurrent() {
+    setBase(data);
+    setDraft(editorStart(data.body));
+    setClash(false);
+  }
+
+  async function save(anyway = false) {
+    if (changedUnderneath && !anyway) return setClash(true);
+    setClash(false);
     setSaving(true);
     setError(undefined);
     try {
@@ -168,6 +185,17 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
             {error && (
               <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
                 {error}
+              </div>
+            )}
+            {clash && (
+              <div className="vtt-form-row" role="alert">
+                <span>These notes changed while you were editing.</span>
+                <Button size="1" type="button" variant="soft" onClick={() => void save(true)}>
+                  Save mine anyway
+                </Button>
+                <Button size="1" type="button" variant="soft" color="gray" onClick={takeCurrent}>
+                  Show the new notes
+                </Button>
               </div>
             )}
             <div className="vtt-form-row">
