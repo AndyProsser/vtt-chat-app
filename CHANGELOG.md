@@ -10,7 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
-Protocol 7 (a MINOR bump: `PROTOCOL_VERSION` 7). The rest of the 0.9 work, starting with Lore Import, follows in patches.
+## [0.9.0] - 2026-12-16
+
+The first release of 0.9: handouts that show what is new, a welcome for new players, loot prepared ahead, more from the
+message box, and a Linux app that updates itself. It is protocol 7, so **the server and every app move to 0.9 together**:
+a 0.8 app cannot join a 0.9 server. Lore Import and the rest of the 0.9 work follow in patches.
 
 ### Added
 
@@ -73,9 +77,20 @@ Protocol 7 (a MINOR bump: `PROTOCOL_VERSION` 7). The rest of the 0.9 work, start
   (and `/vo` the same for `/voice`). "Prepared" and "Dropped" confirmations are now a short toast instead of a message
   beside the message box.
 
+- **The Update button shows that it is working.** It greys out and says "Updating…" while the update downloads and
+  installs; the one in Settings used to do nothing visible.
 - **History rows are three lines on the phone again.** The two-line row put the chapters and heroes beside the date
   only when they fitted, so rows differed from one another. Every row now stacks the title and status, the date, then
   the counts, closely spaced, as on the desktop.
+
+### Known limits
+
+- **Lore Import is not in this release.** It is planned for 0.9.1. The unused lore routes from 0.8 are gone.
+- **A `.deb` or `.rpm` install takes 0.9.0 by hand**, one last time, and updates itself from the next version. The `.deb`
+  update has been tried on Ubuntu; **the `.rpm` update has not been run on a real system yet.**
+- **`--status` prints nothing in a plain Windows console**, because the app is a windowed program there. It works where
+  the output is read through a pipe or redirected to a file.
+- **Ctrl+Shift+P (toggle panel) does nothing.** This is not new in 0.9.0.
 
 ## [0.8.5] - 2026-12-15
 

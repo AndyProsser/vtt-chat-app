@@ -2,7 +2,7 @@
 
 Where the build actually stands, so the next session (or the next machine) can pick up without re-deriving it. Kept deliberately honest: **"built" is not "verified".** Update this file in the same change as the work it describes; the plan itself is in [ROADMAP.md](../ROADMAP.md) and the live threads in [.claude/intent.md](../.claude/intent.md).
 
-- **As of:** 2026-12-16 · **Latest release:** 0.8.5 (protocol 6), tagged 2026-12-15, which closes Stage 16 · **Next:** Stage 17, 0.9.0: Plan 1 (foundation) is built and uncommitted on `main`; Lore Import ([design](superpowers/specs/2026-12-15-0.9.0-lore-import-design.md)) and Plans 3 to 5 are not started · **Branch:** `main`
+- **As of:** 2026-12-16 · **Latest release:** 0.9.0 (protocol 7), tagged 2026-12-16 as a draft until published; the `.deb` self-update was tried on Ubuntu (dev.4 to dev.5), the `.rpm` one has never run · **Next:** 0.9.1, Lore Import ([plan](superpowers/plans/2026-12-16-0.9.0-plan-2-lore-import.md)) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
 ## How to check the repo is healthy
