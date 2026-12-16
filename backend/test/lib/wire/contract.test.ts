@@ -6,10 +6,12 @@ import {
   buildContract,
   CONTRACT_PATH,
   contractFile,
+  routesOnlyViolations,
   type ContractFile,
 } from '../../../src/lib/wire/contract.js';
 
 const UPDATE = process.env.PROTOCOL_CONTRACT_UPDATE === '1';
+const ROUTES_ONLY = process.env.PROTOCOL_ROUTES_ONLY === '1';
 const ALLOW_SAME_VERSION = process.env.PROTOCOL_ALLOW_SAME_VERSION === '1';
 
 const committed = (): ContractFile =>
@@ -37,7 +39,12 @@ describe('wire contract guard', () => {
     it('rewrites shared/protocol.contract.json', () => {
       const next = contractFile();
       const before = committed();
-      if (next.hash !== before.hash && next.protocolVersion === before.protocolVersion) {
+      if (ROUTES_ONLY) {
+        expect(
+          routesOnlyViolations(before, next),
+          'A patch may add REST routes and nothing else. These need a new MINOR and protocol version.',
+        ).toEqual([]);
+      } else if (next.hash !== before.hash && next.protocolVersion === before.protocolVersion) {
         expect(
           ALLOW_SAME_VERSION,
           'The wire contract changed but PROTOCOL_VERSION did not. Bump PROTOCOL_VERSION in ' +

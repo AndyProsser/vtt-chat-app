@@ -67,6 +67,19 @@ main window shows a **blocking "Update needed" screen** instead of a dismissible
 A server too old to have `/api/version`, or an unreachable one, blocks nothing. The Settings account section also
 shows "App x · Server y". The 426 enforcement remains the real gate.
 
+### What a patch may change
+
+**A patch may add REST routes. Anything else is a wire change and needs a new MINOR and protocol version** (Andy,
+2026-12-16). That keeps a newer app usable against an older server on the same minor:
+
+- A new feature that needs a new event, frame, field on an existing body or enum value waits for the next minor, unless
+  that shape was declared when the minor was released (0.9.0 declared what 0.9.1 to 0.9.4 need).
+- After adding routes, refresh the contract with `npm run protocol:update -- --routes-only`. It refuses a removed route,
+  any event change and any client frame change, and says which.
+- **The guard cannot see inside an existing route's body or an event's payload.** Those are frozen too, and only review
+  catches a change to them.
+- An app shows a feature only when the server has it: `serverAtLeast(serverVersion, '0.9.2')` from `@vtt-chat-app/shared`.
+
 ## 2. The server decides which client build players use (built 2026-11-11)
 
 Today the operator runs `vtt-admin updates publish` by hand ([CLIENT-UPDATES.md](CLIENT-UPDATES.md)). The target is

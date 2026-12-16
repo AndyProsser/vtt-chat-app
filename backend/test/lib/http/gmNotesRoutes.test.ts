@@ -299,7 +299,7 @@ describe('glossary entries carry memory (protocol 6, row 4)', () => {
 
   it('serves the protocol 7 memory fields, empty until 0.9.3', async () => {
     const id = await learned();
-    const other = await learned({ id: backend.newId(), term: 'Osric' });
+    const other = await learned({ term: 'Osric' });
     await table.putGlossaryRelation({
       id: backend.newId(),
       campaignId: campaign,

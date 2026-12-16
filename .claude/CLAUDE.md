@@ -585,7 +585,8 @@ Rules Claude must follow:
   One version covers server and client together. **MAJOR** = significant breaking, architectural change;
   **MINOR** = any change to the API or signalling between server and client (a `shared/` wire-contract change
   always bumps it, and `PROTOCOL_VERSION` with it); **PATCH** = no wire change. Client and server **must match on
-  MAJOR.MINOR** and may drift on PATCH. While on `0.y.z`, `y` acts as the MAJOR tier. Never reuse or move a tag.
+  MAJOR.MINOR** and may drift on PATCH. **A patch may add REST routes and nothing else** (Andy, 2026-12-16): refresh the
+  contract with `npm run protocol:update -- --routes-only`, and gate the new UI on `serverAtLeast()`. While on `0.y.z`, `y` acts as the MAJOR tier. Never reuse or move a tag.
 - **The server chooses the client build** (designed, not built): it offers the newest patch of its own MAJOR.MINOR,
   patches auto-approved, from GitHub or an operator-enabled local mirror. A new MAJOR.MINOR is a deliberate operator
   upgrade of the whole stack, never automatic.

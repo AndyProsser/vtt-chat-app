@@ -1,6 +1,7 @@
 // Refreshes shared/protocol.contract.json after a deliberate wire-contract change.
 //
 //   npm run protocol:update                        refuses if the contract changed but PROTOCOL_VERSION did not
+//   npm run protocol:update -- --routes-only         for a patch: refuses anything but added REST routes
 //   npm run protocol:update -- --allow-same-version  for an additive change inside an unreleased minor
 //
 // The contract is computed by backend/src/lib/wire/contract.ts (it imports the backend's zod schemas, which
@@ -10,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
-const unknown = args.filter((a) => a !== '--allow-same-version');
+const unknown = args.filter((a) => a !== '--allow-same-version' && a !== '--routes-only');
 if (unknown.length > 0) {
   console.error(`unknown argument(s): ${unknown.join(' ')}`);
   process.exit(2);
@@ -27,6 +28,7 @@ const result = spawnSync(
       ...process.env,
       PROTOCOL_CONTRACT_UPDATE: '1',
       ...(args.includes('--allow-same-version') ? { PROTOCOL_ALLOW_SAME_VERSION: '1' } : {}),
+      ...(args.includes('--routes-only') ? { PROTOCOL_ROUTES_ONLY: '1' } : {}),
     },
   },
 );

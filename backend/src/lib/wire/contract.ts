@@ -97,15 +97,19 @@ export function buildContract(): Contract {
 export interface ContractFile {
   protocolVersion: number;
   hash: string;
+  /** Hash of the client frame schemas alone, so `--routes-only` can tell them from a route change. */
+  framesHash?: string;
   summary: { clientFrames: string[]; serverEvents: string[]; restRoutes: string[] };
 }
 
 /** The committed record: version, the hash of the canonical contract, and a readable summary for reviews. */
 export function contractFile(contract: Contract = buildContract()): ContractFile {
-  const hash = createHash('sha256').update(JSON.stringify(contract)).digest('hex');
+  const sha = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const hash = sha(contract);
   return {
     protocolVersion: contract.protocolVersion,
     hash,
+    framesHash: sha(canonical(contract.clientFrames)),
     summary: {
       clientFrames: Object.keys(contract.clientFrames).sort(),
       serverEvents: contract.serverEvents,
@@ -117,3 +121,22 @@ export function contractFile(contract: Contract = buildContract()): ContractFile
 export const CONTRACT_PATH = fileURLToPath(
   new URL('../../../../shared/protocol.contract.json', import.meta.url),
 );
+
+/**
+ * Why `after` is not a patch of `before`, or nothing if it is. A patch may add REST routes and nothing else, so that
+ * a newer app can talk to an older server on the same minor (docs/architecture/VERSIONING-AND-DEPLOYMENT.md §1).
+ * Like the hash, this cannot see the shape of an existing route's body or of an event's payload.
+ */
+export function routesOnlyViolations(before: ContractFile, after: ContractFile): string[] {
+  const out: string[] = [];
+  if (before.protocolVersion !== after.protocolVersion) out.push('protocol version changed');
+  if (before.framesHash !== after.framesHash) out.push('client frames changed');
+  const missing = (from: string[], other: string[]) => from.filter((x) => !other.includes(x));
+  for (const e of missing(before.summary.serverEvents, after.summary.serverEvents))
+    out.push(`event removed: ${e}`);
+  for (const e of missing(after.summary.serverEvents, before.summary.serverEvents))
+    out.push(`event added: ${e}`);
+  for (const r of missing(before.summary.restRoutes, after.summary.restRoutes))
+    out.push(`route removed: ${r}`);
+  return out;
+}

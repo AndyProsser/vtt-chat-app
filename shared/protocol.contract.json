@@ -1,6 +1,7 @@
 {
   "protocolVersion": 7,
-  "hash": "06a8e3aabd6a3241c2e05f06fe5271beefa1c13e68cc3fb33f338c472bf347fd",
+  "hash": "e4fc6d79e7a982314f03bba1c937572a50445d8fd53e262e67e8127391643d72",
+  "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
       "audio.state",
@@ -28,6 +29,7 @@
       "audio.update",
       "auth.ok",
       "auth.revoked",
+      "bridge.state",
       "campaign.updated",
       "chat.message",
       "chat.whisper",
@@ -62,7 +64,8 @@
       "stats.update",
       "table.activity",
       "table.hangup",
-      "table.rules"
+      "table.rules",
+      "timer.state"
     ],
     "restRoutes": [
       "app.ts GET /api/auth/providers",
@@ -76,7 +79,6 @@
       "app.ts USE /api/campaigns/:campaignId/gm",
       "app.ts USE /api/campaigns/:campaignId/handouts",
       "app.ts USE /api/campaigns/:campaignId/loot",
-      "app.ts USE /api/campaigns/:campaignId/lore",
       "app.ts USE /api/campaigns/:campaignId/recall",
       "app.ts USE /api/campaigns/:campaignId/recordings",
       "app.ts USE /api/campaigns/:campaignId/sessions",
@@ -186,11 +188,6 @@
       "http/lootRoutes.ts POST /prepared",
       "http/lootRoutes.ts POST /roll",
       "http/lootRoutes.ts POST /roll/reroll",
-      "http/loreRoutes.ts DELETE /:importId",
-      "http/loreRoutes.ts GET /",
-      "http/loreRoutes.ts GET /:importId/proposals",
-      "http/loreRoutes.ts POST /",
-      "http/loreRoutes.ts POST /:importId/apply",
       "http/oidcRoutes.ts GET /",
       "http/oidcRoutes.ts GET /callback",
       "http/recallRoutes.ts GET /",
