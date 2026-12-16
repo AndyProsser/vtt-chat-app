@@ -92,6 +92,19 @@ function orderingContract(name: string, make: () => Promise<Harness>): void {
       void j2;
     });
 
+    it('a failed Lore Import holds back no session, and a failed session holds back no import', async () => {
+      const c = await h.campaign();
+      const r = await h.recording(c, 1000);
+      const lore = await h.q.enqueue({ kind: 'lore-build', campaignId: c, maxAttempts: 1 }, 2000);
+      expect((await h.q.claim(2001, 60_000))?.id).toBe(lore.id);
+      expect((await h.q.fail(lore.id, 'no model', 2002, 2002)).state).toBe('failed');
+      const session = await h.q.enqueue({ kind: KIND, recordingId: r, maxAttempts: 1 }, 3000);
+      expect((await h.q.claim(3001, 60_000))?.id).toBe(session.id);
+      expect((await h.q.fail(session.id, 'boom', 3002, 3002)).state).toBe('failed');
+      const again = await h.q.enqueue({ kind: 'lore-build', campaignId: c }, 4000);
+      expect((await h.q.claim(4001, 60_000))?.id).toBe(again.id);
+    });
+
     it('never holds back the earliest session (reprocessing it), another table, or another kind of job', async () => {
       const c1 = await h.campaign();
       const c2 = await h.campaign();

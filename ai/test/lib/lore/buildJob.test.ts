@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+
+import { createLoreBuildHandler } from '../../../src/lib/lore/buildJob.js';
+import { MemoryLoreBuildStore } from '../../../src/lib/lore/store.js';
+import type { Job } from '../../../src/types/index.js';
+
+const job = { id: 'j1', kind: 'lore-build', campaignId: 'c1' } as unknown as Job;
+
+function setup(sources: { id: string; text: string }[]) {
+  const store = new MemoryLoreBuildStore();
+  for (const s of sources)
+    store.sources.set(s.id, {
+      id: s.id,
+      title: s.id,
+      text: s.text,
+      contentHash: `h-${s.id}`,
+      builtHash: null,
+    });
+  store.build = { status: 'queued', done: 0, total: 0 };
+  const asked: string[] = [];
+  let answer = async (prompt: string): Promise<string> => {
+    void prompt;
+    return 'NONE';
+  };
+  let gates = 0;
+  const handler = createLoreBuildHandler({
+    store,
+    ask: async () => (prompt) => {
+      asked.push(prompt);
+      return answer(prompt);
+    },
+    gate: async () => void (gates += 1),
+    pieceChars: 30,
+  });
+  return {
+    store,
+    asked,
+    handler,
+    gates: () => gates,
+    answers: (fn: (prompt: string) => Promise<string>) => void (answer = fn),
+    run: () => handler.run(job),
+  };
+}
+
+const note =
+  'NOTE | Premise | A curse lies on Greywick. | cursed\nENTRY | place | Greywick | - | a cursed town | - | Greywick';
+
+describe('the build job', () => {
+  it('asks nothing of the model for a source that is only template lines', async () => {
+    const t = setup([{ id: 's1', text: '## Places\n- Greywick: a fishing town.' }]);
+    await t.run();
+    expect(t.asked).toEqual([]);
+    expect(t.store.entries.map((e) => e.name)).toEqual(['Greywick']);
+    expect(t.store.items.map((i) => i.body)).toEqual([
+      {
+        kind: 'notes',
+        section: 'Places',
+        before: '',
+        after: '- Greywick: a fishing town.',
+        excerpts: ['- Greywick: a fishing town.'],
+      },
+    ]);
+  });
+
+  it('suggests a section with the DM’s own words kept, first', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.store.notesBody = '## Premise\nPirates, mostly.';
+    t.answers(async () => note);
+    await t.run();
+    expect(t.store.items[0]?.body).toMatchObject({
+      section: 'Premise',
+      before: 'Pirates, mostly.',
+      after: 'Pirates, mostly.\n\nA curse lies on Greywick.',
+    });
+  });
+
+  it('suggests nothing for a section that already says it', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.store.notesBody = '## Premise\nA curse lies on Greywick.';
+    t.answers(async () => note);
+    await t.run();
+    expect(t.store.items.filter((i) => i.body.kind === 'notes')).toEqual([]);
+  });
+
+  it('marks the build done, with its pieces counted', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    await t.run();
+    expect(t.store.build).toEqual({ status: 'done', done: 1, total: 1 });
+    expect(t.store.sources.get('s1')?.builtHash).toBe('h-s1');
+  });
+
+  it('leaves built_hash alone for a source edited during the run, so the next build reads it', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.answers(async () => {
+      t.store.sources.get('s1')!.contentHash = 'edited';
+      return note;
+    });
+    await t.run();
+    expect(t.store.sources.get('s1')?.builtHash).toBeNull();
+    expect(t.store.items).toEqual([]);
+    expect(t.store.entries).toEqual([]);
+  });
+
+  it('writes no entries or items from a source deleted during the run', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.answers(async () => {
+      t.store.sources.delete('s1');
+      return note;
+    });
+    await t.run();
+    expect(t.store.items).toEqual([]);
+    expect(t.store.entries).toEqual([]);
+  });
+
+  it('still keeps what the other sources gave when one is edited during the run', async () => {
+    const t = setup([
+      { id: 's1', text: '## Places\n- Saltmere: a marsh.' },
+      { id: 's2', text: 'Greywick is cursed.' },
+    ]);
+    t.answers(async () => {
+      t.store.sources.get('s2')!.contentHash = 'edited';
+      return note;
+    });
+    await t.run();
+    expect(t.store.entries.map((e) => e.name)).toEqual(['Saltmere']);
+    expect(t.store.sources.get('s1')?.builtHash).toBe('h-s1');
+    expect(t.store.sources.get('s2')?.builtHash).toBeNull();
+    expect(t.store.build?.status).toBe('done');
+  });
+
+  it('after a crash on piece 3 of 4, the retry makes two model calls and ends with one copy of everything', async () => {
+    const lines = [
+      'Greywick is a cursed town.',
+      'The harbour freezes in June.',
+      'Nobody rings the old bell.',
+      'The lamps burn green here.',
+    ];
+    const t = setup([{ id: 's1', text: lines.join('\n') }]);
+    let calls = 0;
+    t.answers(async () => {
+      calls += 1;
+      if (calls === 3) throw new Error('the worker died');
+      return note;
+    });
+    await expect(t.run()).rejects.toThrow('the worker died');
+    t.asked.length = 0;
+    await t.run();
+    expect(t.asked).toHaveLength(2);
+    expect(t.store.entries).toHaveLength(1);
+    expect(t.store.items).toHaveLength(1);
+  });
+
+  it('re-reads a built source that still has a waiting item, replacing the item', async () => {
+    const t = setup([{ id: 's1', text: '## Places\n- Greywick: a fishing town.' }]);
+    await t.run();
+    t.store.sources.set('s2', {
+      id: 's2',
+      title: 's2',
+      text: '## Places\n- Saltmere: a marsh.',
+      contentHash: 'h-s2',
+      builtHash: null,
+    });
+    await t.run();
+    const notes = t.store.items.filter((i) => i.body.kind === 'notes');
+    expect(notes).toHaveLength(1);
+    expect(notes[0]?.body).toMatchObject({
+      after: '- Greywick: a fishing town.\n\n- Saltmere: a marsh.',
+    });
+  });
+
+  it('does not re-read a built source whose items are all answered', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.answers(async () => note);
+    await t.run();
+    for (const i of t.store.items) i.state = 'skipped';
+    t.asked.length = 0;
+    t.store.chunks.clear();
+    await t.run();
+    expect(t.asked).toEqual([]);
+  });
+
+  it('waits on the gate before every model call', async () => {
+    const t = setup([
+      { id: 's1', text: 'Greywick is a cursed town.\nThe harbour freezes in June.' },
+    ]);
+    await t.run();
+    expect(t.asked.length).toBe(2);
+    expect(t.gates()).toBe(2);
+  });
+
+  it('marks the build failed when the job gives up', async () => {
+    const t = setup([]);
+    await t.handler.onGiveUp?.(job, 'no model');
+    expect(t.store.build?.status).toBe('failed');
+  });
+});

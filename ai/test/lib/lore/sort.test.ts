@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+
+import { sortEntries } from '../../../src/lib/lore/sort.js';
+
+const entry = (name: string, gist = 'a place') => ({
+  entryKind: 'place' as const,
+  name,
+  aliases: [],
+  gist,
+  parent: null,
+  excerpt: '',
+});
+const known = [{ id: 'e1', name: 'Osric Fennwater', aliases: [], dmOwned: true }];
+
+describe('sure, or a card for the DM', () => {
+  it('saves a name that is in the source and unlike anything known', () => {
+    expect(sortEntries([entry('Greywick')], known, 'We reached Greywick.').save).toHaveLength(1);
+  });
+  it('asks about a name the source never says', () => {
+    const r = sortEntries([entry('Greywick')], known, 'We reached a town.');
+    expect(r.save).toEqual([]);
+    expect(r.ask).toHaveLength(1);
+  });
+  it('asks about a near miss, pointing at the entry it resembles', () => {
+    expect(
+      sortEntries([entry('Osrick Fennwater')], known, 'Osrick Fennwater waved.').ask[0]?.entryId,
+    ).toBe('e1');
+  });
+  it('asks about new words for an entry the DM owns, and never saves them', () => {
+    const r = sortEntries(
+      [entry('Osric Fennwater', 'now a ghost')],
+      known,
+      'Osric Fennwater is a ghost.',
+    );
+    expect(r.save).toEqual([]);
+    expect(r.ask[0]).toMatchObject({ kind: 'memory', entryId: 'e1', gist: 'now a ghost' });
+  });
+  it('saves a template line without looking for its name in prose', () => {
+    expect(sortEntries([{ ...entry('Greywick'), template: true }], known, '').save).toHaveLength(1);
+  });
+  it('still asks when a template line names an entry that exists', () => {
+    const r = sortEntries([{ ...entry('osric fennwater'), template: true }], known, '');
+    expect(r.save).toEqual([]);
+    expect(r.ask).toHaveLength(1);
+  });
+  it('keeps one of two findings with the same name', () => {
+    expect(sortEntries([entry('Greywick'), entry('greywick')], [], 'Greywick.').save).toHaveLength(
+      1,
+    );
+  });
+});

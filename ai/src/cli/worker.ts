@@ -74,6 +74,9 @@ import {
 } from '../lib/records/purgeRecording.js';
 import { createTitleTaleHandler, TITLE_TALE_JOB } from '../lib/records/titleJob.js';
 import { createQuietGate } from '../lib/records/quietGate.js';
+import { createLoreBuildHandler, LORE_BUILD_JOB } from '../lib/lore/buildJob.js';
+import { PostgresLoreBuildStore } from '../lib/lore/postgresStore.js';
+import { buildJobProviders } from '../lib/providers/fromSettings.js';
 import {
   createIndexingEmbedder,
   createIndexPassagesHandler,
@@ -343,6 +346,24 @@ async function main(): Promise<void> {
     env: process.env,
     log,
   });
+  // Lore Import (0.9.1): the scribe sorts the DM's own material, with the same providers as a session's notes.
+  const loreBuild = createLoreBuildHandler({
+    store: new PostgresLoreBuildStore(pool),
+    ask: async () => {
+      const providers = buildJobProviders(await records.getAiSettings(), {
+        localTranscribe: () => async () => [],
+        localGenerate: holdForModel(
+          ollamaGenerate(ollamaModel, SCRIBE_SAMPLING),
+          modelKeeper,
+          hold,
+        ),
+        env: process.env,
+      });
+      return (prompt) => providers.generate.call(prompt);
+    },
+    gate: createQuietGate({ records, log }),
+    log,
+  });
   const workerId = resolveWorkerId(process.env, hostname());
   const options = {
     queue,
@@ -353,6 +374,7 @@ async function main(): Promise<void> {
       [INDEX_PASSAGES_JOB]: indexPassages,
       [INDEX_FILES_JOB]: indexPassages,
       [INDEX_TALES_JOB]: indexPassages,
+      [LORE_BUILD_JOB]: loreBuild,
       [PURGE_RECORDING_JOB]: purge,
       [DELETE_RECORDING_JOB]: removeRecording,
     },
