@@ -10,6 +10,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Fixed
+
+- **The tray icon shows what you are doing.** Grey when you are not in a call, green in a call, amber while Away and red
+  while the session is recorded, with a slash through the dot when you are muted. It used to show green outside a call,
+  amber for muted, and nothing for mute while recording. `vtt-chat-app --status` reports the same thing in a new `state`
+  field, for a Stream Deck button.
+
 ## [0.9.0] - 2026-12-16
 
 The first release of 0.9: handouts that show what is new, a welcome for new players, loot prepared ahead, more from the

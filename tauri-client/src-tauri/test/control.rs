@@ -66,6 +66,7 @@ fn what_the_running_app_publishes_is_what_is_read() {
     let publisher = Publisher::start(dir.path()).unwrap();
     let status = Status {
         running: true,
+        state: "paused".into(),
         connected: true,
         in_voice: true,
         muted: true,
@@ -76,7 +77,7 @@ fn what_the_running_app_publishes_is_what_is_read() {
     assert_eq!(read(dir.path()), status);
     assert_eq!(
         serde_json::to_string(&read(dir.path())).unwrap(),
-        r#"{"running":true,"connected":true,"inVoice":true,"muted":true,"recording":"paused","unread":3}"#
+        r#"{"running":true,"state":"paused","connected":true,"inVoice":true,"muted":true,"recording":"paused","unread":3}"#
     );
 }
 

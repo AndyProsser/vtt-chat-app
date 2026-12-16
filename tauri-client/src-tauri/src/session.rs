@@ -161,19 +161,37 @@ pub fn refresh_tray(app: &AppHandle) {
         let m = model.lock().unwrap_or_else(|e| e.into_inner());
         (m.connected, m.indicator.unwrap_or(Indicator::None))
     };
-    let mic_closed = app.state::<MicGate>().effective();
+    let in_voice = app
+        .state::<rust_livekit::SharedClient>()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_some();
+    let muted = tray::shows_muted(in_voice, app.state::<MicGate>().effective());
+    let state = tray::tray_state(
+        connected,
+        in_voice,
+        crate::status_commands::current(app),
+        indicator,
+    );
     let unread = app.state::<crate::attention::Unread>().count();
     let recording = match indicator {
         Indicator::Recording => "recording",
         Indicator::Paused => "paused",
         Indicator::None => "off",
     };
-    crate::control::publish_state(app, connected, recording, unread);
-    tray::apply(
+    crate::control::publish_state(
         app,
-        tray::tray_state(connected, mic_closed, indicator),
-        unread,
+        crate::control::Status {
+            running: true,
+            state: state.name().into(),
+            connected,
+            in_voice,
+            muted,
+            recording: recording.into(),
+            unread,
+        },
     );
+    tray::apply(app, state, muted, unread);
     // The menu's Mute / Unmute label follows the same state.
     tray::refresh_menu(app);
 }

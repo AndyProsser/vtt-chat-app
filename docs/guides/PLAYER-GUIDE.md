@@ -161,6 +161,7 @@ a mute key that works while another app has focus). The app has to be running al
 ```json
 {
   "running": true,
+  "state": "in-call",
   "connected": true,
   "inVoice": true,
   "muted": false,
@@ -169,8 +170,21 @@ a mute key that works while another app has focus). The app has to be running al
 }
 ```
 
-`recording` is `off`, `recording` or `paused`. If the app is not running, `running` is `false`. Push-to-talk is not
-offered: a button whose release went missing would leave your microphone open.
+For a button that changes its look, `state` is the one word to go by, and `muted` says whether to draw it muted. They
+are the same two things the tray icon shows:
+
+| `state`        | Tray icon                |
+| -------------- | ------------------------ |
+| `disconnected` | Grey, with a greyed logo |
+| `not-in-call`  | Grey                     |
+| `in-call`      | Green                    |
+| `away`         | Amber                    |
+| `recording`    | Red                      |
+| `paused`       | A red ring               |
+
+When you are in a call with your microphone closed, `muted` is `true` and the icon has a white slash through its dot.
+If the app is not running, `running` is `false`. Push-to-talk is not offered: a button whose release went missing would
+leave your microphone open.
 
 ## Chat and whispers
 

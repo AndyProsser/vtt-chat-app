@@ -62,6 +62,8 @@ pub fn parse_args(args: &[String]) -> Option<Request> {
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     pub running: bool,
+    /// The one word the tray icon shows: `disconnected`, `not-in-call`, `in-call`, `away`, `recording` or `paused`.
+    pub state: String,
     /// Signed in and connected to the server.
     pub connected: bool,
     pub in_voice: bool,
@@ -75,6 +77,7 @@ impl Default for Status {
     fn default() -> Self {
         Self {
             running: false,
+            state: "disconnected".into(),
             connected: false,
             in_voice: false,
             muted: false,
@@ -195,23 +198,10 @@ pub fn start(app: &AppHandle) {
 }
 
 /// Publishes the current state. Called wherever the tray is refreshed: it shows the same things.
-pub fn publish_state(app: &AppHandle, connected: bool, recording: &str, unread: u32) {
-    let Some(publisher) = app.try_state::<Publisher>() else {
-        return;
-    };
-    let in_voice = app
-        .state::<rust_livekit::SharedClient>()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .is_some();
-    publisher.publish(&Status {
-        running: true,
-        connected,
-        in_voice,
-        muted: app.state::<crate::mic_gate::MicGate>().effective(),
-        recording: recording.into(),
-        unread,
-    });
+pub fn publish_state(app: &AppHandle, status: Status) {
+    if let Some(publisher) = app.try_state::<Publisher>() {
+        publisher.publish(&status);
+    }
 }
 
 #[cfg(test)]

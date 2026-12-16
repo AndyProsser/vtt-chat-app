@@ -3,9 +3,9 @@ use crate::status::Status;
 
 #[test]
 fn an_unread_dot_shows_at_the_top_right_only_when_there_is_something_unread() {
-    let plain = render_icon_with(TrayState::Live, false);
-    let dotted = render_icon_with(TrayState::Live, true);
-    assert_eq!(plain, render_icon_with(TrayState::Live, false));
+    let plain = render_icon_with(TrayState::InCall, false, false);
+    let dotted = render_icon_with(TrayState::InCall, false, true);
+    assert_eq!(plain, render_icon_with(TrayState::InCall, false, false));
     let size = ICON_SIZE as usize;
     let at = |pixels: &[u8], x: usize, y: usize| {
         let i = (y * size + x) * 4;
@@ -21,10 +21,13 @@ fn an_unread_dot_shows_at_the_top_right_only_when_there_is_something_unread() {
 
 #[test]
 fn the_tooltip_says_how_many_are_unread() {
-    assert_eq!(tooltip_with(TrayState::Live, 0), "VTT Chat — live");
     assert_eq!(
-        tooltip_with(TrayState::Live, 3),
-        "VTT Chat — live · 3 unread"
+        tooltip_for(TrayState::InCall, false, 0),
+        "VTT Chat — in a call"
+    );
+    assert_eq!(
+        tooltip_for(TrayState::InCall, false, 3),
+        "VTT Chat — in a call · 3 unread"
     );
 }
 
@@ -44,47 +47,71 @@ fn the_mute_item_follows_the_mute_and_is_off_while_offline() {
     assert!(!menu_spec(Offline, true).mute_shown);
 }
 
+const INDICATORS: [Indicator; 3] = [Indicator::None, Indicator::Recording, Indicator::Paused];
+
 #[test]
 fn disconnected_beats_everything() {
-    for indicator in [Indicator::None, Indicator::Recording, Indicator::Paused] {
-        assert_eq!(tray_state(false, false, indicator), TrayState::Disconnected);
+    for indicator in INDICATORS {
+        for in_voice in [false, true] {
+            assert_eq!(
+                tray_state(false, in_voice, Status::Online, indicator),
+                TrayState::Disconnected
+            );
+        }
     }
 }
 
 #[test]
-fn a_recording_is_shown_even_when_muted() {
-    assert_eq!(
-        tray_state(true, true, Indicator::Recording),
-        TrayState::Recording
-    );
-    assert_eq!(
-        tray_state(true, false, Indicator::Recording),
-        TrayState::Recording
-    );
-    assert_eq!(tray_state(true, true, Indicator::Paused), TrayState::Paused);
+fn a_recording_is_red_whatever_else_is_going_on() {
+    for status in [Status::Online, Status::Away, Status::Offline] {
+        for in_voice in [false, true] {
+            assert_eq!(
+                tray_state(true, in_voice, status, Indicator::Recording),
+                TrayState::Recording
+            );
+            assert_eq!(
+                tray_state(true, in_voice, status, Indicator::Paused),
+                TrayState::Paused
+            );
+        }
+    }
 }
 
 #[test]
-fn muted_or_live_when_nothing_is_recording() {
-    assert_eq!(tray_state(true, true, Indicator::None), TrayState::Muted);
-    assert_eq!(tray_state(true, false, Indicator::None), TrayState::Live);
+fn green_in_a_call_grey_when_not_amber_when_away() {
+    let state = |in_voice, status| tray_state(true, in_voice, status, Indicator::None);
+    assert_eq!(state(true, Status::Online), TrayState::InCall);
+    assert_eq!(state(true, Status::Away), TrayState::Away);
+    assert_eq!(state(false, Status::Offline), TrayState::NotInCall);
+    // Still joining, or the join failed: not in a call, whatever the status says.
+    assert_eq!(state(false, Status::Online), TrayState::NotInCall);
+    assert_eq!(state(false, Status::Away), TrayState::NotInCall);
 }
+
+#[test]
+fn you_can_only_be_muted_in_a_call() {
+    assert!(shows_muted(true, true));
+    assert!(!shows_muted(true, false));
+    assert!(!shows_muted(false, true));
+}
+
+const STATES: [TrayState; 6] = [
+    TrayState::Disconnected,
+    TrayState::NotInCall,
+    TrayState::InCall,
+    TrayState::Away,
+    TrayState::Recording,
+    TrayState::Paused,
+];
 
 #[test]
 fn every_state_has_its_own_tooltip_and_icon() {
-    let states = [
-        TrayState::Disconnected,
-        TrayState::Muted,
-        TrayState::Live,
-        TrayState::Recording,
-        TrayState::Paused,
-    ];
-    for (i, a) in states.iter().enumerate() {
-        for b in &states[i + 1..] {
+    for (i, a) in STATES.iter().enumerate() {
+        for b in &STATES[i + 1..] {
             assert_ne!(a.tooltip(), b.tooltip());
             assert_ne!(
-                render_icon_with(*a, false),
-                render_icon_with(*b, false),
+                render_icon_with(*a, false, false),
+                render_icon_with(*b, false, false),
                 "{a:?} vs {b:?}"
             );
         }
@@ -92,8 +119,45 @@ fn every_state_has_its_own_tooltip_and_icon() {
 }
 
 #[test]
+fn muted_is_a_slash_through_the_dot_on_the_same_colour() {
+    for state in [TrayState::InCall, TrayState::Away, TrayState::Recording] {
+        let open = render_icon_with(state, false, false);
+        let muted = render_icon_with(state, true, false);
+        let (x, y) = BADGE;
+        // The slash runs bottom-left to top-right, through the centre.
+        for d in [-6i32, 0, 6] {
+            let (sx, sy) = ((x as i32 + d) as u32, (y as i32 - d) as u32);
+            assert_eq!(pixel(&muted, sx, sy), [0xff, 0xff, 0xff, 0xff], "{state:?}");
+        }
+        // Either side of it, the state's colour is still there.
+        assert_eq!(
+            pixel(&muted, x - 6, y - 6),
+            pixel(&open, x - 6, y - 6),
+            "{state:?}"
+        );
+        assert_eq!(
+            pixel(&muted, x + 6, y + 6),
+            pixel(&open, x + 6, y + 6),
+            "{state:?}"
+        );
+    }
+}
+
+#[test]
+fn the_tooltip_says_when_you_are_muted() {
+    assert_eq!(
+        tooltip_for(TrayState::InCall, true, 0),
+        "VTT Chat — in a call, muted"
+    );
+    assert_eq!(
+        tooltip_for(TrayState::Recording, true, 2),
+        "VTT Chat — this session is being recorded, muted · 2 unread"
+    );
+}
+
+#[test]
 fn icons_are_the_right_size_and_not_blank() {
-    let icon = render_icon_with(TrayState::Live, false);
+    let icon = render_icon_with(TrayState::InCall, false, false);
     assert_eq!(icon.len(), (ICON_SIZE * ICON_SIZE * 4) as usize);
     assert!(icon.chunks(4).any(|p| p[3] == 0xff));
     assert!(
@@ -113,13 +177,14 @@ const BADGE: (u32, u32) = (ICON_SIZE - 14, ICON_SIZE - 14);
 #[test]
 fn the_badge_shows_each_states_colour() {
     for (state, [r, g, b]) in [
-        (TrayState::Live, [0x2e, 0xb8, 0x6c]),
-        (TrayState::Muted, [0xe0, 0xa1, 0x2b]),
+        (TrayState::InCall, [0x2e, 0xb8, 0x6c]),
+        (TrayState::Away, [0xe0, 0xa1, 0x2b]),
         (TrayState::Recording, [0xe5, 0x39, 0x35]),
+        (TrayState::NotInCall, [0x8a, 0x8f, 0x98]),
         (TrayState::Disconnected, [0x8a, 0x8f, 0x98]),
     ] {
         assert_eq!(
-            pixel(&render_icon_with(state, false), BADGE.0, BADGE.1),
+            pixel(&render_icon_with(state, false, false), BADGE.0, BADGE.1),
             [r, g, b, 0xff],
             "{state:?}"
         );
@@ -129,12 +194,12 @@ fn the_badge_shows_each_states_colour() {
 #[test]
 fn a_paused_badge_is_hollow_where_recording_is_solid() {
     let paused = pixel(
-        &render_icon_with(TrayState::Paused, false),
+        &render_icon_with(TrayState::Paused, false, false),
         BADGE.0,
         BADGE.1,
     );
     let recording = pixel(
-        &render_icon_with(TrayState::Recording, false),
+        &render_icon_with(TrayState::Recording, false, false),
         BADGE.0,
         BADGE.1,
     );
@@ -148,7 +213,7 @@ fn a_paused_badge_is_hollow_where_recording_is_solid() {
 
 #[test]
 fn a_disconnected_logo_is_grey() {
-    let icon = render_icon_with(TrayState::Disconnected, false);
+    let icon = render_icon_with(TrayState::Disconnected, false, false);
     let mut checked = 0;
     for y in 0..ICON_SIZE {
         for x in 0..ICON_SIZE {
@@ -168,7 +233,7 @@ fn a_disconnected_logo_is_grey() {
 
 #[test]
 fn a_live_logo_keeps_its_colour() {
-    let icon = render_icon_with(TrayState::Live, false);
+    let icon = render_icon_with(TrayState::InCall, false, false);
     let coloured = icon
         .chunks(4)
         .any(|p| p[3] == 0xff && !(p[0] == p[1] && p[1] == p[2]) && p[0] > 150 && p[1] < 80);

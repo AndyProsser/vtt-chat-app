@@ -8,49 +8,74 @@ use crate::recording::Indicator;
 pub enum TrayState {
     /// Not connected to the server (or signed out): nothing is happening.
     Disconnected,
-    /// Connected, microphone closed.
-    Muted,
-    /// Connected, microphone open and sending.
-    Live,
-    /// A recording is running (whatever the mic is doing): the most important thing to show.
+    /// Connected to the server, not in a call.
+    NotInCall,
+    /// In a call.
+    InCall,
+    /// In a call, but Away.
+    Away,
+    /// A recording is running (whatever else is going on): the most important thing to show.
     Recording,
     /// A recording is paused.
     Paused,
 }
 
-/// Priority: not connected beats everything (no state can be trusted); a recording beats mute/live
-/// because being recorded is what a player most needs to see.
-pub fn tray_state(connected: bool, mic_closed: bool, indicator: Indicator) -> TrayState {
+/// Priority: not connected beats everything (no state can be trusted); then a recording, because being recorded is
+/// what a player most needs to see. Mute is not a state: it is a slash over whichever of these applies.
+pub fn tray_state(
+    connected: bool,
+    in_voice: bool,
+    status: crate::status::Status,
+    indicator: Indicator,
+) -> TrayState {
     if !connected {
         return TrayState::Disconnected;
     }
     match indicator {
         Indicator::Recording => TrayState::Recording,
         Indicator::Paused => TrayState::Paused,
-        Indicator::None if mic_closed => TrayState::Muted,
-        Indicator::None => TrayState::Live,
+        Indicator::None if !in_voice => TrayState::NotInCall,
+        Indicator::None if status == crate::status::Status::Away => TrayState::Away,
+        Indicator::None => TrayState::InCall,
     }
+}
+
+/// Whether the icon carries the muted slash: only in a call is there a microphone to speak of.
+pub fn shows_muted(in_voice: bool, mic_closed: bool) -> bool {
+    in_voice && mic_closed
 }
 
 impl TrayState {
     pub fn tooltip(self) -> &'static str {
         match self {
             Self::Disconnected => "VTT Chat — not connected",
-            Self::Muted => "VTT Chat — connected, muted",
-            Self::Live => "VTT Chat — live",
+            Self::NotInCall => "VTT Chat — not in a call",
+            Self::InCall => "VTT Chat — in a call",
+            Self::Away => "VTT Chat — away",
             Self::Recording => "VTT Chat — this session is being recorded",
             Self::Paused => "VTT Chat — recording paused",
+        }
+    }
+
+    /// The word `--status` reports, for a Stream Deck button to pick its look by.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Disconnected => "disconnected",
+            Self::NotInCall => "not-in-call",
+            Self::InCall => "in-call",
+            Self::Away => "away",
+            Self::Recording => "recording",
+            Self::Paused => "paused",
         }
     }
 
     /// Badge colour (RGB). Paused is also hollow, so it differs from recording by shape.
     fn colour(self) -> [u8; 3] {
         match self {
-            Self::Disconnected => [0x8a, 0x8f, 0x98],
-            Self::Muted => [0xe0, 0xa1, 0x2b],
-            Self::Live => [0x2e, 0xb8, 0x6c],
-            Self::Recording => [0xe5, 0x39, 0x35],
-            Self::Paused => [0xe5, 0x39, 0x35],
+            Self::Disconnected | Self::NotInCall => [0x8a, 0x8f, 0x98],
+            Self::Away => [0xe0, 0xa1, 0x2b],
+            Self::InCall => [0x2e, 0xb8, 0x6c],
+            Self::Recording | Self::Paused => [0xe5, 0x39, 0x35],
         }
     }
 }
@@ -64,6 +89,9 @@ const UNREAD_COLOUR: [u8; 3] = [0xff, 0x8a, 0x1f];
 const BADGE_RADIUS: f32 = 13.0;
 const BADGE_OUTLINE: f32 = 2.0;
 const OUTLINE_COLOUR: [u8; 3] = [0x20, 0x20, 0x20];
+/// The muted slash, bottom-left to top-right across the badge.
+const SLASH_COLOUR: [u8; 3] = [0xff, 0xff, 0xff];
+const SLASH_HALF_WIDTH: f32 = 2.5;
 
 /// Box-filter downscale of square RGBA `from`×`from` to `to`×`to` (`from` a multiple of `to`).
 /// Premultiplied while averaging so transparent pixels do not bleed their colour into the edge.
@@ -110,7 +138,7 @@ fn logo() -> &'static [u8] {
 
 /// The logo with a status badge bottom-right (like a file-sync client's tray icon): green live,
 /// amber muted, red recording, red ring paused, grey badge on a greyed logo when disconnected.
-pub fn render_icon_with(state: TrayState, unread: bool) -> Vec<u8> {
+pub fn render_icon_with(state: TrayState, muted: bool, unread: bool) -> Vec<u8> {
     let mut pixels = logo().to_vec();
     if state == TrayState::Disconnected {
         for p in pixels.as_chunks_mut::<4>().0.iter_mut() {
@@ -127,7 +155,12 @@ pub fn render_icon_with(state: TrayState, unread: bool) -> Vec<u8> {
                 continue;
             }
             let hollow = state == TrayState::Paused && d <= 5.0;
-            let colour = if d > BADGE_RADIUS - BADGE_OUTLINE || hollow {
+            // Distance from the line x + y = 2 * centre.
+            let off_slash = (x as f32 + y as f32 - 2.0 * centre).abs() / std::f32::consts::SQRT_2;
+            let inside = d <= BADGE_RADIUS - BADGE_OUTLINE;
+            let colour = if muted && inside && off_slash <= SLASH_HALF_WIDTH {
+                SLASH_COLOUR
+            } else if !inside || hollow {
                 OUTLINE_COLOUR
             } else {
                 [r, g, b]
@@ -465,7 +498,7 @@ pub fn install(app: &tauri::AppHandle) -> tauri::Result<()> {
     let menu = build_menu(app)?;
     let state = TrayState::Disconnected;
     TrayIconBuilder::with_id(TRAY_ID)
-        .icon(icon_image(state))
+        .icon(icon_image_with(state, false, false))
         .tooltip(state.tooltip())
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -515,28 +548,28 @@ pub fn install(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-fn icon_image(state: TrayState) -> tauri::image::Image<'static> {
-    icon_image_with(state, false)
+fn icon_image_with(state: TrayState, muted: bool, unread: bool) -> tauri::image::Image<'static> {
+    tauri::image::Image::new_owned(render_icon_with(state, muted, unread), ICON_SIZE, ICON_SIZE)
 }
 
-fn icon_image_with(state: TrayState, unread: bool) -> tauri::image::Image<'static> {
-    tauri::image::Image::new_owned(render_icon_with(state, unread), ICON_SIZE, ICON_SIZE)
-}
-
-/// Shows `state` on the tray icon, if one is installed.
-pub fn apply(app: &tauri::AppHandle, state: TrayState, unread: u32) {
+/// Updates the tray icon and tooltip. A no-op until the tray exists (headless test builds).
+pub fn apply(app: &tauri::AppHandle, state: TrayState, muted: bool, unread: u32) {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let _ = tray.set_icon(Some(icon_image_with(state, unread > 0)));
-        let _ = tray.set_tooltip(Some(tooltip_with(state, unread)));
+        let _ = tray.set_icon(Some(icon_image_with(state, muted, unread > 0)));
+        let _ = tray.set_tooltip(Some(tooltip_for(state, muted, unread)));
     }
 }
 
-/// The tooltip, with the unread count when there is one.
-pub fn tooltip_with(state: TrayState, unread: u32) -> String {
-    match unread {
-        0 => state.tooltip().to_string(),
-        n => format!("{} · {n} unread", state.tooltip()),
+/// The tooltip: the state, whether you are muted, and the unread count when there is one.
+pub fn tooltip_for(state: TrayState, muted: bool, unread: u32) -> String {
+    let mut text = state.tooltip().to_string();
+    if muted {
+        text.push_str(", muted");
     }
+    if unread > 0 {
+        text.push_str(&format!(" · {unread} unread"));
+    }
+    text
 }
 
 #[cfg(test)]

@@ -100,7 +100,8 @@ pub fn connecting() -> bool {
 
 fn announce(app: &AppHandle) {
     let _ = app.emit(STATUS_EVENT, current(app));
-    crate::tray::refresh_menu(app);
+    // The icon shows the status, and so does `--status`. This also rebuilds the menu.
+    crate::session::refresh_tray(app);
     // Everyone at the table sees the status, so tell the server too.
     crate::session::announce_voice_state(app, None);
 }
