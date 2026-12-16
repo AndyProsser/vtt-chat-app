@@ -49,7 +49,7 @@ flowchart LR
 
 ## Stage 17: Lore Import and the DM's tools, protocol 7 (0.9.0)
 
-**Status:** 🟡 in progress. **0.9.0 Plan 1 (foundation) is built (2026-12-16, not yet run at a real table):** the `features` list on `/api/version`, handout read marks and unread counts, the welcome whisper and welcome handout, and premade loot with `/loot prep` and `/loot drop`. Plans 2 to 5 (Lore Import, the timer / prepared whispers / splits / commands, memory edits and previews, export-import and the bridge) are not started. Opened when Stage 16 closed with 0.8.5 (2026-12-15). Split from Stage 16 (Andy, 2026-12-15). Protocol 7 is
+**Status:** 🟡 in progress. **Added to 0.9.0 on 2026-12-16 (Andy):** control and status from the command line (`--action`, `--status`), for a Stream Deck and Wayland shortcuts. **0.9.0 Plan 1 (foundation) is built (2026-12-16, not yet run at a real table):** the `features` list on `/api/version`, handout read marks and unread counts, the welcome whisper and welcome handout, and premade loot with `/loot prep` and `/loot drop`. Plans 2 to 5 (Lore Import, the timer / prepared whispers / splits / commands, memory edits and previews, export-import and the bridge) are not started. Opened when Stage 16 closed with 0.8.5 (2026-12-15). Split from Stage 16 (Andy, 2026-12-15). Protocol 7 is
 a MINOR bump: its wire inventory is written and frozen before 0.9.0 starts and carries Lore Import, the welcome and
 handout-read rows, the memory rows and premade loot together (the same rule as protocol 6).
 

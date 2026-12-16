@@ -163,6 +163,12 @@ pub fn refresh_tray(app: &AppHandle) {
     };
     let mic_closed = app.state::<MicGate>().effective();
     let unread = app.state::<crate::attention::Unread>().count();
+    let recording = match indicator {
+        Indicator::Recording => "recording",
+        Indicator::Paused => "paused",
+        Indicator::None => "off",
+    };
+    crate::control::publish_state(app, connected, recording, unread);
     tray::apply(
         app,
         tray::tray_state(connected, mic_closed, indicator),

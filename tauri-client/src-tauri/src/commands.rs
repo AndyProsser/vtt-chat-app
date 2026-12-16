@@ -221,6 +221,7 @@ pub async fn livekit_disconnect(
     crate::session::announce_voice_state(&app, Some(false));
     let _ = app.emit("livekit:state", LiveKitStatePayload::left_voice());
     let _ = app.emit(VOICE_EFFECT_EVENT, "normal"); // the next session starts with the normal voice
+    crate::session::refresh_tray(&app);
     Ok(())
 }
 

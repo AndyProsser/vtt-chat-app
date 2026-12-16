@@ -3,7 +3,30 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    use vtt_chat_app_lib::supervisor;
+    use vtt_chat_app_lib::{control, supervisor};
+    // Before the supervisor and before any of the app starts: these answer or hand over, then exit.
+    let args: Vec<String> = std::env::args().collect();
+    match control::parse_args(&args) {
+        Some(control::Request::Status) => {
+            let status = control::read(&control::default_dir());
+            println!("{}", serde_json::to_string(&status).unwrap_or_default());
+            return;
+        }
+        Some(control::Request::Invalid(message)) => {
+            eprintln!("{message}");
+            std::process::exit(2);
+        }
+        Some(control::Request::Action(_)) => {
+            if !control::read(&control::default_dir()).running {
+                eprintln!("VTT Chat is not running.");
+                std::process::exit(1);
+            }
+            // Running: this launch reaches the single-instance plugin, which hands it over.
+            vtt_chat_app_lib::run();
+            return;
+        }
+        None => {}
+    }
     let flag = |name: &str| std::env::var_os(name).is_some();
     if supervisor::should_supervise(
         flag(supervisor::CHILD_ENV),

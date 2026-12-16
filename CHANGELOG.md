@@ -10,11 +10,14 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
-The first part of 0.9.0 (protocol 7, a MINOR bump: `PROTOCOL_VERSION` 7). 0.9.0 is released only when Lore Import and the
-rest of its plans are built too.
+Protocol 7 (a MINOR bump: `PROTOCOL_VERSION` 7). The rest of the 0.9 work, starting with Lore Import, follows in patches.
 
 ### Added
 
+- **Control the desktop app from a Stream Deck or a keyboard shortcut.** `vtt-chat-app --action toggle-mute` (also
+  `end-aside` and `open-recall`) acts on the app that is already running, and `vtt-chat-app --status` prints whether it
+  is connected, in voice, muted or recording, and how many messages are unread, as one line of JSON. On Linux with
+  Wayland this is how you get a mute key that works in other apps.
 - **Handouts show what is new.** Every handout you have not read has a small dot; open it for two seconds, or have it
   scroll into view for two seconds in the list, and the dot goes. The Handouts button and the phone's Handouts tab show
   how many are unread (the DM has no count; a handout you share is already read by you). The dot is per person, so

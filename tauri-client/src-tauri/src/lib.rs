@@ -9,6 +9,7 @@ mod bridge;
 mod clipboard;
 mod commands;
 mod consts;
+pub mod control;
 mod deeplink;
 mod help;
 mod hotkeys;
@@ -83,6 +84,11 @@ pub fn run() {
         // Must be first: a second launch (a click on a `vtt-chat://` link, or autostart racing a
         // manual start) hands its arguments to the running instance and exits.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // `--action` from a Stream Deck or a shortcut acts where the app is: no window in the way.
+            if let Some(control::Request::Action(action)) = control::parse_args(&args) {
+                hotkeys::dispatch(app, action);
+                return;
+            }
             deeplink::handle(app, args);
             let _ = windows::open_main(app);
         }))
@@ -229,6 +235,7 @@ pub fn run() {
             account_commands::campaign_file
         ])
         .setup(|app| {
+            control::start(app.handle());
             hotkeys::register_global_shortcuts(app.handle());
             if let Err(err) = tray::install(app.handle()) {
                 // No tray (e.g. GNOME without the AppIndicator extension): say so, keep running.

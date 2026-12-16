@@ -143,6 +143,35 @@ The DM can also **End Session**. The banner then shows **Stay** with a one-minut
 - **Each table is its own voice room.** If you switch tables, you leave one room; choose Online to join
   the next.
 
+## A Stream Deck, or your own shortcuts
+
+The desktop app can be driven from the command line, so anything that can run a command can be a button for it: a
+Stream Deck key, or a custom shortcut in your desktop's keyboard settings (on Linux with Wayland, that is the way to get
+a mute key that works while another app has focus). The app has to be running already.
+
+| Command                             | What it does                                                        |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `vtt-chat-app --action toggle-mute` | Mutes or unmutes. Outside voice it opens the app and offers to join |
+| `vtt-chat-app --action end-aside`   | Ends the private talk you are in                                    |
+| `vtt-chat-app --action open-recall` | Opens Recall (DM)                                                   |
+| `vtt-chat-app --status`             | Prints the app's state, for a button that shows it                  |
+
+`--status` answers at once with one line of JSON:
+
+```json
+{
+  "running": true,
+  "connected": true,
+  "inVoice": true,
+  "muted": false,
+  "recording": "off",
+  "unread": 2
+}
+```
+
+`recording` is `off`, `recording` or `paused`. If the app is not running, `running` is `false`. Push-to-talk is not
+offered: a button whose release went missing would leave your microphone open.
+
 ## Chat and whispers
 
 <img src="../images/screens/desktop-table-gm.png" alt="The main window as the DM sees it in dark mode: in-character lines, an action, lines in Infernal and Dwarvish, out-of-character notes, a whisper and its reply, and a loot card" width="420">
