@@ -10,6 +10,7 @@ pub mod io;
 mod live_tests;
 pub mod local;
 pub mod mixer_audio;
+pub mod narration;
 pub mod playout;
 pub mod processing;
 pub mod rate;

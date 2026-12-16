@@ -14,7 +14,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **Lore Import (DM).** Campaign → Notes has a new list beside your notes: add text or Markdown files, or paste what
   you already have (also Word files, PDFs, pictures, and voice memos, which are transcribed and their audio then
-  deleted), and press **Build**. The server's AI reads it, adds the people and places it is sure of to your
+  deleted), or press **Record** and talk, and press **Build**. The server's AI reads it, adds the people and places it is sure of to your
   memory (hidden from players) and leaves the rest as suggestions to accept or skip. You get a notification when it is
   done. A letter or poster in your material is offered as a handout draft, a picture as a picture handout, treasure as
   prepared loot, and where two sources disagree you are asked which is right. Nothing reaches a player until you share

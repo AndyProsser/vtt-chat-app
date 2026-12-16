@@ -264,6 +264,20 @@ export const joinAllow = (campaignId: string, allow: boolean) =>
 export const loreUpload = (name: string, data: string) =>
   invoke<unknown>('lore_upload', { name, data });
 
+/** A narration for Lore Import, recorded by Rust (`narration_*`). */
+export interface NarrationStatus {
+  phase: 'idle' | 'recording' | 'ready';
+  elapsedMs: number;
+  level: number;
+  error: string | null;
+}
+export const narrationStart = (maxBytes: number) => invoke<void>('narration_start', { maxBytes });
+export const narrationStop = () => invoke<void>('narration_stop');
+export const narrationStatus = () => invoke<NarrationStatus>('narration_status');
+export const narrationFinish = (campaignId: string) =>
+  invoke<void>('narration_finish', { campaignId });
+export const narrationDiscard = () => invoke<void>('narration_discard');
+
 /** Attaches a picture or PDF to the DM's notes (`gm_note_upload`); `data` is the file as base64. */
 export const gmNoteUpload = (name: string, data: string) =>
   invoke<{ file: GmNoteFile }>('gm_note_upload', { name, data });

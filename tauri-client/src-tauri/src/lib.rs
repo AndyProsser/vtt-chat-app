@@ -17,6 +17,7 @@ mod hotkeys;
 mod idle_rules;
 mod main_layout;
 mod mic_gate;
+mod narration_commands;
 mod notify_prefs;
 mod package_update;
 mod platform;
@@ -123,6 +124,7 @@ pub fn run() {
         )
         .manage(rust_livekit::SharedClient::default())
         .manage(rust_livekit::engine::voice_test::VoiceTest::default())
+        .manage(rust_livekit::engine::narration::Narrator::default())
         .manage(mic_gate::MicGate::default())
         .manage(recall::RecallAvailable::default())
         .manage(aside::InAside::default())
@@ -184,6 +186,11 @@ pub fn run() {
             commands::voice_preset_set,
             commands::voice_catalog,
             commands::mic_level,
+            narration_commands::narration_start,
+            narration_commands::narration_stop,
+            narration_commands::narration_status,
+            narration_commands::narration_finish,
+            narration_commands::narration_discard,
             voice_test_commands::voice_test_record,
             voice_test_commands::voice_test_play,
             voice_test_commands::voice_test_stop,

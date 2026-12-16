@@ -7,10 +7,11 @@ import { useVersionCheck } from '../../hooks/useVersionCheck.js';
 import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
 import { AddSource } from './AddSource.js';
 import { BuildButton } from './BuildButton.js';
+import { Narrate } from './Narrate.js';
 import { ReviewList } from './ReviewList.js';
 import { SourceRow } from './SourceRow.js';
 
-function Tray({ onNotesChanged }: { onNotesChanged: () => void }) {
+function Tray({ onNotesChanged, maxFileBytes }: Required<Props>) {
   const { overview, reload, build, error } = useLore();
   const [removeError, setRemoveError] = useState<string>();
 
@@ -55,6 +56,7 @@ function Tray({ onNotesChanged }: { onNotesChanged: () => void }) {
         />
       )}
       <AddSource onAdded={reload} />
+      <Narrate maxFileBytes={maxFileBytes} onAdded={reload} />
       {overview && overview.sources.length > 0 && (
         <BuildButton overview={overview} onBuild={() => void build()} />
       )}
@@ -68,9 +70,18 @@ function Tray({ onNotesChanged }: { onNotesChanged: () => void }) {
 }
 
 /** Lore Import's sources, beside the DM's notes. Gone entirely on a server without AI or older than 0.9.1. */
-export function SourcesTray({ onNotesChanged = () => undefined }: { onNotesChanged?: () => void }) {
+interface Props {
+  onNotesChanged?: () => void;
+  /** The server's largest file, so a recording stops itself before it is too big to add. */
+  maxFileBytes?: number;
+}
+
+export function SourcesTray({
+  onNotesChanged = () => undefined,
+  maxFileBytes = 100 * 1024 * 1024,
+}: Props) {
   const { ai } = useServerFeatures();
   const check = useVersionCheck();
   if (!ai || !serverAtLeast(check?.serverVersion, '0.9.1')) return null;
-  return <Tray onNotesChanged={onNotesChanged} />;
+  return <Tray onNotesChanged={onNotesChanged} maxFileBytes={maxFileBytes} />;
 }

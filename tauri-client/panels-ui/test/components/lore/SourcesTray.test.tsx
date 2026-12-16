@@ -18,6 +18,7 @@ vi.mock('../../../src/lib/tauriBridge.js', () => ({
     return {};
   }),
   loreUpload: vi.fn(),
+  narrationStatus: vi.fn(async () => ({ phase: 'idle', elapsedMs: 0, level: 0, error: null })),
   onSyncEvent: vi.fn(async () => () => undefined),
   accountErrorMessage: (e: unknown) => String(e),
 }));

@@ -34,7 +34,7 @@ function NotesTab() {
       {notes.data && (
         <div className="vtt-notes-with-lore">
           <NotesPage data={notes.data} reload={notes.reload} />
-          <SourcesTray onNotesChanged={notes.reload} />
+          <SourcesTray onNotesChanged={notes.reload} maxFileBytes={notes.data.maxFileBytes} />
         </div>
       )}
     </div>

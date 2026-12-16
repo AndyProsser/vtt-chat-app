@@ -1036,6 +1036,26 @@ pub async fn lore_upload(
         .await
 }
 
+/// Uploads a file Rust made itself (a narration) to Lore Import, only while `campaign_id` is still the open campaign.
+pub(crate) async fn lore_upload_bytes(
+    state: &State<'_, AccountState>,
+    campaign_id: &str,
+    name: &str,
+    bytes: Vec<u8>,
+) -> Result<(), String> {
+    let said = |e: AccountError| e.message;
+    let (server, token, campaign) = credentials(state).await.map_err(said)?;
+    if campaign != campaign_id {
+        return Err("you have switched campaigns since you recorded that".into());
+    }
+    let path = crate::account::lore_upload_path(&campaign, name).map_err(said)?;
+    AccountClient::new(&server)
+        .upload(&token, &path, bytes)
+        .await
+        .map_err(said)?;
+    Ok(())
+}
+
 /// Opens a link from the DM's notes in the system's default browser, never inside the app. Only `http`
 /// and `https` addresses are accepted (no `file:`, no custom schemes).
 #[tauri::command]
