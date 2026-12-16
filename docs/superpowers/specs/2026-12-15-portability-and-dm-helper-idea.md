@@ -1,6 +1,6 @@
 # Content portability, premade loot and an AI bridge for the DM (idea)
 
-**Captured 2026-12-15 (Andy), before the 0.8.5 lore import build. Not designed, nothing built.** Each part needs its own
+**Captured 2026-12-15 (Andy), before the 0.8.5 lore import build. Designed 2026-12-16: see the [one-shot tools](2026-12-16-0.9.x-one-shot-tools-design.md) (premade loot) and the [portability and bridge design](2026-12-16-0.9.x-portability-and-bridge-design.md); this note is kept for its history. Nothing built.** Each part needs its own
 design conversation. "Asked for" below is Andy's; "proposed" is not decided.
 
 ## 1. Content export and import
