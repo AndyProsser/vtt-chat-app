@@ -20,7 +20,6 @@ export const MOUNTS: Record<string, string> = {
   'handoutRoutes.ts': '/api/campaigns/:id/handouts',
   'lootRoutes.ts': '/api/campaigns/:id/loot',
   'gmNotesRoutes.ts': '/api/campaigns/:id/gm',
-  'loreRoutes.ts': '/api/campaigns/:id/lore',
   'scheduleRoutes.ts': '/api/campaigns/:id/sessions',
   'campaignRoutes.ts': '/api/campaigns',
 };
@@ -61,8 +60,6 @@ export const FEATURE_ENTRIES: Entry[] = [
     path: '/glossary/:termId/approve',
     feature: 'glossary.approve',
   },
-  { file: 'loreRoutes.ts', method: 'POST', path: '/', feature: 'lore.import' },
-  { file: 'loreRoutes.ts', method: 'POST', path: '/:importId/apply', feature: 'lore.apply' },
   { file: 'scheduleRoutes.ts', method: 'POST', path: '/', feature: 'schedule.create' },
   { file: 'scheduleRoutes.ts', method: 'PUT', path: '/:sessionId/rsvp', feature: 'schedule.rsvp' },
   { file: 'campaignRoutes.ts', method: 'POST', path: '/', feature: 'campaign.create' },

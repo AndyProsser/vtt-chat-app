@@ -1,3 +1,4 @@
+import type { LoreStateEvent } from '@vtt-chat-app/shared';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -1409,14 +1410,17 @@ export class Hub {
     );
   }
 
-  /** A lore import moved on (row 5): to the table's DM connections only. */
-  announceLoreState(campaignId: string, importId: string, status: string): void {
+  /**
+   * Whether Lore Import has something for the DM to review (protocol 7's shape): to the table's DM connections only.
+   * Nothing calls this until 0.9.1.
+   */
+  announceLoreState(campaignId: string, reviewReady: boolean): void {
     void this.dmUserIds(campaignId)
       .then((dms) =>
         this.broadcast(
           campaignId,
           'lore.state',
-          { campaignId, importId, status },
+          { campaignId, reviewReady } satisfies LoreStateEvent,
           { only: (state) => state.auth != null && dms.has(state.auth.user.id) },
         ),
       )

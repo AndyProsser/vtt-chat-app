@@ -28,3 +28,9 @@ export interface LoreProposal {
   /** The passage it came from. */
   excerpt: string;
 }
+
+/** `lore.state` (protocol 7), to the campaign's DM only: whether there is anything waiting in Lore Import's review. */
+export interface LoreStateEvent {
+  campaignId: string;
+  reviewReady: boolean;
+}

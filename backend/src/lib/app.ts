@@ -47,9 +47,6 @@ import type { RecallLive } from './recall/liveIndex.js';
 import type { RecallService } from './recall/recallService.js';
 import type { CampaignSearch } from './search/campaignSearch.js';
 import { recallRoutes } from './http/recallRoutes.js';
-import { loreRoutes } from './http/loreRoutes.js';
-import { LoreService } from './lore/loreService.js';
-import type { LoreStore } from './lore/loreStore.js';
 import { LootService } from './table/lootService.js';
 import type { TableStore } from './table/tableStore.js';
 import { RecordingState } from './recording/recordingState.js';
@@ -118,8 +115,6 @@ export interface AppDeps {
       recipientIds: string[],
       line: { senderId: string; text: string; card?: WhisperCard },
     ): Promise<void>;
-    /** A lore import moved on (row 5): tells the table's DM, nobody else. */
-    announceLoreState?(campaignId: string, importId: string, status: string): void;
     announceHandoutChanged?(
       campaignId: string,
       handout: { id: string; visibility: string; recipients: string[] },
@@ -152,8 +147,6 @@ export interface AppDeps {
   search?: CampaignSearch;
   /** Usage counters (0.8.2, phase 2): counts uses of listed features when the operator turned them on. */
   usage?: UsageCounter;
-  /** Lore imports (0.8.0, row 5). */
-  lore?: LoreStore;
   /** Where uploaded file bytes live. Without it only text snippets work. */
   media?: MediaStorage;
   /** The DM's sound library. Needs `table` and (for clips) `media`. */
@@ -187,7 +180,6 @@ export function createApp({
   recall,
   search,
   usage,
-  lore,
   media,
   sounds,
   schedule,
@@ -430,24 +422,6 @@ export function createApp({
   }
 
   if (recall) app.use('/api/campaigns/:campaignId/recall', recallRoutes({ accounts, recall }));
-  if (table && lore) {
-    const maxAudioBytes = config.gmNotesMaxBytes ?? 100 * 1024 * 1024;
-    const service = new LoreService({
-      store,
-      lore,
-      table,
-      media,
-      maxAudioBytes,
-      ...(liveIndex ? { liveIndex } : {}),
-      ...(realtime?.announceLoreState
-        ? { onState: (c: string, i: string, s: string) => realtime.announceLoreState!(c, i, s) }
-        : {}),
-    });
-    app.use(
-      '/api/campaigns/:campaignId/lore',
-      loreRoutes({ accounts, lore: service, maxAudioBytes }),
-    );
-  }
   if (media) app.use('/api/avatars', avatarRoutes({ accounts, media, store }));
   app.use('/api/ddb', ddbRoutes({ accounts, ...(ddb ? { ddb } : {}) }));
 
