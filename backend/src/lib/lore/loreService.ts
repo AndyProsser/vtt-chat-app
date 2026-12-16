@@ -16,6 +16,8 @@ import type { MediaFile, TableStore } from '../table/tableStore.js';
 import type { LoreSourceRecord, LoreStore } from './loreStore.js';
 
 export interface LoreServiceDeps {
+  /** Recall hears about a source's words as they change. Never throws; absent when Recall is not wired. */
+  recall?: { lore(campaignId: string, id: string, text: string, title?: string): Promise<void> };
   store: Store;
   table: TableStore;
   lore: LoreStore;
@@ -320,6 +322,8 @@ export class LoreService {
       next = { ...next, text, status: 'ready', contentHash: sha256(text) };
     }
     await this.deps.lore.putSource(next);
+    if (next.status === 'ready' && next.text !== null)
+      void this.deps.recall?.lore(campaignId, id, next.text, next.title);
     return view(next);
   }
 
@@ -327,6 +331,7 @@ export class LoreService {
     await this.requireDm(user, campaignId);
     await this.own(campaignId, id);
     const gone = await this.deps.lore.deleteSource(id);
+    void this.deps.recall?.lore(campaignId, id, '', '');
     if (gone?.mediaId) {
       await this.deps.media?.delete(gone.mediaId).catch(() => undefined);
       await this.deps.table.deleteMedia(gone.mediaId).catch(() => undefined);
@@ -395,6 +400,7 @@ export class LoreService {
       updatedAt: at,
     };
     await this.deps.lore.putSource(record);
+    void this.deps.recall?.lore(campaignId, record.id, text, record.title);
     return view(record);
   }
 }

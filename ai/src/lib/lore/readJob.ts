@@ -13,6 +13,8 @@ export interface LoreReadDeps {
   docxText: (mediaId: string) => Promise<string>;
   /** The words of a narration, or '' when nobody speaks in it. */
   transcribe: (mediaId: string) => Promise<string>;
+  /** Called once a campaign's files have been read: their text is new to Recall. */
+  after?: (campaignId: string) => Promise<void>;
   log?: (message: string) => void;
 }
 
@@ -40,6 +42,7 @@ export function createLoreReadHandler(deps: LoreReadDeps): JobHandler {
   return {
     run: async (job) => {
       if (!job.campaignId) return;
+      let ready = false;
       for (const file of await deps.store.waiting(job.campaignId)) {
         let result: ReadResult;
         try {
@@ -51,7 +54,12 @@ export function createLoreReadHandler(deps: LoreReadDeps): JobHandler {
           result = { status: 'failed' };
         }
         await deps.store.finish(file.id, result);
+        ready ||= result.status === 'ready';
       }
+      if (ready)
+        await deps.after?.(job.campaignId).catch((error: unknown) => {
+          deps.log?.(`${job.campaignId}: could not queue its sources for Recall: ${String(error)}`);
+        });
     },
     onGiveUp: async (job) => {
       if (!job.campaignId) return;

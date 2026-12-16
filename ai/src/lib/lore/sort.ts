@@ -16,6 +16,16 @@ export interface KnownEntry {
 }
 
 type Found = FoundEntry & { template?: boolean };
+
+/** Written as a name in the material: there with a capital. "Maps" from "sells maps" and "the party" are words. */
+function writtenAsAName(text: string, name: string): boolean {
+  const bare = name.replace(/^the\s+/i, '');
+  const first = bare.charAt(0);
+  if (first === '' || first === first.toLowerCase()) {
+    return text.includes(bare.charAt(0).toUpperCase() + bare.slice(1));
+  }
+  return text.includes(bare);
+}
 type MemoryBody = Extract<LoreItemBody, { kind: 'memory' }>;
 
 export function sortEntries(
@@ -48,7 +58,11 @@ export function sortEntries(
       namesOf(k).some((n) => nearMissKeys(key, n) || sameLettersKeys(key, n)),
     );
     if (near) ask.push(card(e, near.id));
-    else if (e.template || mentions(sourceText, { name: e.name, aliases: [] })) save.push(e);
+    else if (
+      e.template ||
+      (mentions(sourceText, { name: e.name, aliases: [] }) && writtenAsAName(sourceText, e.name))
+    )
+      save.push(e);
     else ask.push(card(e, null));
   }
   return { save, ask };

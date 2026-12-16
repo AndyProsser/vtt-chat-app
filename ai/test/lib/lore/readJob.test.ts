@@ -96,6 +96,20 @@ describe('the Lore Import read job', () => {
     expect(t.store.results.get('a')).toEqual({ status: 'failed' });
   });
 
+  it('asks for the campaign to be indexed once something has been read', async () => {
+    const after = vi.fn(async () => undefined);
+    const store = new MemoryLoreReadStore([file('a', 'pdf')]);
+    const handler = createLoreReadHandler({
+      store,
+      pdfText: async () => 'words',
+      docxText: async () => '',
+      transcribe: async () => '',
+      after,
+    });
+    await handler.run(job);
+    expect(after).toHaveBeenCalledWith('c1');
+  });
+
   it('marks what is still waiting as failed when the job is given up on', async () => {
     const t = setup([file('a', 'pdf')]);
     await t.handler.onGiveUp!(job, new Error('x'));

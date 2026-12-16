@@ -46,6 +46,27 @@ const note =
   'NOTE | Premise | A curse lies on Greywick. | cursed\nENTRY | place | Greywick | - | a cursed town | - | Greywick';
 
 describe('the build job', () => {
+  it('asks once more when the model aborts an answer (Ollama: token repeat limit reached)', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    let calls = 0;
+    t.answers(async () => {
+      if (++calls === 1) throw new Error('ollama: prediction aborted, token repeat limit reached');
+      return note;
+    });
+    await t.run();
+    expect(calls).toBe(2);
+    expect(t.store.items.some((i) => i.body.kind === 'notes')).toBe(true);
+  });
+
+  it('leaves a model that fails twice to the job’s own retry', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.answers(async () => {
+      throw new Error('ollama is down');
+    });
+    await expect(t.run()).rejects.toThrow('ollama is down');
+    expect(t.asked).toHaveLength(2);
+  });
+
   it('asks nothing of the model for a source that is only template lines', async () => {
     const t = setup([{ id: 's1', text: '## Places\n- Greywick: a fishing town.' }]);
     await t.run();
@@ -139,7 +160,7 @@ describe('the build job', () => {
     let calls = 0;
     t.answers(async () => {
       calls += 1;
-      if (calls === 3) throw new Error('the worker died');
+      if (calls === 3 || calls === 4) throw new Error('the worker died');
       return note;
     });
     await expect(t.run()).rejects.toThrow('the worker died');

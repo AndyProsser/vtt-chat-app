@@ -49,3 +49,25 @@ describe('sure, or a card for the DM', () => {
     );
   });
 });
+
+describe('what is saved without asking', () => {
+  const found = (name: string) => ({
+    entryKind: 'other' as const,
+    name,
+    aliases: [],
+    gist: '',
+    parent: null,
+    excerpt: name,
+  });
+  const text = 'The party promised the Salt Choir an answer. Osric sells maps in Carrow.';
+
+  it.each(['The Salt Choir', 'Osric', 'Carrow'])('%s: a name written as a name', (name) => {
+    expect(sortEntries([found(name)], [], text).save.map((e) => e.name)).toEqual([name]);
+  });
+
+  it.each(['the party', 'Maps', 'The answer'])('not %s: an ordinary word', (name) => {
+    const sorted = sortEntries([found(name)], [], text);
+    expect(sorted.save).toEqual([]);
+    expect(sorted.ask.map((c) => c.name)).toEqual([name]);
+  });
+});

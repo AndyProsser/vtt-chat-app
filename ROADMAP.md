@@ -49,7 +49,7 @@ flowchart LR
 
 ## Stage 17: Lore Import and the DM's tools, protocol 7 (0.9.0)
 
-**Status:** 🟡 in progress. **0.9.0 was tagged 2026-12-16** (protocol 7): handout read marks, the welcome whisper, premade loot, grouped `/` commands, Linux package updates, and command-line control. **Lore Import moved to 0.9.1**; it and the rest of the plans follow as patches, which may add REST routes and nothing else. Opened when Stage 16 closed with 0.8.5 (2026-12-15). Split from Stage 16 (Andy, 2026-12-15). Protocol 7 is
+**Status:** 🟡 in progress. **0.9.0 was tagged 2026-12-16** (protocol 7): handout read marks, the welcome whisper, premade loot, grouped `/` commands, Linux package updates, and command-line control. **Lore Import moved to 0.9.1** and is built there, not yet released; it and the rest of the plans follow as patches, which may add REST routes and nothing else. Opened when Stage 16 closed with 0.8.5 (2026-12-15). Split from Stage 16 (Andy, 2026-12-15). Protocol 7 is
 a MINOR bump: its wire inventory is written and frozen before 0.9.0 starts and carries Lore Import, the welcome and
 handout-read rows, the memory rows and premade loot together (the same rule as protocol 6).
 

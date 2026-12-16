@@ -96,3 +96,37 @@ describe('splitting a source', () => {
     expect(splitSource('## Places\n\n- Greywick: a town.\n').rest).toBe('');
   });
 });
+
+describe('an ENTRY line as a small model writes it', () => {
+  it('is read without the place it is inside (qwen3.5:4b leaves that field out)', () => {
+    expect(
+      parsePieceAnswer(
+        'ENTRY | person | Ma Tide | - | runs the harbour. | Ma Tide runs the harbour.',
+      ).entries,
+    ).toEqual([
+      {
+        entryKind: 'person',
+        name: 'Ma Tide',
+        aliases: [],
+        gist: 'runs the harbour.',
+        parent: null,
+        excerpt: 'Ma Tide runs the harbour.',
+      },
+    ]);
+  });
+
+  it('is read with no sentence about it either', () => {
+    expect(
+      parsePieceAnswer('ENTRY | person | Perrin | - | "Perrin rows out at night."').entries,
+    ).toEqual([
+      {
+        entryKind: 'person',
+        name: 'Perrin',
+        aliases: [],
+        gist: '',
+        parent: null,
+        excerpt: '"Perrin rows out at night."',
+      },
+    ]);
+  });
+});

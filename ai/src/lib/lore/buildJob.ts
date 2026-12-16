@@ -82,6 +82,18 @@ function cutOut(text: string, from: string, to: string): string | null {
   return body.length > 0 && body.length <= MAX_HANDOUT_CHARS ? body : null;
 }
 
+/**
+ * One call, tried twice. A small model now and then loops and Ollama aborts the answer; asked again it usually answers.
+ * A model that is really down fails both times, and that is the job queue's to retry later.
+ */
+async function askTwice(ask: Ask, prompt: string): Promise<string> {
+  try {
+    return await ask(prompt);
+  } catch {
+    return ask(prompt);
+  }
+}
+
 const squash = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
 export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
@@ -132,7 +144,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
         if (!result) {
           ask ??= await deps.ask(job);
           await deps.gate?.();
-          result = parsePieceAnswer(await ask(buildPiecePrompt(source.title, piece)));
+          result = parsePieceAnswer(await askTwice(ask, buildPiecePrompt(source.title, piece)));
           await store.putChunk(source.id, source.contentHash, index, result);
         }
         read.notes.push(...result.notes);
@@ -192,7 +204,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       const contradictions = await findContradictions(claims, async (prompt) => {
         ask ??= await deps.ask(job);
         await deps.gate?.();
-        return ask(prompt);
+        return askTwice(ask, prompt);
       });
       for (const item of contradictions) {
         const ids = item.options.map((o) => o.sourceId);

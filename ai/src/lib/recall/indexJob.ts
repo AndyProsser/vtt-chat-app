@@ -8,6 +8,7 @@ import {
   chatDrafts,
   dmNotesDrafts,
   handoutDrafts,
+  loreDrafts,
   splitPdfPages,
   taleDrafts,
   type Draft,
@@ -210,6 +211,11 @@ export function createIndexPassagesHandler(deps: IndexPassagesDeps): JobHandler 
         handouts.push(...handoutDrafts(h, await Promise.all(h.pdfMediaIds.map(pdf))));
       }
       await write(campaignId, { source: 'handout' }, handouts);
+      await write(
+        campaignId,
+        { source: 'lore' },
+        (parts.lore ?? []).flatMap((s) => loreDrafts(s.id, s.title, s.text)),
+      );
       return true;
     }
 

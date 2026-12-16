@@ -405,6 +405,37 @@ describe('the index jobs never hold the worker while people play (final review)'
   });
 });
 
+describe('Lore Import sources', () => {
+  const files = async (t: ReturnType<typeof setup>) => {
+    const { INDEX_FILES_JOB } = await import('../../../src/lib/recall/indexJob.js');
+    await t.handler.run(job({ kind: INDEX_FILES_JOB, campaignId: 'c1' }));
+    return (await all(t.passages)).filter((p) => p.source === 'lore');
+  };
+
+  it('are the DM’s alone to find, and feed no tale', async () => {
+    const t = setup();
+    t.sources.campaigns.get('c1')!.lore = [
+      { id: 's1', title: 'Old notes', text: 'The harbour of Skelling froze in June.' },
+    ];
+    expect(await files(t)).toEqual([
+      expect.objectContaining({
+        ref: 's1',
+        label: 'Lore · Old notes',
+        visibility: 'dm',
+        audience: 'dm',
+      }),
+    ]);
+  });
+
+  it('lose their passages with the source', async () => {
+    const t = setup();
+    t.sources.campaigns.get('c1')!.lore = [{ id: 's1', title: 'Old notes', text: 'Skelling.' }];
+    await files(t);
+    t.sources.campaigns.get('c1')!.lore = [];
+    expect(await files(t)).toEqual([]);
+  });
+});
+
 describe('memory evidence after indexing', () => {
   it('is refreshed for the campaign once a job has written', async () => {
     const refreshed: string[] = [];

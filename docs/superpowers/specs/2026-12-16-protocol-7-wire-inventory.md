@@ -10,7 +10,7 @@ to 0.9.0, a 0.8 app cannot join a 0.9 server, and the guard (`backend/src/lib/wi
 
 **Status: frozen 2026-12-16 (Andy), after approving every design below.** A row that turns up later waits for protocol 8. Row shapes are the _names and kinds_ of change;
 
-**Built so far (Plan 1, 2026-12-16):** rows **1, 3, 4, 5, 6, 13 and 18**. The rest wait for Plans 2 to 5.
+**Built so far (Plan 1, 2026-12-16):** rows **1, 3, 4, 5, 6, 13 and 18**. Plan 2 (Lore Import, 0.9.1, 2026-12-16) built the behaviour behind row 5. The rest wait for Plans 3 to 5.
 the exact field types are fixed in the design each row points to, and finalised when the guard is written. The pattern
 that proved itself in 0.8.0 applies: the 0.9.0 server **stores and serves every row**, and later 0.9.x patches fill in
 behaviour (the player map screen, the AI bridge's tools) without a second bump.

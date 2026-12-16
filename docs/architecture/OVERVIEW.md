@@ -104,6 +104,27 @@ operator can switch on; the system must work with all of them off.
 - **`livekit/`** — LiveKit server and Egress configuration and helper scripts.
 - **`infra/`** — Ubuntu deployment: install script, systemd units, config generation.
 
+## Lore Import (0.9.1)
+
+The backend keeps a DM's sources and serves the review; the worker does the reading. One job turns files into text
+(Word, PDF, narration through Whisper), another reads the text with the model and leaves suggestions. Nothing the model
+says reaches the campaign until the DM accepts it, except memory entries for names that are in the material word for word
+and new to the campaign; handout text and loot names are only ever cut out of the source.
+
+```mermaid
+flowchart LR
+  DM["DM's app"] -->|sources| B["backend"]
+  B -->|lore-read| W["worker"]
+  W -->|text| S[("lore_sources")]
+  DM -->|Build| B
+  B -->|lore-build| W
+  S --> W
+  W -->|suggestions| R[("lore_items")]
+  R -->|accept or skip| B
+  B --> C["notes, memory, handouts, loot"]
+  S -->|DM only| Q["Recall"]
+```
+
 ## Data Flow Notes
 
 - **Audio never routes through the backend or a webview.** `rust-livekit` talks to the LiveKit SFU

@@ -376,6 +376,11 @@ async function main(): Promise<void> {
   };
   const loreRead = createLoreReadHandler({
     store: new PostgresLoreReadStore(pool),
+    after: async (campaignId) =>
+      void (await queue.enqueue(
+        { kind: INDEX_FILES_JOB, campaignId, dedupeQueuedOnly: true },
+        Date.now(),
+      )),
     pdfText: async (mediaId) => pdfText(mediaFile(mediaId)),
     docxText: async (mediaId) => docxText(await readFile(mediaFile(mediaId))),
     transcribe: async (mediaId) => {

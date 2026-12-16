@@ -35,6 +35,8 @@ export interface CampaignParts {
   dmNotes: string;
   dmNoteFileIds: string[];
   handouts: HandoutPart[];
+  /** Lore Import's sources that have text (0.9.1). */
+  lore?: { id: string; title: string; text: string }[];
   chat: ChatLine[];
   recordingIds: string[];
   /** Glossary entries to embed for Recall's cards: id and "name; aliases; gist". */
@@ -166,7 +168,12 @@ export class PostgresRecallSources implements RecallSources {
     const terms = await q<{ id: string; term: string; aliases: string[]; gist: string }>(
       'SELECT id, term, aliases, gist FROM glossary_terms WHERE campaign_id = $1',
     );
+    const lore = await q<{ id: string; title: string; text: string }>(
+      `SELECT id, title, text FROM lore_sources
+        WHERE campaign_id = $1 AND status = 'ready' AND text IS NOT NULL ORDER BY created_at`,
+    );
     return {
+      lore,
       dmNotes: notes[0]?.body ?? '',
       dmNoteFileIds: noteFiles.map((f) => f.media_id),
       handouts: handouts.map((h) => ({

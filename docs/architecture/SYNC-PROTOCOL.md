@@ -188,13 +188,13 @@ it has to be dropped first. The DM may delete one from the shelf.
 
 Frozen in [the protocol 6 wire inventory](../tracker/specs/2026-12-04-protocol-6-wire-inventory.md); all DM-only.
 
-| Row | Wire                                                                                                                                                                                               |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `GET /api/campaigns/:id/recall?q=&sessions=` → `RecallResult` (`shared/src/types/recall.ts`): up to 3 entries, 10 passages; `403` for non-DMs, `409 recall_off` when the operator has it off       |
-| 2   | `GET …/recall/passages/:passageId` (context, marks nothing); `POST …/recall/marks` `{ passageId } \| { entryId }` → `204`                                                                          |
-| 3   | `recall: 'off' \| 'learning' \| 'ready'` on the DM's snapshot only; server event `recall.state` `{ campaignId, state }` to the DM                                                                  |
-| 4   | Glossary entries are `GlossaryEntry` (`shared/src/types/glossary.ts`): memory fields, relations, `pendingGist`; `POST …/glossary/:id/pending` `{ accept }`; `DELETE …/glossary/:id/relations/:rid` |
-| 5   | `/api/campaigns/:id/lore`: create (JSON text, or a narration's raw bytes with `?title=`), list, `:id/proposals`, `:id/apply` `{ keep, tableKnows }`, delete; event `lore.state`                    |
+| Row | Wire                                                                                                                                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `GET /api/campaigns/:id/recall?q=&sessions=` → `RecallResult` (`shared/src/types/recall.ts`): up to 3 entries, 10 passages; `403` for non-DMs, `409 recall_off` when the operator has it off                                                      |
+| 2   | `GET …/recall/passages/:passageId` (context, marks nothing); `POST …/recall/marks` `{ passageId } \| { entryId }` → `204`                                                                                                                         |
+| 3   | `recall: 'off' \| 'learning' \| 'ready'` on the DM's snapshot only; server event `recall.state` `{ campaignId, state }` to the DM                                                                                                                 |
+| 4   | Glossary entries are `GlossaryEntry` (`shared/src/types/glossary.ts`): memory fields, relations, `pendingGist`; `POST …/glossary/:id/pending` `{ accept }`; `DELETE …/glossary/:id/relations/:rid`                                                |
+| 5   | `/api/campaigns/:id/lore` (DM only): overview; `sources` (JSON text, or a file’s raw bytes with `?name=`), `sources/:id` read, edit, delete and `:id/read` to retry; `build`; `review` and `review/:itemId` to accept or skip; event `lore.state` |
 
 ## Protocol 5 (0.7.0): what was added
 

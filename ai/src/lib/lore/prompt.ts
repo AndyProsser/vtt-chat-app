@@ -74,8 +74,12 @@ export function parsePieceAnswer(answer: string): PieceResult {
       const section = LORE_SECTIONS.find((s) => s.toLowerCase() === rest[0]!.toLowerCase());
       const text = rest[1]!;
       if (section && text) out.notes.push({ section, text, excerpt: rest.slice(2).join(' | ') });
-    } else if (tag === 'ENTRY' && rest.length >= 6) {
-      const [kind, name, aliases, gist, parent] = rest as [string, string, string, string, string];
+    } else if (tag === 'ENTRY' && rest.length >= 4) {
+      // Small models leave fields out from the middle: first the place it is inside, then the sentence about it. The
+      // kind, the name, the other names and the words it came from are where they always are.
+      const [kind, name, aliases] = rest as [string, string, string];
+      const gist = rest.length >= 5 ? rest[3]! : '';
+      const parent = rest.length >= 6 ? rest[4]! : '-';
       if (!orNull(name)) continue;
       const k = kind.toLowerCase();
       out.entries.push({
@@ -87,7 +91,7 @@ export function parsePieceAnswer(answer: string): PieceResult {
           .filter(Boolean),
         gist: orNull(gist) ?? '',
         parent: orNull(parent),
-        excerpt: rest.slice(5).join(' | '),
+        excerpt: rest.slice(Math.min(rest.length - 1, 5)).join(' | '),
       });
     }
   }

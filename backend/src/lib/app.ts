@@ -471,6 +471,7 @@ export function createApp({
             lore,
             media,
             maxFileBytes,
+            ...(liveIndex ? { recall: liveIndex } : {}),
             ...(loreEnqueue
               ? {
                   enqueue: async (id: string, job: 'build' | 'read') => {

@@ -29,6 +29,23 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
   Players never see either tab, and the server refuses them if they ask.
 - The notes and attachments are part of a campaign's export. The server's operator sets how large one attachment may be.
 
+## Lore Import: bring in what you already have
+
+On a server with the AI switched on, **Campaign → Notes** has a **Lore Import** list beside your page.
+
+1. **Add your material**, in any order and as messy as it is: paste text, or add text, Markdown, Word, PDF and picture
+   files. For talking instead of typing, add a voice memo or press **Record** (leave voice or mute first). A recording
+   is transcribed on the server and its audio is then deleted; open the pencil on it to fix names it misheard.
+2. **Press Build.** The AI reads what is new or changed. On a small server this takes a while; leave it, and you get a
+   notification when it is ready.
+3. **Answer the suggestions.** Each is a card: words for a section of your notes (before and after, yours to edit
+   first), a memory entry it was not sure of, two sources that disagree (you pick, or neither), a handout cut out of
+   your material, or loot to have prepared. **Skip** and it stays skipped. Names that are plainly in your material and
+   new to the campaign go into the glossary without asking.
+
+Nothing here is shown to players: handouts are made unshared, loot is prepared and not dropped, and your sources are
+findable in Recall by you alone. A source you delete leaves Recall with it; what you already accepted stays.
+
 ## Recall: find any memory mid-session
 
 The players want to visit the random trader from three sessions ago, and nobody remembers his name. Open **Recall** from

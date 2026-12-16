@@ -119,12 +119,12 @@ export function chatDrafts(lines: ChatLine[]): Draft[] {
 export const termText = (t: { term: string; aliases: string[]; gist: string }): string =>
   [t.term, ...t.aliases, t.gist].filter(Boolean).join('; ');
 
-/** An applied lore import's text (0.8.0, row 5): the DM's own background, DM-only. */
-export function loreDrafts(importId: string, title: string, text: string): Draft[] {
+/** A Lore Import source's text: the DM's own background, DM-only. */
+export function loreDrafts(sourceId: string, title: string, text: string): Draft[] {
   return chunkMarkdown(text).map((c) => ({
     ...NONE,
     source: 'lore',
-    ref: importId,
+    ref: sourceId,
     label: `Lore · ${title}${c.heading ? ` · ${c.heading}` : ''}`,
     visibility: 'dm',
     audience: 'dm',
