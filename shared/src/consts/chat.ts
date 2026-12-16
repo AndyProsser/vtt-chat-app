@@ -35,14 +35,14 @@ export const BASE_CHAT_COMMANDS: readonly ChatCommand[] = [
     name: 'say',
     aliases: [],
     usage: '/say [language] <text>',
-    description: 'The character speaks, in quotation marks; Tab picks a language, else Common',
+    description: 'Speak in character; Tab picks a language',
     kind: 'say',
   },
   {
     name: 'do',
     aliases: ['me'],
     usage: '/do <text>',
-    description: 'A small action, maybe a skill check: nods to the trader, jumps the puddle',
+    description: 'A small action or skill check',
     kind: 'do',
   },
   {
@@ -127,8 +127,7 @@ export const BASE_CHAT_COMMANDS: readonly ChatCommand[] = [
     // `/npc` is the older, shorter name: it still works, and `/npc do <name> "action"` with it.
     aliases: ['npc'],
     usage: '/npc-say [language] <name> "words"',
-    description:
-      'Speak as a character, in quotation marks (the DM only); a language first is optional',
+    description: 'Speak as an NPC',
     kind: 'npc',
     dmOnly: true,
   },
@@ -136,7 +135,7 @@ export const BASE_CHAT_COMMANDS: readonly ChatCommand[] = [
     name: 'npc-do',
     aliases: [],
     usage: '/npc-do <name> "action"',
-    description: 'A character does something: a small action line (the DM only)',
+    description: 'An NPC does something',
     kind: 'npc',
     dmOnly: true,
   },

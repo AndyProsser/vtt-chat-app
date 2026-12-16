@@ -139,7 +139,8 @@ describe('commandPalette', () => {
     expect(commandPalette('/', 'player').map((c) => c.name)).toContain('/dm');
     expect(commandPalette('/', 'dm').map((c) => c.name)).not.toContain('/dm');
     expect(commandPalette('hello', 'player')).toEqual([]);
-    expect(commandPalette('/v', 'dm', voices)[0]!.help).toContain('giant');
+    // The voices themselves are listed once `/voice ` is typed, so the line stays short.
+    expect(commandPalette('/v', 'dm')[0]!.help).toBe('Change your voice');
   });
 });
 

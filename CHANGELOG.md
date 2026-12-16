@@ -12,6 +12,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **The `/` command list is compact again.** The longest descriptions wrapped onto two or three lines; every command
+  now fits on one. The voices are listed once you type `/voice` and a space.
 - **The tray icon shows what you are doing.** Grey when you are not in a call, green in a call, amber while Away and red
   while the session is recorded, with a slash through the dot when you are muted. It used to show green outside a call,
   amber for muted, and nothing for mute while recording. `vtt-chat-app --status` reports the same thing in a new `state`

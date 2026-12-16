@@ -99,7 +99,7 @@ export function composerSuggestions(
   // starts that way (`/l` matches `/late`, `/lo` matches nothing shared).
   const typingCommand = found.kind === 'none' && /^\/\S*$/.test(text);
   if (found.kind !== 'commands' && !typingCommand) return dedupe([...npcs, ...found.items]);
-  const local = commandPalette(text, role, voices)
+  const local = commandPalette(text, role)
     .filter((c) => LOCAL.includes(c.name) && !unavailable.includes(c.name))
     .map((c) => ({ label: c.usage, insert: `${c.name} `, description: c.help }));
   // Ordered after the two lists are merged: the groups cut across which list a command came from.

@@ -169,3 +169,16 @@ describe('choosing a voice or a scene', () => {
     expect(offer('/scene ', 'player')).toEqual([]);
   });
 });
+
+describe('the list stays compact', () => {
+  // About what fits on one line of the picker, with room for the DM tag (Andy, 2026-12-16: it had grown huge).
+  const ONE_LINE = 70;
+  const voices = ['normal', 'giant', 'imp', 'robot', 'demon', 'dragon', 'god', 'drunk'];
+  it.each(['dm', 'player'] as const)('every command fits on one line for the %s', (role) => {
+    const as = { selfId: 's', members: [{ id: 's', name: 'S', role }], loot: [] } as never;
+    const tooLong = composerSuggestions('/', as, role, voices)
+      .map((i) => `${i.label} ${i.description}`)
+      .filter((line) => line.length > ONE_LINE);
+    expect(tooLong).toEqual([]);
+  });
+});

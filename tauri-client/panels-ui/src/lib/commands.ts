@@ -175,19 +175,11 @@ export function parseCommand(input: string, ctx: CommandContext): Parsed {
 }
 
 /** Commands matching what has been typed so far, for this role. Empty unless it starts with `/`. */
-export function commandPalette(
-  input: string,
-  role: Role,
-  voices: readonly string[] = [],
-): CommandInfo[] {
+export function commandPalette(input: string, role: Role): CommandInfo[] {
   const typed = input.trimStart();
   if (!typed.startsWith('/')) return [];
   const word = typed.split(/\s+/)[0]!.toLowerCase();
-  return COMMANDS.filter((c) => c.roles.includes(role) && c.name.startsWith(word)).map((c) =>
-    c.name === '/voice' && voices.length > 0
-      ? { ...c, help: `Change your voice: ${voices.join(', ')}` }
-      : c,
-  );
+  return COMMANDS.filter((c) => c.roles.includes(role) && c.name.startsWith(word));
 }
 
 /** How to style a line: public, a whisper between players, or the DM speaking privately. */
