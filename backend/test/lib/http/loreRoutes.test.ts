@@ -232,9 +232,11 @@ describe(`Lore Import sources (${backend.kind})`, () => {
     });
 
     it('lets only one of several pastes at once into the last of the room', async () => {
-      const spy = vi
-        .spyOn(table, 'campaignHandoutBytes')
-        .mockResolvedValue(MAX_CAMPAIGN_HANDOUT_BYTES - 100);
+      const spy = vi.spyOn(table, 'campaignHandoutBytes').mockImplementation(async () => {
+        // Slow enough that every request is past its check before the first one writes, unless they take turns.
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return MAX_CAMPAIGN_HANDOUT_BYTES - 100;
+      });
       const statuses = await Promise.all(
         Array.from({ length: 6 }, () => paste('x'.repeat(80)).then((r) => r.status)),
       );
