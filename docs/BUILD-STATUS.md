@@ -5,6 +5,16 @@ Where the build actually stands, so the next session (or the next machine) can p
 - **As of:** 2026-12-16 · **Latest release:** 0.9.0 (protocol 7), tagged 2026-12-16 as a draft until published; the `.deb` self-update was tried on Ubuntu (dev.4 to dev.5), the `.rpm` one has never run · **Next:** 0.9.1, Lore Import ([plan](superpowers/plans/2026-12-16-0.9.0-plan-2-lore-import.md)) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
+
+## 0.9.1 in progress (2026-12-16)
+
+Built and passing the full suite locally (Postgres included), **not yet run anywhere real**: more `--action`s for a Stream
+Deck, and Lore Import up to Checkpoint A (text, Markdown and pasted sources; Build; review of suggested notes and memory;
+the "ready to review" notification). Not built yet: the rest of the Lore Import plan (Tasks 9 to 15).
+
+Needs checking by hand on a dev build: a Build against the real local model (the prompt has only met scripted answers),
+the Notes tab with the sources list in the real app, and the new tray icons and deck actions on the desktop.
+
 ## How to check the repo is healthy
 
 ```bash
