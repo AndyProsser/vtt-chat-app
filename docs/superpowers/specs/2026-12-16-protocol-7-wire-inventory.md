@@ -1,4 +1,4 @@
-# Protocol 7: the wire inventory (draft 2026-12-16; frozen when Andy approves it)
+# Protocol 7: the wire inventory (frozen 2026-12-16; to be built in 0.9.0)
 
 This is the **contract freeze** for 0.9.0 ([ROADMAP Stage 17](../../../ROADMAP.md)), written from the approved and
 proposed Stage 17 designs. The rule is Stage 15's and Stage 16's (Andy): every wire change for protocol 7 is decided and
@@ -8,7 +8,7 @@ A "wire change" is any new or changed field, route or message between server and
 to 0.9.0, a 0.8 app cannot join a 0.9 server, and the guard (`backend/src/lib/wire/contract.ts` against
 `shared/protocol.contract.json`) is updated from these rows at the start of 0.9.0, not before.
 
-**Status: a draft, awaiting Andy's approval of every design below.** Row shapes are the _names and kinds_ of change;
+**Status: frozen 2026-12-16 (Andy), after approving every design below.** A row that turns up later waits for protocol 8. Row shapes are the _names and kinds_ of change;
 the exact field types are fixed in the design each row points to, and finalised when the guard is written. The pattern
 that proved itself in 0.8.0 applies: the 0.9.0 server **stores and serves every row**, and later 0.9.x patches fill in
 behaviour (the player map screen, the AI bridge's tools) without a second bump.
