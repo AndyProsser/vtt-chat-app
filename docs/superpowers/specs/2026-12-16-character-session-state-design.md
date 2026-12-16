@@ -79,6 +79,24 @@ Three paths would carry them back to the bard, so exact wording is **never** par
 - A records-job test that asserts no exact line reaches a bard prompt or the memory prompt, **on a first run and on a
   retry**. Store changes also run against Postgres.
 
+### Checked against a real sheet, 2026-12-16
+
+Public character 174160154 (Barbarian 5), no login. **The first task passed.**
+
+- `conditions` is a list of `{ id, level }` with numeric ids (1, 3, 6 here), so the parser needs an id-to-name map.
+- `removedHitPoints` (45) counts damage taken. Current HP is max minus this, and max is not in the response:
+  `parseSheet` already works it out (55 here, so 10/55).
+- `temporaryHitPoints` and `deathSaves` (`failCount`, `successCount`, `isStabilized`) are present.
+- **Death saves reset when the character is healed.** This one had rolled several and was healed: all read zero. A
+  snapshot can say "was dying when we stopped", never "nearly died at some point". The latter stays with the audio.
+
+Re-read minutes later, after Andy set him to 0 HP and rolled two successful saves:
+
+- Changes show up straight away (`dateModified` seconds before the fetch), so a read at stop is not stale.
+- `removedHitPoints` 55 of 55, `deathSaves.successCount` 2, `isStabilized` false: dying is readable while it is happening.
+- **D&D Beyond did not add Unconscious (id 15) at 0 HP.** "Down" must come from current HP and `deathSaves`, never from
+  the conditions list.
+
 ## Left to the builder
 
 Table and migration shape, HP band thresholds, the exact phrases, and how the notes view composes the state on.
