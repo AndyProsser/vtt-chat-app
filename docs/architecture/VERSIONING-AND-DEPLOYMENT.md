@@ -52,8 +52,8 @@ main window shows a **blocking "Update needed" screen** instead of a dismissible
 `GET /api/version`. What the screen does:
 
 - **App older than the server:** it looks for the matching build at once, then **asks**: "Update now" installs and
-  restarts, and nothing installs until that button is pressed. On a `.deb` or `.rpm` install (which cannot replace
-  itself) the button opens the download page instead. If the server has no matching build, or the check fails, it says
+  restarts, and nothing installs until that button is pressed. On a `.deb` or `.rpm` install the package is installed through
+  `pkexec`; with no `pkexec`, or a feed with no package in it, the button opens the download page instead. If the server has no matching build, or the check fails, it says
   so and offers "Check again".
 - **App newer than the server:** it says to ask whoever runs the server to update it. There is nothing to install.
 - **Never a trap:** Quit is always there, and on the sign-in screen "Use another server" closes the screen.

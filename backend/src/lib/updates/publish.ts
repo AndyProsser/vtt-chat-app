@@ -11,14 +11,20 @@ const arch = (name: string, aarch64: RegExp, x64: RegExp): 'aarch64' | 'x86_64' 
 
 /**
  * The updater platform a bundler artifact is for, or `undefined` for files that are not updates
- * (a `.deb`, notes, signatures). What Tauri v2 signs: the AppImage on Linux, the NSIS setup or MSI
- * on Windows, the `.app.tar.gz` on macOS.
+ * (notes, signatures). What Tauri v2 signs: the AppImage, `.deb` and `.rpm` on Linux, the NSIS setup or MSI
+ * on Windows, the `.app.tar.gz` on macOS. A `.deb` or `.rpm` install asks for `linux-<arch>-deb` or `-rpm`
+ * first; the AppImage keeps the plain `linux-<arch>`, which is also what older apps read.
  */
 export function platformOf(file: string): UpdaterPlatform | undefined {
   const name = file.toLowerCase();
   if (name.endsWith('.appimage')) {
     const a = arch(name, /aarch64|arm64/, /amd64|x86_64|x64/);
     return a ? `linux-${a}` : undefined;
+  }
+  const pkg = /\.(deb|rpm)$/.exec(name)?.[1];
+  if (pkg) {
+    const a = arch(name, /aarch64|arm64/, /amd64|x86_64|x64/);
+    return a ? `linux-${a}-${pkg}` : undefined;
   }
   if (name.endsWith('-setup.exe') || name.endsWith('.msi')) {
     const a = arch(name, /aarch64|arm64/, /x64|amd64|x86_64/);

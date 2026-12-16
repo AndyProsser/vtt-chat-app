@@ -54,7 +54,9 @@ its menu entry and icon yourself (see [below](#appimage-menu-entry-and-icon)).
 
 The AppImage needs a menu entry and icon of its own: see [AppImage: menu entry and icon](#appimage-menu-entry-and-icon).
 
-The `.deb` and `.rpm` do not update themselves; install the newer file when a new version is announced.
+All three update themselves from 0.9.0: click the update when the app offers it. For a `.deb` or `.rpm` your desktop asks
+for your password once, and the app never sees it. (Coming from 0.8, install 0.9.0 by hand one last time.) If an update
+will not install this way, the app offers the download page, and you install the newer file as above.
 
 The app is called **VTT Chat** and has its icon in the application menu, the taskbar or dock, and the tray.
 

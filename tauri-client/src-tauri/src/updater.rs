@@ -14,6 +14,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_updater::UpdaterExt;
 
 use crate::account_commands::AccountState;
+use crate::package_update::{self, InstallOutcome, Route};
 use crate::supervisor::{CHILD_ENV, RESTART_EXIT_CODE};
 
 /// Where a server publishes its client updates. Everyone reads the release feed; a player who opted in
@@ -103,9 +104,9 @@ pub fn update_dev_builds_set(app: AppHandle, enabled: bool) -> Result<(), String
     .map_err(|e| e.to_string())
 }
 
-/// Whether this install can replace itself. The updater swaps files in place, which works on Windows,
-/// macOS and the Linux AppImage; a `.deb` or `.rpm` is owned by the package manager, so the player
-/// installs the newer package from the server's download page instead.
+/// Whether this install can update itself from the app. The updater swaps files in place on Windows, macOS
+/// and the Linux AppImage; a `.deb` or `.rpm` is installed through `pkexec` (see `package_update`). Without
+/// `pkexec` the player is sent to the server's download page instead.
 fn self_update_supported(on_linux: bool, running_as_appimage: bool) -> bool {
     !on_linux || running_as_appimage
 }
@@ -115,7 +116,7 @@ pub fn update_can_install() -> bool {
     self_update_supported(
         cfg!(target_os = "linux"),
         std::env::var_os("APPIMAGE").is_some(),
-    )
+    ) || (package_update::installed_as().is_some() && package_update::has_pkexec())
 }
 
 /// The server's download page, where the newest installers for every platform are listed.
@@ -215,25 +216,64 @@ pub async fn update_check(
     Ok(info)
 }
 
+/// How an [`update_install`] ended. A successful install is usually not seen by the panel: the app restarts.
+#[derive(Serialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum InstallResult {
+    Restarting,
+    /// The player dismissed the password box. Nothing changed.
+    Cancelled,
+    /// This install cannot take what the server offers: open the download page.
+    UseDownloadPage,
+    /// The package manager refused it: show why, and offer the download page.
+    Failed {
+        message: String,
+    },
+}
+
 /// Downloads, verifies the signature of, and installs the update found by [`update_check`], then
-/// restarts the app.
+/// restarts the app. Anything short of an install leaves the update waiting, so the button works again.
 #[tauri::command]
 pub async fn update_install(
     app: AppHandle,
     pending: State<'_, PendingUpdate>,
-) -> Result<(), String> {
-    let update = pending
-        .0
-        .lock()
-        .await
-        .take()
+) -> Result<InstallResult, String> {
+    let mut slot = pending.0.lock().await;
+    let update = slot
+        .as_ref()
         .ok_or("there is no update waiting; check for updates first")?;
-    update
-        .download_and_install(|_, _| {}, || {})
-        .await
-        .map_err(|e| e.to_string())?;
+    let installed = package_update::installed_as();
+    match package_update::route_for(
+        installed,
+        &update.download_url,
+        package_update::has_pkexec(),
+    ) {
+        Route::DownloadPage => return Ok(InstallResult::UseDownloadPage),
+        Route::Plugin => update
+            .download_and_install(|_, _| {}, || {})
+            .await
+            .map_err(|e| e.to_string())?,
+        Route::Package(kind) => {
+            // `download` checks the signature before it returns the bytes.
+            let bytes = update
+                .download(|_, _| {}, || {})
+                .await
+                .map_err(|e| e.to_string())?;
+            let outcome =
+                tauri::async_runtime::spawn_blocking(move || package_update::install(kind, &bytes))
+                    .await
+                    .map_err(|e| e.to_string())?;
+            match outcome {
+                InstallOutcome::Installed => {}
+                InstallOutcome::Cancelled => return Ok(InstallResult::Cancelled),
+                InstallOutcome::Failed(message) => return Ok(InstallResult::Failed { message }),
+            }
+        }
+    }
+    *slot = None;
+    drop(slot);
     restart_after_update(&app);
-    Ok(())
+    Ok(InstallResult::Restarting)
 }
 
 /// Quits the app (the update-needed screen's way out). The tray's Quit does the same.

@@ -21,7 +21,7 @@ export function useUpdate(automatic: boolean) {
   const [available, setAvailable] = useState<UpdateInfo>();
   const [busy, setBusy] = useState<'checking' | 'installing'>();
   const [error, setError] = useState<string>();
-  // A `.deb`/`.rpm` cannot replace itself: "install" then opens the download page instead.
+  // Some installs cannot update themselves (a `.deb` with no `pkexec`): "install" then opens the download page instead.
   const [canInstall, setCanInstall] = useState(true);
   useEffect(() => {
     void updateCanInstall().then(setCanInstall, () => undefined);
@@ -54,7 +54,14 @@ export function useUpdate(automatic: boolean) {
     setError(undefined);
     try {
       if (canInstall) {
-        await updateInstall(); // restarts the app on success
+        const result = await updateInstall(); // restarts the app on success
+        if (result?.kind === 'cancelled') setBusy(undefined);
+        else if (result?.kind === 'use-download-page' || result?.kind === 'failed') {
+          setCanInstall(false);
+          setBusy(undefined);
+          if (result.kind === 'failed') setError(result.message);
+          else await updateOpenDownload();
+        }
       } else {
         await updateOpenDownload();
         setBusy(undefined);

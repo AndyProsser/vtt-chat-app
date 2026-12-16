@@ -344,7 +344,8 @@ By default you only get finished releases. To try early versions, turn on **Sett
 builds**; they may be rough. When a new version is available a banner says so; it installs only when you click
 "Restart to update", and never in the middle of a game on its own. If your server moves to a new version, the app shows
 an **Update needed** screen until you update: it finds the update itself, and installs it only when you press
-**Update now** (on a Linux `.deb` or `.rpm` it opens the download page instead). If the app is the newer one, it tells
+**Update now** (on a Linux `.deb` or `.rpm` your desktop asks for your password first; if the update cannot be installed
+that way, the app offers the download page). If the app is the newer one, it tells
 you to ask whoever runs your server. **Quit** is always available.
 
 ## When something is wrong

@@ -83,7 +83,8 @@ flowchart LR
   money every year). Players get past it with the steps in
   [INSTALLING-THE-APP.md](INSTALLING-THE-APP.md); give that page to anyone you invite. The updater
   signature is separate and is what protects updates.
-- **Linux ships `.AppImage`, `.deb` and `.rpm`.** Only the AppImage self-updates through the server; the
-  `.deb` and `.rpm` are for people who prefer their package manager and are updated by installing the new file.
+- **Linux ships `.AppImage`, `.deb` and `.rpm`, and all three update through the server.** The packages have feed entries
+  of their own (`linux-<arch>-deb`, `-rpm`) and are installed with `dpkg -i` / `rpm -U` through `pkexec`, which does not
+  fetch dependencies: if a release adds one, say so in its changelog, because those players will need to install it by hand.
 - **The Intel Mac build is on demand** (decided 2026-12-10: it is always the slowest). A tag builds Apple silicon (`macos-latest`), Windows and Linux. For an Intel build, run the Release workflow by hand on the existing tag with **mac_intel_only** ticked (it attaches the Intel installer and its signature to that tag's release), or set the repository variable `BUILD_MAC_INTEL` to `true` to have every release build it. Both Macs, when built, get their own updater archive: renamed with its architecture, so each Mac is offered its own; the Intel build is optional for the update sync (the release is offered once Windows, Linux and Apple silicon are in), and an old Intel Mac that never got a build simply keeps its version. Windows and macOS builds are unsigned.
 - **Linux builds on Ubuntu 24.04**, so the AppImage needs a glibc at least that new.

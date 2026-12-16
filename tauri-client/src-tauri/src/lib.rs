@@ -16,6 +16,7 @@ mod idle_rules;
 mod main_layout;
 mod mic_gate;
 mod notify_prefs;
+mod package_update;
 mod platform;
 mod recall;
 mod recording;

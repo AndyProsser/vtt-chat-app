@@ -9,6 +9,7 @@ let versionCheck: Record<string, unknown> = {};
 let found: Record<string, unknown> | null = null;
 let canInstall = true;
 let checkFails = false;
+let installResult: unknown = null;
 let signedOutHandler: ((reason: string) => void) | undefined;
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -26,6 +27,8 @@ vi.mock('@tauri-apps/api/core', () => ({
       case 'update_check':
         if (checkFails) throw { code: 'x', message: 'the server did not answer' };
         return found;
+      case 'update_install':
+        return installResult;
       default:
         return null;
     }
@@ -63,6 +66,7 @@ beforeEach(() => {
   found = { version: '0.7.0-dev.1', current: '0.6.7', notes: null };
   canInstall = true;
   checkFails = false;
+  installResult = null;
   signedOutHandler = undefined;
 });
 afterEach(() => document.body.replaceChildren());
@@ -108,7 +112,33 @@ describe('an app older than its server', () => {
     expect(calls).toContain('update_install');
   });
 
-  it('opens the download page instead on a .deb or .rpm install', async () => {
+  it('goes back to the button, with no error, when the password box is cancelled', async () => {
+    installResult = { kind: 'cancelled' };
+    await draw();
+    await click(button('Update now'));
+    expect(button('Update now')?.disabled).toBe(false);
+    expect(text()).toContain('Version 0.7.0-dev.1 is ready');
+    expect(calls).not.toContain('update_open_download');
+  });
+
+  it('opens the download page when this install cannot take what the server offers', async () => {
+    installResult = { kind: 'use-download-page' };
+    await draw();
+    await click(button('Update now'));
+    expect(calls).toContain('update_open_download');
+    expect(button('Open download page')).toBeDefined();
+  });
+
+  it('says why a package would not install, and offers the download page', async () => {
+    installResult = { kind: 'failed', message: 'dpkg: dependency problems' };
+    await draw();
+    await click(button('Update now'));
+    expect(text()).toContain('dpkg: dependency problems');
+    await click(button('Open download page'));
+    expect(calls).toContain('update_open_download');
+  });
+
+  it('opens the download page instead when this install cannot update itself', async () => {
     canInstall = false;
     await draw();
     await click(button('Open download page'));

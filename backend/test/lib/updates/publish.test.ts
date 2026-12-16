@@ -15,9 +15,14 @@ describe('platformOf', () => {
     expect(platformOf('VTT Chat App.app.tar.gz')).toBe('darwin-x86_64');
     expect(platformOf('VTT Chat App_aarch64.app.tar.gz')).toBe('darwin-aarch64');
   });
+  it('gives the Linux packages entries of their own, beside the AppImage', () => {
+    expect(platformOf('VTT.Chat_0.9.0_amd64.deb')).toBe('linux-x86_64-deb');
+    expect(platformOf('VTT.Chat_0.9.0_arm64.deb')).toBe('linux-aarch64-deb');
+    expect(platformOf('VTT.Chat-0.9.0-1.x86_64.rpm')).toBe('linux-x86_64-rpm');
+    expect(platformOf('VTT.Chat_0.9.0_amd64.AppImage')).toBe('linux-x86_64');
+  });
   it('ignores everything else', () => {
     expect(platformOf('notes.txt')).toBeUndefined();
-    expect(platformOf('VTT Chat App_0.3.0_amd64.deb')).toBeUndefined();
     expect(platformOf('latest.json')).toBeUndefined();
   });
 });
@@ -54,7 +59,7 @@ describe('publishUpdates', () => {
     const file = `VTT Chat App_${version}_amd64.AppImage`;
     writeFileSync(path.join(from, file), 'binary');
     writeFileSync(path.join(from, `${file}.sig`), 'SIGNATURE\n');
-    writeFileSync(path.join(from, 'VTT Chat App_amd64.deb'), 'ignored');
+    writeFileSync(path.join(from, 'notes.txt'), 'ignored');
     return { from, to, file };
   }
 
@@ -70,10 +75,31 @@ describe('publishUpdates', () => {
     });
     expect(result.platforms).toEqual(['linux-x86_64']);
     expect(existsSync(path.join(to, file))).toBe(true);
-    expect(existsSync(path.join(to, 'VTT Chat App_amd64.deb'))).toBe(false);
+    expect(existsSync(path.join(to, 'notes.txt'))).toBe(false);
     const latest = JSON.parse(readFileSync(path.join(to, 'latest.json'), 'utf8'));
     expect(latest.platforms['linux-x86_64'].signature).toBe('SIGNATURE');
     expect(latest.version).toBe('0.3.0');
+  });
+
+  it('publishes the .deb and .rpm beside the AppImage, and refuses one that is unsigned', async () => {
+    const { from, to } = release();
+    for (const file of ['VTT.Chat_0.3.0_amd64.deb', 'VTT.Chat-0.3.0-1.x86_64.rpm']) {
+      writeFileSync(path.join(from, file), 'package');
+      writeFileSync(path.join(from, `${file}.sig`), `SIG ${file}\n`);
+    }
+    const input = { from, to, baseUrl: 'https://h/updates', version: '0.3.0' };
+    const result = await publishUpdates(input);
+    expect(result.platforms.sort()).toEqual([
+      'linux-x86_64',
+      'linux-x86_64-deb',
+      'linux-x86_64-rpm',
+    ]);
+    const latest = JSON.parse(readFileSync(path.join(to, 'latest.json'), 'utf8'));
+    expect(latest.platforms['linux-x86_64-deb'].url).toBe(
+      'https://h/updates/VTT.Chat_0.3.0_amd64.deb',
+    );
+    writeFileSync(path.join(from, 'VTT.Chat_0.3.0_arm64.deb'), 'unsigned');
+    await expect(publishUpdates(input)).rejects.toThrow(/has no signature/);
   });
 
   it('refuses an artifact with no signature, a release with nothing to publish, and a bad URL', async () => {

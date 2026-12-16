@@ -39,6 +39,10 @@ rest of its plans are built too.
   also has `/sounds` (sound effects and voices), `/campaign` (notes and glossary) and `/recall <words>` (Recall, already
   searching; offered only where the server runs it). The DM's commands do nothing for a player.
 
+- **A `.deb` or `.rpm` install updates itself (Linux).** Click the update, type your password into your desktop's own
+  password box, and the app restarts into the new version. Cancelling changes nothing. 0.9.0 itself is installed by hand
+  one last time. An operator needs nothing new: the update sync offers the packages once the server is on 0.9.0.
+
 ### Changed
 
 - **Protocol 7.** Apps and servers must match on 0.9, as for every MINOR. New routes: `POST …/handouts/:id/read` and
