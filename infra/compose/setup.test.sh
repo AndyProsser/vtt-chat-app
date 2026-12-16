@@ -71,4 +71,14 @@ grep -q "the dump is empty or has no schema" "$src/upgrade-postgres-18.sh" || fa
 grep -q 'docker volume rm' "$src/upgrade-postgres-18.sh" && ! grep -q 'docker volume rm "' "$src/upgrade-postgres-18.sh" || fail "the upgrade may only tell people how to remove the old volume, never do it"
 grep -q 'upgrade-postgres-18.sh --if-needed --no-start' "$src/../get.sh" || fail "get.sh must run the Postgres upgrade before starting the stack"
 if command -v shellcheck >/dev/null; then shellcheck "$src/upgrade-postgres-18.sh" || fail "shellcheck: upgrade-postgres-18.sh"; fi
+# 0.9.1: AI without recording (profiles ai and ai-remote): the worker, the local models only in `ai`, never Egress
+grep -q 'FEATURE_AI: ${FEATURE_AI:-}' "$src/compose.yml" || fail "the backend must be given FEATURE_AI"
+grep -q 'FEATURE_RECORDING: ${FEATURE_RECORDING:-}' "$src/compose.yml" || fail "the backend must be given FEATURE_RECORDING"
+if docker compose version >/dev/null 2>&1; then
+  services_of() { SITE_ADDRESS=localhost POSTGRES_PASSWORD=x LIVEKIT_API_KEY=x LIVEKIT_API_SECRET=x docker compose -f "$src/compose.yml" --profile "$1" config --services 2>/dev/null | sort | tr '\n' ' '; }
+  has() { [[ " $1 " == *" $2 "* ]]; }
+  s=$(services_of ai); has "$s" worker && has "$s" ollama && has "$s" whisper && ! has "$s" egress || fail "profile ai runs: $s"
+  s=$(services_of ai-remote); has "$s" worker && ! has "$s" ollama && ! has "$s" whisper && ! has "$s" egress || fail "profile ai-remote runs: $s"
+  s=$(services_of records); has "$s" worker && has "$s" ollama && has "$s" whisper && has "$s" egress || fail "profile records runs: $s"
+fi
 echo "setup.sh: all checks passed"

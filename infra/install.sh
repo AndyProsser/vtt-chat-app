@@ -33,6 +33,7 @@ ENV_FILE="$CONF_DIR/vtt.env"
 DOMAIN=""
 PUBLIC_IP=""
 WITH_RECORDS=0
+AI_ONLY=0
 SKIP_OLLAMA=0
 NO_START=0
 DRY_RUN=0
@@ -51,7 +52,8 @@ Options:
   --domain NAME         hostname players will use (required); a real domain gets a Let's Encrypt certificate
   --public-ip IP        server is behind NAT: advertise this address for voice
   --with-records        also install ffmpeg, whisper.cpp, Ollama and the records worker
-  --skip-ollama         with --with-records: the LLM runs elsewhere (set it later with vtt-admin settings)
+  --with-ai             the same services without recording: Lore Import and search by meaning, no session records
+  --skip-ollama         with --with-records or --with-ai: the LLM runs elsewhere (set it later with vtt-admin settings)
   --no-start            install and configure but do not enable or start services (containers, CI)
   --src DIR             repository checkout to deploy (default: this script's repository)
   --regenerate-secrets  replace /etc/vtt/vtt.env secrets (invalidates all sessions and tokens)
@@ -64,6 +66,7 @@ while [[ $# -gt 0 ]]; do
     --domain) DOMAIN="${2:-}"; shift 2 ;;
     --public-ip) PUBLIC_IP="${2:-}"; shift 2 ;;
     --with-records) WITH_RECORDS=1; shift ;;
+    --with-ai) WITH_RECORDS=1; AI_ONLY=1; shift ;;
     --skip-ollama) SKIP_OLLAMA=1; shift ;;
     --no-start) NO_START=1; shift ;;
     --src) SRC_DIR="$(cd "${2:-}" && pwd)"; shift 2 ;;
@@ -220,7 +223,8 @@ DATABASE_URL=postgres://$APP_USER:$pg_pass@127.0.0.1:5432/$APP_USER
 VALKEY_URL=redis://127.0.0.1:6379
 LIVEKIT_URL=wss://$DOMAIN/livekit
 LIVEKIT_HEALTH_URL=http://127.0.0.1:7880
-$( ((WITH_RECORDS)) && echo "RECORDINGS_DIR=$STATE_DIR/recordings" )
+$( ((WITH_RECORDS && ! AI_ONLY)) && echo "RECORDINGS_DIR=$STATE_DIR/recordings" )
+$( ((AI_ONLY)) && printf 'FEATURE_AI=true\nFEATURE_RECORDING=false' )
 LIVEKIT_API_KEY=$lk_key
 LIVEKIT_API_SECRET=$lk_secret
 EOF
@@ -502,7 +506,7 @@ Installed. Next:
   4. Secrets are in $ENV_FILE (readable by root and the '$APP_USER' group only).
   Operator guide, once it is running: https://$DOMAIN/help/operator
 EOF
-  if ((WITH_RECORDS)); then
+  if ((WITH_RECORDS && ! AI_ONLY)); then
     echo "  5. Recording needs LiveKit Egress, which is not installed natively (container-only upstream)."
     echo "     Run the Compose 'egress' service next to this install, or see docs/BUILD-STATUS.md."
   fi

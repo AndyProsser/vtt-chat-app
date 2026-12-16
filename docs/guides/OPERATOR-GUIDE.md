@@ -102,6 +102,8 @@ minor (`0.5`) is only installed when you ask for it with `--version`. An update 
 older VTT Chat versions once the new one is healthy, keeping the version it replaced (add `--keep-images` to keep them all).
 
 Everything it asks can be a flag, for a pasted one-liner: `... | sudo bash -s -- --domain vtt.example.com --email you@example.com --name "You" --with-records --yes`.
+
+A server can be one of three shapes. **Plain** (no flag): voice, chat and the table tools. **AI** (`--ai`): also Lore Import and search by meaning, with no recording and no Egress container. **AI and recording** (`--with-records`): also recorded, transcribed and summarised sessions. Add `-remote` (`--ai-remote`, `--records-remote`) to run the models on another machine. An update never changes the shape an install already has; to change it, edit `COMPOSE_PROFILES` (and `FEATURE_AI` / `FEATURE_RECORDING`) in `.env` and run `docker compose up -d`.
 Other flags: `--version 0.7.1` (a specific release; a dev build needs its full name), `--public-ip` (behind NAT),
 `--dir`, `--dry-run` (shows the plan), `--skip-docker-install`, `--skip-firewall`. You still open the same ports at your
 router or cloud firewall (the table above); the script cannot do that part. Prefer to read it first? It is
@@ -231,7 +233,7 @@ and `caddy` packages).
 
 ```bash
 git clone https://github.com/AndyProsser/vtt-chat-app.git && cd vtt-chat-app
-sudo infra/install.sh --domain vtt.example.com [--public-ip 203.0.113.7] [--with-records]
+sudo infra/install.sh --domain vtt.example.com [--public-ip 203.0.113.7] [--with-records | --with-ai]
 ```
 
 It installs Postgres, Valkey and Caddy from apt, Node.js and LiveKit as checksum-verified downloads,

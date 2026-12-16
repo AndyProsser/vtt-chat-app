@@ -12,6 +12,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **A server can have the AI without recording.** `get.sh --ai` (or `--ai-remote` for models on another machine) runs
+  Lore Import and search by meaning with no recording and no recording container. Existing installs keep the shape they have.
+
 - **Lore Import (DM).** Campaign → Notes has a new list beside your notes: add text or Markdown files, or paste what
   you already have (also Word files, PDFs, pictures, and voice memos, which are transcribed and their audio then
   deleted), or press **Record** and talk, and press **Build**. The server's AI reads it, adds the people and places it is sure of to your

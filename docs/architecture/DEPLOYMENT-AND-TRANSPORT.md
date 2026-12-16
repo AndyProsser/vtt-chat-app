@@ -236,6 +236,9 @@ Rules that came out of the design:
   (`instance_settings.local_ai`); `vtt-admin status` prints it (`FAIL local AI ...` with the reason) and the public status
   page shows "Summary model: Downloading (43%)", "Download failed" or "Download has stalled" (states only, never the error
   text). The Whisper container's health check passes while a download attempt is running and fails between failed attempts.
+- **AI without recording (0.9.1).** The Compose profiles `ai` and `ai-remote` are `records` and `records-remote` without
+  Egress. The installer also writes `FEATURE_AI=true` and `FEATURE_RECORDING=false`, which is what the backend goes by:
+  the worker is the same one, and simply never gets a recording to process.
 - **A remote-only install fetches nothing it will not use.** Under the `records-remote` profile there is no Whisper or
   Ollama container to download into. Under `records` with summaries on a remote server _and_ the local fallback switched
   off, the worker does not pull the model; if the setting changes later, the first job that needs it fetches it.

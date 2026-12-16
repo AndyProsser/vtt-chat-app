@@ -16,6 +16,8 @@
 #                                 chosen automatically when this CPU lacks AVX, which the local AI needs
 #   --records-compat              local AI on a CPU without AVX, using a Whisper built for it (works, but about 5x slower than the audio's length on an old
 #                                 CPU; for trying things out). Without this flag a CPU without AVX gets --records-remote
+#   --ai                          the AI without recording: Lore Import and search by meaning, on this server (about 6 GB of downloads)
+#   --ai-remote                   the same, with the AI (Whisper and the LLM) on another machine you point it at
 #   --voice-address 203.0.113.7   where voice (UDP) connects: an IP or DNS name. Found automatically; set it when the
 #                                 domain goes through Cloudflare's proxy or the machine is behind NAT (alias: --public-ip)
 #   --dir /opt/vtt-chat           where to put it
@@ -138,6 +140,16 @@ confirm() { # confirm "question" default(y|n)
   [[ $reply =~ ^[Yy] ]]
 }
 
+# Writes which services this install runs into an env file that does not say yet. An install that already runs a
+# shape keeps it: changing that is the operator's decision, never something an update does.
+write_profile() { # file profile
+  grep -q '^COMPOSE_PROFILES=' "$1" && return 1
+  echo "COMPOSE_PROFILES=$2" >> "$1"
+  case $2 in ai | ai-remote) printf 'FEATURE_AI=true\nFEATURE_RECORDING=false\n' >> "$1" ;; esac
+}
+# The same shape with the models on another machine.
+remote_profile() { case $1 in ai | ai-remote) echo ai-remote ;; *) echo records-remote ;; esac; }
+
 # Sourcing this file with VTT_GET_SOURCE_ONLY=1 loads the helpers above and runs nothing (for the tests).
 if [[ ${VTT_GET_SOURCE_ONLY:-} == 1 ]]; then return 0 2>/dev/null || exit 0; fi
 
@@ -160,6 +172,8 @@ while (($#)); do
     --no-records) WITH_RECORDS=0; shift ;;
     --records-compat) WITH_RECORDS=1; COMPAT=1; shift ;;
     --records-remote) WITH_RECORDS=1; RECORDS_PROFILE=records-remote; shift ;;
+    --ai) WITH_RECORDS=1; RECORDS_PROFILE=ai; shift ;;
+    --ai-remote) WITH_RECORDS=1; RECORDS_PROFILE=ai-remote; shift ;;
     --yes | -y) ASSUME_YES=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --skip-docker-install) SKIP_DOCKER=1; shift ;;
@@ -248,9 +262,13 @@ else
   ((NO_ADMIN)) || valid_email "$EMAIL" || die "\"$EMAIL\" does not look like an email address"
   if ((NO_ADMIN)); then :; elif [[ -z $NAME ]]; then if ((ASSUME_YES)); then NAME=${EMAIL%%@*}; else ask NAME "Your name, as players will see it" "${EMAIL%%@*}"; fi; fi
   if [[ -z $WITH_RECORDS ]]; then
-    say "  Recording keeps a searchable history of each session with AI summaries, all on this server."
-    say "  It downloads about 6 GB of models and wants 8 GB of memory; you can add it later."
-    if confirm "Turn on recording and summaries now?" n; then WITH_RECORDS=1; else WITH_RECORDS=0; fi
+    say "  The AI sorts a Game Master's old notes into their campaign, searches it, and can write up recorded sessions,"
+    say "  all on this server. It downloads about 6 GB of models and wants 8 GB of memory; you can add it later."
+    if confirm "Turn on the AI now?" n; then
+      WITH_RECORDS=1
+      say "  Recording keeps each session's voice, to be transcribed and summarised. Without it the AI works from notes only."
+      confirm "Turn on recording as well?" n || RECORDS_PROFILE=ai
+    else WITH_RECORDS=0; fi
   fi
   if [[ -z $CONTENT && $WITH_RECORDS == 1 ]] && ! ((ASSUME_YES)) && have_tty; then
     say "  The AI retells each session as a tale. How strong may its language and violence be?"
@@ -265,10 +283,10 @@ else
   fi
 fi
 
-if [[ $WITH_RECORDS == 1 && $RECORDS_PROFILE == records && $COMPAT == 0 && $(uname -m) == x86_64 ]] && ! grep -qm1 -w avx /proc/cpuinfo 2>/dev/null; then
-  warn "this CPU has no AVX, which the local Whisper and LLM need (they would crash). Recording will run here, but the AI must run on another machine:"
+if [[ $WITH_RECORDS == 1 && $RECORDS_PROFILE != *-remote && $COMPAT == 0 && $(uname -m) == x86_64 ]] && ! grep -qm1 -w avx /proc/cpuinfo 2>/dev/null; then
+  warn "this CPU has no AVX, which the local Whisper and LLM need (they would crash). The rest will run here, but the AI must run on another machine:"
   say "    after the install: vtt-admin settings set ai.transcription.kind remote, ai.transcription.url, ai.llm.kind remote, ai.llm.url (operator guide: a gaming PC as the AI), and ai.fallback.enabled false"
-  RECORDS_PROFILE=records-remote
+  RECORDS_PROFILE=$(remote_profile "$RECORDS_PROFILE")
 fi
 
 CF_TOKEN=""
@@ -485,12 +503,12 @@ if ((EXISTING)); then
   # Keep the operator's settings; only move the image version (and the domain if it changed).
   PREV_IMAGE_VERSION=$(sed -n 's/^VTT_VERSION=//p' .env | head -1)
   sed -i "s|^VTT_VERSION=.*|VTT_VERSION=$IMAGE_VERSION|; s|^SITE_ADDRESS=.*|SITE_ADDRESS=$DOMAIN|" .env
-  if [[ $WITH_RECORDS == 1 ]] && ! grep -q '^COMPOSE_PROFILES=' .env; then echo "COMPOSE_PROFILES=$RECORDS_PROFILE" >> .env; say "  recording and summaries: on"; fi
+  if [[ $WITH_RECORDS == 1 ]] && write_profile .env "$RECORDS_PROFILE"; then say "  AI: on ($RECORDS_PROFILE)"; fi
   if ((COMPAT)) && ! grep -q '^COMPOSE_FILE=' .env; then echo "COMPOSE_FILE=compose.yml:compose.compat.yml" >> .env; fi
 else
   step "Writing the configuration (fresh secrets, never shown)"
   VTT_VERSION="$IMAGE_VERSION" ./setup.sh "$DOMAIN" ${PUBLIC_IP:+"$PUBLIC_IP"}
-  if [[ $WITH_RECORDS == 1 ]]; then echo "COMPOSE_PROFILES=$RECORDS_PROFILE" >> .env; say "  recording and summaries: on ($RECORDS_PROFILE)"; fi
+  if [[ $WITH_RECORDS == 1 ]]; then write_profile .env "$RECORDS_PROFILE"; say "  AI: on ($RECORDS_PROFILE)"; fi
   if ((COMPAT)); then echo "COMPOSE_FILE=compose.yml:compose.compat.yml" >> .env; say "  local AI with the Whisper built for CPUs without AVX (slow)"; fi
 fi
 if ((CUSTOM_SITE)); then

@@ -27,6 +27,22 @@ for p in 0 65536 abc "" -1 80.5; do ! valid_port "$p" || fail "bad port '$p'"; d
 env_file=$(mktemp); printf 'A=1\nB=2\n' > "$env_file"
 set_env "$env_file" B "x|y"; set_env "$env_file" C 3
 [[ $(cat "$env_file") == $'A=1\nB=x|y\nC=3' ]] || fail "set_env"; rm -f "$env_file"
+# 0.9.1: AI without recording. Each shape writes its profile, and the AI-only ones say so to the backend
+for p in ai ai-remote; do
+  f=$(mktemp); printf 'A=1\n' > "$f"; write_profile "$f" "$p"
+  [[ $(cat "$f") == "A=1"$'\n'"COMPOSE_PROFILES=$p"$'\n'"FEATURE_AI=true"$'\n'"FEATURE_RECORDING=false" ]] || fail "profile $p"; rm -f "$f"
+done
+for p in records records-remote; do
+  f=$(mktemp); printf 'A=1\n' > "$f"; write_profile "$f" "$p"
+  [[ $(cat "$f") == "A=1"$'\n'"COMPOSE_PROFILES=$p" ]] || fail "profile $p"; rm -f "$f"
+done
+for p in records records-remote; do
+  f=$(mktemp); printf 'COMPOSE_PROFILES=%s\n' "$p" > "$f"; write_profile "$f" ai || true
+  [[ $(cat "$f") == "COMPOSE_PROFILES=$p" ]] || fail "an existing $p install must be left as it is"; rm -f "$f"
+done
+[[ $(remote_profile records) == records-remote && $(remote_profile ai) == ai-remote ]] || fail "the no-AVX profile keeps the shape"
+"$here/get.sh" --help | grep -q -- '--ai-remote' || fail "help lists --ai-remote"
+out=$("$here/install.sh" --help); grep -q -- '--with-ai' <<<"$out" || fail "install.sh help lists --with-ai"
 valid_email a@b.co || fail "email"; ! valid_email a@b || fail "bad email"; ! valid_email "a b@c.de" || fail "email space"
 for ip in 104.21.67.121 172.67.1.1 188.114.97.3 162.159.0.1; do is_cloudflare_ip "$ip" || fail "cloudflare $ip"; done
 for ip in 148.222.0.23 8.8.8.8 104.15.0.1 172.63.0.1; do ! is_cloudflare_ip "$ip" || fail "not cloudflare $ip"; done

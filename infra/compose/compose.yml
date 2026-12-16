@@ -151,6 +151,9 @@ services:
       VOICE_TCP_PORT: ${VOICE_TCP_PORT:-}
       # Audio capture: Egress (records profile) writes per-speaker files here; the worker reads them.
       RECORDINGS_DIR: /out
+      # What this server offers (0.9.1). Blank: as it always has. get.sh --ai writes true and false.
+      FEATURE_AI: ${FEATURE_AI:-}
+      FEATURE_RECORDING: ${FEATURE_RECORDING:-}
       # Seconds the DM may be disconnected before players can pause/resume/stop a recording, and before a
       # recording nobody is connected to stops by itself (5 to 3600, default 30).
       RECORDING_GRACE_SECONDS: ${RECORDING_GRACE_SECONDS:-}
@@ -223,7 +226,8 @@ services:
       worker: { condition: service_started }
 
   # --- Local AI: the default, and the fallback for a remote backend (profile "records"). A CPU without AVX (some old servers)
-  # cannot run it; the profile "records-remote" runs recording and the worker only, and the AI runs on another machine. ---
+  # cannot run it; the profile "records-remote" runs recording and the worker only, and the AI runs on another machine. The
+  # profiles "ai" and "ai-remote" are the same two without recording (no Egress): Lore Import, Recall, no session records. ---
   # Both speak the OpenAI-compatible API. Whisper runs on CPU here; for an NVIDIA GPU add the
   # compose.gpu.yml override (it builds whisper-cuda.Dockerfile, which also covers GTX 10-series cards).
   whisper:
@@ -231,7 +235,7 @@ services:
     # Background work: yields to voice and recording when the CPU is short.
     cpu_shares: 256
     cap_add: [DAC_READ_SEARCH]
-    profiles: [records]
+    profiles: [records, ai]
     # Upstream publishes only a moving `main` tag, so the default is the exact build this release was tested with
     # (2026-11-14). WHISPER_IMAGE in .env overrides it.
     image: ${WHISPER_IMAGE:-ghcr.io/ggml-org/whisper.cpp@sha256:203ed2a39087406689e78ea5a664fef7ae596ee548f3323a4ffc63169da84933}
@@ -270,7 +274,7 @@ services:
     <<: *hardened
     # Background work: as above.
     cpu_shares: 256
-    profiles: [records]
+    profiles: [records, ai]
     # A fixed version, the one this release was tested with: `latest` meant every update could bring a different Ollama.
     image: ollama/ollama:${OLLAMA_VERSION:-0.40.22}
     logging: *logging
@@ -303,7 +307,7 @@ services:
     <<: *hardened
     # Background work: as above.
     cpu_shares: 512
-    profiles: [records, records-remote]
+    profiles: [records, records-remote, ai, ai-remote]
     image: ${VTT_REGISTRY:-ghcr.io/andyprosser}/vtt-chat-worker:${VTT_VERSION:-latest}
     logging: *logging
     build:
