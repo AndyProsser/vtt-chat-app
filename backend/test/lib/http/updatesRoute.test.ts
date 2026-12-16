@@ -56,6 +56,15 @@ describe('client updates (/updates)', () => {
     expect(await (await fetch(`${base}/updates/linux/app.AppImage.tar.gz`)).text()).toBe('bytes');
   });
 
+  // The Tauri updater reads 204 as "up to date" and any other empty answer as a failed check.
+  it('answers 204 for a feed that offers nothing, and still 404 for any other missing file', async () => {
+    const base = await serve(mkdtempSync(path.join(tmpdir(), 'updates-')));
+    expect((await fetch(`${base}/updates/latest.json`)).status).toBe(204);
+    expect((await fetch(`${base}/updates/dev/latest.json`)).status).toBe(204);
+    expect((await fetch(`${base}/updates/downloads.json`)).status).toBe(404);
+    expect((await fetch(`${base}/updates/linux/app.AppImage.tar.gz`)).status).toBe(404);
+  });
+
   it('is off without UPDATES_DIR, and does not list directories or escape them', async () => {
     expect((await fetch(`${await serve()}/updates/latest.json`)).status).toBe(404);
     await afterEachClose();

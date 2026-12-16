@@ -1,5 +1,5 @@
 import { createWriteStream } from 'node:fs';
-import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -138,13 +138,23 @@ export async function syncUpdates(options: SyncOptions): Promise<SyncResult> {
   if (releaseVersion) result.release = releaseVersion;
   if (devVersion) result.dev = devVersion;
 
-  if (manifests.release)
-    await writeAtomic(path.join(options.dir, 'latest.json'), manifests.release);
+  await withdrawOtherLines(options.dir, options.line);
+
+  // Until a line has its first release, its dev build is the only app that can talk to this server, so it is offered
+  // to everyone: a player who never opted in reads this feed. Never over a release this line already offers.
+  const latestFile = path.join(options.dir, 'latest.json');
+  const offered = await offeredVersion(latestFile);
+  const devForAll =
+    !manifests.release && (offered === undefined || offered.includes('-'))
+      ? manifests.dev
+      : undefined;
+  const forAll = manifests.release ?? devForAll;
+  if (forAll) await writeAtomic(latestFile, forAll);
   // Where a person installs the app from (the landing page's download buttons). GitHub links in both modes: the
   // mirror holds only the signed updater files, and the installers are public there anyway.
   // With no stable release yet (a line that only has dev builds, and the operator opted in), the dev build's
   // installers are what a new player can get.
-  if (manifests.release || manifests.dev) {
+  if (forAll) {
     const assets = manifests.release ? releaseAssets : devAssets;
     await writeAtomic(path.join(options.dir, DOWNLOADS_FILE), pickDownloads(assets));
   }
@@ -175,6 +185,33 @@ export async function syncUpdates(options: SyncOptions): Promise<SyncResult> {
     }
   }
   return result;
+}
+
+/**
+ * Takes down what an earlier MAJOR.MINOR left on disk. A feed of this line stays when nothing new could be offered (an
+ * upload in progress, a bad signature), but one from another line offers an app this server will turn away, so it
+ * goes as soon as the server has asked GitHub, whether or not this line has anything to replace it with. The
+ * download page's file has no version of its own: it goes when neither feed is left.
+ */
+async function withdrawOtherLines(dir: string, line: string): Promise<void> {
+  const feeds = [path.join(dir, 'latest.json'), path.join(dir, 'dev', 'latest.json')];
+  let left = 0;
+  for (const file of feeds) {
+    const version = await offeredVersion(file);
+    const m = version === undefined ? null : SEMVER.exec(version);
+    if (m && `${m[1]}.${m[2]}` !== line) await rm(file, { force: true });
+    else if (await exists(file)) left += 1;
+  }
+  if (left === 0) await rm(path.join(dir, DOWNLOADS_FILE), { force: true });
+}
+
+async function offeredVersion(file: string): Promise<string | undefined> {
+  try {
+    const { version } = JSON.parse(await readFile(file, 'utf8')) as { version?: unknown };
+    return typeof version === 'string' ? version : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const versionDir = (dir: string, version: string) => path.join(dir, 'v', version);

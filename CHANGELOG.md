@@ -42,6 +42,17 @@ rest of its plans are built too.
   new fields: `read` on a handout, `unreadHandouts` on a campaign, `card` and `welcome` on a chat line, `droppedAt` is
   `null` for prepared loot.
 
+### Fixed
+
+- **A server no longer offers the previous version's app after a major or minor upgrade.** The update feed kept the last
+  release it had found until a release of the new line replaced it, so an upgraded server with no release of its own yet
+  went on offering (and linking to) an app it would turn away. The sync now takes it down, and a feed with nothing to
+  offer answers "up to date" instead of failing the app's update check.
+- **Players are not stranded on the first dev build of a new version.** Until a MAJOR.MINOR has its first full release,
+  a server with dev builds switched on (`UPDATES_INCLUDE_DEV`) offers its newest dev build to every player, whether or
+  not they turned on "Include dev builds": it is the only app that can talk to that server. The full release takes over
+  when it ships.
+
 - **History rows are three lines on the phone again.** The two-line row put the chapters and heroes beside the date
   only when they fitted, so rows differed from one another. Every row now stacks the title and status, the date, then
   the counts, closely spaced, as on the desktop.

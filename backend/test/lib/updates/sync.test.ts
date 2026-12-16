@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -166,6 +166,87 @@ describe('syncUpdates, github source', () => {
     const result = await syncUpdates(base({ fetchImpl: fakeGithub([{ tag: 'v0.4.0' }]) }));
     expect(result.release).toBeUndefined();
     expect((await manifest()).version).toBe('0.3.0');
+  });
+
+  // Until a line's first release its dev builds are the only apps that speak to the server, and a player who never
+  // opted in reads `latest.json`: without this they would be stranded on the first dev build they were moved to.
+  describe('a line with no release yet', () => {
+    const dev = (n: number) => ({ tag: `v0.3.0-dev.${n}`, prerelease: true });
+    const sync = (releases: FakeRelease[], includeDev = true) =>
+      syncUpdates(base({ includeDev, fetchImpl: fakeGithub(releases) }));
+
+    it('offers its newest dev build to everyone, and moves them on to the next', async () => {
+      await sync([dev(1)]);
+      expect((await manifest()).version).toBe('0.3.0-dev.1');
+      await sync([dev(2), dev(1)]);
+      expect((await manifest()).version).toBe('0.3.0-dev.2');
+    });
+
+    it('hands over to the first release as soon as there is one', async () => {
+      await sync([dev(2)]);
+      await sync([{ tag: 'v0.3.0' }, dev(2)]);
+      expect((await manifest()).version).toBe('0.3.0');
+      await sync([{ tag: 'v0.3.1-dev.1', prerelease: true }, { tag: 'v0.3.0' }]);
+      expect((await manifest()).version).toBe('0.3.0');
+    });
+
+    it('never puts a dev build over a release that could not be re-read this time', async () => {
+      await sync([{ tag: 'v0.3.0' }]);
+      await sync([
+        { tag: 'v0.3.0', partial: true },
+        { tag: 'v0.3.1-dev.1', prerelease: true },
+      ]);
+      expect((await manifest()).version).toBe('0.3.0');
+      // ...and the download page stays on the release too.
+      expect(await readFile(path.join(dir, 'downloads.json'), 'utf8')).not.toContain('dev.1');
+    });
+
+    it('offers nothing when the operator has dev builds off', async () => {
+      await sync([dev(1)], false);
+      expect(await readdir(dir)).not.toContain('latest.json');
+    });
+  });
+
+  // After a server moves to a new MAJOR.MINOR, what the previous line's syncs wrote is still on disk. An app from it
+  // cannot talk to this server, so it must stop being offered rather than wait for this line's first release.
+  describe('a feed left behind by the previous line', () => {
+    const old = '{"version":"0.2.5","platforms":{}}';
+    beforeEach(async () => {
+      await mkdir(path.join(dir, 'dev'), { recursive: true });
+      await writeFile(path.join(dir, 'latest.json'), old);
+      await writeFile(path.join(dir, 'dev', 'latest.json'), old);
+      await writeFile(path.join(dir, 'downloads.json'), '{"windows":"https://dl.test/old.exe"}');
+    });
+
+    it('is replaced by this line’s dev build when that is all the line has', async () => {
+      await syncUpdates(
+        base({
+          includeDev: true,
+          fetchImpl: fakeGithub([{ tag: 'v0.3.0-dev.1', prerelease: true }]),
+        }),
+      );
+      expect((await manifest()).version).toBe('0.3.0-dev.1');
+      expect((await manifest('dev/latest.json')).version).toBe('0.3.0-dev.1');
+      expect(await readFile(path.join(dir, 'downloads.json'), 'utf8')).toContain('v0.3.0-dev.1');
+    });
+
+    it('is withdrawn from both channels, with its downloads, when this line has nothing to offer', async () => {
+      await syncUpdates(base({ fetchImpl: fakeGithub([{ tag: 'v0.2.5' }]) }));
+      expect(await readdir(dir)).not.toContain('latest.json');
+      expect(await readdir(dir)).not.toContain('downloads.json');
+      expect(await readdir(path.join(dir, 'dev'))).not.toContain('latest.json');
+    });
+
+    it('is withdrawn while this line’s first release is still uploading', async () => {
+      await syncUpdates(base({ fetchImpl: fakeGithub([{ tag: 'v0.3.0', partial: true }]) }));
+      expect(await readdir(dir)).not.toContain('latest.json');
+    });
+
+    it('is left alone when GitHub cannot be asked', async () => {
+      const down = (async () => new Response('no', { status: 502 })) as typeof fetch;
+      await expect(syncUpdates(base({ fetchImpl: down }))).rejects.toThrow('502');
+      expect((await manifest()).version).toBe('0.2.5');
+    });
   });
 
   it('offers a dev build to the dev feed only when asked, and only if newer than the release', async () => {

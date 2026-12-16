@@ -83,6 +83,16 @@ flowchart LR
 
 - **Only builds matching the server's own MAJOR.MINOR are offered** (rule 1). The newest patch of that line is the
   one clients are told to use.
+- **A feed from another line is withdrawn, not kept.** When nothing new can be offered (an upload in progress, a bad
+  signature) the previous patch of the same line stays on offer, but after a MAJOR.MINOR upgrade the feed on disk
+  belongs to an app this server will turn away, so the first sync removes it (and `downloads.json` once neither
+  channel is left). A channel with no manifest answers `204`, which the Tauri updater reads as "up to date"; a `404`
+  would be a failed update check. Nothing is removed when GitHub cannot be reached.
+- **Until a line's first release, its dev build is offered to everyone** (with `UPDATES_INCLUDE_DEV` on; decided
+  2026‑12‑16). The newest dev build is written to `latest.json` as well as the dev feed. The app's own rule (read the
+  dev feed when its MAJOR.MINOR is older than a pre-release server's) gets a player onto `dev.1`, but from then on they
+  are on the server's line and read `latest.json`, so without this they would never see `dev.2`. It is done on the
+  server so it reaches apps already installed. A release of the line is never replaced by a dev build.
 - **Patches are approved automatically.** When a new patch of the server's MAJOR.MINOR appears on GitHub the server
   starts offering it. Patches are bug fixes, and waiting for an operator to approve each one would leave players on
   known bugs. A new MAJOR.MINOR is never offered automatically: it is a deliberate server upgrade by the operator,

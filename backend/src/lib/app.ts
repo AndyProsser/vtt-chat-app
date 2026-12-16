@@ -279,6 +279,11 @@ export function createApp({
         setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
       }),
     );
+    // A channel with nothing to offer (a new MAJOR.MINOR before its first release) has no manifest. The updater
+    // reads 204 as "up to date"; a 404 would be a failed check.
+    app.get(['/updates/latest.json', '/updates/dev/latest.json'], (_req, res) => {
+      res.set('Cache-Control', 'no-cache').status(204).end();
+    });
   }
 
   // Which optional sign-in methods exist, so the app only offers what works.
