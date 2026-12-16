@@ -437,6 +437,10 @@ export class GmNotesService {
       source: t.source ?? 'dm',
       visibility: t.visibility ?? 'dm',
       resolved: t.resolved ?? false,
+      // Protocol 7's memory fields: declared in 0.9.0, stored and editable from 0.9.3.
+      flagged: false,
+      tags: [],
+      parentId: null,
       firstSeen: seen(t.firstRecordingId),
       lastSeen: seen(t.lastRecordingId),
       timesSeen: t.timesSeen ?? 0,
@@ -450,6 +454,7 @@ export class GmNotesService {
             otherId,
             otherName: names.get(otherId) ?? '',
             fact: r.fact,
+            kind: 'fact' as const,
             lastSeen: seen(r.lastRecordingId),
           };
         }),

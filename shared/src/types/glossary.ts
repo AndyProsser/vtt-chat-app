@@ -33,7 +33,15 @@ export interface GlossaryEntry {
     otherName: string;
     fact: string;
     lastSeen: SessionRef | null;
+    /** Protocol 7: `secret` is a DM-only link (0.9.3). Absent from a server older than 0.9.0. */
+    kind?: 'fact' | 'secret';
   }[];
+  /** Protocol 7, filled in by 0.9.3: the DM's star. Absent from a server older than 0.9.0. */
+  flagged?: boolean;
+  /** Protocol 7, filled in by 0.9.3: what has happened to it (dead, lost, ...). Not `status`, which is approval. */
+  tags?: string[];
+  /** Protocol 7, filled in by 0.9.3: the place this is inside. */
+  parentId?: string | null;
   pendingGist: { text: string; recordingId: string | null } | null;
   /**
    * Spellings the memory call heard that are nearly this entry's name (0.8.2): accept one to keep it as another way the

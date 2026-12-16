@@ -297,6 +297,24 @@ describe('glossary entries carry memory (protocol 6, row 4)', () => {
     return id;
   };
 
+  it('serves the protocol 7 memory fields, empty until 0.9.3', async () => {
+    const id = await learned();
+    const other = await learned({ id: backend.newId(), term: 'Osric' });
+    await table.putGlossaryRelation({
+      id: backend.newId(),
+      campaignId: campaign,
+      fromId: id,
+      toId: other,
+      fact: 'owes him money',
+      firstRecordingId: null,
+      lastRecordingId: null,
+    });
+    const terms = (await call('GET', `${gm()}/glossary`, dm.token)).body.terms;
+    const mabel = terms.find((t: any) => t.id === id);
+    expect(mabel).toMatchObject({ flagged: false, tags: [], parentId: null });
+    expect(mabel.relations.map((r: any) => r.kind)).toEqual(['fact']);
+  });
+
   it('lists an entry the sessions taught, with its memory fields', async () => {
     await learned();
     const [mabel] = (await call('GET', `${gm()}/glossary`, dm.token)).body.terms;
@@ -479,6 +497,7 @@ describe('glossary entries carry memory (protocol 6, row 4)', () => {
         otherId: osric,
         otherName: 'Osric',
         fact: 'ferried Osric to Skelling',
+        kind: 'fact',
         lastSeen: null,
       },
     ]);
