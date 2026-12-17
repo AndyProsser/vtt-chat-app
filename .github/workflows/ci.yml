@@ -21,6 +21,7 @@ jobs:
       - run: infra/backup-native.test.sh
       - run: infra/compose/setup.test.sh
       - run: infra/compose/vtt-admin.test.sh
+      - run: python3 -I infra/compose/whisper-idle.test.py
       - run: npm run lint
       - run: npm run format:check
       # Build before typecheck: panels-ui imports @vtt-chat-app/shared,

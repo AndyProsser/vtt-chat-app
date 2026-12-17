@@ -10,6 +10,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Fixed
+
+- **A GPU Whisper that fails to load its model is tried again.** The idle-start front for a Whisper on a GPU machine
+  (`whisper-idle.py`, used by `compose.gpu.yml` and `remote-ai`) gave up after one failed start, which can happen for
+  a moment while another program holds the GPU's memory. It now tries three times, five seconds apart
+  (`WHISPER_START_ATTEMPTS`, `WHISPER_START_RETRY_SECONDS`). Rebuild the Whisper image on the GPU machine to get it.
+
 ## [0.9.1] - 2026-12-17
 
 Lore Import: bring the notes you already have into your campaign. Update the server first, then the apps follow by

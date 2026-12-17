@@ -26,6 +26,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = int(os.environ.get("PORT", "8080"))
 INNER = PORT + 1
 IDLE = float(os.environ.get("WHISPER_IDLE_SECONDS", "60"))
+# A start can fail for a moment (the GPU is short of memory while another program lets go of it), so it is tried again.
+START_ATTEMPTS = max(1, int(os.environ.get("WHISPER_START_ATTEMPTS", "3")))
+START_RETRY = float(os.environ.get("WHISPER_START_RETRY_SECONDS", "5"))
 COMMAND = sys.argv[1:]
 HOP = {"connection", "keep-alive", "transfer-encoding", "te", "upgrade", "proxy-connection"}
 
@@ -43,11 +46,9 @@ def running():
     return proc is not None and proc.poll() is None
 
 
-def ensure_started():
-    """Starts whisper-server if it is not running and waits until it answers. Call with `lock` held."""
+def start_once():
+    """One try at starting whisper-server and waiting until it answers; RuntimeError if it exits first."""
     global proc
-    if running():
-        return
     log("starting whisper-server (model load)")
     proc = subprocess.Popen(COMMAND + ["--host", "127.0.0.1", "--port", str(INNER)])
     deadline = time.monotonic() + 600
@@ -64,6 +65,21 @@ def ensure_started():
         except OSError:
             time.sleep(0.25)
     raise RuntimeError("whisper-server did not start within 600 s")
+
+
+def ensure_started():
+    """Starts whisper-server if it is not running, trying up to START_ATTEMPTS times. Call with `lock` held."""
+    if running():
+        return
+    for attempt in range(1, START_ATTEMPTS + 1):
+        try:
+            return start_once()
+        except RuntimeError as error:
+            log(f"{error} (attempt {attempt} of {START_ATTEMPTS})")
+            stop_server()
+            if attempt == START_ATTEMPTS:
+                raise
+            time.sleep(START_RETRY)
 
 
 def stop_server():
