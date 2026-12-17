@@ -10,7 +10,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
-## [0.9.1] - 2026-12-16
+## [0.9.1] - 2026-12-17
 
 Lore Import: bring the notes you already have into your campaign. Update the server first, then the apps follow by
 themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
