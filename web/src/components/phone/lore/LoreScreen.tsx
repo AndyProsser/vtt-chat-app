@@ -1,8 +1,8 @@
-import { Button, Callout, Flex, Text, TextArea } from '@radix-ui/themes';
+import { Button, Callout, Flex, IconButton, Text, TextArea } from '@radix-ui/themes';
 import type { LoreOverview } from '@vtt-chat-app/shared';
+import { Icon } from '@vtt-chat-app/ui-kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useNarrow } from '../../../hooks/useNarrow.js';
 import { ApiError } from '../../../lib/api.js';
 import {
   addLoreFile,
@@ -14,6 +14,7 @@ import {
 } from '../../../lib/phone/lore.js';
 import { LoreRecord } from './LoreRecord.js';
 import { LoreReviewPanel } from './LoreReviewPanel.js';
+import { SubScreen } from '../SubScreen.js';
 import { LoreSources } from './LoreSources.js';
 
 const FILES =
@@ -22,20 +23,12 @@ const FILES =
 const POLL_MS = 4000;
 
 /**
- * Lore Import in the web app (the DM's alone). On a phone: sources and Build, with the review a tap away. In a wide
- * window: the same, with the review beside it.
+ * Lore Import in the web app (the DM's alone), laid out as the phone has it in every window: record and add at the top,
+ * the sources in a list that scrolls, Build pinned below. The suggestions are a page of their own, opened from the
+ * button by the title, which counts how many are waiting.
  */
-export function LoreScreen({
-  campaignId,
-  reviewing,
-  onReview,
-}: {
-  campaignId: string;
-  /** On a phone the review is a page of its own. The caller holds this, so its Back button leads out of it. */
-  reviewing: boolean;
-  onReview: () => void;
-}) {
-  const narrow = useNarrow(899);
+export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack: () => void }) {
+  const [reviewing, setReviewing] = useState(false);
   const [data, setData] = useState<LoreOverview>();
   const [error, setError] = useState<string>();
   const [pasting, setPasting] = useState<string>();
@@ -135,113 +128,137 @@ export function LoreScreen({
   // A finished build or an answered suggestion changes what there is to review.
   const reviewRev = data?.build?.status === 'done' ? waiting : -1;
 
-  if (narrow && reviewing) return <LoreReviewPanel campaignId={campaignId} rev={reviewRev} />;
+  if (reviewing)
+    return (
+      <SubScreen title="Review" onBack={() => setReviewing(false)}>
+        <LoreReviewPanel campaignId={campaignId} rev={reviewRev} />
+      </SubScreen>
+    );
 
   const action = buildLabel(data?.sources ?? [], data?.build ?? null);
+  const reviewButton = (
+    <span className="lore-review-button">
+      <IconButton
+        size="3"
+        variant="soft"
+        aria-label={waiting > 0 ? `Review suggestions (${waiting})` : 'Review suggestions'}
+        disabled={waiting === 0}
+        onClick={() => setReviewing(true)}
+      >
+        <Icon name="listChecks" size={22} />
+      </IconButton>
+      {waiting > 0 && (
+        <span className="lore-review-count" aria-hidden="true">
+          {waiting}
+        </span>
+      )}
+    </span>
+  );
   return (
-    <div className="lore-page">
-      <Flex direction="column" gap="4" className="lore-main">
-        <LoreRecord onRecorded={recorded} />
-        <div className="lore-add">
-          <Button size="3" variant="soft" color="gray" onClick={() => fileInput.current?.click()}>
-            Files
-          </Button>
-          <Button size="3" variant="soft" color="gray" onClick={() => photoInput.current?.click()}>
-            Photo
-          </Button>
-          <Button size="3" variant="soft" color="gray" onClick={() => setPasting(pasting ?? '')}>
-            Text
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            hidden
-            multiple
-            accept={FILES}
-            onChange={(e) => picked(e.currentTarget)}
-          />
-          <input
-            ref={photoInput}
-            type="file"
-            hidden
-            accept="image/png,image/jpeg,image/gif,image/webp"
-            onChange={(e) => picked(e.currentTarget)}
-          />
-        </div>
-        {pasting !== undefined && (
-          <Flex direction="column" gap="2">
-            <TextArea
-              aria-label="Text to add"
-              placeholder="Type or paste your notes"
-              rows={6}
-              autoFocus
-              value={pasting}
-              onChange={(e) => setPasting(e.target.value)}
+    <SubScreen title="Lore import" onBack={onBack} actions={reviewButton} fill>
+      <div className="lore-page">
+        <Flex direction="column" gap="3" className="lore-top">
+          <LoreRecord onRecorded={recorded} />
+          <div className="lore-add">
+            <Button size="3" variant="soft" color="gray" onClick={() => fileInput.current?.click()}>
+              Files
+            </Button>
+            <Button
+              size="3"
+              variant="soft"
+              color="gray"
+              onClick={() => photoInput.current?.click()}
+            >
+              Photo
+            </Button>
+            <Button size="3" variant="soft" color="gray" onClick={() => setPasting(pasting ?? '')}>
+              Text
+            </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              hidden
+              multiple
+              accept={FILES}
+              onChange={(e) => picked(e.currentTarget)}
             />
-            <Flex gap="2">
-              <Button onClick={() => void paste()}>Add</Button>
-              <Button variant="soft" color="gray" onClick={() => setPasting(undefined)}>
-                Cancel
+            <input
+              ref={photoInput}
+              type="file"
+              hidden
+              accept="image/png,image/jpeg,image/gif,image/webp"
+              onChange={(e) => picked(e.currentTarget)}
+            />
+          </div>
+          {pasting !== undefined && (
+            <Flex direction="column" gap="2">
+              <TextArea
+                aria-label="Text to add"
+                placeholder="Type or paste your notes"
+                rows={6}
+                autoFocus
+                value={pasting}
+                onChange={(e) => setPasting(e.target.value)}
+              />
+              <Flex gap="2">
+                <Button onClick={() => void paste()}>Add</Button>
+                <Button variant="soft" color="gray" onClick={() => setPasting(undefined)}>
+                  Cancel
+                </Button>
+              </Flex>
+            </Flex>
+          )}
+          {uploading > 0 && (
+            <Text size="2" color="gray" role="status" align="center">
+              Sending…
+            </Text>
+          )}
+          {added && (
+            <Flex className="lore-added" align="center" justify="between" role="status">
+              <Text size="2">{added.what} added</Text>
+              <Button variant="ghost" onClick={() => void undo()}>
+                Undo
               </Button>
             </Flex>
-          </Flex>
-        )}
-        {uploading > 0 && (
-          <Text size="2" color="gray" role="status" align="center">
-            Sending…
-          </Text>
-        )}
-        {added && (
-          <Flex className="lore-added" align="center" justify="between" role="status">
-            <Text size="2">{added.what} added</Text>
-            <Button variant="ghost" onClick={() => void undo()}>
-              Undo
-            </Button>
-          </Flex>
-        )}
-        {error && (
-          <Callout.Root color="red" role="alert">
-            <Callout.Text>{error}</Callout.Text>
-          </Callout.Root>
-        )}
-        {unsent.length > 0 && (
-          <Flex gap="2" justify="center">
-            <Button variant="soft" onClick={retry}>
-              Send {unsent.length === 1 ? unsent[0]!.name : `${unsent.length} files`} again
-            </Button>
-            <Button variant="soft" color="gray" onClick={() => setUnsent([])}>
-              Discard
-            </Button>
-          </Flex>
-        )}
-        {data ? (
-          <LoreSources
-            campaignId={campaignId}
-            sources={data.sources}
-            onChanged={() => void load()}
-          />
-        ) : (
-          !error && <Text color="gray">Loading…</Text>
-        )}
-        {data?.build?.status === 'failed' && (
-          <Text size="2" color="red" align="center">
-            The last build didn't finish. Try it again.
-          </Text>
-        )}
-        {narrow && waiting > 0 && (
-          <Button size="3" variant="soft" onClick={onReview}>
-            Review {waiting} suggestion{waiting === 1 ? '' : 's'}
+          )}
+          {error && (
+            <Callout.Root color="red" role="alert">
+              <Callout.Text>{error}</Callout.Text>
+            </Callout.Root>
+          )}
+          {unsent.length > 0 && (
+            <Flex gap="2" justify="center">
+              <Button variant="soft" onClick={retry}>
+                Send {unsent.length === 1 ? unsent[0]!.name : `${unsent.length} files`} again
+              </Button>
+              <Button variant="soft" color="gray" onClick={() => setUnsent([])}>
+                Discard
+              </Button>
+            </Flex>
+          )}
+        </Flex>
+        <div className="lore-list">
+          {data ? (
+            <LoreSources
+              campaignId={campaignId}
+              sources={data.sources}
+              onChanged={() => void load()}
+            />
+          ) : (
+            !error && <Text color="gray">Loading…</Text>
+          )}
+        </div>
+        <Flex direction="column" gap="2" className="lore-bottom">
+          {data?.build?.status === 'failed' && (
+            <Text size="2" color="red" align="center">
+              The last build didn't finish. Try it again.
+            </Text>
+          )}
+          <Button size="3" disabled={!action.enabled} onClick={() => void build()}>
+            {action.label}
           </Button>
-        )}
-        <Button size="3" disabled={!action.enabled} onClick={() => void build()}>
-          {action.label}
-        </Button>
-      </Flex>
-      {!narrow && (
-        <aside className="lore-side" aria-label="Review">
-          <LoreReviewPanel campaignId={campaignId} rev={reviewRev} onAnswered={() => void load()} />
-        </aside>
-      )}
-    </div>
+        </Flex>
+      </div>
+    </SubScreen>
   );
 }

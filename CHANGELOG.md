@@ -19,7 +19,8 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
 
 - **Lore Import on your phone, and in a desktop browser.** Open **Lore import** from the web app's menu (or from
   Notes) and talk into it: tap to record, tap to stop, and it uploads and names itself. Add files, a photo or some
-  text beside it, press Build, then go through the suggestions one at a time. Each Accept or Skip is saved as you tap
+  text beside it and press Build. The suggestions are behind the button by the title, which counts how many are waiting,
+  and come one at a time. Each Accept or Skip is saved as you tap
   it, so you can do five on the couch and finish on your computer. Recording needs the site on HTTPS, and the page has
   to stay open while you talk; if the phone locks, what you said so far is added.
 - Lore Import takes the audio phones and browsers record (WebM, and MP4 from iPhones and Android recorder apps), and

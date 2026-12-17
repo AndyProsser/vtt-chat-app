@@ -13,18 +13,13 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+let waiting: number;
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: true,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
+  waiting = 2;
   vi.stubGlobal('fetch', async (url: string) =>
-    Response.json(
-      url.endsWith('/review') ? { items: [] } : { sources: [], build: null, waiting: 2 },
-    ),
+    Response.json(url.endsWith('/review') ? { items: [] } : { sources: [], build: null, waiting }),
   );
   host = document.createElement('div');
   document.body.append(host);
@@ -36,32 +31,45 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const draw = (reviewing: boolean, onReview = () => undefined) =>
+const draw = (onBack = () => undefined) =>
   act(async () => {
-    root.render(
-      createElement(
-        Theme,
-        null,
-        createElement(LoreScreen, { campaignId: 'c', reviewing, onReview }),
-      ),
-    );
+    root.render(createElement(Theme, null, createElement(LoreScreen, { campaignId: 'c', onBack })));
+  });
+const button = (label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === label);
+
+describe('Lore import', () => {
+  it('has the review a tap away, as a button by the title with how many are waiting', async () => {
+    await draw();
+    const review = button('Review suggestions (2)')!;
+    expect(review.disabled).toBe(false);
+    expect(host.querySelector('.lore-review-count')?.textContent).toBe('2');
+    expect(host.textContent).not.toContain('Nothing to review');
   });
 
-describe('Lore import on a phone', () => {
-  it('asks its page to open the review', async () => {
-    const onReview = vi.fn();
-    await draw(false, onReview);
-    await act(async () =>
-      [...host.querySelectorAll('button')]
-        .find((b) => b.textContent?.startsWith('Review 2'))!
-        .click(),
-    );
-    expect(onReview).toHaveBeenCalled();
+  it('has the review button off, and no count, when nothing is waiting', async () => {
+    waiting = 0;
+    await draw();
+    const review = button('Review suggestions')!;
+    expect(review.disabled).toBe(true);
+    expect(host.querySelector('.lore-review-count')).toBeNull();
   });
 
-  it('has no back button of its own on the review: the page’s Back does that', async () => {
-    await draw(true);
+  it('opens the review on its own page, and Back comes out to the sources', async () => {
+    const onBack = vi.fn();
+    await draw(onBack);
+    await act(async () => button('Review suggestions (2)')!.click());
     expect(host.textContent).toContain('Nothing to review');
-    expect(host.textContent).not.toContain('Back');
+    expect(host.textContent).not.toContain('Build');
+    await act(async () => button('Back')!.click());
+    expect(host.textContent).toContain('Tap to record');
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it('leaves Lore import with Back from the sources', async () => {
+    const onBack = vi.fn();
+    await draw(onBack);
+    await act(async () => button('Back')!.click());
+    expect(onBack).toHaveBeenCalled();
   });
 });

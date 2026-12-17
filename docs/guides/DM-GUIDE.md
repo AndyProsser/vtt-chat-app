@@ -52,7 +52,9 @@ The web app has the same thing: **Lore import** in the menu, or the button at th
 and talk, tap it again to stop. It uploads straight away, named by the date and time, with an Undo if it was nothing.
 Keep the page open while you talk; if the phone locks or a call comes in, what you said so far is added.
 
-Press Build when you're ready, then **Review**. Suggestions come one at a time, and each answer is saved as you tap it,
+The page looks the same on a phone and in a desktop browser: the record button, Files / Photo / Text, your sources in
+a list, and Build at the bottom. Press Build when you're ready, then the list icon beside the title, which shows how many
+suggestions are waiting. They come one at a time, and each answer is saved as you tap it,
 so stop whenever you like and finish later, on the phone or at your computer.
 
 ## Recall: find any memory mid-session

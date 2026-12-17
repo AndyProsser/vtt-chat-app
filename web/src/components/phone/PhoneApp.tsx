@@ -41,6 +41,7 @@ import { useUnconfirmed } from '../../hooks/useUnconfirmed.js';
 import { CampaignInfoScreen } from './CampaignInfoScreen.js';
 import { GmNotesScreen } from './GmNotesScreen.js';
 import { LoreScreen } from './lore/LoreScreen.js';
+import { SubScreen } from './SubScreen.js';
 import { serverHasAi } from '../../lib/phone/lore.js';
 import { WelcomeScreen } from './WelcomeScreen.js';
 import { SessionsTab } from './SessionsTab.js';
@@ -240,10 +241,6 @@ function Shell({
   }, [isDm]);
   const pending = usePhoneStore((s) => s.joinPending.length);
   const [screen, setScreen] = useState<'switch' | 'notifications' | MenuScreen>();
-  const [reviewing, setReviewing] = useState(false);
-  useEffect(() => {
-    if (screen !== 'lore') setReviewing(false);
-  }, [screen]);
   const activity = usePhoneStore((s) => s.activity);
   const level = usePhoneStore((s) => s.level);
   const elsewhere = totalShown(activity, level, campaignId ?? null);
@@ -281,11 +278,7 @@ function Shell({
   useEffect(() => setScreen(undefined), [campaignId]);
   return (
     <div className="phone-page phone-page-app">
-      <div
-        className="phone-shell"
-        data-typing={typing ? '' : undefined}
-        data-wide={screen === 'lore' ? '' : undefined}
-      >
+      <div className="phone-shell" data-typing={typing ? '' : undefined}>
         <header className="phone-header">
           <div className="phone-header-row">
             <a className="site-brand" href="/">
@@ -463,16 +456,7 @@ function Shell({
             </SubScreen>
           )}
           {screen === 'lore' && isDm && (
-            <SubScreen
-              title="Lore import"
-              onBack={() => (reviewing ? setReviewing(false) : setScreen(undefined))}
-            >
-              <LoreScreen
-                campaignId={campaignId}
-                reviewing={reviewing}
-                onReview={() => setReviewing(true)}
-              />
-            </SubScreen>
+            <LoreScreen campaignId={campaignId} onBack={() => setScreen(undefined)} />
           )}
           {screen === 'welcome' && isDm && (
             <SubScreen title="Welcome" onBack={() => setScreen(undefined)}>
@@ -531,29 +515,6 @@ function Shell({
         </nav>
       </div>
     </div>
-  );
-}
-
-/** A page that replaces the tab content: a Back button and a title over the content. */
-function SubScreen({
-  title,
-  onBack,
-  children,
-}: {
-  title: string;
-  onBack: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <section className="phone-pad phone-subscreen" aria-label={title}>
-      <Flex align="center" gap="2" mb="3">
-        <BackButton onClick={onBack} />
-        <Heading size="5" as="h2">
-          {title}
-        </Heading>
-      </Flex>
-      {children}
-    </section>
   );
 }
 

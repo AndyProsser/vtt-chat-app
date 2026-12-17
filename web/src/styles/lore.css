@@ -1,23 +1,56 @@
 /* Lore Import in the web app. Colours come from the theme, so light and dark follow the device. */
-.lore-page {
-  display: grid;
-  gap: 24px;
+/* The page is a column: record and add at the top, the sources scrolling in the middle, Build pinned below. The
+   sub-screen only scrolls if the window is too short even for that. */
+.phone-subscreen-fill {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
 }
-@media (min-width: 900px) {
-  .lore-page {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-    align-items: start;
-  }
-  .phone-shell[data-wide] {
-    max-width: 1080px;
-  }
-  .lore-side {
-    position: sticky;
-    top: 0;
-    padding-left: 24px;
-    border-left: 1px solid var(--gray-a5);
-    min-height: 200px;
-  }
+.phone-subscreen-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lore-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lore-top {
+  flex: none;
+}
+.lore-list {
+  flex: 1 1 0;
+  min-height: 72px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lore-bottom {
+  flex: none;
+}
+.lore-review-button {
+  position: relative;
+  display: inline-flex;
+}
+.lore-review-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--accent-9);
+  color: var(--accent-contrast);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  pointer-events: none;
 }
 .lore-rings {
   position: relative;
