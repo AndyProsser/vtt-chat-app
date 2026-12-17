@@ -440,6 +440,21 @@ export const gmNotes = (campaignId: string) =>
 export const saveGmNotes = (campaignId: string, body: string) =>
   request('PUT', `/api/campaigns/${campaignId}/gm/notes`, { body: { body } });
 
+/** Saves the notes over the version the edit started from; `changed` when someone else's save got there first. */
+export async function saveGmNotesFrom(
+  campaignId: string,
+  body: string,
+  base: number | null,
+): Promise<'saved' | 'changed'> {
+  try {
+    await request('POST', `/api/campaigns/${campaignId}/gm/notes/save`, { body: { body, base } });
+    return 'saved';
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) return 'changed';
+    throw e;
+  }
+}
+
 /** An attachment, as a Blob: fetched with the session cookie so a failure can be told from a picture that is just slow. */
 export async function gmNoteFile(campaignId: string, fileId: string): Promise<Blob> {
   const response = await fetch(`/api/campaigns/${campaignId}/gm/notes/files/${fileId}`, {

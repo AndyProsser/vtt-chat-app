@@ -6,6 +6,7 @@ import {
   gmNoteFile,
   gmNotes,
   saveGmNotes,
+  saveGmNotesFrom,
   updateCampaign,
 } from '../../../src/lib/phone/phoneApi.js';
 
@@ -40,6 +41,16 @@ describe('the DM’s notes, on the phone', () => {
     expect(calls[0]?.url).toBe('/api/campaigns/c1/gm/notes');
     expect(calls[0]?.init.method).toBe('PUT');
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ body: '# Mine' });
+  });
+
+  it('saves against the page the edit started from, and says when that page has changed', async () => {
+    expect(await saveGmNotesFrom('c1', '# Mine', 5)).toBe('saved');
+    expect(calls[0]?.url).toBe('/api/campaigns/c1/gm/notes/save');
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ body: '# Mine', base: 5 });
+    next = reply({ error: 'conflict' }, 409);
+    expect(await saveGmNotesFrom('c1', '# Mine', 5)).toBe('changed');
+    next = reply({ error: 'too_large' }, 413);
+    await expect(saveGmNotesFrom('c1', '# Mine', 5)).rejects.toThrow();
   });
 
   it('fetches an attachment with the session cookie, as a blob, and says when it fails', async () => {

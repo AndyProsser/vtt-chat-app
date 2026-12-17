@@ -104,13 +104,29 @@ export function NotesPage({ data, reload }: { data: GmNotesData; reload: () => v
     setSaving(true);
     setError(undefined);
     try {
-      await campaignApi('PUT', 'gm/notes', { body: draft });
+      if (!anyway) await saveChecked();
+      else await campaignApi('PUT', 'gm/notes', { body: draft });
       reload();
       setEditing(false);
     } catch (e) {
+      // Changed on another device (a suggestion accepted on the phone, say): fetch it, and ask.
+      if ((e as { code?: unknown }).code === 'conflict') {
+        reload();
+        return setClash(true);
+      }
       setError(accountErrorMessage(e));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveChecked() {
+    try {
+      await campaignApi('POST', 'gm/notes/save', { body: draft, base: base.updatedAt });
+    } catch (e) {
+      // A server from before 0.9.1 has no such route.
+      if ((e as { code?: unknown }).code !== 'not_found') throw e;
+      await campaignApi('PUT', 'gm/notes', { body: draft });
     }
   }
 

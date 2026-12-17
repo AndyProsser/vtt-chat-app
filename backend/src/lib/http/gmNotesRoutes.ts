@@ -20,6 +20,7 @@ export interface GmNotesRouteDeps {
 export const GM_NOTES_JSON_LIMIT = GM_NOTES_BODY_MAX * 4 + 1024;
 
 const notesBody = z.object({ body: z.string() });
+const notesSave = notesBody.extend({ base: z.number().nullable() });
 const fileQuery = z.object({ name: z.string().max(200).default('attachment') });
 const termBody = z.object({
   term: z.string().max(1000),
@@ -61,6 +62,12 @@ export function gmNotesRoutes(deps: GmNotesRouteDeps): Router {
     const body = notesBody.safeParse(req.body);
     if (!body.success) throw new DomainError('invalid_input', 'the notes must be text');
     res.json(await gm.save(authOf(res).user, campaign(req), body.data.body));
+  });
+
+  router.post('/notes/save', express.json({ limit: GM_NOTES_JSON_LIMIT }), async (req, res) => {
+    const body = notesSave.safeParse(req.body);
+    if (!body.success) throw new DomainError('invalid_input', 'the notes must be text');
+    res.json(await gm.save(authOf(res).user, campaign(req), body.data.body, body.data.base));
   });
 
   // A raw file body (not multipart): the type is decided from the bytes, never from the header.

@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "973b90b7cbb094d7936a6af4fa1a720d9e094691212d2d4777007632d7926f83",
+  "hash": "bae9e6b6b79451543bb1b27ea34a446b732af21433b66d99c18e6e7df8c05fbe",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -146,6 +146,7 @@
       "http/gmNotesRoutes.ts POST /glossary/:termId/approve",
       "http/gmNotesRoutes.ts POST /glossary/:termId/pending",
       "http/gmNotesRoutes.ts POST /notes/files",
+      "http/gmNotesRoutes.ts POST /notes/save",
       "http/gmNotesRoutes.ts PUT /notes",
       "http/handoutRoutes.ts DELETE /:handoutId",
       "http/handoutRoutes.ts DELETE /:handoutId/files/:index",

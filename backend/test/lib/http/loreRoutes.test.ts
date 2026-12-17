@@ -434,6 +434,31 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       expect((await call('GET', root(), dm.token)).body.waiting).toBe(1);
     });
 
+    describe('saving notes that may have changed underneath', () => {
+      const notes = () => `/api/campaigns/${campaign}/gm/notes`;
+      const save = (body: string, base: number | null, token = dm.token) =>
+        call('POST', `${notes()}/save`, token, { body, base });
+
+      it('saves over the page it started from, including no page at all', async () => {
+        const first = await save('one', null);
+        expect(first.status).toBe(200);
+        expect((await save('two', first.body.updatedAt)).status).toBe(200);
+        expect((await call('GET', notes(), dm.token)).body.body).toBe('two');
+      });
+
+      it('refuses when the page has changed since, and leaves it alone', async () => {
+        const first = await save('one', null);
+        await call('PUT', notes(), dm.token, { body: 'accepted on the phone' });
+        expect((await save('mine', first.body.updatedAt)).status).toBe(409);
+        expect((await save('mine', null)).status).toBe(409);
+        expect((await call('GET', notes(), dm.token)).body.body).toBe('accepted on the phone');
+      });
+
+      it('is the DM’s alone', async () => {
+        expect((await save('x', null, alice.token)).status).toBe(403);
+      });
+    });
+
     it('serves the waiting suggestions and takes an answer', async () => {
       const { id: sourceId } = (await paste('x', 'Scribbles')).body.source;
       const id = crypto.randomUUID();

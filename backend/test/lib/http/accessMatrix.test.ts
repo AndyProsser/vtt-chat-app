@@ -144,6 +144,7 @@ const dmRoutes = (c: string): Route[] => [
   ['DELETE', `/api/campaigns/${c}/invites`],
   ['GET', `/api/campaigns/${c}/gm/notes`],
   ['PUT', `/api/campaigns/${c}/gm/notes`, { body: 'x' }],
+  ['POST', `/api/campaigns/${c}/gm/notes/save`, { body: 'x', base: null }],
   ['DELETE', `/api/campaigns/${c}/gm/notes/files/${ID}`],
   ['GET', `/api/campaigns/${c}/gm/notes/files/${ID}`],
   ['GET', `/api/campaigns/${c}/gm/glossary`],

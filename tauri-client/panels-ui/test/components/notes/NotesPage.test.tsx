@@ -124,7 +124,27 @@ describe('NotesPage, while the notes change underneath', () => {
     expect(puts()).toEqual([]);
   });
 
-  it('saves as before when nothing changed underneath', async () => {
+  it('saves against the page the edit started from', async () => {
+    await type('My words.');
+    await click('Save');
+    expect(vi.mocked(campaignApi)).toHaveBeenCalledWith('POST', 'gm/notes/save', {
+      body: 'My words.',
+      base: data.updatedAt,
+    });
+    expect(puts()).toEqual([]);
+  });
+
+  it('asks when the server says the page changed on another device', async () => {
+    vi.mocked(campaignApi).mockRejectedValueOnce({ code: 'conflict', message: 'changed' });
+    await type('My words.');
+    await click('Save');
+    expect(host.textContent).toContain('These notes changed while you were editing');
+    expect(reloads).toBe(1);
+    expect(box().value).toBe('My words.');
+  });
+
+  it('saves the old way on a server too old to check', async () => {
+    vi.mocked(campaignApi).mockRejectedValueOnce({ code: 'not_found', message: 'nope' });
     await type('My words.');
     await click('Save');
     expect(puts()).toEqual([{ body: 'My words.' }]);

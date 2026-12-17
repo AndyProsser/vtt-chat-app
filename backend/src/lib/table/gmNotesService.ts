@@ -102,12 +102,25 @@ export class GmNotesService {
     };
   }
 
-  async save(user: User, campaignId: string, body: string): Promise<{ updatedAt: number }> {
+  /**
+   * `base` is the `updatedAt` the editor started from (null: there was no page). Given, the save is refused if the page
+   * has changed since, say by a suggestion accepted on the DM's phone. Left out, it replaces whatever is there.
+   */
+  async save(
+    user: User,
+    campaignId: string,
+    body: string,
+    base?: number | null,
+  ): Promise<{ updatedAt: number }> {
     await this.requireDm(user, campaignId);
     const text = body.replace(/\r\n?/g, '\n');
     if ([...text].length > GM_NOTES_BODY_MAX)
       throw new DomainError('too_large', 'these notes are too long to save');
-    const updatedAt = this.now();
+    const last = (await this.deps.table.getGmNotes(campaignId))?.updatedAt ?? null;
+    if (base !== undefined && base !== last)
+      throw new DomainError('conflict', 'these notes have changed since you started editing');
+    // Always later than the last save, even within the same millisecond: it is what a later save is checked against.
+    const updatedAt = Math.max(this.now(), (last ?? 0) + 1);
     await this.deps.table.putGmNotes({ campaignId, body: text, updatedAt, updatedBy: user.id });
     void this.indexNotes(campaignId, text);
     return { updatedAt };

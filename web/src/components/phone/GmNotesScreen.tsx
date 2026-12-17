@@ -10,6 +10,7 @@ import {
   gmNoteFile,
   gmNotes,
   saveGmNotes,
+  saveGmNotesFrom,
 } from '../../lib/phone/phoneApi.js';
 import type { GmNoteFileItem } from '../../types/phone.js';
 import { GmNotesView } from './GmNotesView.js';
@@ -24,6 +25,8 @@ export function GmNotesScreen({ campaignId }: { campaignId: string }) {
   const notes = useLoad(() => gmNotes(campaignId), campaignId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
+  const [base, setBase] = useState<number | null>(null);
+  const [clash, setClash] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [picture, setPicture] = useState<{ url: string; title: string }>();
@@ -35,11 +38,16 @@ export function GmNotesScreen({ campaignId }: { campaignId: string }) {
   const fail = (e: unknown, fallback: string) =>
     setError(e instanceof ApiError ? e.message : fallback);
 
-  async function save() {
+  async function save(anyway = false) {
     setBusy(true);
     setError(undefined);
+    setClash(false);
     try {
-      await saveGmNotes(campaignId, draft);
+      if (anyway) await saveGmNotes(campaignId, draft);
+      else if ((await saveGmNotesFrom(campaignId, draft, base)) === 'changed') {
+        notes.reload();
+        return setClash(true);
+      }
       notes.reload();
       setEditing(false);
     } catch (e) {
@@ -123,6 +131,30 @@ export function GmNotesScreen({ campaignId }: { campaignId: string }) {
           rows={16}
           placeholder="Anything: the plot, secrets, who is who. Only you can read it."
         />
+        {clash && (
+          <Callout.Root color="amber" role="alert">
+            <Callout.Text>
+              These notes changed while you were editing, maybe from a suggestion you accepted.
+            </Callout.Text>
+            <Flex gap="2" wrap="wrap">
+              <Button type="button" variant="soft" onClick={() => void save(true)}>
+                Save mine anyway
+              </Button>
+              <Button
+                type="button"
+                variant="soft"
+                color="gray"
+                onClick={() => {
+                  setClash(false);
+                  setBase(notes.data?.updatedAt ?? null);
+                  setDraft(editorStart(notes.data?.body ?? ''));
+                }}
+              >
+                Show the new notes
+              </Button>
+            </Flex>
+          </Callout.Root>
+        )}
         <Flex gap="2">
           <Button size="3" loading={busy} onClick={() => void save()}>
             Save
@@ -143,6 +175,8 @@ export function GmNotesScreen({ campaignId }: { campaignId: string }) {
         error={error}
         onEdit={() => {
           setDraft(editorStart(notes.data?.body ?? ''));
+          setBase(notes.data?.updatedAt ?? null);
+          setClash(false);
           setError(undefined);
           setEditing(true);
         }}
