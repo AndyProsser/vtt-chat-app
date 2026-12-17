@@ -152,6 +152,25 @@ describe('the whole note with Lore Import’s changes laid over it', () => {
     ]);
   });
 
+  it('does not call it an addition when the new text only continues the last word', () => {
+    const view = noteView('## People\nBob', [notesItem('People', 'Bob', 'Bobby is here')]);
+    expect(view.find((s) => s.kind === 'change')).toMatchObject({
+      removed: 'Bob',
+      added: 'Bobby is here',
+    });
+  });
+
+  it('shows two suggestions for one section as two changes after its text, none lost', () => {
+    const view = noteView(page, [
+      notesItem('Places', 'old', 'old\n\nfirst', { id: 'p1' }),
+      notesItem('Places', 'old', 'old\n\nsecond', { id: 'p2' }),
+    ]);
+    expect(view.flatMap((s) => (s.kind === 'change' ? [s.added] : []))).toEqual([
+      'first',
+      'second',
+    ]);
+  });
+
   it('reads back as accepting every suggestion would write', () => {
     const items = [
       notesItem('Places', 'old', 'old\n\nnew'),

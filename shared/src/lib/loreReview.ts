@@ -84,7 +84,10 @@ export function noteView(body: string, items: readonly LoreReviewItem[]): NoteSe
     // Where the section's own text ends, not counting the blank lines before the next heading.
     let end = at.end;
     while (end > at.start + 1 && lines[end - 1]!.trim() === '') end--;
-    const adds = item.after.trim().startsWith(item.before.trim());
+    // An addition continues the section on a new line; text that merely starts the same way is a rewrite.
+    const before = item.before.trim();
+    const after = item.after.trim();
+    const adds = before === '' || after === before || after.startsWith(`${before}\n`);
     // An addition keeps the section's text and goes after it; a rewrite keeps only the heading and drops the rest.
     placed.push({
       start: at.start,
