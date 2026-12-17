@@ -221,14 +221,18 @@ describe('handouts, loot and contradictions', () => {
   const kinds = (t: ReturnType<typeof setup>) => t.store.items.map((i) => i.body);
 
   it('cuts a handout out of the source, word for word', async () => {
-    const t = setup([{ id: 's1', text: 'To whoever finds this: run.' }]);
-    t.answers(async () => 'HANDOUT | A warning | To whoever finds | this: run.');
+    const t = setup([
+      { id: 's1', text: 'To whoever finds this: run, and do not look back at what is behind you.' },
+    ]);
+    t.answers(
+      async () => 'HANDOUT | A warning | To whoever finds | look back at what is behind you.',
+    );
     await t.run();
     expect(kinds(t)).toEqual([
       {
         kind: 'handout',
         title: 'A warning',
-        body: 'To whoever finds this: run.',
+        body: 'To whoever finds this: run, and do not look back at what is behind you.',
         pictureSourceId: null,
       },
     ]);
@@ -236,7 +240,9 @@ describe('handouts, loot and contradictions', () => {
 
   it('drops a handout whose words are not in the source', async () => {
     const t = setup([{ id: 's1', text: 'The harbour is quiet.' }]);
-    t.answers(async () => 'HANDOUT | A warning | To whoever finds | this: run.');
+    t.answers(
+      async () => 'HANDOUT | A warning | To whoever finds | look back at what is behind you.',
+    );
     await t.run();
     expect(kinds(t)).toEqual([]);
   });
@@ -256,7 +262,7 @@ describe('handouts, loot and contradictions', () => {
     '',
     '### HANDOUT 3 — COUNTDOWN TRACKER',
     '',
-    '> **BEATS REMAINING: 6**',
+    '> **BEATS REMAINING: 6.** The mountain groans, and a little more of the roof comes down.',
     '',
     '---',
     '',
@@ -280,7 +286,9 @@ describe('handouts, loot and contradictions', () => {
     const t = setup([{ id: 's1', text: adventure }], 8000);
     t.answers(async () => 'HANDOUT | Tracker | HANDOUT 3 | COUNTDOWN TRACKER');
     await t.run();
-    expect((kinds(t)[0] as { body: string }).body).toBe('> **BEATS REMAINING: 6**');
+    expect((kinds(t)[0] as { body: string }).body).toBe(
+      '> **BEATS REMAINING: 6.** The mountain groans, and a little more of the roof comes down.',
+    );
   });
 
   it('looks for a handout’s words only in the part of the source the model was shown', async () => {
@@ -292,16 +300,18 @@ describe('handouts, loot and contradictions', () => {
       '',
       '---',
       '',
-      'The job is simple: seal the vault.',
+      'The job is simple: go down, find the crown, and seal the vault behind you.',
     ].join('\n');
     const t = setup([{ id: 's1', text }], 40);
     t.answers(async (prompt) =>
-      prompt.includes('seal the vault')
-        ? 'HANDOUT | The offer | The job is | seal the vault.'
+      prompt.includes('seal the vault behind you')
+        ? 'HANDOUT | The offer | The job is | seal the vault behind you.'
         : 'NONE',
     );
     await t.run();
-    expect((kinds(t)[0] as { body: string }).body).toBe('The job is simple: seal the vault.');
+    expect((kinds(t)[0] as { body: string }).body).toBe(
+      'The job is simple: go down, find the crown, and seal the vault behind you.',
+    );
   });
 
   it('drops a handout that is only a heading, and one that another handout already contains', async () => {
@@ -315,6 +325,57 @@ describe('handouts, loot and contradictions', () => {
     );
     await t.run();
     expect(kinds(t)).toHaveLength(1);
+  });
+
+  it('drops a handout that is only a label, not text written for the players', async () => {
+    const t = setup([{ id: 's1', text: '## The Job\n\nThe Job\n\njournal page' }]);
+    t.answers(
+      async () =>
+        'HANDOUT | The Job | The Job | The Job\nHANDOUT | Journal Page | journal page | journal page',
+    );
+    await t.run();
+    expect(kinds(t)).toEqual([]);
+  });
+
+  const secret = [
+    'THE EMBER VAULT — DM TRACKER. COUNTDOWN: 6 [ ] 5 [ ] 4 [ ] 3 [ ] 2 [ ] 1 [ ] COLLAPSE',
+    'Wondrous item, rare (requires attunement). A circlet of blackened iron that hums when held.',
+    'Whisper 4 (if attuned): you hear the crown call your name and you cannot stop listening.',
+    'DM-only: the foreman was never lost, he was taken by the mountain and he is still alive.',
+  ];
+
+  it.each(secret)(
+    'drops a handout that is the DM’s own guidance, an item or a whisper: %s',
+    async (line) => {
+      const t = setup([{ id: 's1', text: line }]);
+      t.answers(
+        async () =>
+          `HANDOUT | Something | ${line.split(' ').slice(0, 3).join(' ')} | ${line.split(' ').slice(-3).join(' ')}`,
+      );
+      await t.run();
+      expect(kinds(t)).toEqual([]);
+    },
+  );
+
+  it('drops a handout that sits under a heading for whispers or the DM only', async () => {
+    const text = [
+      '## DM-only secrets',
+      '',
+      'Your holy symbol has been warm since you entered the mine. Not unpleasantly so, not yet.',
+      '',
+      '## Letters',
+      '',
+      'To whoever finds this: the vault is not empty and the stairs are not safe, so do turn back.',
+    ].join('\n');
+    const t = setup([{ id: 's1', text }], 8000);
+    t.answers(async () =>
+      [
+        'HANDOUT | A warning | Your holy symbol | not yet.',
+        'HANDOUT | A letter | To whoever finds this | do turn back.',
+      ].join('\n'),
+    );
+    await t.run();
+    expect((kinds(t) as { title: string }[]).map((h) => h.title)).toEqual(['A letter']);
   });
 
   it('makes a handout of a picture, titled from its file, without asking the model', async () => {

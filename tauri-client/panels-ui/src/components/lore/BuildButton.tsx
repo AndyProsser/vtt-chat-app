@@ -24,11 +24,9 @@ export function BuildButton({
       {build?.status === 'failed' && (
         <span className="vtt-muted">The last build did not finish. You can try it again.</span>
       )}
-      <div className="vtt-form-row">
-        <Button size="1" disabled={!canBuild(overview)} onClick={onBuild}>
-          Build
-        </Button>
-      </div>
+      <Button size="3" disabled={!canBuild(overview)} onClick={onBuild}>
+        Build
+      </Button>
     </>
   );
 }

@@ -81,7 +81,9 @@ const draw = (waiting = env.items.length) =>
     );
   });
 const buttons = (name: string) =>
-  [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === name);
+  [...document.querySelectorAll('button')].filter(
+    (b) => b.textContent?.trim() === name || b.getAttribute('aria-label') === name,
+  );
 const click = (name: string, n = 0) => act(async () => buttons(name)[n]!.click());
 const open = async () => {
   await draw();

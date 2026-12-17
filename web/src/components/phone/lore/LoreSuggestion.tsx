@@ -53,9 +53,9 @@ export function LoreSuggestion({
           </Text>
         )}
         {quote && (
-          <Text size="2" color="gray" className="lore-quote">
-            {quote}
-          </Text>
+          <div className="lore-quote lore-markdown">
+            <LazyMarkdown text={quote} rich />
+          </div>
         )}
         <Text size="1" color="gray">
           From {from}

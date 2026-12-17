@@ -72,8 +72,14 @@ const escaped = (words: string): string =>
 const HEADING = /^\s{0,3}#{1,6}\s/;
 /** A line of dashes, stars or underscores on its own: the break between one handout and the next. */
 const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
-/** Less than this much once the markdown marks are taken away is a stray label, not a handout. */
-const MIN_HANDOUT_CHARS = 8;
+/** Less than this much once the markdown marks are taken away is a label or a caption, not text to hand over. */
+const MIN_HANDOUT_CHARS = 40;
+/**
+ * Words that say a stretch is the DM's own (a tracker, a checklist, a secret), a stat line, or meant for one character
+ * alone. A handout is text every player may read, so none of these may be in it, in its title, or in a heading above it.
+ */
+const NOT_FOR_PLAYERS =
+  /\bDM[- ]?only\b|\bGM[- ]?only\b|\bDM (tracker|checklist|notes|guidance|advice)\b|\bwhispers?\b|\(individual\)|\[[ x]\]|\battunement\b|\bsecrets?\b|\bstat ?block\b|\bprivate\b|\bread[- ]?aloud only\b/i;
 
 const plain = (s: string): string => s.replace(/[>#*_\s-]/g, '');
 
@@ -100,7 +106,7 @@ function boundaryAfter(text: string, from: number): number {
  * they are not both in it. A handout never runs past the next heading or rule: an overlong cut would take the DM's own
  * notes with it. If `from` is a heading, the handout is what is written under it.
  */
-function cutOut(piece: string, from: string, to: string): string | null {
+function cutOut(piece: string, from: string, to: string): { body: string; start: number } | null {
   const match = new RegExp(escaped(from), 'i').exec(piece);
   if (!match) return null;
   let start = match.index;
@@ -117,7 +123,21 @@ function cutOut(piece: string, from: string, to: string): string | null {
   const stop = end && end.index + end[0].length <= limit ? end.index + end[0].length : limit;
   const body = piece.slice(start, Math.max(stop, start)).trim();
   if (plain(body).length < MIN_HANDOUT_CHARS) return null;
-  return body.length <= MAX_HANDOUT_CHARS ? body : null;
+  return body.length <= MAX_HANDOUT_CHARS ? { body, start } : null;
+}
+
+/** The headings above `at`, nearest first, each one level higher than the one before: the sections it sits inside. */
+function headingsAbove(piece: string, at: number): string[] {
+  const found: string[] = [];
+  let level = 7;
+  for (const line of piece.slice(0, at).split('\n').reverse()) {
+    const mark = /^\s{0,3}(#{1,6})\s/.exec(line)?.[1]?.length;
+    if (mark !== undefined && mark < level) {
+      found.push(line);
+      level = mark;
+    }
+  }
+  return found;
 }
 
 /**
@@ -214,9 +234,18 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
         );
       const cuts: string[] = [];
       for (const h of read.handouts) {
-        const cut = cutOut(h.piece, h.from, h.to);
+        const found = cutOut(h.piece, h.from, h.to);
+        if (!found) continue;
+        const cut = found.body;
+        // Guidance, items and whispers are not handouts, whatever the model called them.
+        if (
+          [h.title, cut, ...headingsAbove(h.piece, found.start)].some((t) =>
+            NOT_FOR_PLAYERS.test(t),
+          )
+        )
+          continue;
         // The same text found twice, or inside another cut, is one handout.
-        if (!cut || cuts.some((c) => c.includes(cut) || cut.includes(c))) continue;
+        if (cuts.some((c) => c.includes(cut) || cut.includes(c))) continue;
         cuts.push(cut);
         add(
           { kind: 'handout', title: h.title.slice(0, 200), body: cut, pictureSourceId: null },

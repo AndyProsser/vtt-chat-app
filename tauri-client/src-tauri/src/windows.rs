@@ -57,6 +57,13 @@ pub const PANELS: &[Panel] = &[
         title: "Recall — VTT Chat",
         size: (640.0, 820.0),
     },
+    // Lore Import: the DM's sources, builds and the suggestions to review. Its own window, like Recall, so the
+    // Notes tab is only notes.
+    Panel {
+        name: "lore",
+        title: "Lore Import — VTT Chat",
+        size: (560.0, 820.0),
+    },
 ];
 
 pub const MAIN_LABEL: &str = "main";

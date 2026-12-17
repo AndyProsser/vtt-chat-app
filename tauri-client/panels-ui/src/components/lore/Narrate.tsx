@@ -1,4 +1,5 @@
 import { Button } from '@radix-ui/themes';
+import { Mic } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAccount } from '../../hooks/useAccount.js';
@@ -70,19 +71,32 @@ export function Narrate({ maxFileBytes, onAdded }: { maxFileBytes: number; onAdd
     });
 
   const problem = error ?? state?.error;
+  const recordingNow = phase === 'recording';
   return (
-    <div className="vtt-lore-add">
-      {phase === 'recording' ? (
+    <div className="vtt-lore-record" data-state={phase}>
+      <div className="vtt-lore-rings">
+        <span />
+        <span />
+        <span />
+        <button
+          type="button"
+          className="vtt-lore-mic"
+          aria-label={recordingNow ? 'Stop' : 'Record'}
+          disabled={busy || phase === 'ready'}
+          onClick={() =>
+            void run(recordingNow ? narrationStop : () => narrationStart(maxFileBytes))
+          }
+        >
+          {recordingNow ? <span className="vtt-lore-stop" /> : <Mic size={36} />}
+        </button>
+      </div>
+      {recordingNow ? (
         <>
-          <div className="vtt-form-row">
-            <span role="timer">Recording {clock(state?.elapsedMs ?? 0)}</span>
-            <meter min={0} max={1} value={state?.level ?? 0} aria-label="Microphone level" />
-          </div>
-          <div className="vtt-form-row">
-            <Button size="1" color="red" loading={busy} onClick={() => void run(narrationStop)}>
-              Stop
-            </Button>
-          </div>
+          <span className="vtt-lore-clock" role="timer">
+            {clock(state?.elapsedMs ?? 0)}
+          </span>
+          <meter min={0} max={1} value={state?.level ?? 0} aria-label="Microphone level" />
+          <span className="vtt-muted">Recording. Click to stop.</span>
         </>
       ) : phase === 'ready' ? (
         <>
@@ -90,11 +104,11 @@ export function Narrate({ maxFileBytes, onAdded }: { maxFileBytes: number; onAdd
             Narration of {clock(state?.elapsedMs ?? 0)}, not added yet.
           </span>
           <div className="vtt-form-row">
-            <Button size="1" loading={busy} onClick={() => void add()}>
+            <Button size="2" loading={busy} onClick={() => void add()}>
               {error ? 'Try again' : 'Add'}
             </Button>
             <Button
-              size="1"
+              size="2"
               variant="soft"
               color="gray"
               disabled={busy}
@@ -105,17 +119,7 @@ export function Narrate({ maxFileBytes, onAdded }: { maxFileBytes: number; onAdd
           </div>
         </>
       ) : (
-        <div className="vtt-form-row">
-          <Button
-            size="1"
-            variant="soft"
-            loading={busy}
-            onClick={() => void run(() => narrationStart(maxFileBytes))}
-          >
-            Record
-          </Button>
-          <span className="vtt-muted">Talk about your world.</span>
-        </div>
+        <span className="vtt-muted">Click to record. Talk about your world.</span>
       )}
       {problem && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>

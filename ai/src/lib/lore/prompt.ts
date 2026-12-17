@@ -42,7 +42,7 @@ LOOT | name of the thing | what the material says about it, or - | how many
 A section is one of: ${LORE_SECTIONS.join(', ')}.
 A kind is one of: person, creature, place, group, item, quest, thread, spell, other.
 Write an ENTRY for each named person, place, group, creature or item.
-Write a HANDOUT only for text written to be handed or read to the players exactly as it stands: a letter, a poster, a riddle, a note one character passes to another. Never write one for the Dungeon Master's own instructions, advice, checklists, tables, stat blocks, scene descriptions or whispers, or for anything marked DM-only or secret. Copy the first and the last few words of a handout exactly as the material has them.
+Write a HANDOUT only for text written to be handed or read to the players exactly as it stands: a letter, a poster, a riddle, a note one character passes to another. Never write one for the Dungeon Master's own instructions, advice, trackers, checklists, tables, stat blocks, magic items, scene descriptions or glossaries, for a whisper or anything meant for one character or one kind of character, or for anything marked DM-only or secret. A title or a label on its own is not a handout. When unsure, do not write one. Copy the first and the last few words of a handout exactly as the material has them.
 Write a LOOT only for treasure or gear the players could be given.
 If the material has nothing to sort, answer NONE.
 

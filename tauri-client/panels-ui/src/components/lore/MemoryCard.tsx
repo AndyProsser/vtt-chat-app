@@ -1,6 +1,8 @@
 import { Button } from '@radix-ui/themes';
 import type { LoreReviewItem } from '@vtt-chat-app/shared';
 
+import { NotesMarkdown } from '../notes/NotesMarkdown.js';
+
 type Item = Extract<LoreReviewItem, { kind: 'memory' }>;
 
 /** A person, place or thing the build was not sure of: new to the DM's memory, or a change to something in it. */
@@ -26,7 +28,11 @@ export function MemoryCard({
       {item.aliases.length > 0 && (
         <span className="vtt-muted">Also called {item.aliases.join(', ')}</span>
       )}
-      {item.excerpt && <blockquote className="vtt-lore-quote">{item.excerpt}</blockquote>}
+      {item.excerpt && (
+        <blockquote className="vtt-lore-quote">
+          <NotesMarkdown text={item.excerpt} />
+        </blockquote>
+      )}
       <div className="vtt-form-row">
         <Button size="1" onClick={onAccept}>
           Accept

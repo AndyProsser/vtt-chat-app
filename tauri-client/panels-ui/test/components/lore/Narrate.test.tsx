@@ -66,7 +66,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 const button = (name: string) =>
-  [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === name);
+  [...host.querySelectorAll('button')].find(
+    (b) => b.textContent?.trim() === name || b.getAttribute('aria-label') === name,
+  );
 const click = (name: string) => act(async () => button(name)!.click());
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 

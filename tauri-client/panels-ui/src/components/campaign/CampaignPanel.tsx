@@ -16,7 +16,7 @@ import { useTableStore } from '../../lib/tableStore.js';
 import type { GlossaryTerm, GmNotesData } from '../../types/index.js';
 import { HeaderActions } from '../HeaderActions.js';
 import { GlossaryTab } from '../notes/GlossaryTab.js';
-import { SourcesTray } from '../lore/SourcesTray.js';
+import { LoreButton } from '../lore/LoreButton.js';
 import { NotesPage } from '../notes/NotesPage.js';
 import { CharacterSection } from '../settings/CharacterSection.js';
 import { SessionsSection } from '../settings/SessionsSection.js';
@@ -31,12 +31,7 @@ function NotesTab() {
     <div className="vtt-settings-page vtt-notes-page">
       {notes.error && <span className="vtt-composer-error">{notes.error}</span>}
       {!notes.data && !notes.error && <span className="vtt-muted">Loading…</span>}
-      {notes.data && (
-        <div className="vtt-notes-with-lore">
-          <NotesPage data={notes.data} reload={notes.reload} />
-          <SourcesTray onNotesChanged={notes.reload} maxFileBytes={notes.data.maxFileBytes} />
-        </div>
-      )}
+      {notes.data && <NotesPage data={notes.data} reload={notes.reload} />}
     </div>
   );
 }
@@ -73,6 +68,7 @@ export function CampaignPanel({ embedded = false }: { embedded?: boolean }) {
         // In a drop-down the button moves up beside pop-out; in its own window it sits at the top right.
         <div className="vtt-window-actions">
           <HeaderActions>
+            <LoreButton />
             <RecallButton />
           </HeaderActions>
         </div>

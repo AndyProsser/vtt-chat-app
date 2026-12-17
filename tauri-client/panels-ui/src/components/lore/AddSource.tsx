@@ -87,11 +87,17 @@ export function AddSource({ onAdded }: { onAdded: () => void }) {
           </div>
         </form>
       ) : (
-        <div className="vtt-form-row">
-          <Button size="1" variant="soft" loading={busy} onClick={() => input.current?.click()}>
+        <div className="vtt-lore-add-row">
+          <Button
+            size="2"
+            variant="soft"
+            color="gray"
+            loading={busy}
+            onClick={() => input.current?.click()}
+          >
             Add files
           </Button>
-          <Button size="1" variant="soft" onClick={() => setPasting(true)}>
+          <Button size="2" variant="soft" color="gray" onClick={() => setPasting(true)}>
             Paste text
           </Button>
         </div>

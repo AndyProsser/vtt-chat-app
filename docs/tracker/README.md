@@ -30,6 +30,7 @@ Each is a section of the roadmap (written when the work was organised in numbere
 | [0.6.3-TO-0.7.1-ROADMAP-DETAIL.md](0.6.3-TO-0.7.1-ROADMAP-DETAIL.md)               | The roadmap's long notes for quality validation, the 0.6.3 to 0.6.7 polish and protocol 5, and the original wording of the stages still to do (cut from the roadmap 2026-12-03) |
 | [0.7-PROTOCOL-5.md](0.7-PROTOCOL-5.md)                                             | Protocol 5: 0.7.0 to 0.7.2, closed 2026-12-04, and the 0.7.x patch list that was dropped                                                                                        |
 | [0.8-PROTOCOL-6.md](0.8-PROTOCOL-6.md)                                             | Protocol 6: 0.8.0 to 0.8.5, closed 2026-12-15: Recall, campaign memory, the memory stress test, titles and the faster search model                                              |
+| [0.9.1-LORE-IMPORT.md](0.9.1-LORE-IMPORT.md)                                       | Lore Import (0.9.1): what it is, how it works, what was built, decisions, and what is not yet verified                                                                          |
 
 ## Completed plans and specs
 

@@ -9,6 +9,7 @@ import { MainWindow } from './MainWindow.js';
 import { SessionWindow } from './SessionWindow.js';
 import { SettingsWindow } from './SettingsWindow.js';
 import { SoundboardPanel } from './soundboard/SoundboardPanel.js';
+import { LorePanel } from './lore/LorePanel.js';
 import { RecallPanel } from './recall/RecallPanel.js';
 
 export function PanelRoot() {
@@ -55,6 +56,12 @@ export function PanelRoot() {
       return (
         <div className="vtt-settings vtt-panel-pad">
           <RecallPanel />
+        </div>
+      );
+    case 'lore':
+      return (
+        <div className="vtt-settings vtt-panel-pad">
+          <LorePanel />
         </div>
       );
     default:

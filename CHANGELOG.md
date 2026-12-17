@@ -40,9 +40,10 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
 - **A server can have the AI without recording.** `get.sh --ai` (or `--ai-remote` for models on another machine) runs
   Lore Import and search by meaning with no recording and no recording container. Existing installs keep the shape they have.
 
-- **Lore Import (DM).** Campaign → Notes has a new list beside your notes: add text or Markdown files, or paste what
+- **Lore Import (DM).** A **Lore Import** button in the Campaign window's header (beside Recall) opens its own window,
+  laid out like the phone's: a big record button, Add files and Paste text, your sources, and Build at the bottom. Add text or Markdown files, or paste what
   you already have (also Word files, PDFs, pictures, and voice memos, which are transcribed and their audio then
-  deleted), or press **Record** and talk, and press **Build**. The server's AI reads it, adds the people and places it is sure of to your
+  deleted), or press the microphone and talk, and press **Build**. The server's AI reads it, adds the people and places it is sure of to your
   memory (hidden from players) and leaves the rest as suggestions to accept or skip. You get a notification when it is
   done. A letter or poster in your material is offered as a handout draft, a picture as a picture handout, treasure as
   prepared loot, and where two sources disagree you are asked which is right. Nothing reaches a player until you share
@@ -64,6 +65,9 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
 
 ### Fixed
 
+- **Far fewer false handout suggestions.** Lore Import no longer offers a handout that is only a title, a DM tracker or
+  checklist, a magic item's stat line, a whisper for one character, or anything under a DM-only or whisper heading.
+  Quoted words on a memory suggestion now show as Markdown on the desktop and the phone, not as raw `*` and `>` marks.
 - **Lore handouts were far too greedy.** A suggested handout could run on past the end of the real handout and take
   the DM's own notes and secrets with it, and headings and tables of the adventure were suggested as handouts. A
   handout now stops at the next heading or rule, is found only in the part of the source the model was shown, and a

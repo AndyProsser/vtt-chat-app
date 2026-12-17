@@ -1,8 +1,10 @@
 import { Button, Dialog } from '@radix-ui/themes';
 import type { LoreAnswer, LoreReviewItem } from '@vtt-chat-app/shared';
+import { ListChecks } from 'lucide-react';
 import { useState } from 'react';
 
 import { useLoreReview } from '../../hooks/useLoreReview.js';
+import { ToolButton } from '../ToolButton.js';
 import { ContradictionCard } from './ContradictionCard.js';
 import { HandoutCard } from './HandoutCard.js';
 import { LootCard } from './LootCard.js';
@@ -88,9 +90,12 @@ export function ReviewList({ waiting, onChanged, onBuildAgain }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger>
-        <Button size="1" variant="soft">
-          {waiting === 1 ? '1 suggested change' : `${waiting} suggested changes`}
-        </Button>
+        <ToolButton
+          label={waiting === 1 ? '1 suggested change' : `${waiting} suggested changes`}
+          badge={waiting}
+        >
+          <ListChecks size={14} />
+        </ToolButton>
       </Dialog.Trigger>
       <Dialog.Content size="2" maxWidth="560px">
         <Dialog.Title size="3">Suggested changes</Dialog.Title>

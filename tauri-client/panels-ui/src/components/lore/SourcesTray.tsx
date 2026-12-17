@@ -32,41 +32,52 @@ function Tray({ onNotesChanged, maxFileBytes }: Required<Props>) {
   const problem = removeError ?? error;
   return (
     <aside className="vtt-lore" aria-label="Lore Import">
-      <b className="vtt-head">Lore Import</b>
-      <span className="vtt-muted">
-        Bring in what you already have. Build sorts it into your notes and memory, and asks before
-        changing anything.
-      </span>
-      {overview?.sources.map((s) => (
-        <SourceRow
-          key={s.id}
-          source={s}
-          onRemove={() => void remove(s.id)}
-          onReadAgain={() => void readAgain(s.id)}
-          onChanged={reload}
-        />
-      ))}
-      <BuildsList archive={archive} onChanged={reload} />
-      {overview && (
-        <ReviewList
-          waiting={overview.waiting}
-          onChanged={() => {
-            reload();
-            onNotesChanged();
-          }}
-          onBuildAgain={() => void build()}
-        />
-      )}
-      <AddSource onAdded={reload} />
-      <Narrate maxFileBytes={maxFileBytes} onAdded={reload} />
-      {overview && overview.sources.length > 0 && (
-        <BuildButton overview={overview} onBuild={() => void build()} />
-      )}
-      {problem && (
-        <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
-          {problem}
-        </div>
-      )}
+      <header className="vtt-lore-head">
+        <b className="vtt-head">Lore Import</b>
+        <span className="vtt-lore-head-actions">
+          <BuildsList archive={archive} onChanged={reload} />
+          {overview && (
+            <ReviewList
+              waiting={overview.waiting}
+              onChanged={() => {
+                reload();
+                onNotesChanged();
+              }}
+              onBuildAgain={() => void build()}
+            />
+          )}
+        </span>
+      </header>
+      <div className="vtt-lore-top">
+        <Narrate maxFileBytes={maxFileBytes} onAdded={reload} />
+        <AddSource onAdded={reload} />
+      </div>
+      <div className="vtt-lore-list">
+        {overview?.sources.length === 0 && (
+          <span className="vtt-muted">
+            Add what you already have, then press Build. Nothing changes until you accept it.
+          </span>
+        )}
+        {overview?.sources.map((s) => (
+          <SourceRow
+            key={s.id}
+            source={s}
+            onRemove={() => void remove(s.id)}
+            onReadAgain={() => void readAgain(s.id)}
+            onChanged={reload}
+          />
+        ))}
+      </div>
+      <div className="vtt-lore-bottom">
+        {problem && (
+          <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
+            {problem}
+          </div>
+        )}
+        {overview && overview.sources.length > 0 && (
+          <BuildButton overview={overview} onBuild={() => void build()} />
+        )}
+      </div>
     </aside>
   );
 }

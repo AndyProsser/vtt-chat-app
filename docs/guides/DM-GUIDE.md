@@ -31,7 +31,7 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 
 ## Lore Import: bring in what you already have
 
-On a server with the AI switched on, **Campaign → Notes** has a **Lore Import** list beside your page.
+On a server with the AI switched on, the **Campaign** window has a **Lore Import** button in its header, beside Recall. It opens Lore Import in a window of its own, so Notes stays just your notes.
 
 1. **Add your material**, in any order and as messy as it is: paste text, or add text, Markdown, Word, PDF and picture
    files. For talking instead of typing, add a voice memo or press **Record** (leave voice or mute first). A recording
