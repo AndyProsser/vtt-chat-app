@@ -16,9 +16,9 @@ export function campaignMenu(role: 'dm' | 'player', pending: number, ai = false)
   if (role === 'player') return [...entries, { id: 'characters', label: 'Characters' }];
   return [
     ...entries,
+    ...(ai ? [{ id: 'lore' as const, label: 'Lore import' }] : []),
     { id: 'requests', label: 'Invites & Requests', ...(pending > 0 ? { badge: pending } : {}) },
     { id: 'welcome', label: 'Welcome' },
     { id: 'notes', label: 'Notes' },
-    ...(ai ? [{ id: 'lore' as const, label: 'Lore import' }] : []),
   ];
 }

@@ -20,6 +20,16 @@ describe('the phone menu’s campaign section', () => {
     expect(campaignMenu('player', 0, true).map((e) => e.label)).not.toContain('Lore import');
   });
 
+  it('puts Lore import straight under Campaign', () => {
+    expect(campaignMenu('dm', 0, true).map((e) => e.label)).toEqual([
+      'Campaign',
+      'Lore import',
+      'Invites & Requests',
+      'Welcome',
+      'Notes',
+    ]);
+  });
+
   it('badges Invites & Requests only while requests are waiting', () => {
     const find = (n: number) => campaignMenu('dm', n).find((e) => e.id === 'requests');
     expect(find(0)?.badge).toBeUndefined();
