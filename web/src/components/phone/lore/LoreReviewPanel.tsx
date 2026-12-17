@@ -1,13 +1,20 @@
 import { Button, Callout, Flex, Text } from '@radix-ui/themes';
-import type { LoreAnswer, LoreReviewItem } from '@vtt-chat-app/shared';
+import {
+  LORE_STAGES,
+  loreStages,
+  type LoreAnswer,
+  type LoreReviewItem,
+  type LoreStage,
+} from '@vtt-chat-app/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '../../../lib/api.js';
 import { answerLore, loreReviewItems } from '../../../lib/phone/lore.js';
+import { LORE_STAGE_LABELS, LoreStepper } from './LoreStepper.js';
 import { LoreSuggestion } from './LoreSuggestion.js';
 
 /**
- * The suggestions a build left, one at a time. Each answer is saved as it is tapped, so the DM can stop after any
+ * The suggestions a build left, a stage at a time (notes, memory, handouts, loot), one at a time within it. Each answer is saved as it is tapped, so the DM can stop after any
  * number of them and carry on here or on another device.
  */
 export function LoreReviewPanel({
@@ -34,7 +41,12 @@ export function LoreReviewPanel({
   );
   useEffect(() => void load(), [load, rev]);
 
-  const item = items?.[0];
+  const [wanted, setWanted] = useState<LoreStage>('notes');
+  const stages = loreStages(items ?? []);
+  // The stage asked for, or the next one with something waiting when it has emptied.
+  const shown =
+    stages.find((s) => LORE_STAGES.indexOf(s.stage) >= LORE_STAGES.indexOf(wanted)) ?? stages[0];
+  const item = shown?.items[0];
   const stale = item?.kind === 'notes' && item.outOfDate;
 
   const answer = useCallback(
@@ -72,7 +84,7 @@ export function LoreReviewPanel({
       const target = e.target as Element;
       if (target.closest?.('input, textarea, select, button, a, [contenteditable]')) return;
       if (e.key === 'Enter') void answer('accept');
-      else if (e.key === 's' || e.key === 'S') void answer('skip');
+      else if (e.key === 'd' || e.key === 'D') void answer('skip');
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -88,14 +100,19 @@ export function LoreReviewPanel({
     );
   return (
     <Flex direction="column" gap="3" className="lore-review">
+      <LoreStepper
+        stages={stages.map((s) => ({ stage: s.stage, count: s.items.length }))}
+        current={shown!.stage}
+        onSelect={setWanted}
+      />
       <Text size="2" color="gray" align="center" role="status">
-        {items.length} left
+        {shown!.items.length} left in {LORE_STAGE_LABELS[shown!.stage]}
       </Text>
       <LoreSuggestion item={item} pick={pick} onPick={setPick} />
       {stale && (
         <Callout.Root color="amber">
           <Callout.Text>
-            You've changed that section since this was suggested. Skip it, or Build again.
+            You've changed that section since this was suggested. Decline it, or Build again.
           </Callout.Text>
         </Callout.Root>
       )}
@@ -106,7 +123,7 @@ export function LoreReviewPanel({
       )}
       <Flex gap="2" className="lore-answers">
         <Button size="4" variant="soft" color="gray" onClick={() => void answer('skip')}>
-          Skip
+          Decline
         </Button>
         {!stale && (
           <Button size="4" onClick={() => void answer('accept')}>

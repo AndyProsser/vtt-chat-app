@@ -38,6 +38,28 @@ const clash: LoreReviewItem = {
   outOfDate: false,
 };
 
+const lootItem: LoreReviewItem = {
+  id: 'l1',
+  kind: 'loot',
+  name: 'Brass lantern',
+  description: '',
+  quantity: 1,
+  sources: from,
+  outOfDate: false,
+};
+const memoryItem: LoreReviewItem = {
+  id: 'm1',
+  kind: 'memory',
+  entryId: null,
+  name: 'Ma Tide',
+  entryKind: 'person',
+  aliases: [],
+  gist: 'runs the harbour',
+  excerpt: '',
+  sources: from,
+  outOfDate: false,
+};
+
 let items: LoreReviewItem[];
 let answers: { url: string; body: unknown }[];
 let answerStatus: number;
@@ -118,9 +140,10 @@ describe('reviewing suggestions one at a time', () => {
     expect(host.textContent).not.toContain('**');
   });
 
-  it('skips', async () => {
+  it('declines, which sends the skip answer', async () => {
     await draw();
-    await click('Skip');
+    expect([...host.querySelectorAll('button')].map((b) => b.textContent)).not.toContain('Skip');
+    await click('Decline');
     expect(answers[0]?.body).toEqual({ answer: 'skip' });
   });
 
@@ -141,16 +164,17 @@ describe('reviewing suggestions one at a time', () => {
     items = [{ ...note, outOfDate: true }];
     await draw();
     expect(host.textContent).toContain('changed that section');
+    expect(host.textContent).toContain('Decline it');
     expect([...host.querySelectorAll('button')].map((b) => b.textContent?.trim())).not.toContain(
       'Accept',
     );
   });
 
-  it('accepts with Enter and skips with S', async () => {
+  it('accepts with Enter and declines with D', async () => {
     await draw();
     await key('Enter');
     expect(answers[0]?.body).toEqual({ answer: 'accept' });
-    await key('s');
+    await key('d');
     expect(answers[1]?.body).toEqual({ answer: 'skip' });
   });
 
@@ -166,5 +190,41 @@ describe('reviewing suggestions one at a time', () => {
     items = [];
     await draw();
     expect(host.textContent).toContain('Nothing to review');
+  });
+});
+
+describe('the review stages on the phone', () => {
+  const tabs = () => [...host.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const tab = (name: string) => tabs().find((t) => t.textContent?.startsWith(name))!;
+
+  it('has a pill for each stage with suggestions, and counts what is left in it', async () => {
+    items = [note, clash, memoryItem, lootItem];
+    await draw();
+    expect(tabs().map((t) => t.textContent)).toEqual(['Notes2', 'Memory1', 'Loot1']);
+    expect(host.textContent).toContain('2 left in Notes');
+  });
+
+  it('starts on the first stage that has suggestions', async () => {
+    items = [lootItem, memoryItem];
+    await draw();
+    expect(tab('Memory').getAttribute('aria-selected')).toBe('true');
+    expect(host.textContent).toContain('Ma Tide');
+    expect(host.textContent).not.toContain('Brass lantern');
+  });
+
+  it('shows the suggestions of the stage that is tapped', async () => {
+    items = [note, lootItem];
+    await draw();
+    await act(async () => tab('Loot').click());
+    expect(host.textContent).toContain('Brass lantern');
+    expect(host.textContent).not.toContain('The harbour is closed.');
+  });
+
+  it('moves on to the next stage when the one it is on has nothing left', async () => {
+    items = [memoryItem, lootItem];
+    await draw();
+    await click('Accept');
+    expect(tab('Loot').getAttribute('aria-selected')).toBe('true');
+    expect(host.textContent).toContain('Brass lantern');
   });
 });
