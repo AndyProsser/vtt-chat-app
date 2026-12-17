@@ -25,11 +25,19 @@ const POLL_MS = 4000;
  * Lore Import in the web app (the DM's alone). On a phone: sources and Build, with the review a tap away. In a wide
  * window: the same, with the review beside it.
  */
-export function LoreScreen({ campaignId }: { campaignId: string }) {
+export function LoreScreen({
+  campaignId,
+  reviewing,
+  onReview,
+}: {
+  campaignId: string;
+  /** On a phone the review is a page of its own. The caller holds this, so its Back button leads out of it. */
+  reviewing: boolean;
+  onReview: () => void;
+}) {
   const narrow = useNarrow(899);
   const [data, setData] = useState<LoreOverview>();
   const [error, setError] = useState<string>();
-  const [reviewing, setReviewing] = useState(false);
   const [pasting, setPasting] = useState<string>();
   const [added, setAdded] = useState<{ id: string; what: string }>();
   const [uploading, setUploading] = useState(0);
@@ -45,7 +53,8 @@ export function LoreScreen({ campaignId }: { campaignId: string }) {
       ),
     [campaignId],
   );
-  useEffect(() => void load(), [load]);
+  // Also on coming back from the review, which changes how many are waiting.
+  useEffect(() => void load(), [load, reviewing]);
 
   const building = data?.build?.status === 'queued' || data?.build?.status === 'running';
   const working = building || data?.sources.some((s) => s.status === 'reading');
@@ -126,23 +135,7 @@ export function LoreScreen({ campaignId }: { campaignId: string }) {
   // A finished build or an answered suggestion changes what there is to review.
   const reviewRev = data?.build?.status === 'done' ? waiting : -1;
 
-  if (narrow && reviewing)
-    return (
-      <Flex direction="column" gap="3">
-        <Button
-          variant="soft"
-          color="gray"
-          style={{ alignSelf: 'flex-start' }}
-          onClick={() => {
-            setReviewing(false);
-            void load();
-          }}
-        >
-          Back to sources
-        </Button>
-        <LoreReviewPanel campaignId={campaignId} rev={reviewRev} />
-      </Flex>
-    );
+  if (narrow && reviewing) return <LoreReviewPanel campaignId={campaignId} rev={reviewRev} />;
 
   const action = buildLabel(data?.sources ?? [], data?.build ?? null);
   return (
@@ -236,7 +229,7 @@ export function LoreScreen({ campaignId }: { campaignId: string }) {
           </Text>
         )}
         {narrow && waiting > 0 && (
-          <Button size="3" variant="soft" onClick={() => setReviewing(true)}>
+          <Button size="3" variant="soft" onClick={onReview}>
             Review {waiting} suggestion{waiting === 1 ? '' : 's'}
           </Button>
         )}

@@ -240,6 +240,10 @@ function Shell({
   }, [isDm]);
   const pending = usePhoneStore((s) => s.joinPending.length);
   const [screen, setScreen] = useState<'switch' | 'notifications' | MenuScreen>();
+  const [reviewing, setReviewing] = useState(false);
+  useEffect(() => {
+    if (screen !== 'lore') setReviewing(false);
+  }, [screen]);
   const activity = usePhoneStore((s) => s.activity);
   const level = usePhoneStore((s) => s.level);
   const elsewhere = totalShown(activity, level, campaignId ?? null);
@@ -455,8 +459,15 @@ function Shell({
             </SubScreen>
           )}
           {screen === 'lore' && isDm && (
-            <SubScreen title="Lore import" onBack={() => setScreen(undefined)}>
-              <LoreScreen campaignId={campaignId} />
+            <SubScreen
+              title="Lore import"
+              onBack={() => (reviewing ? setReviewing(false) : setScreen(undefined))}
+            >
+              <LoreScreen
+                campaignId={campaignId}
+                reviewing={reviewing}
+                onReview={() => setReviewing(true)}
+              />
             </SubScreen>
           )}
           {screen === 'welcome' && isDm && (
