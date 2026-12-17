@@ -10,6 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **Stream Deck buttons for your status.** `--action toggle-away` switches between Online and Away (nothing when you are
+  Offline), and `--action toggle-offline` joins voice from Offline or leaves it from Online or Away. Both do what the
+  tray's Status menu does, so the microphone reopens on return from Away and a failed join goes back to Offline. Neither
+  opens the main window.
+- **A Stream Deck button for the chat.** `--action open-chat` brings the main window forward, opening it if it is closed
+  or hidden. It is the one deck action that opens the main window.
+
 ### Fixed
 
 - **A GPU Whisper that fails to load its model is tried again.** The idle-start front for a Whisper on a GPU machine

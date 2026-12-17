@@ -157,7 +157,7 @@ a mute key that works while another app has focus). The app has to be running al
 | `vtt-chat-app --status`             | Prints the app's state, for a button that shows it                  |
 
 There are more for a deck. A button that does not apply does nothing, such as a player pressing a DM's button, and none
-of them opens the main window:
+of them opens the main window except `open-chat`:
 
 | `--action`               | Who      | What it does                                                                  |
 | ------------------------ | -------- | ----------------------------------------------------------------------------- |
@@ -167,6 +167,9 @@ of them opens the main window:
 | `stop-sounds`            | DM       | Stops sounds, scenes and your voice effect for the table, like `/sounds stop` |
 | `toggle-handouts`        | Everyone | Opens or closes the handouts                                                  |
 | `toggle-loot`            | Everyone | Opens or closes the party inventory                                           |
+| `toggle-away`            | Everyone | Online becomes Away and Away becomes Online; nothing when Offline             |
+| `toggle-offline`         | Everyone | Offline joins voice (Online); Online or Away leaves voice (Offline)           |
+| `open-chat`              | Everyone | Brings the main window forward on the chat, opening it if closed              |
 
 `--status` answers at once with one line of JSON:
 

@@ -72,6 +72,7 @@ pub const MAIN_LABEL: &str = "main";
 /// chat, mute, record state); the panels above are for occasional tasks only.
 pub fn open_main(app: &AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(MAIN_LABEL) {
+        let _ = window.unminimize();
         window.show().map_err(|e| e.to_string())?;
         window.set_focus().map_err(|e| e.to_string())?;
         return Ok(());

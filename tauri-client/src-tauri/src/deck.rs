@@ -1,10 +1,11 @@
-//! The Stream Deck actions that are not hotkeys (0.9.1): recording, sounds and two panels. [`plan`] decides what a
+//! The Stream Deck actions that are not hotkeys (0.9.1): recording, sounds and two panels; and (0.9.2) the status. [`plan`] decides what a
 //! press does from what the app knows, and [`run`] does it. A press that does not apply (a player pressing Record,
-//! Pause with nothing recording) does nothing. None of them opens the main window.
+//! Pause with nothing recording) does nothing. None of them opens the main window except `open-chat`, whose job it is.
 
 use tauri::{AppHandle, Manager};
 
 use crate::recording::Indicator;
+use crate::status::Status;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeckAction {
@@ -14,15 +15,21 @@ pub enum DeckAction {
     StopSounds,
     ToggleHandouts,
     ToggleLoot,
+    ToggleAway,
+    ToggleOffline,
+    OpenChat,
 }
 
-pub const ALL: [DeckAction; 6] = [
+pub const ALL: [DeckAction; 9] = [
     DeckAction::ToggleRecordingPause,
     DeckAction::ToggleRecording,
     DeckAction::ToggleSoundboard,
     DeckAction::StopSounds,
     DeckAction::ToggleHandouts,
     DeckAction::ToggleLoot,
+    DeckAction::ToggleAway,
+    DeckAction::ToggleOffline,
+    DeckAction::OpenChat,
 ];
 
 impl DeckAction {
@@ -34,6 +41,9 @@ impl DeckAction {
             Self::StopSounds => "stop-sounds",
             Self::ToggleHandouts => "toggle-handouts",
             Self::ToggleLoot => "toggle-loot",
+            Self::ToggleAway => "toggle-away",
+            Self::ToggleOffline => "toggle-offline",
+            Self::OpenChat => "open-chat",
         }
     }
 
@@ -49,6 +59,7 @@ pub struct Ctx {
     pub dm: bool,
     pub in_voice: bool,
     pub indicator: Indicator,
+    pub status: Status,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -59,9 +70,31 @@ pub enum Step {
     /// Open this panel window, or close it if it is open.
     Panel(&'static str),
     StopSounds,
+    /// Move to this status, exactly as the tray's Status submenu does.
+    SetStatus(Status),
+    /// Bring the main window (the chat) forward, creating it if it is closed. The one deck action that does.
+    OpenChat,
 }
 
 pub fn plan(action: DeckAction, ctx: Ctx) -> Step {
+    match (action, ctx.status) {
+        (DeckAction::OpenChat, _) => return Step::OpenChat,
+        // Away is a state of being in voice: nothing to toggle when Offline.
+        (DeckAction::ToggleAway, Status::Online) if ctx.connected => {
+            return Step::SetStatus(Status::Away)
+        }
+        (DeckAction::ToggleAway, Status::Away) if ctx.connected => {
+            return Step::SetStatus(Status::Online)
+        }
+        (DeckAction::ToggleAway, _) => return Step::Nothing,
+        // Hanging up works from anywhere; joining needs the table connection, as in the tray.
+        (DeckAction::ToggleOffline, Status::Offline) if ctx.connected => {
+            return Step::SetStatus(Status::Online)
+        }
+        (DeckAction::ToggleOffline, Status::Offline) => return Step::Nothing,
+        (DeckAction::ToggleOffline, _) => return Step::SetStatus(Status::Offline),
+        _ => {}
+    }
     if !ctx.connected {
         return Step::Nothing;
     }
@@ -78,6 +111,9 @@ pub fn plan(action: DeckAction, ctx: Ctx) -> Step {
         (DeckAction::ToggleRecording, Indicator::None) if ctx.in_voice => Step::Record("start"),
         (DeckAction::ToggleRecording, Indicator::None) => Step::Nothing,
         (DeckAction::ToggleRecording, _) => Step::Record("stop"),
+        (DeckAction::ToggleAway | DeckAction::ToggleOffline | DeckAction::OpenChat, _) => {
+            Step::Nothing
+        }
     }
 }
 
@@ -97,9 +133,20 @@ pub fn run(app: &AppHandle, action: DeckAction) {
         dm: crate::soundboard::is_dm(app),
         in_voice,
         indicator,
+        status: crate::status_commands::current(app),
     };
     match plan(action, ctx) {
         Step::Nothing => {}
+        Step::SetStatus(target) => crate::status_commands::apply_from_menu(app, target),
+        Step::OpenChat => {
+            // Off the event loop, like the panels: building a window in a handler can deadlock on Windows.
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(err) = crate::windows::open_main(&app) {
+                    eprintln!("[src-tauri] could not open the main window: {err}");
+                }
+            });
+        }
         Step::Record(what) => crate::table_watch::record(app, what),
         Step::Panel(name) => {
             // Off the event loop: building a webview window inside a handler can deadlock on Windows.
