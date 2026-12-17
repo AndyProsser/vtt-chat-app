@@ -479,8 +479,10 @@ if (isEntryPoint) {
         }
       : {}),
     ...(pool ? { jobs: new PostgresJobQueue(pool), localAi: () => readLocalAiStatus(pool) } : {}),
-    ...(config.recordingsDir !== undefined
-      ? { storage: () => measureDisk(config.recordingsDir as string) }
+    // The disk holding recordings, or failing that the one holding the uploaded files (a Compose install keeps
+    // recordings in another container, so the backend has no folder of its own for them).
+    ...((config.recordingsDir ?? config.mediaDir) !== undefined
+      ? { storage: () => measureDisk((config.recordingsDir ?? config.mediaDir) as string) }
       : {}),
   });
   // The one SMTP transport: sign-in links and, if the operator set up mail, the weekly digest.

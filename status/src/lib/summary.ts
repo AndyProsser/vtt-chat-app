@@ -26,20 +26,48 @@ export function aiPill(c: AiComponent): Pill {
       return { label: 'Not checked', color: 'gray' };
     case 'down':
       // Another machine that does not answer is usually just switched off.
-      return c.where === 'server'
+      return c.modes.includes('local') && c.modes.length === 1
         ? { label: 'Down', color: 'red' }
         : { label: 'Offline', color: 'amber' };
   }
 }
 
-const WHERE: Record<AiComponent['where'], Pill> = {
-  server: { label: 'Local', color: 'green' },
-  network: { label: 'Remote · your network', color: 'violet' },
-  offsite: { label: 'Remote · off-site', color: 'amber' },
-  cloud: { label: 'Cloud', color: 'amber' },
+export interface TipPill extends Pill {
+  /** What the pill means, in a line, for the hover. */
+  tip: string;
+}
+
+const CLOUD_TIP: Record<NonNullable<AiComponent['cloud']>, string> = {
+  anthropic: 'Sent to Anthropic’s cloud (Claude) to be processed.',
+  openai: 'Sent to OpenAI’s cloud to be processed.',
+  other: 'Sent to an outside AI service to be processed.',
 };
 
-export const wherePill = (where: AiComponent['where']): Pill => WHERE[where];
+/** Where an AI service does its work: one pill for each place it can, each with a line saying what that means. */
+export function modePills(c: AiComponent | null | undefined): TipPill[] {
+  if (!c)
+    return [
+      {
+        label: 'Disabled',
+        color: 'gray',
+        tip: 'AI features are switched off on this server, so nothing is transcribed or summarised.',
+      },
+    ];
+  return c.modes.map((mode): TipPill => {
+    switch (mode) {
+      case 'local':
+        return { label: 'Local', color: 'green', tip: 'Processed on this server.' };
+      case 'offload':
+        return {
+          label: 'Offloaded',
+          color: 'violet',
+          tip: 'Processed on another computer on the same network as this server.',
+        };
+      case 'cloud':
+        return { label: 'Cloud', color: 'amber', tip: CLOUD_TIP[c.cloud ?? 'other'] };
+    }
+  });
+}
 
 export function queuePills(p: Pipeline): Pill[] {
   const pills: Pill[] = [];

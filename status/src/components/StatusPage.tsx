@@ -1,4 +1,4 @@
-import { Badge, Card, Flex, Heading, Progress, Text } from '@radix-ui/themes';
+import { Badge, Card, Flex, Heading, Progress, Text, Tooltip } from '@radix-ui/themes';
 import type { ReactNode } from 'react';
 
 import { SERVICE_LABELS } from '../consts/index.js';
@@ -12,9 +12,10 @@ import {
   aiPill,
   headline,
   loadColor,
+  modePills,
   queuePills,
-  wherePill,
   type Pill,
+  type TipPill,
 } from '../lib/summary.js';
 import type { StatusSnapshot } from '../types/index.js';
 
@@ -71,20 +72,21 @@ function Body({ snapshot, stale = false }: { snapshot: StatusSnapshot; stale?: b
   const version = useServerVersion();
   const { ai, pipeline, storage, load } = snapshot;
   const recording = snapshot.recording.active;
-  const offsite = snapshot.recording.processing === 'offsite';
   return (
     <>
       {!stale && <Banner tone={h.tone} text={h.text} />}
       <Section title="Services">
-        {snapshot.services.map((s) => (
-          <Row key={s.name} label={SERVICE_LABELS[s.name] ?? s.name}>
-            <Pills
-              pills={[
-                s.ok ? { label: 'Running', color: 'green' } : { label: 'Down', color: 'red' },
-              ]}
-            />
-          </Row>
-        ))}
+        {snapshot.services
+          .filter((s) => s.name !== 'storage')
+          .map((s) => (
+            <Row key={s.name} label={SERVICE_LABELS[s.name] ?? s.name}>
+              <Pills
+                pills={[
+                  s.ok ? { label: 'Running', color: 'green' } : { label: 'Down', color: 'red' },
+                ]}
+              />
+            </Row>
+          ))}
         {ai && (
           <>
             <Row label="Transcription">
@@ -118,56 +120,43 @@ function Body({ snapshot, stale = false }: { snapshot: StatusSnapshot; stale?: b
         </Row>
         {version && (
           <Row label="Version">
-            <Flex gap="2" align="center">
-              <Text size="2">{version.version}</Text>
+            <Flex gap="1" align="center">
+              <Pills pills={[{ label: version.version, color: 'violet' }]} />
               <ProtocolPill protocol={version.protocol} />
             </Flex>
           </Row>
         )}
       </Section>
-      <Section title="Processing">
+      <Section title="AI processing">
         {ai ? (
           <>
             <Row label="Transcription">
-              <Pills pills={[wherePill(ai.transcription.where)]} />
+              <Pills pills={modePills(ai.transcription)} />
             </Row>
             <Row label="Summaries">
-              <Pills pills={[wherePill(ai.summaries.where)]} />
+              <Pills pills={modePills(ai.summaries)} />
             </Row>
-            <Row label="Local fallback">
-              <Pills
-                pills={[
-                  ai.fallback ? { label: 'On', color: 'green' } : { label: 'Off', color: 'gray' },
-                ]}
-              />
-            </Row>
+            {pipeline && (
+              <Row label="Queue">
+                <Pills pills={queuePills(pipeline)} />
+              </Row>
+            )}
+            {pipeline?.last && (
+              <Row label="Last job">
+                <Pills
+                  pills={[
+                    pipeline.last.state === 'done'
+                      ? { label: 'Finished', color: 'green' }
+                      : { label: 'Failed', color: 'red' },
+                    { label: ago(pipeline.last.at, snapshot.at), color: 'gray' },
+                  ]}
+                />
+              </Row>
+            )}
           </>
         ) : (
-          <Row label="Session content">
-            <Pills
-              pills={[
-                offsite
-                  ? { label: 'Off-site', color: 'amber' }
-                  : { label: 'Your network', color: 'green' },
-              ]}
-            />
-          </Row>
-        )}
-        {pipeline && (
-          <Row label="Queue">
-            <Pills pills={queuePills(pipeline)} />
-          </Row>
-        )}
-        {pipeline?.last && (
-          <Row label="Last job">
-            <Pills
-              pills={[
-                pipeline.last.state === 'done'
-                  ? { label: 'Finished', color: 'green' }
-                  : { label: 'Failed', color: 'red' },
-                { label: ago(pipeline.last.at, snapshot.at), color: 'gray' },
-              ]}
-            />
+          <Row label="AI">
+            <Pills pills={modePills(null)} />
           </Row>
         )}
       </Section>
@@ -175,7 +164,7 @@ function Body({ snapshot, stale = false }: { snapshot: StatusSnapshot; stale?: b
         <Section title="System load">
           {load && <Meter label="CPU" percent={load.cpu} />}
           {load && <Meter label="Memory" percent={load.memory} />}
-          {storage && <Meter label="Recording storage" percent={100 - storage.freePercent} />}
+          {storage && <Meter label="Disk" percent={100 - storage.freePercent} />}
         </Section>
       )}
       <Text size="1" color="gray">
@@ -207,14 +196,29 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Pills({ pills }: { pills: Pill[] }) {
+/** Pills in a row. One with a `tip` explains itself on hover or focus (a tap, on a phone). */
+function Pills({ pills }: { pills: (Pill | TipPill)[] }) {
   return (
     <Flex gap="1" wrap="wrap" justify="end">
-      {pills.map((p) => (
-        <Badge key={p.label} color={p.color} radius="full">
-          {p.label}
-        </Badge>
-      ))}
+      {pills.map((p) => {
+        const pill = (
+          <Badge
+            key={p.label}
+            color={p.color}
+            radius="full"
+            {...('tip' in p ? { tabIndex: 0, style: { cursor: 'help' } } : {})}
+          >
+            {p.label}
+          </Badge>
+        );
+        return 'tip' in p ? (
+          <Tooltip key={p.label} content={p.tip}>
+            {pill}
+          </Tooltip>
+        ) : (
+          pill
+        );
+      })}
     </Flex>
   );
 }

@@ -18,21 +18,37 @@ function settings(
 const remote = (url: string) => ({ kind: 'remote' as const, url });
 
 describe('the AI services on the status page', () => {
-  it('asks a remote backend whether it answers', async () => {
+  it('calls a remote on the operator’s network offloaded, and asks whether it answers', async () => {
     const reachable = vi.fn(async (url: string) => url.includes('gaming-pc'));
     const ai = createAiStatus({
-      settings: async () => settings(remote('http://gaming-pc:8080'), remote('http://10.0.0.9:1')),
+      settings: async () => ({
+        ...settings(remote('http://gaming-pc:8080'), remote('http://10.0.0.9:1')),
+        fallback: { ...DEFAULT_AI_SETTINGS.fallback, enabled: false },
+      }),
       localAi: async () => null,
       reachable,
     });
     expect(await ai()).toEqual({
-      transcription: { where: 'network', state: 'up' },
-      summaries: { where: 'network', state: 'down' },
-      fallback: DEFAULT_AI_SETTINGS.fallback.enabled,
+      transcription: { modes: ['offload'], state: 'up' },
+      summaries: { modes: ['offload'], state: 'down' },
     });
   });
 
-  it('calls a remote outside the operator’s network off-site, and does not probe a cloud model', async () => {
+  it('adds local when the work falls back to this server', async () => {
+    const ai = createAiStatus({
+      settings: async () => ({
+        ...settings(remote('http://gaming-pc:8080'), remote('http://gaming-pc:8081')),
+        fallback: { ...DEFAULT_AI_SETTINGS.fallback, enabled: true },
+      }),
+      localAi: async () => null,
+      reachable: async () => true,
+    });
+    const view = await ai();
+    expect(view?.transcription.modes).toEqual(['offload', 'local']);
+    expect(view?.summaries.modes).toEqual(['offload', 'local']);
+  });
+
+  it('calls a remote outside the operator’s network cloud, and does not probe a cloud model', async () => {
     const reachable = vi.fn(async () => true);
     const ai = createAiStatus({
       settings: async () => settings(remote('https://asr.example.com'), { kind: 'claude' }),
@@ -40,22 +56,31 @@ describe('the AI services on the status page', () => {
       reachable,
     });
     const view = await ai();
-    expect(view?.transcription.where).toBe('offsite');
-    expect(view?.summaries).toEqual({ where: 'cloud', state: 'unknown' });
+    expect(view?.transcription).toEqual({ modes: ['cloud'], cloud: 'other', state: 'up' });
+    expect(view?.summaries).toEqual({ modes: ['cloud'], cloud: 'anthropic', state: 'unknown' });
     expect(reachable).toHaveBeenCalledTimes(1);
   });
 
+  it('says which cloud for OpenAI', async () => {
+    const ai = createAiStatus({
+      settings: async () => settings({}, { kind: 'openai' }),
+      localAi: async () => null,
+      reachable: async () => true,
+    });
+    expect((await ai())?.summaries.cloud).toBe('openai');
+  });
+
   it.each([
-    [{ state: 'ready' as const }, { where: 'server', state: 'up' }],
+    [{ state: 'ready' as const }, { modes: ['local'], state: 'up' }],
     [
       { state: 'downloading' as const, percent: 43 },
-      { where: 'server', state: 'downloading', percent: 43 },
+      { modes: ['local'], state: 'downloading', percent: 43 },
     ],
     [
       { state: 'failed' as const, detail: 'secret path' },
-      { where: 'server', state: 'down' },
+      { modes: ['local'], state: 'down' },
     ],
-    [null, { where: 'server', state: 'unknown' }],
+    [null, { modes: ['local'], state: 'unknown' }],
   ])('a local model reported as %o shows as %o', async (model, expected) => {
     const ai = createAiStatus({
       settings: async () => settings(),

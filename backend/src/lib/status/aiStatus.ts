@@ -1,9 +1,15 @@
 import { shownState, type LocalAiStatus, type LocalModelStatus } from '@vtt-chat-app/ai';
 import { isOwnNetworkHost, type AiSettings } from '@vtt-chat-app/shared';
 
-/** One AI service as the public status page shows it: where it runs and whether it answers. No addresses or models. */
+/**
+ * One AI service as the public status page shows it: where the work happens and whether it answers. No addresses or
+ * models. `modes` lists every place it can happen (an offloaded backend that falls back to this server is two).
+ */
 export interface AiComponentView {
-  where: 'server' | 'network' | 'offsite' | 'cloud';
+  /** `local`: on this server. `offload`: another computer on the operator's network. `cloud`: an outside service. */
+  modes: ('local' | 'offload' | 'cloud')[];
+  /** Which cloud, when `cloud` is listed. */
+  cloud?: 'anthropic' | 'openai' | 'other';
   state: 'up' | 'down' | 'downloading' | 'unknown';
   percent?: number;
 }
@@ -11,8 +17,6 @@ export interface AiComponentView {
 export interface AiView {
   transcription: AiComponentView;
   summaries: AiComponentView;
-  /** Whether work falls back to this server when a remote backend does not answer. */
-  fallback: boolean;
 }
 
 export interface AiStatusDeps {
@@ -45,13 +49,13 @@ async function answers(url: string): Promise<boolean> {
 function local(model: LocalModelStatus | null, reportedAt: number, now: number): AiComponentView {
   switch (shownState(model, reportedAt, now)) {
     case 'ready':
-      return { where: 'server', state: 'up' };
+      return { modes: ['local'], state: 'up' };
     case 'downloading':
-      return { where: 'server', state: 'downloading', percent: model?.percent ?? 0 };
+      return { modes: ['local'], state: 'downloading', percent: model?.percent ?? 0 };
     case null:
-      return { where: 'server', state: 'unknown' };
+      return { modes: ['local'], state: 'unknown' };
     default:
-      return { where: 'server', state: 'down' };
+      return { modes: ['local'], state: 'down' };
   }
 }
 
@@ -75,19 +79,25 @@ export function createAiStatus(deps: AiStatusDeps): () => Promise<AiView> {
       model: LocalModelStatus | null,
     ): Promise<AiComponentView> => {
       if (backend.kind === 'claude' || backend.kind === 'openai')
-        return { where: 'cloud', state: 'unknown' };
+        return {
+          modes: ['cloud'],
+          cloud: backend.kind === 'claude' ? 'anthropic' : 'openai',
+          state: 'unknown',
+        };
       if (backend.kind !== 'remote' || backend.url === null)
         return local(model, reported?.at ?? 0, clock());
-      return {
-        where: isOwnNetworkHost(hostOf(backend.url)) ? 'network' : 'offsite',
-        state: (await reachable(backend.url)) ? 'up' : 'down',
-      };
+      const state = (await reachable(backend.url)) ? 'up' : 'down';
+      // A remote that is not on the operator's own network is somebody else's service: a cloud.
+      if (!isOwnNetworkHost(hostOf(backend.url)))
+        return { modes: ['cloud'], cloud: 'other', state };
+      // When the remote does not answer, the work can move to this server (settings: fallback).
+      return { modes: ai.fallback.enabled ? ['offload', 'local'] : ['offload'], state };
     };
     const [transcription, summaries] = await Promise.all([
       component(ai.transcription, reported?.whisper ?? null),
       component(ai.llm, reported?.llm ?? null),
     ]);
-    return { transcription, summaries, fallback: ai.fallback.enabled };
+    return { transcription, summaries };
   }
 
   return () => {

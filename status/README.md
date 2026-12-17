@@ -43,7 +43,8 @@ src/
 ## What it shows
 
 Services (including transcription and summaries on a server with the AI on), players and recording, where the AI
-processing runs and how its queue is going, and system load. The data is `GET /api/status`, which anyone can read: it
+processing runs (Local, Offloaded, Cloud or Disabled, as pills with a one-line hover explainer) and how its queue is
+going, and system load (CPU, memory, disk). The data is `GET /api/status`, which anyone can read: it
 carries states and whole percentages only, never addresses, model names or error text. Remote AI backends are asked
 whether they answer at most once a minute, however often the page is loaded, and one that doesn't is shown as Offline
 without making the server unhealthy (a GPU box that is asleep is normal).

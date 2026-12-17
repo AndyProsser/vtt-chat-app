@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { StatusSnapshot } from '../../src/types/index.js';
-import { ago, aiPill, headline, loadColor, queuePills, wherePill } from '../../src/lib/summary.js';
+import { ago, aiPill, headline, loadColor, modePills, queuePills } from '../../src/lib/summary.js';
 
 const snap = (services: [string, boolean][]): StatusSnapshot => ({
   at: 0,
@@ -51,37 +51,55 @@ describe('headline', () => {
 describe('aiPill', () => {
   it.each([
     [
-      { where: 'network', state: 'up' },
+      { modes: ['offload'], state: 'up' },
       { label: 'Running', color: 'green' },
     ],
     [
-      { where: 'network', state: 'down' },
+      { modes: ['offload'], state: 'down' },
       { label: 'Offline', color: 'amber' },
     ],
     [
-      { where: 'server', state: 'down' },
+      { modes: ['offload', 'local'], state: 'down' },
+      { label: 'Offline', color: 'amber' },
+    ],
+    [
+      { modes: ['local'], state: 'down' },
       { label: 'Down', color: 'red' },
     ],
     [
-      { where: 'server', state: 'downloading', percent: 43 },
+      { modes: ['local'], state: 'downloading', percent: 43 },
       { label: 'Downloading 43%', color: 'blue' },
     ],
     [
-      { where: 'cloud', state: 'unknown' },
+      { modes: ['cloud'], state: 'unknown' },
       { label: 'Not checked', color: 'gray' },
     ],
-  ] as const)('%o is %o', (view, pill) => expect(aiPill(view)).toEqual(pill));
+  ] as const)('%o is %o', (view, pill) =>
+    expect(aiPill({ ...view, modes: [...view.modes] })).toEqual(pill),
+  );
 });
 
-describe('wherePill', () => {
-  it.each([
-    ['server', 'Local', 'green'],
-    ['network', 'Remote · your network', 'violet'],
-    ['offsite', 'Remote · off-site', 'amber'],
-    ['cloud', 'Cloud', 'amber'],
-  ] as const)('%s is %s', (where, label, color) =>
-    expect(wherePill(where)).toEqual({ label, color }),
-  );
+describe('modePills', () => {
+  it('is Disabled, with an explanation, when there is no AI', () => {
+    const [pill] = modePills(null);
+    expect(pill).toMatchObject({ label: 'Disabled', color: 'gray' });
+    expect(pill?.tip).toMatch(/switched off/);
+  });
+
+  it('is one pill per place the work can happen, each saying in a line what that means', () => {
+    const pills = modePills({ modes: ['offload', 'local'], state: 'up' });
+    expect(pills.map((p) => p.label)).toEqual(['Offloaded', 'Local']);
+    expect(pills[0]?.tip).toMatch(/another computer on the same network/);
+    expect(pills[1]?.tip).toMatch(/this server/);
+  });
+
+  it('says which cloud', () => {
+    const tip = (cloud: 'anthropic' | 'openai' | 'other') =>
+      modePills({ modes: ['cloud'], cloud, state: 'unknown' })[0]?.tip;
+    expect(tip('anthropic')).toMatch(/Anthropic/);
+    expect(tip('openai')).toMatch(/OpenAI/);
+    expect(tip('other')).toMatch(/outside/);
+  });
 });
 
 describe('queuePills', () => {
