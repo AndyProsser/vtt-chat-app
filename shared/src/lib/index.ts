@@ -25,4 +25,5 @@ export * from './features.js';
 export * from './serverAtLeast.js';
 export * from './orderCommands.js';
 export * from './loreNotes.js';
+export * from './loreReview.js';
 export * from './loreTemplate.js';
