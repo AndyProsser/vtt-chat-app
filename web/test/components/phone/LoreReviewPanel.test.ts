@@ -61,6 +61,8 @@ const memoryItem: LoreReviewItem = {
 };
 
 let items: LoreReviewItem[];
+let noteBody: string;
+let noteReads: number;
 let answers: { url: string; body: unknown }[];
 let answerStatus: number;
 let host: HTMLDivElement;
@@ -68,9 +70,15 @@ let root: Root;
 
 beforeEach(() => {
   items = [note, clash];
+  noteBody = '## Places\nA small harbour.';
+  noteReads = 0;
   answers = [];
   answerStatus = 204;
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; body?: string }) => {
+    if (init?.method === 'GET' && url.endsWith('/gm/notes')) {
+      noteReads += 1;
+      return new Response(JSON.stringify({ body: noteBody }), { status: 200 });
+    }
     if (init?.method === 'GET') return new Response(JSON.stringify({ items }), { status: 200 });
     answers.push({ url, body: JSON.parse(init?.body ?? '{}') });
     if (answerStatus !== 204)
@@ -106,17 +114,33 @@ const key = (k: string) =>
   });
 
 describe('reviewing suggestions one at a time', () => {
-  it('shows the first, says how many are left, and moves on when it is accepted', async () => {
+  it('asks about a contradiction first, then shows the note with its change marked', async () => {
     await draw();
-    expect(host.textContent).toContain('The harbour is closed.');
-    expect(host.textContent).toContain('2 left');
-    expect(host.textContent).not.toContain('Aldric');
+    expect(host.textContent).toContain('2 left in Notes');
+    expect(host.textContent).toContain('Aldric');
+    expect(host.textContent).not.toContain('The harbour is closed.');
+    await click('Decline');
+    expect(answers).toEqual([{ url: '/api/campaigns/c/lore/review/c1', body: { answer: 'skip' } }]);
+    expect(host.textContent).toContain('1 left in Notes');
+    expect(host.querySelector('.lore-added')?.textContent).toBe('The harbour is closed.');
+    expect(host.textContent).toContain('A small harbour.');
+  });
+
+  it('accepts one change in the note on its own button', async () => {
+    items = [note];
+    await draw();
     await click('Accept');
     expect(answers).toEqual([
       { url: '/api/campaigns/c/lore/review/n1', body: { answer: 'accept' } },
     ]);
-    expect(host.textContent).toContain('1 left');
-    expect(host.textContent).toContain('Aldric');
+  });
+
+  it('reads the note again after an answer', async () => {
+    items = [note, memoryItem];
+    await draw();
+    const before = noteReads;
+    await click('Accept');
+    expect(noteReads).toBeGreaterThan(before);
   });
 
   it('shows the words of a handout as formatted text, not as Markdown marks', async () => {
@@ -171,6 +195,7 @@ describe('reviewing suggestions one at a time', () => {
   });
 
   it('accepts with Enter and declines with D', async () => {
+    items = [memoryItem, lootItem];
     await draw();
     await key('Enter');
     expect(answers[0]?.body).toEqual({ answer: 'accept' });
@@ -179,6 +204,7 @@ describe('reviewing suggestions one at a time', () => {
   });
 
   it('catches up when it was answered on another device first', async () => {
+    items = [memoryItem, lootItem];
     await draw();
     answerStatus = 409;
     items = [clash];

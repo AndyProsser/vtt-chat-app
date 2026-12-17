@@ -295,3 +295,45 @@
   font-size: 12px;
   text-align: center;
 }
+
+/* The Notes review: the whole note, with each change marked in place. */
+.lore-same,
+.lore-removed,
+.lore-added {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lore-same {
+  color: var(--gray-10);
+}
+.lore-fold {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px dashed var(--gray-a7);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gray-11);
+  font: inherit;
+  cursor: pointer;
+}
+.lore-change {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--gray-a5);
+  border-radius: 12px;
+}
+.lore-removed {
+  background: var(--red-a3);
+  color: var(--red-11);
+  text-decoration: line-through;
+}
+.lore-added {
+  background: var(--green-a3);
+  color: var(--green-11);
+}
