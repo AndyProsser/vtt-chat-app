@@ -77,7 +77,7 @@ run('PostgresLoreBuildStore', () => {
     expect(ids).not.toContain(answered);
   });
 
-  it('lists a campaign’s handouts and loot, and nothing from another campaign', async () => {
+  it('lists a campaign’s handouts and its shelved loot, and nothing from another campaign or already dropped', async () => {
     const other = randomUUID();
     await pool.query(`INSERT INTO campaigns (id, name, created_at) VALUES ($1, 'D', 1)`, [other]);
     const handout = (campaignId: string, title: string, body: string) =>
@@ -97,7 +97,7 @@ run('PostgresLoreBuildStore', () => {
     await lootItem(other, 'Not ours either', 5);
     const held = await store.held(campaign);
     expect(held.handouts).toEqual([{ title: 'A warning', body: 'Run.' }]);
-    expect([...held.loot].sort()).toEqual(['Lantern', 'Rope']);
+    expect(held.loot).toEqual(['Rope']);
   });
 
   it('reads a picture once it has been looked at, as a picture with no text', async () => {

@@ -231,11 +231,15 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       store.held(campaignId),
     ]);
     // What the campaign already has is never suggested again, however it is spelled or spaced.
-    const heldTitles = new Set(held.handouts.map((h) => squash(h.title)));
+    // A picture is told apart by its title; text is told apart by its words, so a different letter that happens to
+    // be called "Letter" is still suggested.
+    const heldTitles = new Set(
+      held.handouts.filter((h) => h.body === null).map((h) => squash(h.title)),
+    );
     const heldBodies = held.handouts.flatMap((h) => (h.body === null ? [] : [squash(h.body)]));
     const heldLoot = new Set(held.loot.map(squash));
-    const alreadyHeld = (title: string, text: string): boolean =>
-      heldTitles.has(squash(title)) || heldBodies.some((b) => sameWords(b, squash(text)));
+    const alreadyHeld = (text: string): boolean =>
+      heldBodies.some((b) => sameWords(b, squash(text)));
     const items: NewItem[] = [];
     const add = (item: LoreItemBody, source: SourceToRead): void => {
       const print = fingerprint(item, [source.contentHash]);
@@ -261,7 +265,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
           )
         )
           continue;
-        if (alreadyHeld(h.title, cut)) continue;
+        if (alreadyHeld(cut)) continue;
         // The same text found twice, or inside another cut, is one handout.
         if (cuts.some((c) => c.includes(cut) || cut.includes(c))) continue;
         cuts.push(cut);

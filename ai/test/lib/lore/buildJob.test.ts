@@ -410,12 +410,23 @@ describe('handouts, loot and contradictions', () => {
       'To whoever finds this: run, and do not look back at what is behind you, for it follows.';
     const cut = 'HANDOUT | A warning | To whoever finds | what is behind you, for it follows.';
 
-    it('does not suggest a handout whose title the campaign has, whatever its case or spacing', async () => {
+    it('does not suggest a handout the campaign has, whatever the case or spacing of its title', async () => {
       const t = setup([{ id: 's1', text: letter }]);
-      t.store.heldHandouts.push({ title: '  a   WARNING ', body: 'something else entirely' });
+      t.store.heldHandouts.push({ title: '  a   WARNING ', body: letter });
       t.answers(async () => cut);
       await t.run();
       expect(kinds(t)).toEqual([]);
+    });
+
+    it('still suggests a different handout that only shares a title with one the campaign has', async () => {
+      const t = setup([{ id: 's1', text: letter }]);
+      t.store.heldHandouts.push({
+        title: 'A warning',
+        body: 'Quite another warning, written by hand.',
+      });
+      t.answers(async () => cut);
+      await t.run();
+      expect((kinds(t) as { title: string }[]).map((h) => h.title)).toEqual(['A warning']);
     });
 
     it('does not suggest a handout whose words the campaign has under another title', async () => {
@@ -449,7 +460,7 @@ describe('handouts, loot and contradictions', () => {
       expect(kinds(t)).toEqual([]);
     });
 
-    it('does not suggest loot the campaign already has', async () => {
+    it('does not suggest loot that is already on the DM’s shelf', async () => {
       const t = setup([{ id: 's1', text: '2 brass lanterns' }]);
       t.store.heldLoot.push('Brass  Lanterns');
       t.answers(async () => 'LOOT | brass lanterns | - | 2');

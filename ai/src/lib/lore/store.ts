@@ -26,7 +26,7 @@ export interface BuildResult {
 
 export type CommitResult = 'written' | 'changed' | 'cancelled';
 
-/** What the campaign already has that a suggestion could repeat: its handouts (a picture has no body) and loot names. */
+/** What the campaign already has that a suggestion could repeat: its handouts (a picture has no body) and the loot still on the shelf. */
 export interface HeldContent {
   handouts: { title: string; body: string | null }[];
   loot: string[];
@@ -37,7 +37,7 @@ export interface LoreBuildStore {
   sourcesToRead(campaignId: string): Promise<SourceToRead[]>;
   notes(campaignId: string): Promise<string>;
   known(campaignId: string): Promise<KnownEntry[]>;
-  /** The campaign's handouts and loot, drafts and shelved ones included: none of them is suggested again. */
+  /** The campaign's handouts, and the loot still on its shelf: none of them is suggested again. */
   held(campaignId: string): Promise<HeldContent>;
   getChunk(sourceId: string, contentHash: string, index: number): Promise<unknown>;
   putChunk(sourceId: string, contentHash: string, index: number, result: unknown): Promise<void>;

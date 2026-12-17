@@ -55,9 +55,11 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
         `SELECT title, body FROM handouts WHERE campaign_id = $1`,
         [campaignId],
       ),
-      this.pool.query<{ name: string }>(`SELECT name FROM loot_items WHERE campaign_id = $1`, [
-        campaignId,
-      ]),
+      // Only what is still on the shelf: loot that was dropped has been found, and may well be found again.
+      this.pool.query<{ name: string }>(
+        `SELECT name FROM loot_items WHERE campaign_id = $1 AND dropped_at IS NULL`,
+        [campaignId],
+      ),
     ]);
     return { handouts: handouts.rows, loot: loot.rows.map((r) => r.name) };
   }
