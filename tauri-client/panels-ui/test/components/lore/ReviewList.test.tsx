@@ -6,10 +6,14 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => [] as { call: string; body: unknown }[]);
-const env = vi.hoisted(() => ({ items: [] as unknown[], failing: new Set<string>() }));
+const env = vi.hoisted(() => ({
+  items: [] as unknown[],
+  note: '',
+  failing: new Set<string>(),
+}));
 vi.mock('../../../src/lib/tauriBridge.js', () => ({
   campaignApi: vi.fn(async (method: string, path: string, body?: unknown) => {
-    if (method === 'GET') return { items: env.items };
+    if (method === 'GET') return path === 'gm/notes' ? { body: env.note } : { items: env.items };
     api.push({ call: `${method} ${path}`, body });
     const id = path.split('/').pop()!;
     if (env.failing.has(id)) throw new Error('that failed');
@@ -59,6 +63,7 @@ const memory = (id: string, entryId: string | null) =>
 beforeEach(() => {
   api.length = 0;
   env.failing.clear();
+  env.note = '## Places\nAn old harbour.';
   changed = 0;
   rebuilt = 0;
   env.items = [notes('a'), memory('b', null), memory('c', 'e1')];
@@ -104,13 +109,22 @@ describe('the Lore Import review', () => {
     expect(host.querySelector('button')).toBeNull();
   });
 
-  it('opens the list from the count, with a notes card’s before, after and sources', async () => {
+  it('opens the list from the count and shows the note with the change marked, and its sources', async () => {
     await open();
-    const card = document.querySelector('.vtt-lore-card')!;
-    expect(card.textContent).toContain('Places');
-    expect(card.textContent).toContain('An old harbour.');
-    expect(card.textContent).toContain('Greywick is cursed.');
-    expect(card.textContent).toContain('Harbour scribbles');
+    expect(document.querySelector('.vtt-lore-added')?.textContent).toBe('Greywick is cursed.');
+    expect(document.body.textContent).toContain('An old harbour.');
+    expect(document.body.textContent).toContain('Harbour scribbles');
+  });
+
+  it('reads the note again after an answer', async () => {
+    env.items = [notes('a'), memory('b', null)];
+    await open();
+    env.note = '## Places\nAn old harbour.\n\nGreywick is cursed.';
+    await click('Accept');
+    const reads = vi
+      .mocked((await import('../../../src/lib/tauriBridge.js')).campaignApi)
+      .mock.calls.filter(([m, p]) => m === 'GET' && p === 'gm/notes');
+    expect(reads.length).toBeGreaterThan(1);
   });
 
   it('accepts a card, removes it and says the notes may have changed', async () => {

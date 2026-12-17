@@ -4629,6 +4629,51 @@ html.vtt-popout #root {
   flex-direction: column;
   gap: 2px;
 }
+.vtt-lore-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vtt-lore-same,
+.vtt-lore-removed,
+.vtt-lore-added {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.vtt-lore-same {
+  color: var(--gray-10);
+}
+.vtt-lore-fold {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px dashed var(--gray-a7);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--gray-11);
+  font: inherit;
+  cursor: pointer;
+}
+.vtt-lore-change {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--gray-a5);
+  border-radius: 8px;
+}
+.vtt-lore-removed {
+  background: var(--red-a3);
+  color: var(--red-11);
+  text-decoration: line-through;
+}
+.vtt-lore-added {
+  background: var(--green-a3);
+  color: var(--green-11);
+}
 .vtt-lore-quote {
   margin: 0;
   padding-left: 8px;

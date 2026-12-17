@@ -23,7 +23,7 @@ interface Props {
 }
 
 function Cards({ onChanged, onBuildAgain }: Omit<Props, 'waiting'>) {
-  const { items, error, answer } = useLoreReview();
+  const { items, noteBody, error, answer } = useLoreReview();
   const [busy, setBusy] = useState(false);
   const [wanted, setWanted] = useState<LoreStage>('notes');
 
@@ -57,6 +57,7 @@ function Cards({ onChanged, onBuildAgain }: Omit<Props, 'waiting'>) {
             items={shown.items}
             give={give}
             busy={busy}
+            noteBody={noteBody}
             onBuildAgain={onBuildAgain}
           />
         </>
