@@ -1,5 +1,5 @@
 import { Badge, Button, DropdownMenu, Flex, Heading, Spinner, Text } from '@radix-ui/themes';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Fragment, type ReactNode, useCallback, useEffect, useState } from 'react';
 
 import { Icon } from '@vtt-chat-app/ui-kit';
 import { TABS } from '../../consts/phone.js';
@@ -339,17 +339,21 @@ function Shell({
                   </button>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Content align="end">
-                  {campaignMenu(campaign?.role ?? 'player', pending, ai).map((entry) => (
-                    <DropdownMenu.Item key={entry.id} onSelect={() => setScreen(entry.id)}>
-                      {entry.label}
-                      {entry.badge !== undefined && (
-                        <Badge color="violet" variant="solid" radius="full" ml="2">
-                          {entry.badge}
-                        </Badge>
-                      )}
-                    </DropdownMenu.Item>
+                  {campaignMenu(campaign?.role ?? 'player', pending, ai).map((group) => (
+                    <Fragment key={group[0]?.id}>
+                      {group.map((entry) => (
+                        <DropdownMenu.Item key={entry.id} onSelect={() => setScreen(entry.id)}>
+                          {entry.label}
+                          {entry.badge !== undefined && (
+                            <Badge color="violet" variant="solid" radius="full" ml="2">
+                              {entry.badge}
+                            </Badge>
+                          )}
+                        </DropdownMenu.Item>
+                      ))}
+                      <DropdownMenu.Separator />
+                    </Fragment>
                   ))}
-                  <DropdownMenu.Separator />
                   <DropdownMenu.Item asChild>
                     <a href="/">Home</a>
                   </DropdownMenu.Item>

@@ -47,7 +47,8 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
   your network) and Cloud pills (naming Anthropic or OpenAI), each with a hover explainer, or Disabled. It also shows CPU,
   memory and disk in use. The page is public, so these are too; no addresses or model
   names are shown. A remote AI box that is switched off shows as Offline and does not count as a problem.
-- **Lore import** sits straight under Campaign in the web app's menu, and Back buttons there are an arrow.
+- **The web app's menu** is grouped for the DM: Campaign and Invites & Requests, then Notes, Welcome and Lore import. Back
+  buttons there are an arrow.
 
 ### Fixed
 

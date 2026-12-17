@@ -8,17 +8,27 @@ export interface MenuEntry {
 }
 
 /**
- * The campaign section at the top of the phone menu, as the desktop's Campaign window shows it: everyone gets the
- * campaign itself; players their characters (the DM plays none); the DM the invites and requests, the welcome every new player is whispered, and the notes.
+ * The campaign section at the top of the phone menu, in groups with a line between them. Everyone gets the campaign
+ * itself; players their characters (the DM plays none). The DM gets the campaign and its invites and requests, then
+ * the things they prepare with: notes, the welcome every new player is whispered, and Lore import (on a server with AI).
  */
-export function campaignMenu(role: 'dm' | 'player', pending: number, ai = false): MenuEntry[] {
-  const entries: MenuEntry[] = [{ id: 'campaign', label: 'Campaign' }];
-  if (role === 'player') return [...entries, { id: 'characters', label: 'Characters' }];
+export function campaignMenu(role: 'dm' | 'player', pending: number, ai = false): MenuEntry[][] {
+  if (role === 'player')
+    return [
+      [
+        { id: 'campaign', label: 'Campaign' },
+        { id: 'characters', label: 'Characters' },
+      ],
+    ];
   return [
-    ...entries,
-    ...(ai ? [{ id: 'lore' as const, label: 'Lore import' }] : []),
-    { id: 'requests', label: 'Invites & Requests', ...(pending > 0 ? { badge: pending } : {}) },
-    { id: 'welcome', label: 'Welcome' },
-    { id: 'notes', label: 'Notes' },
+    [
+      { id: 'campaign', label: 'Campaign' },
+      { id: 'requests', label: 'Invites & Requests', ...(pending > 0 ? { badge: pending } : {}) },
+    ],
+    [
+      { id: 'notes', label: 'Notes' },
+      { id: 'welcome', label: 'Welcome' },
+      ...(ai ? [{ id: 'lore' as const, label: 'Lore import' }] : []),
+    ],
   ];
 }
