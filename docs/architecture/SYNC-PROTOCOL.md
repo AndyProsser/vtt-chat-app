@@ -231,3 +231,9 @@ the screens for handouts and history are built in 0.7.1 (no further wire change)
 | `player.mute` `{campaignId, userId}` → `player.muteRequested` `{campaignId}` | DM → server → that player's connections at the table                                                                                                                 | A request: no server state, no unmute frame.                                                                                                                                                                         |
 | loot items (DM's view)                                                       | `locked`                                                                                                                                                             | A player has claimed it on their sheet, so removing it is refused. No names; players never get it.                                                                                                                   |
 | roster `character`                                                           | `sheetUrl`                                                                                                                                                           | The public D&D Beyond address of the linked sheet; the apps open it in the default browser.                                                                                                                          |
+
+### Notes saves that check first (0.9.1)
+
+`POST /api/campaigns/:id/gm/notes/save` takes `{ body, base }`, where `base` is the `updatedAt` the editor started from
+(`null` when there was no page), and answers `409` if the page has changed since. `PUT /gm/notes` still replaces the page
+unconditionally: it is what "Save mine anyway" uses, and what a client talking to an older server falls back to.

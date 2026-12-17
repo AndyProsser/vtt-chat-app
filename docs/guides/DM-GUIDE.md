@@ -46,6 +46,15 @@ On a server with the AI switched on, **Campaign → Notes** has a **Lore Import*
 Nothing here is shown to players: handouts are made unshared, loot is prepared and not dropped, and your sources are
 findable in Recall by you alone. A source you delete leaves Recall with it; what you already accepted stays.
 
+### On your phone
+
+The web app has the same thing: **Lore import** in the menu, or the button at the top of **Notes**. Tap the big button
+and talk, tap it again to stop. It uploads straight away, named by the date and time, with an Undo if it was nothing.
+Keep the page open while you talk; if the phone locks or a call comes in, what you said so far is added.
+
+Press Build when you're ready, then **Review**. Suggestions come one at a time, and each answer is saved as you tap it,
+so stop whenever you like and finish later, on the phone or at your computer.
+
 ## Recall: find any memory mid-session
 
 The players want to visit the random trader from three sessions ago, and nobody remembers his name. Open **Recall** from

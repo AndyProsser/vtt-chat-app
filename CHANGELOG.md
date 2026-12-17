@@ -17,6 +17,14 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
 
 ### Added
 
+- **Lore Import on your phone, and in a desktop browser.** Open **Lore import** from the web app's menu (or from
+  Notes) and talk into it: tap to record, tap to stop, and it uploads and names itself. Add files, a photo or some
+  text beside it, press Build, then go through the suggestions one at a time. Each Accept or Skip is saved as you tap
+  it, so you can do five on the couch and finish on your computer. Recording needs the site on HTTPS, and the page has
+  to stay open while you talk; if the phone locks, what you said so far is added.
+- Lore Import takes the audio phones and browsers record (WebM, and MP4 from iPhones and Android recorder apps), and
+  up to ten recordings can wait for transcription at once.
+
 - **A server can have the AI without recording.** `get.sh --ai` (or `--ai-remote` for models on another machine) runs
   Lore Import and search by meaning with no recording and no recording container. Existing installs keep the shape they have.
 
@@ -34,6 +42,8 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
 
 ### Fixed
 
+- Saving your notes no longer overwrites something that changed on another device while you were editing, such as a
+  suggestion you accepted on your phone. You are asked first.
 - **The `/` command list is compact again.** The longest descriptions wrapped onto two or three lines; every command
   now fits on one. The voices are listed once you type `/voice` and a space.
 - **The tray icon shows what you are doing.** Grey when you are not in a call, green in a call, amber while Away and red
