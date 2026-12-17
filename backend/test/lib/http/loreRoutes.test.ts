@@ -339,8 +339,22 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       expect(res.body.source).toMatchObject({ kind: 'audio', status: 'reading' });
     });
 
-    it('refuses a third while two still hold their audio', async () => {
-      await add();
+    it.each([
+      ['note.webm', Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81])],
+      ['note.mp4', Buffer.from('\0\0\0\x20ftypiso5\0\0\0\0', 'latin1')],
+      ['android.m4a', Buffer.from('\0\0\0\x20ftypmp42\0\0\0\0', 'latin1')],
+    ])('takes a phone’s %s', async (name, bytes) => {
+      const res = await file(name, bytes);
+      expect(res.status).toBe(201);
+      expect(res.body.source).toMatchObject({ kind: 'audio', status: 'reading' });
+    });
+
+    it('refuses a picture format that happens to be MP4-shaped', async () => {
+      expect((await file('x.mp4', Buffer.from('\0\0\0\x20ftypheic', 'latin1'))).status).toBe(415);
+    });
+
+    it('refuses an eleventh while ten still hold their audio', async () => {
+      for (let i = 0; i < 9; i++) await add();
       const second = await add();
       expect((await file('three.wav', wav)).status).toBe(409);
       await settle(second, 'ready');

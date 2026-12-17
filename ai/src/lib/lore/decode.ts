@@ -1,5 +1,7 @@
 import { open } from 'node:fs/promises';
 
+import { LORE_MP4_BRANDS } from '@vtt-chat-app/shared';
+
 import { runTool, TOOL_TIMEOUT_MS } from '../tool.js';
 
 type Run = (cmd: string, args: string[], options: { timeoutMs: number }) => Promise<unknown>;
@@ -11,7 +13,9 @@ function demuxerOf(head: Buffer): string | undefined {
   if (at(0, 'RIFF') && at(8, 'WAVE')) return 'wav';
   if (at(0, 'OggS')) return 'ogg';
   if (at(0, 'fLaC')) return 'flac';
-  if (at(4, 'ftypM4A ')) return 'mov';
+  if (at(4, 'ftyp') && LORE_MP4_BRANDS.includes(head.subarray(8, 12).toString('latin1')))
+    return 'mov';
+  if (head.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return 'matroska';
   if (at(0, 'ID3') || (head[0] === 0xff && ((head[1] ?? 0) & 0xe0) === 0xe0)) return 'mp3';
   return undefined;
 }

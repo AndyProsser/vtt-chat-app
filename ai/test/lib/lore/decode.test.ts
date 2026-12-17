@@ -25,6 +25,9 @@ describe('decodeNarration', () => {
     ['flac', Buffer.from('fLaC\0\0\0\0')],
     ['mov', Buffer.from('\0\0\0\x20ftypM4A ')],
     ['mp3', Buffer.from('ID3\x04\0\0\0\0')],
+    ['mov', Buffer.from('\0\0\0\x20ftypiso5')],
+    ['mov', Buffer.from('\0\0\0\x20ftypmp42')],
+    ['matroska', Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81])],
     ['mp3', Buffer.from([0xff, 0xfb, 0x90, 0x00])],
   ])(
     'has ffmpeg read it as %s and nothing else, from a file and nowhere else',
@@ -46,6 +49,13 @@ describe('decodeNarration', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it('refuses an MP4-shaped file of a kind no recorder makes', async () => {
+    const run = vi.fn();
+    const input = await file(Buffer.from('\0\0\0\x20ftypheic'));
+    await expect(decodeNarration(input, path.join(dir, 'out.wav'), run)).rejects.toThrow();
+    expect(run).not.toHaveBeenCalled();
+  });
+
   const ffmpeg = (() => {
     try {
       execFileSync('ffmpeg', ['-version']);
@@ -54,6 +64,18 @@ describe('decodeNarration', () => {
       return false;
     }
   })();
+  // What phones actually send: Chrome's Opus in WebM, and Safari's AAC in a fragmented MP4.
+  it.runIf(ffmpeg).each([
+    ['Chrome', 'a.webm', ['-c:a', 'libopus']],
+    ['Safari', 'a.mp4', ['-c:a', 'aac', '-movflags', 'frag_keyframe+empty_moov+default_base_moof']],
+  ])('decodes what %s records', async (_browser, name, codec) => {
+    const input = path.join(dir, name);
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1', ...codec, input]);
+    const out = path.join(dir, 'out.wav');
+    await decodeNarration(input, out);
+    expect((await readFile(out)).length).toBeGreaterThan(16_000);
+  });
+
   it.runIf(ffmpeg)(
     'decodes a real file, and will not read a playlist dressed as an MP3',
     async () => {

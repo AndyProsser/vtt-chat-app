@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import {
+  LORE_MP4_BRANDS,
   LORE_PASTE_MAX,
   type LoreBuild,
   type LoreOverview,
@@ -49,10 +50,27 @@ const EXTENSIONS: Record<string, LoreSource['kind']> = {
   wav: 'audio',
   ogg: 'audio',
   flac: 'audio',
+  webm: 'audio',
+  mp4: 'audio',
 };
 
 /** How many narrations a campaign may have waiting with their audio still stored. */
-const MAX_NARRATIONS_HOLDING_AUDIO = 2;
+const MAX_NARRATIONS_HOLDING_AUDIO = 10;
+
+/**
+ * What a phone or a browser records, beyond what `detectMedia` accepts. Here and not there: handouts and the soundboard
+ * have no use for these, and a narration is only ever read by the worker.
+ */
+function detectRecording(bytes: Buffer): DetectedMedia | undefined {
+  if (bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])))
+    return { kind: 'audio', mime: 'audio/webm' };
+  if (
+    bytes.subarray(4, 8).toString('latin1') === 'ftyp' &&
+    LORE_MP4_BRANDS.includes(bytes.subarray(8, 12).toString('latin1'))
+  )
+    return { kind: 'audio', mime: 'audio/mp4' };
+  return undefined;
+}
 
 /** What a file's first bytes say it is, when that agrees with its extension. */
 function detectSource(
@@ -65,7 +83,8 @@ function detectSource(
     return bytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))
       ? { kind: 'document', mime: DOCX_MIME }
       : undefined;
-  const found: DetectedMedia | undefined = detectMedia(bytes);
+  const found: DetectedMedia | undefined =
+    detectMedia(bytes) ?? (kind === 'audio' ? detectRecording(bytes) : undefined);
   if (found?.kind !== kind) return undefined;
   // A narration is stored as a `document`: it is for the worker to read once, and must not count as one of the
   // DM's soundboard clips.
@@ -238,7 +257,7 @@ export class LoreService {
     )
       throw new DomainError(
         'conflict',
-        'two narrations are already waiting to be transcribed: let them finish, or delete one',
+        `${MAX_NARRATIONS_HOLDING_AUDIO} recordings are already waiting to be transcribed: let them finish, or delete one`,
       );
     await this.requireRoom(campaignId, input.bytes.length);
     const at = this.now();

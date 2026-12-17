@@ -101,7 +101,7 @@ export function AddSource({ onAdded }: { onAdded: () => void }) {
         type="file"
         hidden
         multiple
-        accept=".txt,.md,.markdown,.docx,.pdf,.png,.jpg,.jpeg,.gif,.webp,.m4a,.mp3,.wav,.ogg,.flac,text/plain,text/markdown"
+        accept=".txt,.md,.markdown,.docx,.pdf,.png,.jpg,.jpeg,.gif,.webp,.m4a,.mp3,.wav,.ogg,.flac,.webm,.mp4,text/plain,text/markdown"
         onChange={(e) => add(e.target.files)}
       />
       {error && (
