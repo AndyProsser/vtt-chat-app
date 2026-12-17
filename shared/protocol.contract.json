@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "e8cf1cab1b29cc169c34caf8aadedda1c23c83c93b17282e5ba584d8d62ae4c6",
+  "hash": "bf51998fa01c73e694d30c210f386c8d61476031b49078788912bde05b681fda",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -190,6 +190,7 @@
       "http/lootRoutes.ts POST /prepared",
       "http/lootRoutes.ts POST /roll",
       "http/lootRoutes.ts POST /roll/reroll",
+      "http/loreRoutes.ts DELETE /builds/:buildId",
       "http/loreRoutes.ts DELETE /sources/:sourceId",
       "http/loreRoutes.ts GET /",
       "http/loreRoutes.ts GET /archive",

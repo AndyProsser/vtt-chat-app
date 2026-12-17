@@ -10,10 +10,11 @@ const env = vi.hoisted(() => ({
   ai: true,
   version: '0.9.1' as string | null,
   overview: null as unknown,
+  archive: { builds: [], sources: [] } as unknown,
 }));
 vi.mock('../../../src/lib/tauriBridge.js', () => ({
   campaignApi: vi.fn(async (method: string, path: string, body?: unknown) => {
-    if (method === 'GET') return env.overview;
+    if (method === 'GET') return path === 'lore/archive' ? env.archive : env.overview;
     api.push({ call: `${method} ${path}`, body });
     return {};
   }),
@@ -55,7 +56,12 @@ const overview = (over: Partial<LoreOverview> = {}): LoreOverview => ({
 });
 beforeEach(() => {
   api.length = 0;
-  Object.assign(env, { ai: true, version: '0.9.1', overview: overview() });
+  Object.assign(env, {
+    ai: true,
+    version: '0.9.1',
+    overview: overview(),
+    archive: { builds: [], sources: [] },
+  });
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -175,5 +181,82 @@ describe('the Lore Import sources tray', () => {
     expect(api).toEqual([]);
     await click('Remove?');
     expect(api).toEqual([{ call: 'DELETE lore/sources/s1', body: undefined }]);
+  });
+
+  describe('the builds list', () => {
+    const file = (id: string, kind: string, archivedAt: number | null = Date.now()) => ({
+      id,
+      title: `file ${id}`,
+      kind,
+      archivedAt,
+      deletesAt: archivedAt === null ? null : Date.now() + 20 * 86_400_000 + 1000,
+    });
+    const entry = (id: string, waiting: number, sources: object[], status = 'done') => ({
+      id,
+      status,
+      done: 2,
+      total: 2,
+      createdAt: Date.now(),
+      waiting,
+      sources,
+    });
+    const press = (label: string) =>
+      act(async () => {
+        [...document.body.querySelectorAll('button')]
+          .find((b) => b.textContent?.includes(label) || b.getAttribute('aria-label') === label)!
+          .click();
+      });
+
+    it('has no Builds button until there is a build or an archived file', async () => {
+      await draw();
+      expect(button('Builds and archive')).toBeUndefined();
+    });
+
+    it('lists each build with how many suggestions are left to review', async () => {
+      env.archive = {
+        builds: [entry('b2', 0, [file('a2', 'image')]), entry('b1', 3, [file('a1', 'markdown')])],
+        sources: [],
+      };
+      await draw();
+      await click('Builds and archive');
+      expect(document.body.textContent).toContain('3 to review');
+      expect(document.body.textContent).toContain('Reviewed');
+    });
+
+    it('deletes a build on the second press, which takes its files back to the Build screen', async () => {
+      env.archive = { builds: [entry('b1', 2, [file('a1', 'markdown')])], sources: [] };
+      await draw();
+      await click('Builds and archive');
+      await press('1 file');
+      await press('Delete build');
+      expect(api).toEqual([]);
+      await press('Sure?');
+      expect(api).toEqual([{ call: 'DELETE lore/builds/b1', body: undefined }]);
+    });
+
+    it('offers to cancel a running build', async () => {
+      env.archive = { builds: [entry('b1', 0, [], 'running')], sources: [] };
+      await draw();
+      await click('Builds and archive');
+      await press('0 files');
+      expect(document.body.textContent).toContain('Cancel build');
+    });
+
+    it('restores a file and moves only a picture or PDF to Notes', async () => {
+      env.archive = {
+        builds: [entry('b1', 0, [file('a1', 'markdown'), file('a2', 'image')])],
+        sources: [],
+      };
+      await draw();
+      await click('Builds and archive');
+      await press('2 files');
+      expect(
+        [...document.body.querySelectorAll('button')].filter(
+          (b) => b.textContent === 'Move to Notes',
+        ),
+      ).toHaveLength(1);
+      await press('Move to Notes');
+      expect(api).toEqual([{ call: 'POST lore/sources/a2/to-notes', body: undefined }]);
+    });
   });
 });

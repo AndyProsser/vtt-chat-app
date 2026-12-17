@@ -240,12 +240,22 @@
 .lore-markdown .phone-md > :last-child {
   margin-bottom: 0;
 }
-/* Archived sources: folded under the list, quieter than the sources that still need building. */
-.lore-archive {
-  margin-top: 12px;
+/* The builds list: one quiet row per build, opening to the files it read. */
+.lore-build-toggle {
+  color: inherit;
 }
-.lore-archive-toggle {
-  color: var(--gray-11);
+.lore-build-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 4px 12px;
+}
+.lore-build-body .lore-sources {
+  width: 100%;
+}
+.lore-builds-heading {
+  margin: 16px 0 4px;
 }
 .lore-archived {
   padding: 10px 2px 12px;

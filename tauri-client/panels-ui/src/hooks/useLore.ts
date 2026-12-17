@@ -1,8 +1,10 @@
-import type { LoreOverview } from '@vtt-chat-app/shared';
+import type { LoreArchive, LoreOverview } from '@vtt-chat-app/shared';
 import { useCallback, useEffect, useState } from 'react';
 
 import { accountErrorMessage, campaignApi, onSyncEvent } from '../lib/tauriBridge.js';
 import { useAccount } from './useAccount.js';
+
+const NO_ARCHIVE: LoreArchive = { builds: [], sources: [] };
 
 /**
  * The campaign's Lore Import: read on opening and again when the server says it changed (`lore.state`). No timer: while
@@ -10,6 +12,8 @@ import { useAccount } from './useAccount.js';
  */
 export function useLore(): {
   overview: LoreOverview | null;
+  /** The builds so far and the archived files; empty on a server that has no archive. */
+  archive: LoreArchive;
   reload: () => void;
   build: () => Promise<void>;
   error: string | null;
@@ -17,6 +21,7 @@ export function useLore(): {
   const { status } = useAccount();
   const campaignId = status?.campaignId ?? null;
   const [overview, setOverview] = useState<LoreOverview | null>(null);
+  const [archive, setArchive] = useState<LoreArchive>(NO_ARCHIVE);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
@@ -26,6 +31,10 @@ export function useLore(): {
     campaignApi<LoreOverview>('GET', 'lore').then(
       (o) => !cancelled && setOverview(o),
       (e) => !cancelled && setError(accountErrorMessage(e)),
+    );
+    campaignApi<LoreArchive>('GET', 'lore/archive').then(
+      (a) => !cancelled && setArchive(Array.isArray(a?.builds) ? a : NO_ARCHIVE),
+      () => !cancelled && setArchive(NO_ARCHIVE),
     );
     return () => {
       cancelled = true;
@@ -52,5 +61,5 @@ export function useLore(): {
     reload();
   }, [reload]);
 
-  return { overview, reload, build, error };
+  return { overview, archive, reload, build, error };
 }

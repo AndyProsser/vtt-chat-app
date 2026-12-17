@@ -18,14 +18,16 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
 ### Added
 
 - **Lore Import tidies itself, and emails you when a build is done.** Once a build has read a source and you have
-  accepted or skipped every suggestion from it, the source moves to **Archived** at the bottom of the page: out of the
-  way of the next build, still yours, still searchable in Recall. From there you can **Restore** it, **Move to Notes**
-  (a picture or a PDF becomes a Notes attachment) or delete it. The server deletes an archived source 30 days after it
+  accepted or skipped every suggestion from it, the source is archived: out of the way of the next build, still yours,
+  still searchable in Recall. A new **Builds** button beside the review one (web app and desktop) lists every build you
+  ran, newest first, with a pill for how many of its suggestions are still to review (or "Reviewed", or its progress
+  while it reads). Open a build to see its files: **Restore** one, **Move to Notes** (a picture or a PDF becomes a Notes
+  attachment) or delete it. **Cancel** a build that is running, or **Delete** a finished one, and the suggestions still
+  waiting from it go too (ones you already accepted stay) and its files return to the Build screen to be built again. The server deletes an archived source 30 days after it
   was archived; the operator can change that with `LORE_ARCHIVE_DAYS` (0 keeps them until you delete them). If the server
   has mail set up, you get one email when a build ends: how many suggestions are waiting (or that nothing new was found,
   or that it could not finish), with a link. It never contains your material. Accepted suggestions never depend on their
-  source, so deleting one does not undo them. The Archived list is on the web page; the desktop app's Lore tray just
-  stops listing archived sources.
+  source, so deleting one does not undo them.
 - **Lore Import on your phone, and in a desktop browser.** Open **Lore import** from the web app's menu (or from
   Notes) and talk into it: tap to record, tap to stop, and it uploads and names itself. Add files, a photo or some
   text beside it and press Build. The suggestions are behind the button by the title, which counts how many are waiting,

@@ -21,7 +21,16 @@ Built and unit/route tested on memory and Postgres (migration 0078; design:
 archiving of built, reviewed sources, Restore, Move to Notes, the daily sweep, and the one-per-build email. Handouts are
 now cut inside the piece the model saw and stop at the next heading or rule. **Not yet run on the dev VM or against
 real mail** (the email, the 30-day sweep and Move to Notes have only run against test doubles), and the handout fix has
-not been tried on a real model: rebuild TheEmberVault to see it. The desktop app has no Archived list.
+not been tried on a real model: rebuild TheEmberVault to see it.
+
+Builds are now a kept list (migration 0079; Andy 2026-12-17): the worker records which sources each build read and tags
+its suggestions with the build; `GET …/lore/archive` returns the builds (with how many suggestions still wait from each)
+plus archived files no build lists, and `DELETE …/lore/builds/:id` cancels or deletes one, removing its waiting
+suggestions and sending its files back to the Build screen. The web app and the desktop tray both have a Builds button.
+Tested: store contract (memory and Postgres), service, routes, the worker's cancel path (before the job begins, while it
+reads, at commit), web and desktop components. **Not verified:** cancelling mid-read on the dev VM (the model call in
+flight finishes, then the worker stops), and builds from before 0079 (only each campaign's latest build is kept, with no
+files listed).
 
 ## 0.9.1 in progress (2026-12-16)
 

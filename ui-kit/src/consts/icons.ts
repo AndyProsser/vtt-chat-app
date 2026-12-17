@@ -1,5 +1,6 @@
 import type { ABILITY_KEYS, SenseKind } from '@vtt-chat-app/shared';
 import {
+  Archive,
   ExternalLink,
   Lock,
   Brain,
@@ -109,6 +110,7 @@ export const ICON = {
   eyeOff: EyeOff,
   clipboardCheck: ClipboardCheck,
   listChecks: ListChecks,
+  archive: Archive,
   hand: Hand,
   undo2: Undo2,
   users: Users,

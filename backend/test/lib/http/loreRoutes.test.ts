@@ -526,6 +526,21 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       expect((await call('GET', `${root()}/archive`, dm.token)).body.sources).toEqual([]);
     });
 
+    it('lists builds, and deleting one takes its sources back to the Build screen', async () => {
+      const id = (await paste('Greywick is cursed.', 'Notes')).body.source.id;
+      await archive(id);
+      const build = crypto.randomUUID();
+      await lore.putBuild(campaign, { id: build, status: 'done', done: 1, total: 1 }, 5, [id]);
+      const listed = await call('GET', `${root()}/archive`, dm.token);
+      expect(listed.body.sources).toEqual([]);
+      expect(listed.body.builds).toMatchObject([
+        { id: build, waiting: 0, sources: [{ id, title: 'Notes' }] },
+      ]);
+      expect((await call('DELETE', `${root()}/builds/${build}`, dm.token)).status).toBe(204);
+      expect((await call('GET', root(), dm.token)).body.sources).toHaveLength(1);
+      expect((await call('DELETE', `${root()}/builds/${build}`, dm.token)).status).toBe(404);
+    });
+
     it('moves an archived picture to the DM’s Notes', async () => {
       const id = (await file('map.png', png)).body.source.id;
       await archive(id);

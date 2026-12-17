@@ -16,15 +16,17 @@ globalThis.ResizeObserver ??= class {
 let waiting: number;
 let calls: string[];
 let archived: object[];
+let builds: object[];
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   waiting = 2;
   calls = [];
   archived = [];
+  builds = [];
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? 'GET'} ${url}`);
-    if (url.endsWith('/archive')) return Response.json({ sources: archived });
+    if (url.endsWith('/archive')) return Response.json({ builds, sources: archived });
     if (url.endsWith('/review')) return Response.json({ items: [] });
     if (init?.method === 'POST') return Response.json({ source: {}, file: {} });
     return Response.json({ sources: [], build: null, waiting });
@@ -83,46 +85,97 @@ describe('Lore import', () => {
 
   describe('the archive', () => {
     const DAY = 86_400_000;
-    const archive = (id: string, title: string, kind: string) => ({
+    const file = (
+      id: string,
+      title: string,
+      kind: string,
+      archivedAt: number | null = Date.now(),
+    ) => ({
       id,
       title,
       kind,
-      archivedAt: Date.now(),
-      deletesAt: Date.now() + 20 * DAY + 1000,
+      archivedAt,
+      deletesAt: archivedAt === null ? null : Date.now() + 20 * DAY + 1000,
+    });
+    const build = (id: string, waiting: number, sources: object[], status = 'done') => ({
+      id,
+      status,
+      done: 3,
+      total: 3,
+      createdAt: Date.now(),
+      waiting,
+      sources,
     });
     const text = (label: string) =>
       [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label));
+    const open = async () => act(async () => button('Builds and archive')!.click());
 
-    it('shows nothing when nothing is archived', async () => {
+    it('has no archive button until there is a build or an archived file', async () => {
       await draw();
-      expect(host.textContent).not.toContain('Archived');
+      expect(button('Builds and archive')).toBeUndefined();
     });
 
-    it('keeps archived sources folded away until asked, then says when each goes', async () => {
-      archived = [archive('a1', 'Campaign notes', 'markdown')];
+    it('lists each build with how many suggestions are left to review', async () => {
+      builds = [
+        build('b2', 0, [file('a2', 'Map', 'image')]),
+        build('b1', 3, [file('a1', 'Notes', 'markdown')]),
+      ];
       await draw();
-      expect(host.textContent).toContain('Archived');
-      expect(host.textContent).not.toContain('Campaign notes');
-      await act(async () => text('Archived')!.click());
+      await open();
+      expect(host.textContent).toContain('3 to review');
+      expect(host.textContent).toContain('Reviewed');
+      expect(host.textContent).not.toContain('Notes');
+    });
+
+    it('opens a build to its files and says when each goes', async () => {
+      builds = [build('b1', 0, [file('a1', 'Campaign notes', 'markdown')])];
+      await draw();
+      await open();
+      await act(async () => text('1 file')!.click());
       expect(host.textContent).toContain('Campaign notes');
       expect(host.textContent).toContain('Deleted in 21 days');
     });
 
-    it('restores the newest archived source, and offers Move to Notes only for pictures and PDFs', async () => {
-      archived = [archive('a1', 'Notes', 'markdown'), archive('a2', 'Crude map', 'image')];
+    it('deletes a build only on the second press', async () => {
+      builds = [build('b1', 2, [file('a1', 'Notes', 'markdown')])];
       await draw();
-      await act(async () => text('Archived')!.click());
+      await open();
+      await act(async () => text('1 file')!.click());
+      await act(async () => text('Delete build')!.click());
+      expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false);
+      await act(async () => text('Press again to confirm')!.click());
+      expect(calls).toContain('DELETE /api/campaigns/c/lore/builds/b1');
+    });
+
+    it('offers to cancel a build that is running', async () => {
+      builds = [build('b1', 0, [], 'running')];
+      await draw();
+      await open();
+      await act(async () => text('Reading 3/3')!.click());
+      expect(text('Cancel build')).toBeDefined();
+    });
+
+    it('restores a file, and offers Move to Notes only for pictures and PDFs', async () => {
+      builds = [
+        build('b1', 0, [file('a1', 'Notes', 'markdown'), file('a2', 'Crude map', 'image')]),
+      ];
+      await draw();
+      await open();
+      await act(async () => text('2 files')!.click());
       expect(
         [...host.querySelectorAll('button')].filter((b) => b.textContent === 'Move to Notes'),
       ).toHaveLength(1);
-      await act(async () => text('Restore')!.click());
+      await act(async () =>
+        [...host.querySelectorAll('button')].filter((b) => b.textContent === 'Restore')[1]!.click(),
+      );
       expect(calls).toContain('POST /api/campaigns/c/lore/sources/a2/restore');
     });
 
-    it('moves a picture to Notes', async () => {
-      archived = [archive('a2', 'Crude map', 'image')];
+    it('keeps archived files that no build lists apart, newest first', async () => {
+      archived = [file('a1', 'Old notes', 'markdown'), file('a2', 'Old map', 'image')];
       await draw();
-      await act(async () => text('Archived')!.click());
+      await open();
+      expect(host.textContent).toContain('Earlier archived files');
       await act(async () => text('Move to Notes')!.click());
       expect(calls).toContain('POST /api/campaigns/c/lore/sources/a2/to-notes');
     });

@@ -19,7 +19,7 @@ import {
   type PieceResult,
 } from './prompt.js';
 import { sortEntries } from './sort.js';
-import type { LoreBuildStore, NewItem, SourceToRead } from './store.js';
+import type { CommitResult, LoreBuildStore, NewItem, SourceToRead } from './store.js';
 
 export const LORE_BUILD_JOB = 'lore-build';
 
@@ -140,9 +140,10 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
 
   async function work(
     campaignId: string,
+    buildId: string,
     job: Job,
     sources: readonly SourceToRead[],
-  ): Promise<boolean> {
+  ): Promise<CommitResult> {
     const plans = sources.map((source) => {
       const { template, rest } = splitSource(source.text);
       return {
@@ -156,7 +157,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
     });
     const total = plans.reduce((n, p) => n + p.pieces.length, 0);
     let done = 0;
-    await store.setBuild(campaignId, { status: 'running', done, total });
+    if (!(await store.setBuild(buildId, { status: 'running', done, total }))) return 'cancelled';
     let ask: Ask | undefined;
 
     const reads: Read[] = [];
@@ -190,7 +191,8 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
         read.handouts.push(...(result.handouts ?? []).map((h) => ({ ...h, piece })));
         read.loot.push(...(result.loot ?? []));
         done += 1;
-        await store.setBuild(campaignId, { status: 'running', done, total });
+        if (!(await store.setBuild(buildId, { status: 'running', done, total })))
+          return 'cancelled';
         log(`${campaignId}: read piece ${done} of ${total}`);
       }
       reads.push(read);
@@ -305,6 +307,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
 
     return store.commit(
       campaignId,
+      buildId,
       sources.map(({ id, contentHash }) => ({ id, contentHash })),
       { entries, items },
     );
@@ -317,9 +320,17 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       // A source edited or deleted while we were reading makes the commit refuse. Work it out again from the ones that
       // are still as they were (their pieces are saved, so that asks the model nothing); the edited one waits for the
       // next build. Bounded, so a DM typing into a source all evening cannot hold the worker.
+      // The DM may have cancelled the build before this began, or may cancel it while it reads: then nothing is written.
+      const buildId = await store.activeBuild(campaignId);
+      if (!buildId) return;
       let sources = await store.sourcesToRead(campaignId);
       for (let attempt = 0; attempt < 5; attempt++) {
-        if (await work(campaignId, job, sources)) break;
+        const outcome = await work(campaignId, buildId, job, sources);
+        if (outcome === 'cancelled') {
+          log(`${campaignId}: the build was cancelled`);
+          return;
+        }
+        if (outcome === 'written') break;
         log(
           `${campaignId}: a source changed while it was being read; leaving it for the next build`,
         );
@@ -328,10 +339,11 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
         );
         sources = sources.filter((s) => now.get(s.id) === s.contentHash);
       }
-      await store.setBuild(campaignId, { status: 'done' });
+      await store.setBuild(buildId, { status: 'done' });
     },
     onGiveUp: async (job) => {
-      if (job.campaignId) await store.setBuild(job.campaignId, { status: 'failed' });
+      const buildId = job.campaignId ? await store.activeBuild(job.campaignId) : null;
+      if (buildId) await store.setBuild(buildId, { status: 'failed' });
     },
   };
 }

@@ -42,3 +42,21 @@ no longer lists archived ones. Old clients simply see a shorter list.
 
 `lore_sources.archived_at`; `lore_builds.notified` (existing rows are marked notified, so the first start after this
 update sends nothing about old builds).
+
+## Addendum: builds are a list (Andy, 2026-12-17)
+
+Archived sources are no longer a folded section on the Build page. A **Builds** button beside Review opens the list of
+past builds ("previous build jobs"), each with a pill for how many of its suggestions are still to review. Deleting a
+build (or cancelling a running one) removes the suggestions still waiting from it and returns its files to the Build
+screen (Andy chose that over deleting the files with it). Answered suggestions stay: they were already applied.
+
+- **Data (migration 0079):** `lore_builds.created_at` and `source_ids` (written by the worker as it commits),
+  `lore_items.build_id` (`ON DELETE SET NULL`; dropped from campaign exports because builds are not exported). Only each
+  campaign's latest build survives the migration.
+- **Worker:** resolves its build once (`activeBuild`) and every update and the commit are conditional on that build
+  still being queued or running, so a cancel stops it at the next piece and nothing is written. The model call in
+  flight finishes first.
+- **Wire (routes only):** `GET /lore/archive` now answers `{ builds, sources }` (it never shipped as `{ sources }`);
+  new `DELETE /lore/builds/:id`.
+- **Suggestions that two builds both made** (same fingerprint) belong to the first; deleting the later build leaves them.
+- A finished build whose files are all gone and that has nothing to review is hidden, and the daily sweep deletes it.

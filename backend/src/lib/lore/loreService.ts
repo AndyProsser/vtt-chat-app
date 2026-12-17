@@ -3,8 +3,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   LORE_MP4_BRANDS,
   LORE_PASTE_MAX,
+  type LoreArchive,
   type LoreArchivedSource,
   type LoreBuild,
+  type LoreBuildEntry,
   type LoreOverview,
   type LoreSource,
 } from '@vtt-chat-app/shared';
@@ -219,6 +221,75 @@ export class LoreService {
   }
 
   /**
+   * The archive tray: every build the campaign still lists (newest first) with what it read and how much of what it
+   * suggested is still waiting, and the archived sources no build lists.
+   */
+  async archive(user: User, campaignId: string): Promise<LoreArchive> {
+    await this.requireDm(user, campaignId);
+    const { lore } = this.deps;
+    const days = this.deps.archiveDays ?? ARCHIVE_DAYS;
+    const [builds, sources, waiting, archived] = await Promise.all([
+      lore.listBuilds(campaignId),
+      lore.listSources(campaignId),
+      lore.listItems(campaignId, 'waiting'),
+      this.archived(user, campaignId),
+    ]);
+    const byId = new Map(sources.map((s) => [s.id, s]));
+    const listed = new Set(builds.flatMap((b) => b.sourceIds));
+    const entries: LoreBuildEntry[] = [];
+    for (const b of builds) {
+      const own = b.sourceIds.flatMap((id) => {
+        const s = byId.get(id);
+        return s
+          ? [
+              {
+                id: s.id,
+                title: s.title,
+                kind: s.kind,
+                archivedAt: s.archivedAt,
+                deletesAt: s.archivedAt !== null && days > 0 ? s.archivedAt + days * DAY_MS : null,
+              },
+            ]
+          : [];
+      });
+      const left = waiting.filter((i) => i.buildId === b.id).length;
+      // A finished build whose files are all gone and that has nothing left to review has nothing to show.
+      if (b.status === 'done' && own.length === 0 && left === 0) continue;
+      entries.push({
+        id: b.id,
+        status: b.status,
+        done: b.done,
+        total: b.total,
+        createdAt: b.createdAt,
+        waiting: left,
+        sources: own,
+      });
+    }
+    return { builds: entries, sources: archived.filter((s) => !listed.has(s.id)) };
+  }
+
+  /**
+   * Cancels a running build or deletes a finished one. Its suggestions that are still waiting go with it (answered
+   * ones were applied and stay); the sources it read go back to the Build screen, to be built again, unless a later
+   * build also read them.
+   */
+  async deleteBuild(user: User, campaignId: string, buildId: string): Promise<void> {
+    await this.requireDm(user, campaignId);
+    const { lore } = this.deps;
+    await this.locked(campaignId, async () => {
+      const build = await lore.getBuild(buildId);
+      if (build?.campaignId !== campaignId) throw new DomainError('not_found');
+      await lore.deleteBuild(buildId);
+      const others = new Set((await lore.listBuilds(campaignId)).flatMap((b) => b.sourceIds));
+      for (const id of build.sourceIds) {
+        const s = await lore.getSource(id);
+        if (s?.campaignId === campaignId && !others.has(id))
+          await lore.putSource({ ...s, archivedAt: null, builtHash: null, updatedAt: this.now() });
+      }
+    });
+  }
+
+  /**
    * Back to the Build screen, to be built again: it is marked as not read yet, because a source that is built and has
    * nothing waiting is exactly what gets archived.
    */
@@ -242,15 +313,35 @@ export class LoreService {
     let deleted = 0;
     for (const campaignId of await lore.campaignIdsWithSources()) {
       await this.locked(campaignId, () => this.archiveSettled(campaignId));
-      if (days <= 0) continue;
-      const cutoff = this.now() - days * DAY_MS;
-      for (const s of await lore.listSources(campaignId))
-        if (s.archivedAt !== null && s.archivedAt <= cutoff) {
-          await this.discard(campaignId, s.id);
-          deleted += 1;
-        }
+      if (days > 0) {
+        const cutoff = this.now() - days * DAY_MS;
+        for (const s of await lore.listSources(campaignId))
+          if (s.archivedAt !== null && s.archivedAt <= cutoff) {
+            await this.discard(campaignId, s.id);
+            deleted += 1;
+          }
+      }
+      await this.locked(campaignId, () => this.dropEmptyBuilds(campaignId));
     }
     return deleted;
+  }
+
+  /** A finished build whose files are all gone and that has nothing left to review is only clutter in the list. */
+  private async dropEmptyBuilds(campaignId: string): Promise<void> {
+    const { lore } = this.deps;
+    const [builds, sources, waiting] = await Promise.all([
+      lore.listBuilds(campaignId),
+      lore.listSources(campaignId),
+      lore.listItems(campaignId, 'waiting'),
+    ]);
+    const have = new Set(sources.map((s) => s.id));
+    for (const b of builds)
+      if (
+        b.status === 'done' &&
+        !b.sourceIds.some((id) => have.has(id)) &&
+        !waiting.some((i) => i.buildId === b.id)
+      )
+        await lore.deleteBuild(b.id);
   }
 
   /** A picture or a PDF leaves Lore Import for the DM's Notes: moved, so it is not stored twice. */
@@ -283,7 +374,7 @@ export class LoreService {
       if (!sources.some((s) => buildable(s) && (!view(s).built || behind.has(s.id))))
         throw new DomainError('conflict', 'there is nothing new to build from');
       const build: LoreBuild = { id: this.newId(), status: 'queued', done: 0, total: 0 };
-      await lore.putBuild(campaignId, build);
+      await lore.putBuild(campaignId, build, this.now());
       try {
         await enqueue(campaignId, 'build');
       } catch (error) {

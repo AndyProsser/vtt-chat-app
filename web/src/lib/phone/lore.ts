@@ -1,8 +1,9 @@
 /** Lore Import in the web app: the calls to the server, and the words the page uses about what comes back. */
 import type {
   LoreAnswer,
-  LoreArchivedSource,
+  LoreArchive,
   LoreBuild,
+  LoreBuildEntry,
   LoreOverview,
   LoreReviewItem,
   LoreSource,
@@ -53,9 +54,34 @@ export const deleteLoreSource = (campaignId: string, id: string) =>
   request('DELETE', `${root(campaignId)}/sources/${id}`);
 
 export const loreArchive = (campaignId: string) =>
-  request<{ sources: LoreArchivedSource[] }>('GET', `${root(campaignId)}/archive`).then(
-    (r) => r.sources,
-  );
+  request<LoreArchive>('GET', `${root(campaignId)}/archive`);
+
+/** Cancels a build that is running, or deletes a finished one with the suggestions still waiting from it. */
+export const deleteLoreBuild = (campaignId: string, id: string) =>
+  request('DELETE', `${root(campaignId)}/builds/${id}`);
+
+/** When a build ran, in the reader's own style: "17 Dec, 2:02 pm". */
+export const buildWhen = (at: number): string =>
+  new Date(at).toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+/** The pill on a build's row: where it is, or how much of it is left to review. */
+export function buildPill(b: LoreBuildEntry): {
+  label: string;
+  color: 'amber' | 'red' | 'gray' | 'violet' | 'green';
+} {
+  if (b.status === 'queued') return { label: 'Waiting', color: 'gray' };
+  if (b.status === 'running')
+    return { label: b.total > 0 ? `Reading ${b.done}/${b.total}` : 'Reading', color: 'amber' };
+  if (b.status === 'failed') return { label: "Didn't finish", color: 'red' };
+  return b.waiting > 0
+    ? { label: `${b.waiting} to review`, color: 'violet' }
+    : { label: 'Reviewed', color: 'green' };
+}
 
 export const restoreLoreSource = (campaignId: string, id: string) =>
   request('POST', `${root(campaignId)}/sources/${id}/restore`);

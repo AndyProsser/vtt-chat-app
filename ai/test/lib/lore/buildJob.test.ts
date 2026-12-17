@@ -181,6 +181,7 @@ describe('the build job', () => {
       contentHash: 'h-s2',
       builtHash: null,
     });
+    t.store.build = { status: 'queued', done: 0, total: 0 };
     await t.run();
     const notes = t.store.items.filter((i) => i.body.kind === 'notes');
     expect(notes).toHaveLength(1);
@@ -397,5 +398,35 @@ describe('handouts, loot and contradictions', () => {
     });
     await t.run();
     expect(kinds(t).map((b) => b.kind)).toEqual(['notes']);
+  });
+
+  it('records the sources it read and tags what it suggests with the build', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.answers(async () => note);
+    await t.run();
+    expect(t.store.buildSources).toEqual(['s1']);
+    expect(t.store.items.length).toBeGreaterThan(0);
+    expect(t.store.items.every((i) => i.buildId === 'b1')).toBe(true);
+  });
+
+  it('does nothing for a build that was cancelled before the job began', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.' }]);
+    t.store.build = null;
+    await t.run();
+    expect(t.asked).toEqual([]);
+    expect(t.store.items).toEqual([]);
+  });
+
+  it('stops without writing when the build is cancelled while it reads', async () => {
+    const t = setup([{ id: 's1', text: 'Greywick is cursed.\n\nThe lantern gleams.' }], 22);
+    t.answers(async () => {
+      t.store.build = null;
+      return note;
+    });
+    await t.run();
+    expect(t.asked).toHaveLength(1);
+    expect(t.store.items).toEqual([]);
+    expect(t.store.entries).toEqual([]);
+    expect(t.store.sources.get('s1')?.builtHash).toBeNull();
   });
 });

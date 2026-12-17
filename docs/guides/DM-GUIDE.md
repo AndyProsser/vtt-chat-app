@@ -61,9 +61,12 @@ so stop whenever you like and finish later, on the phone or at your computer.
 
 Press Build, then put the phone down. If your server sends mail, one email tells you the build has finished and how
 many suggestions are waiting. A source that has been built, and whose suggestions you have all answered, moves to
-**Archived** under the list. Archived sources are hidden from the next build but kept: you can **Restore** one, **Move
-to Notes** (a map or a PDF becomes a Notes attachment) or delete it. Your server deletes them 30 days after they were
-archived (its operator can change that). Nothing you accepted depends on its source.
+**archived**: hidden from the next build but kept. The **Builds** button beside the review button lists every build you
+have run, newest first, each with a pill showing how many of its suggestions are still to review. Open one to see its
+files: **Restore** one, **Move to Notes** (a map or a PDF becomes a Notes attachment) or delete it. Your server deletes
+archived files 30 days after they were archived (its operator can change that). **Cancel** a build that is running, or
+**Delete** one that has finished, and the suggestions still waiting from it are removed with it (anything you already
+accepted stays) while its files go back to the Build screen. Nothing you accepted depends on its source.
 
 ## Recall: find any memory mid-session
 

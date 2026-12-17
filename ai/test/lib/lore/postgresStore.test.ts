@@ -31,6 +31,14 @@ run('PostgresLoreBuildStore', () => {
     );
     return id;
   };
+  const running = async (status = 'running') => {
+    const id = randomUUID();
+    await pool.query(
+      `INSERT INTO lore_builds (id, campaign_id, status, created_at) VALUES ($1, $2, $3, 1)`,
+      [id, campaign, status],
+    );
+    return id;
+  };
   const loot = (sourceId: string, fingerprint: string) => ({
     body: { kind: 'loot' as const, name: 'Lantern', description: '', quantity: 1 },
     sourceIds: [sourceId],
@@ -83,11 +91,18 @@ run('PostgresLoreBuildStore', () => {
 
   it('commits entries as the DM’s own and hidden, links a place to its parent, and marks the source read', async () => {
     const id = await source();
-    const ok = await store.commit(campaign, [{ id, contentHash: 'h1' }], {
+    const build = await running();
+    const ok = await store.commit(campaign, build, [{ id, contentHash: 'h1' }], {
       entries: [entry('The Net Loft', 'greywick'), entry('Greywick')],
       items: [loot(id, 'f1')],
     });
-    expect(ok).toBe(true);
+    expect(ok).toBe('written');
+    const made = await pool.query(`SELECT build_id FROM lore_items WHERE campaign_id = $1`, [
+      campaign,
+    ]);
+    expect(made.rows).toEqual([{ build_id: build }]);
+    const read = await pool.query(`SELECT source_ids FROM lore_builds WHERE id = $1`, [build]);
+    expect(read.rows).toEqual([{ source_ids: [id] }]);
     const { rows } = await pool.query(
       `SELECT c.term, c.source, c.visibility, c.dm_owned, c.status, c.aliases, p.term AS parent
          FROM glossary_terms c LEFT JOIN glossary_terms p ON p.id = c.parent_id
@@ -121,11 +136,11 @@ run('PostgresLoreBuildStore', () => {
   it('writes nothing when a source was edited or deleted meanwhile', async () => {
     const id = await source();
     expect(
-      await store.commit(campaign, [{ id, contentHash: 'other' }], {
+      await store.commit(campaign, await running(), [{ id, contentHash: 'other' }], {
         entries: [entry('Greywick')],
         items: [loot(id, 'f1')],
       }),
-    ).toBe(false);
+    ).toBe('changed');
     expect(await store.known(campaign)).toEqual([]);
   });
 
@@ -139,7 +154,7 @@ run('PostgresLoreBuildStore', () => {
       `INSERT INTO lore_items (id, campaign_id, body, source_ids, fingerprint, state, created_at) VALUES ($1, $2, '{}', $3::jsonb, 'f1', 'skipped', 1)`,
       [randomUUID(), campaign, JSON.stringify([id])],
     );
-    await store.commit(campaign, [{ id, contentHash: 'h1' }], {
+    await store.commit(campaign, await running(), [{ id, contentHash: 'h1' }], {
       entries: [entry('Greywick')],
       items: [loot(id, 'f1')],
     });
@@ -150,24 +165,42 @@ run('PostgresLoreBuildStore', () => {
     expect(rows).toEqual([{ state: 'skipped' }]);
   });
 
-  it('keeps saved pieces by source version, and updates the latest build', async () => {
+  it('keeps saved pieces by source version, and updates only a build that is still active', async () => {
     const id = await source();
     await store.putChunk(id, 'h1', 0, { notes: [] });
     expect(await store.getChunk(id, 'h1', 0)).toEqual({ notes: [] });
     expect(await store.getChunk(id, 'h2', 0)).toBeUndefined();
-    const [old, latest] = [randomUUID(), randomUUID()];
+    const [old, active] = [randomUUID(), randomUUID()];
     await pool.query(
-      `INSERT INTO lore_builds (id, campaign_id, status) VALUES ($1, $3, 'done'), ($2, $3, 'queued')`,
-      [old, latest, campaign],
+      `INSERT INTO lore_builds (id, campaign_id, status, created_at) VALUES ($1, $3, 'done', 1), ($2, $3, 'queued', 2)`,
+      [old, active, campaign],
     );
-    await store.setBuild(campaign, { status: 'running', done: 1, total: 4 });
+    expect(await store.activeBuild(campaign)).toBe(active);
+    expect(await store.setBuild(active, { status: 'running', done: 1, total: 4 })).toBe(true);
+    expect(await store.setBuild(old, { status: 'running' })).toBe(false);
     const { rows } = await pool.query(
       `SELECT id, status, done, total FROM lore_builds WHERE campaign_id = $1 ORDER BY seq`,
       [campaign],
     );
     expect(rows).toEqual([
       { id: old, status: 'done', done: 0, total: 0 },
-      { id: latest, status: 'running', done: 1, total: 4 },
+      { id: active, status: 'running', done: 1, total: 4 },
     ]);
+  });
+
+  it('writes nothing for a build the DM cancelled, and knows no active build then', async () => {
+    const id = await source();
+    const build = await running();
+    await pool.query('DELETE FROM lore_builds WHERE id = $1', [build]);
+    expect(await store.activeBuild(campaign)).toBeNull();
+    expect(await store.setBuild(build, { status: 'done' })).toBe(false);
+    expect(
+      await store.commit(campaign, build, [{ id, contentHash: 'h1' }], {
+        entries: [entry('Greywick')],
+        items: [loot(id, 'f1')],
+      }),
+    ).toBe('cancelled');
+    expect(await store.known(campaign)).toEqual([]);
+    expect(await store.sourcesToRead(campaign)).toHaveLength(1);
   });
 });

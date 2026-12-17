@@ -40,22 +40,22 @@ afterEach(() => {
 const emit = (t: string, d: unknown) => act(async () => sync.handler?.({ t, d }));
 
 describe('useLore', () => {
-  it('reads the overview once on opening', () => {
-    expect(calls).toEqual(['GET lore']);
+  it('reads the overview and the archive once on opening', () => {
+    expect(calls).toEqual(['GET lore', 'GET lore/archive']);
   });
   it('reads it again when this campaign’s import changes', async () => {
     await emit('lore.state', { campaignId: 't1', reviewReady: false });
-    expect(calls).toEqual(['GET lore', 'GET lore']);
+    expect(calls).toEqual(['GET lore', 'GET lore/archive', 'GET lore', 'GET lore/archive']);
   });
   it('ignores another campaign’s, and other events', async () => {
     await emit('lore.state', { campaignId: 't2', reviewReady: true });
     await emit('chat.message', { campaignId: 't1' });
-    expect(calls).toEqual(['GET lore']);
+    expect(calls).toEqual(['GET lore', 'GET lore/archive']);
   });
   it('runs no timers while idle', async () => {
     vi.useFakeTimers();
     await act(async () => void (await vi.advanceTimersByTimeAsync(120_000)));
-    expect(calls).toEqual(['GET lore']);
+    expect(calls).toEqual(['GET lore', 'GET lore/archive']);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

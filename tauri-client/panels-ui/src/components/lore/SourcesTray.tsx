@@ -5,6 +5,7 @@ import { useLore } from '../../hooks/useLore.js';
 import { useServerFeatures } from '../../hooks/useServerFeatures.js';
 import { useVersionCheck } from '../../hooks/useVersionCheck.js';
 import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
+import { BuildsList } from './BuildsList.js';
 import { AddSource } from './AddSource.js';
 import { BuildButton } from './BuildButton.js';
 import { Narrate } from './Narrate.js';
@@ -12,7 +13,7 @@ import { ReviewList } from './ReviewList.js';
 import { SourceRow } from './SourceRow.js';
 
 function Tray({ onNotesChanged, maxFileBytes }: Required<Props>) {
-  const { overview, reload, build, error } = useLore();
+  const { overview, archive, reload, build, error } = useLore();
   const [removeError, setRemoveError] = useState<string>();
 
   const remove = (id: string) => ask('DELETE', `lore/sources/${id}`);
@@ -45,6 +46,7 @@ function Tray({ onNotesChanged, maxFileBytes }: Required<Props>) {
           onChanged={reload}
         />
       ))}
+      <BuildsList archive={archive} onChanged={reload} />
       {overview && (
         <ReviewList
           waiting={overview.waiting}

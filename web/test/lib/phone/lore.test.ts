@@ -4,6 +4,7 @@ import {
   addLoreFile,
   answerLore,
   archiveNote,
+  buildPill,
   buildLabel,
   extensionFor,
   pickMimeType,
@@ -122,5 +123,27 @@ describe('archiveNote', () => {
   });
   it('says so when the server keeps them until the DM deletes them', () => {
     expect(archiveNote(null, 0)).toBe('Kept until you delete it');
+  });
+});
+
+describe('buildPill', () => {
+  const b = (over: object) => ({
+    id: 'b',
+    status: 'done' as const,
+    done: 0,
+    total: 0,
+    createdAt: 0,
+    waiting: 0,
+    sources: [],
+    ...over,
+  });
+  it('says how much is left to review, or that it is reviewed', () => {
+    expect(buildPill(b({ waiting: 4 }))).toEqual({ label: '4 to review', color: 'violet' });
+    expect(buildPill(b({}))).toEqual({ label: 'Reviewed', color: 'green' });
+  });
+  it('shows progress while reading, and a build that did not finish', () => {
+    expect(buildPill(b({ status: 'running', done: 2, total: 5 })).label).toBe('Reading 2/5');
+    expect(buildPill(b({ status: 'queued' })).label).toBe('Waiting');
+    expect(buildPill(b({ status: 'failed' })).color).toBe('red');
   });
 });

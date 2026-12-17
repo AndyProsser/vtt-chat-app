@@ -102,7 +102,12 @@ export function loreRoutes(deps: LoreRouteDeps): Router {
   });
 
   router.get('/archive', async (req, res) => {
-    res.json({ sources: await lore.archived(authOf(res).user, campaign(req)) });
+    res.json(await lore.archive(authOf(res).user, campaign(req)));
+  });
+
+  router.delete('/builds/:buildId', async (req, res) => {
+    await lore.deleteBuild(authOf(res).user, campaign(req), param(req.params.buildId));
+    res.status(204).end();
   });
 
   router.post('/sources/:sourceId/restore', async (req, res) => {

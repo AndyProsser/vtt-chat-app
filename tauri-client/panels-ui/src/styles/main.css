@@ -4500,6 +4500,47 @@ html.vtt-popout #root {
   justify-content: flex-end;
   margin-top: 12px;
 }
+/* The builds dialog: a row per build that opens to its files. */
+.vtt-lore-builds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.vtt-lore-build {
+  border: 1px solid var(--gray-a5);
+  border-radius: 8px;
+}
+.vtt-lore-build-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.vtt-lore-build-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+.vtt-lore-file {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 6px 0;
+  border-top: 1px solid var(--gray-a4);
+}
 .vtt-lore-pre {
   white-space: pre-wrap;
   max-height: 12em;

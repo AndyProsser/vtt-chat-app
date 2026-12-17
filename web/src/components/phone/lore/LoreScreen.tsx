@@ -1,5 +1,5 @@
 import { Button, Callout, Flex, IconButton, Text, TextArea } from '@radix-ui/themes';
-import type { LoreArchivedSource, LoreOverview } from '@vtt-chat-app/shared';
+import type { LoreArchive, LoreOverview } from '@vtt-chat-app/shared';
 import { Icon } from '@vtt-chat-app/ui-kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -16,7 +16,7 @@ import {
 import { LoreRecord } from './LoreRecord.js';
 import { LoreReviewPanel } from './LoreReviewPanel.js';
 import { SubScreen } from '../SubScreen.js';
-import { ArchivedSources } from './ArchivedSources.js';
+import { LoreBuilds } from './LoreBuilds.js';
 import { LoreSources } from './LoreSources.js';
 
 const FILES =
@@ -31,6 +31,7 @@ const POLL_MS = 4000;
  */
 export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack: () => void }) {
   const [reviewing, setReviewing] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [data, setData] = useState<LoreOverview>();
   const [error, setError] = useState<string>();
   const [pasting, setPasting] = useState<string>();
@@ -38,7 +39,7 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
   const [uploading, setUploading] = useState(0);
   /** Uploads that did not get through, kept so a recording is not lost to a bad signal. */
   const [unsent, setUnsent] = useState<File[]>([]);
-  const [archived, setArchived] = useState<LoreArchivedSource[]>([]);
+  const [archive, setArchive] = useState<LoreArchive>({ builds: [], sources: [] });
   const fileInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
 
@@ -47,18 +48,18 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
       Promise.all([
         loreOverview(campaignId),
         // A server that has no archive yet answers this with an error: show no archive, not a broken page.
-        loreArchive(campaignId).catch(() => []),
+        loreArchive(campaignId).catch((): LoreArchive => ({ builds: [], sources: [] })),
       ]).then(
-        ([overview, archive]) => {
+        ([overview, listed]) => {
           setData(overview);
-          setArchived(archive);
+          setArchive(listed);
         },
         (e: unknown) => setError(e instanceof ApiError ? e.message : 'Could not reach the server.'),
       ),
     [campaignId],
   );
   // Also on coming back from the review, which changes how many are waiting.
-  useEffect(() => void load(), [load, reviewing]);
+  useEffect(() => void load(), [load, reviewing, archiveOpen]);
 
   const building = data?.build?.status === 'queued' || data?.build?.status === 'running';
   const working = building || data?.sources.some((s) => s.status === 'reading');
@@ -146,6 +147,13 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
       </SubScreen>
     );
 
+  if (archiveOpen)
+    return (
+      <SubScreen title="Builds" onBack={() => setArchiveOpen(false)}>
+        <LoreBuilds campaignId={campaignId} archive={archive} onChanged={() => void load()} />
+      </SubScreen>
+    );
+
   const action = buildLabel(data?.sources ?? [], data?.build ?? null);
   const reviewButton = (
     <span className="lore-review-button">
@@ -165,8 +173,30 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
       )}
     </span>
   );
+  const archiveButton =
+    archive.builds.length + archive.sources.length > 0 ? (
+      <IconButton
+        size="3"
+        variant="soft"
+        color="gray"
+        aria-label="Builds and archive"
+        onClick={() => setArchiveOpen(true)}
+      >
+        <Icon name="archive" size={22} />
+      </IconButton>
+    ) : null;
   return (
-    <SubScreen title="Lore import" onBack={onBack} actions={reviewButton} fill>
+    <SubScreen
+      title="Lore import"
+      onBack={onBack}
+      actions={
+        <>
+          {archiveButton}
+          {reviewButton}
+        </>
+      }
+      fill
+    >
       <div className="lore-page">
         <Flex direction="column" gap="3" className="lore-top">
           <LoreRecord onRecorded={recorded} />
@@ -254,11 +284,6 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
               <LoreSources
                 campaignId={campaignId}
                 sources={data.sources}
-                onChanged={() => void load()}
-              />
-              <ArchivedSources
-                campaignId={campaignId}
-                sources={archived}
                 onChanged={() => void load()}
               />
             </>

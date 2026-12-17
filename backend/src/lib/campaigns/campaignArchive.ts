@@ -167,7 +167,14 @@ export const TABLES: readonly TableSpec[] = [
     ids: ['id'],
     refs: ['campaign_id', 'media_id'],
   },
-  { name: 'lore_items', where: 'campaign_id = $1', ids: ['id'], refs: ['campaign_id'] },
+  // `build_id` is dropped: builds are not exported (a new server builds again), so there is nothing for it to point at.
+  {
+    name: 'lore_items',
+    where: 'campaign_id = $1',
+    ids: ['id'],
+    refs: ['campaign_id'],
+    drop: ['build_id'],
+  },
   {
     name: 'glossary_relations',
     where: 'campaign_id = $1',

@@ -13,10 +13,18 @@ export interface LoreSourceRecord extends Omit<LoreSource, 'built'> {
   archivedAt: number | null;
 }
 
+/** A build as stored: the wire's `LoreBuild`, when it was started and which sources the worker read for it. */
+export interface LoreBuildRecord extends LoreBuild {
+  createdAt: number;
+  sourceIds: string[];
+}
+
 export interface LoreItemRecord {
   id: string;
   campaignId: string;
   body: LoreItemBody;
+  /** The build that made it, or none for one that came before builds were kept (or whose build is gone). */
+  buildId?: string | null;
   sourceIds: string[];
   fingerprint: string;
   state: 'waiting' | 'accepted' | 'skipped';
@@ -48,7 +56,21 @@ export interface LoreStore {
   /** How much text this campaign's sources hold, in bytes: it counts against the campaign's storage. */
   textBytes(campaignId: string): Promise<number>;
   latestBuild(campaignId: string): Promise<LoreBuild | null>;
-  putBuild(campaignId: string, build: LoreBuild): Promise<void>;
+  /**
+   * Inserts or updates. `createdAt` (default: now) is only used on insert; `sourceIds`, when given, replaces what the
+   * build read (the worker records that itself as it commits; this is for tests and tools).
+   */
+  putBuild(
+    campaignId: string,
+    build: LoreBuild,
+    createdAt?: number,
+    sourceIds?: string[],
+  ): Promise<void>;
+  /** Newest first. */
+  listBuilds(campaignId: string): Promise<LoreBuildRecord[]>;
+  getBuild(id: string): Promise<(LoreBuildRecord & { campaignId: string }) | undefined>;
+  /** Removes a build and the suggestions it made that are still waiting (answered ones stay). Undefined if none. */
+  deleteBuild(id: string): Promise<LoreBuildRecord | undefined>;
   getItem(id: string): Promise<LoreItemRecord | undefined>;
   listItems(campaignId: string, state: LoreItemRecord['state']): Promise<LoreItemRecord[]>;
   /** An item whose (campaign, fingerprint) already exists is left as it is, so skipped stays skipped. */
@@ -63,7 +85,7 @@ export interface LoreStore {
 export class MemoryLoreStore implements LoreStore {
   private readonly sources = new Map<string, LoreSourceRecord>();
   private readonly items = new Map<string, LoreItemRecord>();
-  private readonly builds = new Map<string, LoreBuild[]>();
+  private readonly builds = new Map<string, LoreBuildRecord[]>();
   private readonly announced = new Set<string>();
 
   putSource = async (r: LoreSourceRecord) => void this.sources.set(r.id, structuredClone(r));
@@ -108,14 +130,49 @@ export class MemoryLoreStore implements LoreStore {
     [...this.sources.values()]
       .filter((r) => r.campaignId === campaignId)
       .reduce((n, r) => n + Buffer.byteLength(r.text ?? ''), 0);
-  latestBuild = async (campaignId: string) =>
-    structuredClone(this.builds.get(campaignId)?.at(-1) ?? null);
-  putBuild = async (campaignId: string, build: LoreBuild) => {
+  latestBuild = async (campaignId: string) => {
+    const b = this.builds.get(campaignId)?.at(-1);
+    return b ? { id: b.id, status: b.status, done: b.done, total: b.total } : null;
+  };
+  putBuild = async (
+    campaignId: string,
+    build: LoreBuild,
+    createdAt = Date.now(),
+    sourceIds?: string[],
+  ) => {
     const list = this.builds.get(campaignId) ?? [];
     const at = list.findIndex((b) => b.id === build.id);
-    if (at === -1) list.push(structuredClone(build));
-    else list[at] = structuredClone(build);
+    if (at === -1)
+      list.push({ ...structuredClone(build), createdAt, sourceIds: [...(sourceIds ?? [])] });
+    else
+      list[at] = {
+        ...list[at]!,
+        ...structuredClone(build),
+        ...(sourceIds ? { sourceIds: [...sourceIds] } : {}),
+      };
     this.builds.set(campaignId, list);
+  };
+  listBuilds = async (campaignId: string) =>
+    structuredClone([...(this.builds.get(campaignId) ?? [])].reverse());
+  getBuild = async (id: string) => {
+    for (const [campaignId, list] of this.builds) {
+      const b = list.find((x) => x.id === id);
+      if (b) return { ...structuredClone(b), campaignId };
+    }
+    return undefined;
+  };
+  deleteBuild = async (id: string) => {
+    for (const [campaignId, list] of this.builds) {
+      const at = list.findIndex((x) => x.id === id);
+      if (at === -1) continue;
+      const [gone] = list.splice(at, 1);
+      for (const [itemId, item] of this.items)
+        if (item.campaignId === campaignId && item.buildId === id)
+          if (item.state === 'waiting') this.items.delete(itemId);
+          else item.buildId = null;
+      return gone;
+    }
+    return undefined;
   };
   getItem = async (id: string) => structuredClone(this.items.get(id));
   listItems = async (campaignId: string, state: LoreItemRecord['state']) =>
@@ -172,9 +229,27 @@ const sourceFrom = (r: SourceRow): LoreSourceRecord => ({
   updatedAt: Number(r.updated_at),
 });
 
+type BuildRow = {
+  id: string;
+  status: LoreBuild['status'];
+  done: number;
+  total: number;
+  created_at: string;
+  source_ids: string[];
+};
+const buildFrom = (r: BuildRow): LoreBuildRecord => ({
+  id: r.id,
+  status: r.status,
+  done: r.done,
+  total: r.total,
+  createdAt: Number(r.created_at),
+  sourceIds: r.source_ids,
+});
+
 type ItemRow = {
   id: string;
   campaign_id: string;
+  build_id: string | null;
   body: LoreItemBody;
   source_ids: string[];
   fingerprint: string;
@@ -184,6 +259,7 @@ type ItemRow = {
 const itemFrom = (r: ItemRow): LoreItemRecord => ({
   id: r.id,
   campaignId: r.campaign_id,
+  ...(r.build_id === null ? {} : { buildId: r.build_id }),
   body: r.body,
   sourceIds: r.source_ids,
   fingerprint: r.fingerprint,
@@ -296,6 +372,48 @@ export class PostgresLoreStore implements LoreStore {
     return Number(rows[0]?.n ?? 0);
   }
 
+  async listBuilds(campaignId: string): Promise<LoreBuildRecord[]> {
+    const { rows } = await this.pool.query<BuildRow>(
+      `SELECT id, status, done, total, created_at, source_ids FROM lore_builds
+        WHERE campaign_id = $1 ORDER BY seq DESC`,
+      [campaignId],
+    );
+    return rows.map(buildFrom);
+  }
+
+  getBuild(id: string): Promise<(LoreBuildRecord & { campaignId: string }) | undefined> {
+    return orUndefined(async () => {
+      const { rows } = await this.pool.query<BuildRow & { campaign_id: string }>(
+        `SELECT id, campaign_id, status, done, total, created_at, source_ids FROM lore_builds WHERE id = $1`,
+        [id],
+      );
+      return rows[0] ? { ...buildFrom(rows[0]), campaignId: rows[0].campaign_id } : undefined;
+    });
+  }
+
+  deleteBuild(id: string): Promise<LoreBuildRecord | undefined> {
+    return orUndefined(async () => {
+      const client = await this.pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(`DELETE FROM lore_items WHERE build_id = $1 AND state = 'waiting'`, [
+          id,
+        ]);
+        const { rows } = await client.query<BuildRow>(
+          `DELETE FROM lore_builds WHERE id = $1 RETURNING id, status, done, total, created_at, source_ids`,
+          [id],
+        );
+        await client.query('COMMIT');
+        return rows[0] ? buildFrom(rows[0]) : undefined;
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+    });
+  }
+
   async latestBuild(campaignId: string): Promise<LoreBuild | null> {
     const { rows } = await this.pool.query<LoreBuild>(
       `SELECT id, status, done, total FROM lore_builds WHERE campaign_id = $1 ORDER BY seq DESC LIMIT 1`,
@@ -304,11 +422,26 @@ export class PostgresLoreStore implements LoreStore {
     return rows[0] ?? null;
   }
 
-  async putBuild(campaignId: string, b: LoreBuild): Promise<void> {
+  async putBuild(
+    campaignId: string,
+    b: LoreBuild,
+    createdAt = Date.now(),
+    sourceIds?: string[],
+  ): Promise<void> {
     await this.pool.query(
-      `INSERT INTO lore_builds (id, campaign_id, status, done, total) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (id) DO UPDATE SET status = $3, done = $4, total = $5`,
-      [b.id, campaignId, b.status, b.done, b.total],
+      `INSERT INTO lore_builds (id, campaign_id, status, done, total, created_at, source_ids)
+       VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7::jsonb, '[]'))
+       ON CONFLICT (id) DO UPDATE SET status = $3, done = $4, total = $5,
+         source_ids = COALESCE($7::jsonb, lore_builds.source_ids)`,
+      [
+        b.id,
+        campaignId,
+        b.status,
+        b.done,
+        b.total,
+        createdAt,
+        sourceIds ? JSON.stringify(sourceIds) : null,
+      ],
     );
   }
 
@@ -332,8 +465,8 @@ export class PostgresLoreStore implements LoreStore {
   async insertItems(items: LoreItemRecord[]): Promise<void> {
     for (const i of items)
       await this.pool.query(
-        `INSERT INTO lore_items (id, campaign_id, body, source_ids, fingerprint, state, created_at)
-         VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, $7)
+        `INSERT INTO lore_items (id, campaign_id, body, source_ids, fingerprint, state, created_at, build_id)
+         VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, $7, $8)
          ON CONFLICT (campaign_id, fingerprint) DO NOTHING`,
         [
           i.id,
@@ -343,6 +476,7 @@ export class PostgresLoreStore implements LoreStore {
           i.fingerprint,
           i.state,
           i.createdAt,
+          i.buildId ?? null,
         ],
       );
   }

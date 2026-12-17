@@ -36,6 +36,33 @@ export interface LoreArchivedSource {
   deletesAt: number | null;
 }
 
+/** A source as a build lists it: still on the Build screen (`archivedAt` null) or in the archive. */
+export interface LoreBuildSource {
+  id: string;
+  title: string;
+  kind: LoreSourceKind;
+  archivedAt: number | null;
+  deletesAt: number | null;
+}
+
+/** One build in the archive's list (0.9.1): when it ran, what it read and how much of it is still to review. */
+export interface LoreBuildEntry {
+  id: string;
+  status: LoreBuild['status'];
+  done: number;
+  total: number;
+  createdAt: number;
+  /** Suggestions this build made that the DM has not answered. */
+  waiting: number;
+  sources: LoreBuildSource[];
+}
+
+/** `GET …/lore/archive`: the builds, newest first, and archived sources that no build lists (older than the list). */
+export interface LoreArchive {
+  builds: LoreBuildEntry[];
+  sources: LoreArchivedSource[];
+}
+
 export interface LoreOverview {
   sources: LoreSource[];
   build: LoreBuild | null;

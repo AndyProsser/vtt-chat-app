@@ -156,4 +156,41 @@ describe(`LoreStore (${backend.kind})`, () => {
     expect(await store.takeFinishedBuilds()).toEqual([{ id: done, campaignId, status: 'done' }]);
     expect(await store.takeFinishedBuilds()).toEqual([]);
   });
+
+  it('keeps when a build was made and what it read, lists newest first, and deletes its waiting items only', async () => {
+    const { store, campaignId } = await fresh();
+    const sourceId = randomUUID();
+    const first = randomUUID();
+    const second = randomUUID();
+    await store.putBuild(campaignId, { id: first, status: 'done', done: 1, total: 1 }, 100, [
+      sourceId,
+    ]);
+    await store.putBuild(campaignId, { id: second, status: 'running', done: 0, total: 2 }, 200);
+    await store.putBuild(campaignId, { id: second, status: 'done', done: 2, total: 2 });
+    expect(
+      (await store.listBuilds(campaignId)).map((b) => [b.id, b.createdAt, b.sourceIds]),
+    ).toEqual([
+      [second, 200, []],
+      [first, 100, [sourceId]],
+    ]);
+    expect(await store.getBuild(first)).toMatchObject({ campaignId, sourceIds: [sourceId] });
+    const item = (state: 'waiting' | 'accepted'): LoreItemRecord => ({
+      id: randomUUID(),
+      campaignId,
+      buildId: first,
+      body: { kind: 'loot', name: state, description: '', quantity: 1 },
+      sourceIds: [sourceId],
+      fingerprint: randomUUID(),
+      state,
+      createdAt: 1,
+    });
+    const waiting = item('waiting');
+    const accepted = item('accepted');
+    await store.insertItems([waiting, accepted]);
+    expect((await store.deleteBuild(first))?.id).toBe(first);
+    expect(await store.deleteBuild(first)).toBeUndefined();
+    expect(await store.getItem(waiting.id)).toBeUndefined();
+    expect((await store.getItem(accepted.id))?.buildId ?? null).toBeNull();
+    expect(await store.getBuild('not-an-id')).toBeUndefined();
+  });
 });

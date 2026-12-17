@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { GLOSSARY_ALIASES_MAX, GLOSSARY_TERM_MAX, GLOSSARY_TERMS_MAX } from '@vtt-chat-app/shared';
 import type pg from 'pg';
 
-import type { BuildResult, LoreBuildStore, SourceToRead } from './store.js';
+import type { BuildResult, CommitResult, LoreBuildStore, SourceToRead } from './store.js';
 import type { KnownEntry } from './sort.js';
 
 const clip = (s: string, max: number): string => [...s].slice(0, max).join('');
@@ -66,25 +66,45 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
     );
   }
 
-  async setBuild(
-    campaignId: string,
-    state: { status: 'running' | 'failed' | 'done'; done?: number; total?: number },
-  ): Promise<void> {
-    await this.pool.query(
-      `UPDATE lore_builds SET status = $2, done = COALESCE($3, done), total = COALESCE($4, total)
-        WHERE id = (SELECT id FROM lore_builds WHERE campaign_id = $1 ORDER BY seq DESC LIMIT 1)`,
-      [campaignId, state.status, state.done ?? null, state.total ?? null],
+  async activeBuild(campaignId: string): Promise<string | null> {
+    const { rows } = await this.pool.query<{ id: string }>(
+      `SELECT id FROM lore_builds WHERE campaign_id = $1 AND status IN ('queued', 'running')
+        ORDER BY seq DESC LIMIT 1`,
+      [campaignId],
     );
+    return rows[0]?.id ?? null;
+  }
+
+  async setBuild(
+    buildId: string,
+    state: { status: 'running' | 'failed' | 'done'; done?: number; total?: number },
+  ): Promise<boolean> {
+    const done = await this.pool.query(
+      `UPDATE lore_builds SET status = $2, done = COALESCE($3, done), total = COALESCE($4, total)
+        WHERE id = $1 AND status IN ('queued', 'running')`,
+      [buildId, state.status, state.done ?? null, state.total ?? null],
+    );
+    return (done.rowCount ?? 0) > 0;
   }
 
   async commit(
     campaignId: string,
+    buildId: string,
     read: readonly { id: string; contentHash: string }[],
     result: BuildResult,
-  ): Promise<boolean> {
+  ): Promise<CommitResult> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      // Locked, so a cancel that lands now waits until this has committed (and then deletes what it wrote).
+      const { rowCount: active } = await client.query(
+        `SELECT 1 FROM lore_builds WHERE id = $1 AND status IN ('queued', 'running') FOR UPDATE`,
+        [buildId],
+      );
+      if (!active) {
+        await client.query('ROLLBACK');
+        return 'cancelled';
+      }
       const ids = read.map((r) => r.id);
       // Locked, so an edit that lands now waits until this has committed.
       const { rows } = await client.query<{ id: string; content_hash: string }>(
@@ -94,7 +114,7 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
       const now = new Map(rows.map((r) => [r.id, r.content_hash]));
       if (read.some((r) => now.get(r.id) !== r.contentHash)) {
         await client.query('ROLLBACK');
-        return false;
+        return 'changed';
       }
       await client.query(
         `DELETE FROM lore_items WHERE campaign_id = $1 AND state = 'waiting' AND source_ids ?| $2::text[]`,
@@ -103,8 +123,8 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
       const at = Date.now();
       for (const [n, item] of result.items.entries())
         await client.query(
-          `INSERT INTO lore_items (id, campaign_id, body, source_ids, fingerprint, created_at)
-           VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6)
+          `INSERT INTO lore_items (id, campaign_id, body, source_ids, fingerprint, created_at, build_id)
+           VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, $7)
            ON CONFLICT (campaign_id, fingerprint) DO NOTHING`,
           [
             randomUUID(),
@@ -113,6 +133,7 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
             JSON.stringify(item.sourceIds),
             item.fingerprint,
             at + n,
+            buildId,
           ],
         );
       const { rows: count } = await client.query<{ n: string }>(
@@ -159,8 +180,12 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
         `UPDATE lore_sources SET built_hash = content_hash WHERE campaign_id = $1 AND id = ANY($2::uuid[])`,
         [campaignId, ids],
       );
+      await client.query(`UPDATE lore_builds SET source_ids = $2::jsonb WHERE id = $1`, [
+        buildId,
+        JSON.stringify(ids),
+      ]);
       await client.query('COMMIT');
-      return true;
+      return 'written';
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;

@@ -196,3 +196,97 @@ describe('moving an archived picture to Notes', () => {
     expect(t.addFile).not.toHaveBeenCalled();
   });
 });
+
+describe('the list of builds', () => {
+  const build = (t: ReturnType<typeof setup>, id: string, sources: string[], at = 5) =>
+    t.lore.putBuild('c1', { id, status: 'done', done: 1, total: 1 }, at, sources);
+  const item = (
+    t: ReturnType<typeof setup>,
+    id: string,
+    buildId: string,
+    state: LoreItemRecord['state'],
+  ) => ({
+    ...t.item(id, ['s1'], state),
+    buildId,
+  });
+
+  it('lists builds newest first with their sources and how many suggestions still wait', async () => {
+    const t = setup();
+    await t.lore.putSource(t.source('s1', { archivedAt: 7 }));
+    await t.lore.putSource(t.source('s2'));
+    await build(t, 'b1', ['s1'], 10);
+    await build(t, 'b2', ['s2'], 20);
+    await t.lore.insertItems([
+      item(t, 'i1', 'b1', 'waiting'),
+      item(t, 'i2', 'b1', 'waiting'),
+      item(t, 'i3', 'b1', 'accepted'),
+    ]);
+    const { builds, sources } = await t.service.archive(t.user, 'c1');
+    expect(builds.map((b) => [b.id, b.waiting, b.createdAt])).toEqual([
+      ['b2', 0, 20],
+      ['b1', 2, 10],
+    ]);
+    expect(builds[1]?.sources).toEqual([
+      { id: 's1', title: 's1', kind: 'paste', archivedAt: 7, deletesAt: 7 + 30 * DAY },
+    ]);
+    expect(builds[0]?.sources[0]).toMatchObject({ id: 's2', archivedAt: null, deletesAt: null });
+    expect(sources).toEqual([]);
+  });
+
+  it('keeps an archived source that no build lists in the loose list', async () => {
+    const t = setup();
+    await t.lore.putSource(t.source('old', { archivedAt: 7 }));
+    expect((await t.service.archive(t.user, 'c1')).sources.map((s) => s.id)).toEqual(['old']);
+  });
+
+  it('hides a finished build whose files are gone and nothing waits on', async () => {
+    const t = setup();
+    await build(t, 'b1', ['gone']);
+    expect((await t.service.archive(t.user, 'c1')).builds).toEqual([]);
+  });
+
+  it('deleting a build removes its waiting suggestions, keeps answered ones, and sends its sources back', async () => {
+    const t = setup();
+    await t.lore.putSource(t.source('s1', { archivedAt: 7 }));
+    await build(t, 'b1', ['s1']);
+    await t.lore.insertItems([item(t, 'i1', 'b1', 'waiting'), item(t, 'i2', 'b1', 'accepted')]);
+    await t.service.deleteBuild(t.user, 'c1', 'b1');
+    expect(await t.lore.getBuild('b1')).toBeUndefined();
+    expect((await t.lore.listItems('c1', 'waiting')).map((i) => i.id)).toEqual([]);
+    expect((await t.lore.listItems('c1', 'accepted')).map((i) => i.id)).toEqual(['i2']);
+    expect(await t.lore.getSource('s1')).toMatchObject({ archivedAt: null, builtHash: null });
+    expect((await t.service.overview(t.user, 'c1')).sources.map((s) => s.id)).toEqual(['s1']);
+  });
+
+  it('leaves a source built when a later build read it too', async () => {
+    const t = setup();
+    await t.lore.putSource(t.source('s1'));
+    await build(t, 'b1', ['s1'], 1);
+    await build(t, 'b2', ['s1'], 2);
+    await t.service.deleteBuild(t.user, 'c1', 'b1');
+    expect((await t.lore.getSource('s1'))?.builtHash).toBe('h-s1');
+  });
+
+  it('cancels a build that is still running', async () => {
+    const t = setup();
+    await t.lore.putBuild('c1', { id: 'b1', status: 'running', done: 1, total: 4 }, 1);
+    await t.service.deleteBuild(t.user, 'c1', 'b1');
+    expect(await t.lore.latestBuild('c1')).toBeNull();
+  });
+
+  it('answers not found for another campaign’s build', async () => {
+    const t = setup();
+    await t.lore.putBuild('c2', { id: 'b9', status: 'done', done: 0, total: 0 });
+    await expect(t.service.deleteBuild(t.user, 'c1', 'b9')).rejects.toThrow();
+    expect(await t.lore.getBuild('b9')).toBeDefined();
+  });
+
+  it('the daily sweep drops finished builds with nothing left of them', async () => {
+    const t = setup();
+    await t.lore.putSource(t.source('keep'));
+    await build(t, 'b1', ['gone']);
+    await build(t, 'b2', ['keep']);
+    await t.service.sweep();
+    expect((await t.lore.listBuilds('c1')).map((b) => b.id)).toEqual(['b2']);
+  });
+});
