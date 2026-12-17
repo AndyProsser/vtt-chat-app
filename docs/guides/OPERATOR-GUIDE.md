@@ -416,7 +416,11 @@ summary on a GTX 1080). On a 4–6 GB card set `WHISPER_MODEL_FILE=ggml-small.en
 the build supports. **The GPU is free between jobs:** Whisper stops after `WHISPER_IDLE_SECONDS` (60) without
 work and Ollama unloads its model after `OLLAMA_KEEP_ALIVE` (2m), so a machine that is also a gaming PC
 gets its VRAM back a minute or two after the summaries are written. The worker runs Whisper and the
-language model one after the other, never together.
+language model one after the other, never together, but two kinds of work can still meet on one GPU (a Lore Import
+build and a voice memo, say). Then Whisper **waits**: a request retries its model load for up to
+`WHISPER_START_WAIT_SECONDS` (900), and each failed try asks Ollama (`OLLAMA_URL`; `WHISPER_OLLAMA_URL` in `.env`
+sets it, and an Ollama on the host must listen beyond 127.0.0.1) to unload its model, which it does when its running
+job ends. The status page shows Whisper as Ready meanwhile: it is there, queued behind the GPU.
 
 **Disk:** Egress image ~4 GB, Whisper CUDA image ~6 GB (CPU image ~1.7 GB), Ollama image ~8.5 GB, models as
 above, and audio at about 12–30 MB per player-hour (deleted by the

@@ -34,10 +34,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
   you already have is left out, and so is loot already on your prepared shelf by name (loot you have dropped can be found
   again). A different handout that only shares a title with one of yours is still suggested. Accepting a suggestion and
   building again no longer offers it a second time.
-- **A GPU Whisper that fails to load its model is tried again.** The idle-start front for a Whisper on a GPU machine
-  (`whisper-idle.py`, used by `compose.gpu.yml` and `remote-ai`) gave up after one failed start, which can happen for
-  a moment while another program holds the GPU's memory. It now tries three times, five seconds apart
-  (`WHISPER_START_ATTEMPTS`, `WHISPER_START_RETRY_SECONDS`). Rebuild the Whisper image on the GPU machine to get it.
+- **A GPU Whisper waits for a busy GPU instead of failing.** The idle-start front for a Whisper on a GPU machine
+  (`whisper-idle.py`, used by `compose.gpu.yml` and `remote-ai`) could not load its model while Ollama held the GPU
+  (a Lore Import build, say), gave up with a 503, and the status page showed Transcription as Offline. A request now
+  waits, trying again every five seconds for up to fifteen minutes (`WHISPER_START_WAIT_SECONDS`,
+  `WHISPER_START_RETRY_SECONDS`), and each failed try asks Ollama to unload its model (`OLLAMA_URL`, set for you in both
+  compose files), which it does as soon as its running job ends. The status page's check no longer loads the model or
+  waits, so an idle or queued Whisper shows as Ready. Rebuild the Whisper image on the GPU machine to get it.
 
 ## [0.9.1] - 2026-12-17
 

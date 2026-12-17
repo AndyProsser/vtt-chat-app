@@ -5,8 +5,13 @@ whisper-server loads its model once and keeps it in VRAM for as long as it runs.
 also somebody's gaming PC that is the wrong trade: transcription runs for an hour after a session, once
 a week. So this listens on PORT (default 8080) in front of whisper-server, starts it on the first
 request, forwards requests to it, and stops it again after WHISPER_IDLE_SECONDS (default 60) without
-one. The price is a model load (seconds) on the first request after a pause. GET /health answers
-without starting anything, so a healthcheck never loads the model.
+one. The price is a model load (seconds) on the first request after a pause. GET /health and
+GET /v1/models answer without starting anything, so a healthcheck or the status page never loads the model.
+
+When the GPU is busy with something else (an Ollama model that is mid-job) the model cannot load. A
+request then waits, up to WHISPER_START_WAIT_SECONDS, trying again every WHISPER_START_RETRY_SECONDS, and
+if OLLAMA_URL is set each failed try asks Ollama to unload its models: it does so as soon as the job it is
+running ends, which frees the GPU for this one. Only after the wait does the request get a 503.
 
     whisper-idle.py /app/build/bin/whisper-server -m /models/x.bin --inference-path /v1/... -l en
 
@@ -15,20 +20,24 @@ Standard library only; it runs in the CUDA image next to whisper-server (whisper
 """
 
 import http.client
+import json
 import os
 import signal
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get("PORT", "8080"))
 INNER = PORT + 1
 IDLE = float(os.environ.get("WHISPER_IDLE_SECONDS", "60"))
-# A start can fail for a moment (the GPU is short of memory while another program lets go of it), so it is tried again.
-START_ATTEMPTS = max(1, int(os.environ.get("WHISPER_START_ATTEMPTS", "3")))
+# A start fails while the GPU is short of memory (another program, usually Ollama, has it), so it is tried again for
+# this long. A request that waits is a queued request: the caller's own timeout is the limit that matters.
+START_WAIT = float(os.environ.get("WHISPER_START_WAIT_SECONDS", "900"))
 START_RETRY = float(os.environ.get("WHISPER_START_RETRY_SECONDS", "5"))
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "").rstrip("/")
 COMMAND = sys.argv[1:]
 HOP = {"connection", "keep-alive", "transfer-encoding", "te", "upgrade", "proxy-connection"}
 
@@ -67,18 +76,43 @@ def start_once():
     raise RuntimeError("whisper-server did not start within 600 s")
 
 
+def free_ollama():
+    """Asks Ollama to unload what it has loaded (it does so when its running job ends), so the GPU frees up."""
+    if not OLLAMA_URL:
+        return
+    try:
+        with urllib.request.urlopen(f"{OLLAMA_URL}/api/ps", timeout=5) as response:
+            loaded = [m["name"] for m in json.load(response).get("models", [])]
+        for name in loaded:
+            request = urllib.request.Request(
+                f"{OLLAMA_URL}/api/generate",
+                data=json.dumps({"model": name, "keep_alive": 0}).encode(),
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=5) as response:
+                response.read()
+            log(f"asked Ollama to unload {name}")
+    except (OSError, ValueError, KeyError) as error:
+        log(f"could not reach Ollama to free the GPU: {error}")
+
+
 def ensure_started():
-    """Starts whisper-server if it is not running, trying up to START_ATTEMPTS times. Call with `lock` held."""
+    """Starts whisper-server if it is not running, trying again for START_WAIT seconds. Call with `lock` held."""
     if running():
         return
-    for attempt in range(1, START_ATTEMPTS + 1):
+    deadline = time.monotonic() + START_WAIT
+    attempt = 0
+    while True:
+        attempt += 1
         try:
             return start_once()
         except RuntimeError as error:
-            log(f"{error} (attempt {attempt} of {START_ATTEMPTS})")
             stop_server()
-            if attempt == START_ATTEMPTS:
+            if time.monotonic() + START_RETRY > deadline:
+                log(f"{error} (attempt {attempt}; gave up after {int(START_WAIT)} s)")
                 raise
+            log(f"{error} (attempt {attempt}); waiting for the GPU")
+            free_ollama()
             time.sleep(START_RETRY)
 
 
@@ -132,6 +166,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self.reply(200, b'{"status":"ok"}', "application/json")
+            return
+        if self.path.split("?")[0] == "/v1/models":
+            # "Is Whisper there?" is answered without loading the model or waiting for the GPU: asleep is not gone.
+            self.reply(200, b'{"object":"list","data":[{"id":"whisper","object":"model"}]}', "application/json")
             return
         self.forward()
 

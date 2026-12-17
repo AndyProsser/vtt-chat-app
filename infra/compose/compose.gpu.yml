@@ -52,6 +52,8 @@ services:
       WHISPER_MODEL_FILE: ${WHISPER_MODEL_FILE:-ggml-large-v3-turbo-q5_0.bin}
       # The worker sends windows back to back, so a minute of quiet means the transcription is done.
       WHISPER_IDLE_SECONDS: ${WHISPER_IDLE_SECONDS:-60}
+      # A busy GPU makes a request wait; Ollama is asked to unload its model so the wait ends when its job does.
+      OLLAMA_URL: ${WHISPER_OLLAMA_URL:-http://ollama:11434}
 
   ollama:
     devices: ['nvidia.com/gpu=all']
