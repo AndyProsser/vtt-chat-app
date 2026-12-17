@@ -1,6 +1,6 @@
 # Lore Import review in five stages (design)
 
-**Written 2026-12-17 from a conversation with Andy after 0.9.1 shipped. Nothing built.** "Andy" below marks what he asked for
+**Written 2026-12-17 from a conversation with Andy after 0.9.1 shipped. Step 1 is built (0.9.2, [plan](../plans/2026-12-17-0.9.2-lore-review-stages.md)); step 2 is not.** One change from the text below: the summary in the Builds list needs new fields on `LoreBuildEntry`, so it moved from step 1 to step 2. "Andy" below marks what he asked for
 or decided; "proposed" is mine and open to change. Follows [Lore Import](2026-12-15-0.9.0-lore-import-design.md),
 [the web screens](2026-12-17-lore-import-web-design.md) and [archive and email](2026-12-17-lore-archive-and-email-design.md).
 

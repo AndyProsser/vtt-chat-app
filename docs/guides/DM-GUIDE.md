@@ -38,10 +38,15 @@ On a server with the AI switched on, the **Campaign** window has a **Lore Import
    is transcribed on the server and its audio is then deleted; open the pencil on it to fix names it misheard.
 2. **Press Build.** The AI reads what is new or changed. On a small server this takes a while; leave it, and you get a
    notification when it is ready.
-3. **Answer the suggestions.** Each is a card: words for a section of your notes (before and after, yours to edit
-   first), a memory entry it was not sure of, two sources that disagree (you pick, or neither), a handout cut out of
-   your material, or loot to have prepared. **Skip** and it stays skipped. Names that are plainly in your material and
-   new to the campaign go into the glossary without asking.
+3. **Answer the suggestions.** They come in four stages, shown as pills with how many are left in each: **Notes**,
+   **Memory**, **Handouts** and **Loot**. **Notes** shows your whole note with every change marked in place, what it
+   replaces in red above what it writes in green; **Accept** or **Decline** each change (a long unchanged stretch is
+   folded; tap it to open it), and **Rendered** shows the note as it will read. If two of your sources disagree, you pick
+   which is right, or neither, before the note. **Memory** and **Handouts** are cards, with **Accept all**. **Loot** is one
+   screen of tick boxes: everything starts ticked, and one button adds what is ticked and declines the rest. A
+   **Decline** stays declined, and anything you already have (a handout by its title or its words, loot by its name) is
+   not suggested again. Names that are plainly in your material and new to the campaign go into the glossary without
+   asking.
 
 Nothing here is shown to players: handouts are made unshared, loot is prepared and not dropped, and your sources are
 findable in Recall by you alone. A source you delete leaves Recall with it; what you already accepted stays.

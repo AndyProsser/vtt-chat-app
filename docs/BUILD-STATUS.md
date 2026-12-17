@@ -5,6 +5,20 @@ Where the build actually stands, so the next session (or the next machine) can p
 - **As of:** 2026-12-16 · **Latest release:** 0.9.0 (protocol 7), tagged 2026-12-16 as a draft until published; the `.deb` self-update was tried on Ubuntu (dev.4 to dev.5), the `.rpm` one has never run · **Next:** 0.9.1, Lore Import ([plan](superpowers/plans/2026-12-16-0.9.0-plan-2-lore-import.md)) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
+## Lore Import review in stages (0.9.2, 2026-12-17)
+
+Built and unit tested (design: [2026-12-17-lore-review-stages-design.md](superpowers/specs/2026-12-17-lore-review-stages-design.md),
+plan: [2026-12-17-0.9.2-lore-review-stages.md](superpowers/plans/2026-12-17-0.9.2-lore-review-stages.md), step 1 only):
+`loreStages` and `noteView` in `shared`; the stepper, the Notes view of the whole note and the Loot batch on the desktop
+and on the phone; Accept and Decline wording (the wire answer is still `skip`); the build leaves out handouts and loot
+the campaign already holds (Postgres tested). **No wire change.**
+
+**Not yet verified:** how it looks and feels in the real desktop app and on a real phone; a real build through the new
+stages; whether the held-content match is too strict or too loose on a real campaign.
+
+**Not in this step (design step 2, needs a wire change):** the summary in the Builds list, Edit before accept, per-change
+Notes answers, memory matching with automatic updates, and the Whispers stage (needs the prepared-whispers shelf).
+
 ## Lore Import in the web app (0.9.1-dev.2, 2026-12-17)
 
 Built and tested: the page, recording, review and the checked notes save. Tried in Chromium against a local server at
