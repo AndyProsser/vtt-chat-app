@@ -57,3 +57,15 @@ export async function measureDisk(
     return null;
   }
 }
+
+/** The first of these folders whose disk can be read: a backend container may not have the recordings folder at all. */
+export async function measureFirstDisk(
+  dirs: readonly string[],
+  options: { statfs?: typeof statfs } = {},
+): Promise<DiskUse | null> {
+  for (const dir of dirs) {
+    const use = await measureDisk(dir, options);
+    if (use) return use;
+  }
+  return null;
+}

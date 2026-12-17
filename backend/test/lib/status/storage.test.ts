@@ -4,7 +4,13 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { formatBytes, freePercent, isLow, measureDisk } from '../../../src/lib/status/storage.js';
+import {
+  formatBytes,
+  freePercent,
+  isLow,
+  measureDisk,
+  measureFirstDisk,
+} from '../../../src/lib/status/storage.js';
 
 describe('storage figures', () => {
   it('works out the free share and flags a nearly full disk', () => {
@@ -37,5 +43,26 @@ describe('measureDisk', () => {
   });
   it('returns null for a folder that is not there', async () => {
     expect(await measureDisk('/definitely/not/here')).toBeNull();
+  });
+});
+
+describe('measureFirstDisk', () => {
+  it('uses the first folder this process can see, which on Compose is not the recordings folder', async () => {
+    const statfs = async (dir: string) => {
+      if (dir === '/out') throw new Error('ENOENT');
+      return { blocks: 100, bsize: 1, bavail: 40 };
+    };
+    expect(await measureFirstDisk(['/out', '/data/media'], { statfs: statfs as never })).toEqual({
+      totalBytes: 100,
+      freeBytes: 40,
+    });
+  });
+
+  it('is null when none of them can be read', async () => {
+    const statfs = async () => {
+      throw new Error('ENOENT');
+    };
+    expect(await measureFirstDisk(['/a', '/b'], { statfs: statfs as never })).toBeNull();
+    expect(await measureFirstDisk([])).toBeNull();
   });
 });

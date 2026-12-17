@@ -46,7 +46,7 @@ import {
   PostgresScheduleStore,
   ScheduleService,
   StatusService,
-  measureDisk,
+  measureFirstDisk,
   AvatarSweeper,
   HandoutMediaSweeper,
   createSmtpMailTransport,
@@ -481,9 +481,10 @@ if (isEntryPoint) {
     ...(pool ? { jobs: new PostgresJobQueue(pool), localAi: () => readLocalAiStatus(pool) } : {}),
     // The disk holding recordings, or failing that the one holding the uploaded files (a Compose install keeps
     // recordings in another container, so the backend has no folder of its own for them).
-    ...((config.recordingsDir ?? config.mediaDir) !== undefined
-      ? { storage: () => measureDisk((config.recordingsDir ?? config.mediaDir) as string) }
-      : {}),
+    storage: () =>
+      measureFirstDisk(
+        [config.recordingsDir, config.mediaDir].filter((d): d is string => d !== undefined),
+      ),
   });
   // The one SMTP transport: sign-in links and, if the operator set up mail, the weekly digest.
   const mailer = config.smtp
