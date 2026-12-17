@@ -25,6 +25,14 @@ function bounds(lines: string[], section: LoreSection): { start: number; end: nu
   return { start, end: next === -1 ? lines.length : next };
 }
 
+/** The lines a section takes: `start` is its heading, `end` the next heading (or the end); null when it has none. */
+export function sectionBounds(
+  body: string,
+  section: LoreSection,
+): { start: number; end: number } | null {
+  return bounds(body.split('\n'), section);
+}
+
 /** The text under `## <section>` up to the next `#` or `##` heading, trimmed; null when the heading is absent. */
 export function readSection(body: string, section: LoreSection): string | null {
   const lines = body.split('\n');
