@@ -468,6 +468,28 @@ describe('handouts, loot and contradictions', () => {
       expect(kinds(t)).toEqual([]);
     });
 
+    it('suggests loot once when the model names it twice in different cases', async () => {
+      const t = setup([{ id: 's1', text: 'A Potion of Fire Resistance sits on the shelf.' }]);
+      t.answers(
+        async () =>
+          'LOOT | Potion of Fire Resistance | - | 1\nLOOT | potion of fire resistance | - | 1',
+      );
+      await t.run();
+      expect(kinds(t)).toEqual([
+        { kind: 'loot', name: 'Potion of Fire Resistance', description: '', quantity: 1 },
+      ]);
+    });
+
+    it('suggests loot once when two sources both name it', async () => {
+      const t = setup([
+        { id: 's1', text: 'The vault holds a Gem of Brightness.' },
+        { id: 's2', text: 'Rumour: a gem of brightness is hidden below.' },
+      ]);
+      t.answers(async () => 'LOOT | gem of brightness | - | 1');
+      await t.run();
+      expect((kinds(t) as { kind: string }[]).filter((i) => i.kind === 'loot')).toHaveLength(1);
+    });
+
     it('still suggests what is new beside what is held', async () => {
       const t = setup([{ id: 's1', text: `${letter}\n2 brass lanterns\n1 rope` }]);
       t.store.heldHandouts.push({ title: 'Something else', body: null });

@@ -238,6 +238,8 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
     );
     const heldBodies = held.handouts.flatMap((h) => (h.body === null ? [] : [squash(h.body)]));
     const heldLoot = new Set(held.loot.map(squash));
+    // The model names the same item in different cases, and two sources can both mention it: one suggestion.
+    const seenLoot = new Set<string>();
     const alreadyHeld = (text: string): boolean =>
       heldBodies.some((b) => sameWords(b, squash(text)));
     const items: NewItem[] = [];
@@ -277,7 +279,8 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       const said = squash(source.text);
       for (const l of read.loot) {
         if (!said.includes(squash(l.name)) || l.name.length > 200) continue;
-        if (heldLoot.has(squash(l.name))) continue;
+        if (heldLoot.has(squash(l.name)) || seenLoot.has(squash(l.name))) continue;
+        seenLoot.add(squash(l.name));
         const described = l.description !== '' && said.includes(squash(l.description));
         add(
           {
