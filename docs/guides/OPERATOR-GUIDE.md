@@ -419,7 +419,7 @@ gets its VRAM back a minute or two after the summaries are written. The worker r
 language model one after the other, never together, but two kinds of work can still meet on one GPU (a Lore Import
 build and a voice memo, say). Then Whisper **waits**: a request retries its model load for up to
 `WHISPER_START_WAIT_SECONDS` (900), and each failed try asks Ollama (`OLLAMA_URL`; `WHISPER_OLLAMA_URL` in `.env`
-sets it, and an Ollama on the host must listen beyond 127.0.0.1) to unload its model, which it does when its running
+sets it; an Ollama the container cannot reach is only logged, so do not open Ollama up for this) to unload its model, which it does when its running
 job ends. The status page shows Whisper as Ready meanwhile: it is there, queued behind the GPU.
 
 **Disk:** Egress image ~4 GB, Whisper CUDA image ~6 GB (CPU image ~1.7 GB), Ollama image ~8.5 GB, models as

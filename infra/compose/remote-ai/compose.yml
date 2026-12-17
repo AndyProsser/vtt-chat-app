@@ -60,8 +60,9 @@ services:
       WHISPER_MODEL_FILE: ${WHISPER_MODEL_FILE:-ggml-large-v3-turbo-q5_0.bin}
       WHISPER_IDLE_SECONDS: ${WHISPER_IDLE_SECONDS:-60}
       # A busy GPU makes a request wait; Ollama is asked to unload its model so the wait ends when its job does. This
-      # reaches an Ollama on this machine (it must listen beyond 127.0.0.1, e.g. OLLAMA_HOST=0.0.0.0) or the one in the
-      # "ollama" profile (set WHISPER_OLLAMA_URL=http://ollama:11434). Out of reach is only logged; the wait still works.
+      # reaches the Ollama on this machine that the server already uses, or the one in the "ollama" profile (set
+      # WHISPER_OLLAMA_URL=http://ollama:11434). Do not open Ollama to the network just for this: when it is out of
+      # reach that is only logged, and the wait still works.
       OLLAMA_URL: ${WHISPER_OLLAMA_URL:-http://host.docker.internal:11434}
     extra_hosts: ['host.docker.internal:host-gateway']
     ports: ['${AI_BIND:-127.0.0.1}:${WHISPER_PORT:-8080}:8080']
