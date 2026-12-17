@@ -154,6 +154,13 @@ async function askTwice(ask: Ask, prompt: string): Promise<string> {
 
 const squash = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
+/** The same words, or one holding the other (when the shorter is long enough to be more than a coincidence). */
+const sameWords = (a: string, b: string): boolean => {
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= MIN_HANDOUT_CHARS && long.includes(short);
+};
+
 export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
   const { store } = deps;
   const log = deps.log ?? (() => undefined);
@@ -218,7 +225,17 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       reads.push(read);
     }
 
-    const [body, known] = await Promise.all([store.notes(campaignId), store.known(campaignId)]);
+    const [body, known, held] = await Promise.all([
+      store.notes(campaignId),
+      store.known(campaignId),
+      store.held(campaignId),
+    ]);
+    // What the campaign already has is never suggested again, however it is spelled or spaced.
+    const heldTitles = new Set(held.handouts.map((h) => squash(h.title)));
+    const heldBodies = held.handouts.flatMap((h) => (h.body === null ? [] : [squash(h.body)]));
+    const heldLoot = new Set(held.loot.map(squash));
+    const alreadyHeld = (title: string, text: string): boolean =>
+      heldTitles.has(squash(title)) || heldBodies.some((b) => sameWords(b, squash(text)));
     const items: NewItem[] = [];
     const add = (item: LoreItemBody, source: SourceToRead): void => {
       const print = fingerprint(item, [source.contentHash]);
@@ -227,7 +244,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
     };
     for (const read of reads) {
       const { source } = read;
-      if (source.picture)
+      if (source.picture && !heldTitles.has(squash(source.title)))
         add(
           { kind: 'handout', title: source.title, body: null, pictureSourceId: source.id },
           source,
@@ -244,6 +261,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
           )
         )
           continue;
+        if (alreadyHeld(h.title, cut)) continue;
         // The same text found twice, or inside another cut, is one handout.
         if (cuts.some((c) => c.includes(cut) || cut.includes(c))) continue;
         cuts.push(cut);
@@ -255,6 +273,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       const said = squash(source.text);
       for (const l of read.loot) {
         if (!said.includes(squash(l.name)) || l.name.length > 200) continue;
+        if (heldLoot.has(squash(l.name))) continue;
         const described = l.description !== '' && said.includes(squash(l.description));
         add(
           {

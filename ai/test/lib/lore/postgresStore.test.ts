@@ -77,6 +77,29 @@ run('PostgresLoreBuildStore', () => {
     expect(ids).not.toContain(answered);
   });
 
+  it('lists a campaign’s handouts and loot, and nothing from another campaign', async () => {
+    const other = randomUUID();
+    await pool.query(`INSERT INTO campaigns (id, name, created_at) VALUES ($1, 'D', 1)`, [other]);
+    const handout = (campaignId: string, title: string, body: string) =>
+      pool.query(
+        `INSERT INTO handouts (id, campaign_id, title, kind, body, created_at) VALUES ($1, $2, $3, 'text', $4, 1)`,
+        [randomUUID(), campaignId, title, body],
+      );
+    const lootItem = (campaignId: string, name: string, droppedAt: number | null) =>
+      pool.query(
+        `INSERT INTO loot_items (id, campaign_id, name, dropped_at) VALUES ($1, $2, $3, $4)`,
+        [randomUUID(), campaignId, name, droppedAt],
+      );
+    await handout(campaign, 'A warning', 'Run.');
+    await handout(other, 'Not ours', 'Hidden.');
+    await lootItem(campaign, 'Lantern', 5);
+    await lootItem(campaign, 'Rope', null);
+    await lootItem(other, 'Not ours either', 5);
+    const held = await store.held(campaign);
+    expect(held.handouts).toEqual([{ title: 'A warning', body: 'Run.' }]);
+    expect([...held.loot].sort()).toEqual(['Lantern', 'Rope']);
+  });
+
   it('reads a picture once it has been looked at, as a picture with no text', async () => {
     const id = randomUUID();
     await pool.query(

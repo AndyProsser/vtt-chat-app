@@ -3,7 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { GLOSSARY_ALIASES_MAX, GLOSSARY_TERM_MAX, GLOSSARY_TERMS_MAX } from '@vtt-chat-app/shared';
 import type pg from 'pg';
 
-import type { BuildResult, CommitResult, LoreBuildStore, SourceToRead } from './store.js';
+import type {
+  BuildResult,
+  CommitResult,
+  HeldContent,
+  LoreBuildStore,
+  SourceToRead,
+} from './store.js';
 import type { KnownEntry } from './sort.js';
 
 const clip = (s: string, max: number): string => [...s].slice(0, max).join('');
@@ -41,6 +47,19 @@ export class PostgresLoreBuildStore implements LoreBuildStore {
       [campaignId],
     );
     return rows;
+  }
+
+  async held(campaignId: string): Promise<HeldContent> {
+    const [handouts, loot] = await Promise.all([
+      this.pool.query<{ title: string; body: string | null }>(
+        `SELECT title, body FROM handouts WHERE campaign_id = $1`,
+        [campaignId],
+      ),
+      this.pool.query<{ name: string }>(`SELECT name FROM loot_items WHERE campaign_id = $1`, [
+        campaignId,
+      ]),
+    ]);
+    return { handouts: handouts.rows, loot: loot.rows.map((r) => r.name) };
   }
 
   async getChunk(sourceId: string, contentHash: string, index: number): Promise<unknown> {

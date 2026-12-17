@@ -26,11 +26,19 @@ export interface BuildResult {
 
 export type CommitResult = 'written' | 'changed' | 'cancelled';
 
+/** What the campaign already has that a suggestion could repeat: its handouts (a picture has no body) and loot names. */
+export interface HeldContent {
+  handouts: { title: string; body: string | null }[];
+  loot: string[];
+}
+
 export interface LoreBuildStore {
   /** Ready sources that are new or changed since a build read them, or that a waiting suggestion came from. */
   sourcesToRead(campaignId: string): Promise<SourceToRead[]>;
   notes(campaignId: string): Promise<string>;
   known(campaignId: string): Promise<KnownEntry[]>;
+  /** The campaign's handouts and loot, drafts and shelved ones included: none of them is suggested again. */
+  held(campaignId: string): Promise<HeldContent>;
   getChunk(sourceId: string, contentHash: string, index: number): Promise<unknown>;
   putChunk(sourceId: string, contentHash: string, index: number, result: unknown): Promise<void>;
   /** The campaign's build that is queued or running, or null: the DM may have cancelled it before the job began. */
@@ -71,6 +79,8 @@ export class MemoryLoreBuildStore implements LoreBuildStore {
     }
   >();
   notesBody = '';
+  readonly heldHandouts: HeldContent['handouts'] = [];
+  readonly heldLoot: string[] = [];
   readonly entries: FoundEntry[] = [];
   items: (NewItem & { state: 'waiting' | 'accepted' | 'skipped'; buildId?: string })[] = [];
   /** The sources the build read, as the commit recorded them. */
@@ -97,6 +107,9 @@ export class MemoryLoreBuildStore implements LoreBuildStore {
   }
   async known(): Promise<KnownEntry[]> {
     return [];
+  }
+  async held(): Promise<HeldContent> {
+    return { handouts: this.heldHandouts, loot: this.heldLoot };
   }
   async getChunk(sourceId: string, hash: string, index: number): Promise<unknown> {
     return this.chunks.get(`${sourceId}|${hash}|${index}`);

@@ -405,6 +405,71 @@ describe('handouts, loot and contradictions', () => {
     ]);
   });
 
+  describe('what the campaign already holds', () => {
+    const letter =
+      'To whoever finds this: run, and do not look back at what is behind you, for it follows.';
+    const cut = 'HANDOUT | A warning | To whoever finds | what is behind you, for it follows.';
+
+    it('does not suggest a handout whose title the campaign has, whatever its case or spacing', async () => {
+      const t = setup([{ id: 's1', text: letter }]);
+      t.store.heldHandouts.push({ title: '  a   WARNING ', body: 'something else entirely' });
+      t.answers(async () => cut);
+      await t.run();
+      expect(kinds(t)).toEqual([]);
+    });
+
+    it('does not suggest a handout whose words the campaign has under another title', async () => {
+      const t = setup([{ id: 's1', text: letter }]);
+      t.store.heldHandouts.push({ title: 'Found note', body: letter.toUpperCase() });
+      t.answers(async () => cut);
+      await t.run();
+      expect(kinds(t)).toEqual([]);
+    });
+
+    it('does not mistake a short existing handout for one it merely appears in', async () => {
+      const t = setup([{ id: 's1', text: letter }]);
+      t.store.heldHandouts.push({ title: 'Other', body: 'run' });
+      t.answers(async () => cut);
+      await t.run();
+      expect((kinds(t) as { title: string }[]).map((h) => h.title)).toEqual(['A warning']);
+    });
+
+    it('does not suggest a picture whose title is a handout the campaign has', async () => {
+      const t = setup([]);
+      t.store.sources.set('p1', {
+        id: 'p1',
+        title: 'Harbour-Map',
+        text: '',
+        picture: true,
+        contentHash: 'h-p1',
+        builtHash: null,
+      });
+      t.store.heldHandouts.push({ title: 'harbour-map', body: null });
+      await t.run();
+      expect(kinds(t)).toEqual([]);
+    });
+
+    it('does not suggest loot the campaign already has', async () => {
+      const t = setup([{ id: 's1', text: '2 brass lanterns' }]);
+      t.store.heldLoot.push('Brass  Lanterns');
+      t.answers(async () => 'LOOT | brass lanterns | - | 2');
+      await t.run();
+      expect(kinds(t)).toEqual([]);
+    });
+
+    it('still suggests what is new beside what is held', async () => {
+      const t = setup([{ id: 's1', text: `${letter}\n2 brass lanterns\n1 rope` }]);
+      t.store.heldHandouts.push({ title: 'Something else', body: null });
+      t.store.heldLoot.push('rope');
+      t.answers(async () => `${cut}\nLOOT | brass lanterns | - | 2\nLOOT | rope | - | 1`);
+      await t.run();
+      expect((kinds(t) as { kind: string }[]).map((i) => i.kind).sort()).toEqual([
+        'handout',
+        'loot',
+      ]);
+    });
+  });
+
   it('drops loot whose name is not in the source', async () => {
     const t = setup([{ id: 's1', text: 'An empty room.' }]);
     t.answers(async () => 'LOOT | Vorpal sword | - | 1');
