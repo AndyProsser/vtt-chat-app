@@ -1,4 +1,4 @@
-import type { ModelView, Pipeline, StatusSnapshot } from '../types/index.js';
+import type { AiComponent, Pipeline, StatusSnapshot } from '../types/index.js';
 
 /** The one line at the top: what a player wants to know first. */
 export function headline(s: StatusSnapshot): { tone: 'ok' | 'warn' | 'down'; text: string } {
@@ -11,32 +11,46 @@ export function headline(s: StatusSnapshot): { tone: 'ok' | 'warn' | 'down'; tex
   return { tone: 'warn', text: 'Something is degraded' };
 }
 
-/** "Idle", "2 waiting", "1 processing", with failures called out. */
-export function pipelineLine(p: Pipeline | null): string {
-  if (!p) return 'Not reported';
-  const parts: string[] = [];
-  if (p.running > 0) parts.push(`${p.running} processing`);
-  if (p.queued > 0) parts.push(`${p.queued} waiting`);
-  if (p.failed > 0) parts.push(`${p.failed} failed`);
-  return parts.length > 0 ? parts.join(', ') : 'Idle';
+export interface Pill {
+  label: string;
+  color: 'green' | 'amber' | 'red' | 'blue' | 'violet' | 'gray';
 }
 
-/**
- * A model that is not simply ready: "Downloading (43%)", "Download failed", "Download has stalled at 43%".
- * Null when there is nothing worth a row (ready, not reported, or a local AI that is not running by design).
- */
-export function modelLine(m: ModelView | null | undefined): string | null {
-  switch (m?.state) {
+export function aiPill(c: AiComponent): Pill {
+  switch (c.state) {
+    case 'up':
+      return { label: 'Running', color: 'green' };
     case 'downloading':
-      return `Downloading (${m.percent ?? 0}%)`;
-    case 'stalled':
-      return `Download has stalled at ${m.percent ?? 0}%`;
-    case 'failed':
-      return 'Download failed';
-    default:
-      return null;
+      return { label: `Downloading ${c.percent ?? 0}%`, color: 'blue' };
+    case 'unknown':
+      return { label: 'Not checked', color: 'gray' };
+    case 'down':
+      // Another machine that does not answer is usually just switched off.
+      return c.where === 'server'
+        ? { label: 'Down', color: 'red' }
+        : { label: 'Offline', color: 'amber' };
   }
 }
+
+const WHERE: Record<AiComponent['where'], Pill> = {
+  server: { label: 'Local', color: 'green' },
+  network: { label: 'Remote · your network', color: 'violet' },
+  offsite: { label: 'Remote · off-site', color: 'amber' },
+  cloud: { label: 'Cloud', color: 'amber' },
+};
+
+export const wherePill = (where: AiComponent['where']): Pill => WHERE[where];
+
+export function queuePills(p: Pipeline): Pill[] {
+  const pills: Pill[] = [];
+  if (p.running > 0) pills.push({ label: `${p.running} processing`, color: 'blue' });
+  if (p.queued > 0) pills.push({ label: `${p.queued} waiting`, color: 'amber' });
+  if (p.failed > 0) pills.push({ label: `${p.failed} failed`, color: 'red' });
+  return pills.length > 0 ? pills : [{ label: 'Idle', color: 'gray' }];
+}
+
+export const loadColor = (percent: number): 'green' | 'amber' | 'red' =>
+  percent >= 90 ? 'red' : percent >= 70 ? 'amber' : 'green';
 
 /** "just now", "5 minutes ago", "3 hours ago", "2 days ago". */
 export function ago(at: number, now: number): string {
@@ -46,9 +60,4 @@ export function ago(at: number, now: number): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 48) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
   return `${Math.floor(hours / 24)} days ago`;
-}
-
-/** "0.5.0 (protocol 3)"; a dev build keeps its suffix ("0.5.1-dev.1"). */
-export function versionLine(v: { version: string; protocol: number }): string {
-  return `${v.version} (protocol ${v.protocol})`;
 }

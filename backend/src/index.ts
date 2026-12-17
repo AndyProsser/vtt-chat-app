@@ -2,6 +2,8 @@ export * from './types/index.js';
 export * from './consts/index.js';
 export * from './lib/index.js';
 
+import { createAiStatus } from './lib/status/aiStatus.js';
+import { measureLoad } from './lib/status/load.js';
 import { processingLocation } from '@vtt-chat-app/shared';
 import { MemoryLoreStore, PostgresLoreStore } from './lib/lore/loreStore.js';
 import { UsageCounter } from './lib/usage/usageCounter.js';
@@ -467,6 +469,15 @@ if (isEntryPoint) {
     onlinePlayers: () => hub.presence.onlineUsers(),
     activeRecordings: () => hub.recording.activeCount(),
     processing: async () => processingLocation((await store.getSettings()).ai),
+    load: measureLoad,
+    ...((config.features?.ai ?? true)
+      ? {
+          ai: createAiStatus({
+            settings: async () => (await store.getSettings()).ai,
+            localAi: () => (pool ? readLocalAiStatus(pool) : Promise.resolve(null)),
+          }),
+        }
+      : {}),
     ...(pool ? { jobs: new PostgresJobQueue(pool), localAi: () => readLocalAiStatus(pool) } : {}),
     ...(config.recordingsDir !== undefined
       ? { storage: () => measureDisk(config.recordingsDir as string) }

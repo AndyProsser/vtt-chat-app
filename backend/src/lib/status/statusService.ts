@@ -8,6 +8,8 @@ import {
   type ShownModelState,
 } from '@vtt-chat-app/ai';
 
+import type { AiView } from './aiStatus.js';
+import type { LoadView } from './load.js';
 import { freePercent, isLow, type DiskUse } from './storage.js';
 
 /** One health check. `run` resolves when the service is fine and throws when it is not. */
@@ -43,6 +45,13 @@ export interface StatusSnapshot {
    * and this is where that shows. Null when no worker has reported. States only: never the error text.
    */
   localAi: { summaryModel: ModelView | null; whisper: ModelView | null } | null;
+  /**
+   * Where transcription and summaries run and whether they answer; null on a server without the AI. Kept out of
+   * `services`: a remote GPU that is asleep is normal, and must not turn the headline amber.
+   */
+  ai: AiView | null;
+  /** How busy the machine is; null when not measured. */
+  load: LoadView | null;
 }
 
 export interface ModelView {
@@ -62,6 +71,9 @@ export interface StatusDeps {
   storage?: () => Promise<DiskUse | null>;
   /** What the records worker last reported about the local AI's models; null when it never has. */
   localAi?: () => Promise<LocalAiStatus | null>;
+  /** The AI services, on a server that has them. */
+  ai?: () => Promise<AiView>;
+  load?: () => LoadView;
   now?: () => number;
   /** How long a snapshot is reused, so a busy status page cannot hammer the services. */
   cacheMs?: number;
@@ -144,6 +156,8 @@ export class StatusService {
       pipeline,
       storage,
       localAi,
+      ai: (await this.deps.ai?.().catch(() => null)) ?? null,
+      load: this.deps.load?.() ?? null,
     };
     this.cached = snapshot;
     return snapshot;

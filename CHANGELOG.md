@@ -40,6 +40,14 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
   `stop-sounds` for the DM, and `toggle-handouts` and `toggle-loot` for everyone. `--status` gains `status`: online, away
   or offline.
 
+### Changed
+
+- **A tidier status page.** Everything reads as pills and bars instead of sentences. On a server with the AI on it also
+  shows whether transcription and summaries are answering and where they run (this server, your network or off-site),
+  and it shows CPU, memory and recording storage in use. The page is public, so these are too; no addresses or model
+  names are shown. A remote AI box that is switched off shows as Offline and does not count as a problem.
+- **Lore import** sits straight under Campaign in the web app's menu, and Back buttons there are an arrow.
+
 ### Fixed
 
 - Saving your notes no longer overwrites something that changed on another device while you were editing, such as a
