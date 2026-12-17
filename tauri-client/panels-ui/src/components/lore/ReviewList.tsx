@@ -27,12 +27,13 @@ function Cards({ onChanged, onBuildAgain }: Omit<Props, 'waiting'>) {
   const [busy, setBusy] = useState(false);
   const [wanted, setWanted] = useState<LoreStage>('notes');
 
-  async function give(list: readonly LoreReviewItem[], a: LoreAnswer) {
-    if (busy) return;
+  async function give(list: readonly LoreReviewItem[], a: LoreAnswer): Promise<boolean> {
+    if (busy) return false;
     setBusy(true);
     try {
       // One after another: accepted sections are written into the same page. A refusal ends the run.
-      for (const item of list) if (!(await answer(item.id, a))) break;
+      for (const item of list) if (!(await answer(item.id, a))) return false;
+      return true;
     } finally {
       setBusy(false);
       onChanged();

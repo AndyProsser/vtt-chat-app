@@ -3,15 +3,15 @@ import type { LoreAnswer, LoreReviewItem, LoreStage } from '@vtt-chat-app/shared
 
 import { ContradictionCard } from './ContradictionCard.js';
 import { HandoutCard } from './HandoutCard.js';
-import { LootCard } from './LootCard.js';
+import { LootBatch } from './LootBatch.js';
 import { MemoryCard } from './MemoryCard.js';
 import { NoteDiff } from './NoteDiff.js';
 
 interface Props {
   stage: LoreStage;
   items: readonly LoreReviewItem[];
-  /** Sends one answer for each of these, one after another, stopping at the first the server refuses. */
-  give: (list: readonly LoreReviewItem[], a: LoreAnswer) => Promise<void>;
+  /** Sends one answer for each of these, one after another, stopping at the first the server refuses (false). */
+  give: (list: readonly LoreReviewItem[], a: LoreAnswer) => Promise<boolean>;
   busy: boolean;
   /** The DM's notes as they are now, for the Notes stage. */
   noteBody: string;
@@ -56,6 +56,7 @@ export function ReviewStage({ stage, items, give, busy, noteBody, onBuildAgain }
           onBuildAgain={onBuildAgain}
         />
       )}
+      {stage === 'loot' && <LootBatch items={items} give={give} busy={busy} />}
       {items.map((item) => {
         const common = {
           onAccept: () => void give([item], { answer: 'accept' }),
@@ -66,8 +67,6 @@ export function ReviewStage({ stage, items, give, busy, noteBody, onBuildAgain }
             return <MemoryCard key={item.id} item={item} {...common} />;
           case 'handout':
             return <HandoutCard key={item.id} item={item} {...common} />;
-          case 'loot':
-            return <LootCard key={item.id} item={item} {...common} />;
           default:
             return null;
         }
