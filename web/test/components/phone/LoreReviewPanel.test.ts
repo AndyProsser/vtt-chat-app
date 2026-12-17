@@ -195,7 +195,7 @@ describe('reviewing suggestions one at a time', () => {
   });
 
   it('accepts with Enter and declines with D', async () => {
-    items = [memoryItem, lootItem];
+    items = [memoryItem, { ...memoryItem, id: 'm2', name: 'Old Tom' }];
     await draw();
     await key('Enter');
     expect(answers[0]?.body).toEqual({ answer: 'accept' });
@@ -220,6 +220,20 @@ describe('reviewing suggestions one at a time', () => {
 });
 
 describe('the review stages on the phone', () => {
+  it('shows the loot as one screen of tick boxes and adds what is ticked', async () => {
+    items = [lootItem, { ...lootItem, id: 'l2', name: 'Rope' }];
+    await draw();
+    expect(host.textContent).toContain('Brass lantern');
+    expect(host.textContent).toContain('Rope');
+    await act(async () => host.querySelectorAll<HTMLElement>('[role="checkbox"]')[1]!.click());
+    await click('Add 1, decline 1');
+    expect(answers).toEqual([
+      { url: '/api/campaigns/c/lore/review/l1', body: { answer: 'accept' } },
+      { url: '/api/campaigns/c/lore/review/l2', body: { answer: 'skip' } },
+    ]);
+    expect(host.textContent).toContain('Nothing to review');
+  });
+
   const tabs = () => [...host.querySelectorAll<HTMLElement>('[role="tab"]')];
   const tab = (name: string) => tabs().find((t) => t.textContent?.startsWith(name))!;
 

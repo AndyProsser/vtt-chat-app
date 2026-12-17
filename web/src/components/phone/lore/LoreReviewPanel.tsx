@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../../lib/api.js';
 import { answerLore, loreReviewItems } from '../../../lib/phone/lore.js';
 import { gmNotes } from '../../../lib/phone/phoneApi.js';
+import { LoreLootBatch } from './LoreLootBatch.js';
 import { LoreNoteDiff } from './LoreNoteDiff.js';
 import { LORE_STAGE_LABELS, LoreStepper } from './LoreStepper.js';
 import { LoreSuggestion } from './LoreSuggestion.js';
@@ -59,7 +60,8 @@ export function LoreReviewPanel({
   const contradiction =
     shown?.stage === 'notes' ? shown.items.find((i) => i.kind === 'contradiction') : undefined;
   const diffMode = shown?.stage === 'notes' && !contradiction;
-  const item = diffMode ? undefined : (contradiction ?? shown?.items[0]);
+  // Loot is one screen of tick boxes, and notes are the note itself; the rest are one card at a time.
+  const item = diffMode || shown?.stage === 'loot' ? undefined : (contradiction ?? shown?.items[0]);
 
   const answerItem = useCallback(
     async (target: LoreReviewItem, kind: 'accept' | 'skip') => {
@@ -141,6 +143,15 @@ export function LoreReviewPanel({
             </Button>
           </Flex>
         </>
+      ) : shown.stage === 'loot' ? (
+        <LoreLootBatch
+          campaignId={campaignId}
+          items={shown.items}
+          onDone={() => {
+            void load();
+            onAnswered?.();
+          }}
+        />
       ) : (
         <>
           <LoreNoteDiff
