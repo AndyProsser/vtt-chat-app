@@ -56,11 +56,12 @@ export function NoteDiff({
           const item = items.find((x) => x.id === segment.itemId)!;
           return (
             <section key={segment.itemId} className="vtt-lore-change">
+              <b>{segment.section}</b>
               {segment.removed && <pre className="vtt-lore-removed">{segment.removed}</pre>}
               <pre className="vtt-lore-added">{segment.added}</pre>
               <small className="vtt-muted">
                 From {item.sources.map((s) => s.title).join(', ')}
-                {segment.outOfDate && ' · you have changed this section since it was suggested'}
+                {segment.outOfDate && ' · this section has changed since it was suggested'}
               </small>
               <div className="vtt-form-row">
                 {segment.outOfDate ? (

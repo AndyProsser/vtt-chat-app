@@ -76,8 +76,9 @@ describe('the Notes review as the whole note with each change marked', () => {
     await draw([item('a', 'Places', 'Old harbour.', 'A new harbour.')]);
     expect(text('.vtt-lore-removed')).toEqual(['Old harbour.']);
     expect(text('.vtt-lore-added')).toEqual(['A new harbour.']);
-    const change = document.querySelector('.vtt-lore-change')!;
-    expect(change.firstElementChild?.className).toContain('vtt-lore-removed');
+    const removed = document.querySelector('.vtt-lore-removed')!;
+    const added = document.querySelector('.vtt-lore-added')!;
+    expect(removed.compareDocumentPosition(added) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('folds a long run of unchanged text and opens it on a tap', async () => {
@@ -114,6 +115,17 @@ describe('the Notes review as the whole note with each change marked', () => {
   it('shows a section the note does not have yet with its heading', async () => {
     await draw([item('a', 'Premise', '', 'A siege.')]);
     expect(text('.vtt-lore-added')).toEqual(['## Premise\nA siege.']);
+  });
+
+  it('says which section each change is for, even when the heading is folded away', async () => {
+    await draw([item('a', 'People', 'Ma Tide.', 'Ma Tide.\n\nx')]);
+    expect(document.querySelector('.vtt-lore-change')?.textContent).toContain('People');
+  });
+
+  it('does not say the DM changed the section, because a contradiction answered first can too', async () => {
+    await draw([item('a', 'Places', 'Old harbour.', 'Old harbour.\n\nx', { outOfDate: true })]);
+    expect(document.body.textContent).toContain('has changed since');
+    expect(document.body.textContent).not.toContain('you have changed');
   });
 
   it('can show the note as it will read with the changes made', async () => {

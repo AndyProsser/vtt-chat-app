@@ -1,6 +1,6 @@
 import { Button, Checkbox } from '@radix-ui/themes';
 import type { LoreAnswer, LoreReviewItem } from '@vtt-chat-app/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 interface Props {
   /** The loot suggestions waiting. */
@@ -18,6 +18,9 @@ export function LootBatch({ items, give, busy }: Props) {
   // Unticked rows, not ticked ones: a row that arrives later starts ticked.
   const [off, setOff] = useState<ReadonlySet<string>>(new Set());
   const [refused, setRefused] = useState(0);
+  // The parent's busy flag drops between rows, so a second press could start the same rows again.
+  const running = useRef(false);
+  const [working, setWorking] = useState(false);
   const ticked = items.filter((i) => !off.has(i.id));
   const unticked = items.filter((i) => off.has(i.id));
 
@@ -29,11 +32,16 @@ export function LootBatch({ items, give, busy }: Props) {
   }
 
   async function submit() {
+    if (running.current) return;
+    running.current = true;
+    setWorking(true);
     let refusals = 0;
     // Every row is answered even if one is refused: the refused ones stay listed to try again.
     for (const item of ticked) if (!(await give([item], { answer: 'accept' }))) refusals++;
     for (const item of unticked) if (!(await give([item], { answer: 'skip' }))) refusals++;
     setRefused(refusals);
+    running.current = false;
+    setWorking(false);
   }
 
   const label =
@@ -72,7 +80,7 @@ export function LootBatch({ items, give, busy }: Props) {
         </div>
       )}
       <div className="vtt-form-row">
-        <Button size="1" loading={busy} onClick={() => void submit()}>
+        <Button size="1" loading={busy || working} onClick={() => void submit()}>
           {label}
         </Button>
       </div>

@@ -58,12 +58,11 @@ const draw = (items: LoreReviewItem[]) =>
 const boxes = () => [...document.querySelectorAll<HTMLElement>('[role="checkbox"]')];
 const ticks = () => boxes().map((b) => b.getAttribute('aria-checked'));
 const untick = (n: number) => act(async () => boxes()[n]!.click());
-const submit = () =>
-  act(async () =>
-    [...document.querySelectorAll('button')]
-      .find((b) => /^(Add|Decline) \d/.test(b.textContent ?? ''))!
-      .click(),
-  );
+const submitButton = () =>
+  [...document.querySelectorAll('button')].find((b) =>
+    /^(Add|Decline) \d/.test(b.textContent ?? ''),
+  )!;
+const submit = () => act(async () => submitButton().click());
 const submitLabel = () =>
   [...document.querySelectorAll('button')]
     .map((b) => b.textContent?.trim() ?? '')
@@ -102,6 +101,15 @@ describe('the Loot review as one screen of tick boxes', () => {
     await submit();
     expect(given.map((g) => g.ids[0])).toEqual(['l1', 'l2', 'l3']);
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('1');
+  });
+
+  it('does not start again when the button is pressed twice', async () => {
+    await draw(three);
+    await act(async () => {
+      submitButton().click();
+      submitButton().click();
+    });
+    expect(given.map((g) => g.ids[0])).toEqual(['l1', 'l2', 'l3']);
   });
 
   it('keeps the ticks on the other rows when a new row arrives', async () => {

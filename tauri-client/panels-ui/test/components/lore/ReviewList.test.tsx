@@ -10,9 +10,11 @@ const env = vi.hoisted(() => ({
   items: [] as unknown[],
   note: '',
   failing: new Set<string>(),
+  noteFails: false,
 }));
 vi.mock('../../../src/lib/tauriBridge.js', () => ({
   campaignApi: vi.fn(async (method: string, path: string, body?: unknown) => {
+    if (method === 'GET' && path === 'gm/notes' && env.noteFails) throw new Error('no notes');
     if (method === 'GET') return path === 'gm/notes' ? { body: env.note } : { items: env.items };
     api.push({ call: `${method} ${path}`, body });
     const id = path.split('/').pop()!;
@@ -63,6 +65,7 @@ const memory = (id: string, entryId: string | null) =>
 beforeEach(() => {
   api.length = 0;
   env.failing.clear();
+  env.noteFails = false;
   env.note = '## Places\nAn old harbour.';
   changed = 0;
   rebuilt = 0;
@@ -242,6 +245,38 @@ describe('the review stages', () => {
     await open();
     await click('Accept all');
     expect(api.map((c) => c.call)).toEqual(['POST lore/review/b', 'POST lore/review/c']);
+  });
+});
+
+describe('the notes stage', () => {
+  const clash = {
+    id: 'x',
+    kind: 'contradiction',
+    section: 'Places',
+    about: 'who rules Greywick',
+    options: [
+      { text: 'Aldric rules.', sourceId: 's1' },
+      { text: 'Mara rules.', sourceId: 's2' },
+    ],
+    sources: [{ id: 's1', title: 'Harbour scribbles' }],
+    outOfDate: false,
+  } as LoreReviewItem;
+
+  it('shows the note before the question of which source is right, so answering the note first cannot make it stale', async () => {
+    env.items = [clash, notes('a')];
+    await open();
+    const note = document.querySelector('.vtt-lore-note')!;
+    const question = document.querySelector('.vtt-lore-card')!;
+    expect(note.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('still reviews the other stages when the notes cannot be read', async () => {
+    env.items = [notes('a'), memory('b', null)];
+    env.noteFails = true;
+    await open();
+    expect(document.body.textContent).toContain('could not be read');
+    await pickStage('Memory');
+    expect(document.querySelector('.vtt-lore-card')?.textContent).toContain('Ma Tide');
   });
 });
 

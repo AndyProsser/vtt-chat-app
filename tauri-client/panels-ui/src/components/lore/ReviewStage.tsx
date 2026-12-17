@@ -13,8 +13,8 @@ interface Props {
   /** Sends one answer for each of these, one after another, stopping at the first the server refuses (false). */
   give: (list: readonly LoreReviewItem[], a: LoreAnswer) => Promise<boolean>;
   busy: boolean;
-  /** The DM's notes as they are now, for the Notes stage. */
-  noteBody: string;
+  /** The DM's notes as they are now, for the Notes stage; null when they could not be read. */
+  noteBody: string | null;
   onBuildAgain: () => void;
 }
 
@@ -37,6 +37,21 @@ export function ReviewStage({ stage, items, give, busy, noteBody, onBuildAgain }
           </Button>
         </div>
       )}
+      {/* The note first: answering which source is right changes a section, and would make its suggestion stale. */}
+      {notes.length > 0 &&
+        (noteBody === null ? (
+          <span className="vtt-muted">
+            Your notes could not be read, so the changes to them cannot be shown. The other stages
+            still work.
+          </span>
+        ) : (
+          <NoteDiff
+            body={noteBody}
+            items={notes}
+            onAnswer={(item, a) => void give([item], a)}
+            onBuildAgain={onBuildAgain}
+          />
+        ))}
       {stage === 'notes' &&
         items
           .filter((i) => i.kind === 'contradiction')
@@ -48,14 +63,6 @@ export function ReviewStage({ stage, items, give, busy, noteBody, onBuildAgain }
               onDecline={() => void give([item], { answer: 'skip' })}
             />
           ))}
-      {notes.length > 0 && (
-        <NoteDiff
-          body={noteBody}
-          items={notes}
-          onAnswer={(item, a) => void give([item], a)}
-          onBuildAgain={onBuildAgain}
-        />
-      )}
       {stage === 'loot' && <LootBatch items={items} give={give} busy={busy} />}
       {items.map((item) => {
         const common = {

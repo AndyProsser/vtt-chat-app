@@ -25,6 +25,7 @@ export function ReviewStepper({
           type="button"
           role="tab"
           aria-selected={stage === current}
+          aria-label={`${LABELS[stage]}, ${count} waiting`}
           className="vtt-lore-step"
           onClick={() => onSelect(stage)}
         >
