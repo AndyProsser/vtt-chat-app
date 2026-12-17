@@ -97,6 +97,27 @@ describe('reviewing suggestions one at a time', () => {
     expect(host.textContent).toContain('Aldric');
   });
 
+  it('shows the words of a handout as formatted text, not as Markdown marks', async () => {
+    items = [
+      {
+        id: 'h1',
+        kind: 'handout',
+        title: 'The Job',
+        body: '**The Offer**\n\n| Beat | What |\n| --- | --- |\n| 6 | Arrival |',
+        pictureSourceId: null,
+        sources: from,
+        outOfDate: false,
+      },
+    ];
+    await draw();
+    // The Markdown parser loads on demand; give it a moment.
+    for (let i = 0; i < 40 && !host.querySelector('strong'); i += 1)
+      await act(async () => new Promise((r) => setTimeout(r, 50)));
+    expect(host.querySelector('strong')?.textContent).toBe('The Offer');
+    expect(host.querySelector('table')).not.toBeNull();
+    expect(host.textContent).not.toContain('**');
+  });
+
   it('skips', async () => {
     await draw();
     await click('Skip');

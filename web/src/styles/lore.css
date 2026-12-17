@@ -229,3 +229,14 @@
 .lore-answers > button {
   flex: 1;
 }
+/* Formatted text inside a card: the card's own spacing, and a long table or line cannot widen the page. */
+.lore-markdown {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lore-markdown .phone-md > :first-child {
+  margin-top: 0;
+}
+.lore-markdown .phone-md > :last-child {
+  margin-bottom: 0;
+}

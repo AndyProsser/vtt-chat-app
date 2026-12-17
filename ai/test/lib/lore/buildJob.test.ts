@@ -6,7 +6,7 @@ import type { Job } from '../../../src/types/index.js';
 
 const job = { id: 'j1', kind: 'lore-build', campaignId: 'c1' } as unknown as Job;
 
-function setup(sources: { id: string; text: string }[]) {
+function setup(sources: { id: string; text: string }[], pieceChars = 30) {
   const store = new MemoryLoreBuildStore();
   for (const s of sources)
     store.sources.set(s.id, {
@@ -30,7 +30,7 @@ function setup(sources: { id: string; text: string }[]) {
       return answer(prompt);
     },
     gate: async () => void (gates += 1),
-    pieceChars: 30,
+    pieceChars,
   });
   return {
     store,
@@ -238,6 +238,82 @@ describe('handouts, loot and contradictions', () => {
     t.answers(async () => 'HANDOUT | A warning | To whoever finds | this: run.');
     await t.run();
     expect(kinds(t)).toEqual([]);
+  });
+
+  const adventure = [
+    '# APPENDIX C: PARTY HANDOUTS',
+    '',
+    '### HANDOUT 2 — MINER’S JOURNAL PAGE',
+    '',
+    '**Title:** Found in the Collapsed Adit',
+    '',
+    '> *the crown sings. We dug toward the song.*',
+    '>',
+    '> *— Joran Vex, foreman*',
+    '',
+    '---',
+    '',
+    '### HANDOUT 3 — COUNTDOWN TRACKER',
+    '',
+    '> **BEATS REMAINING: 6**',
+    '',
+    '---',
+    '',
+    '## DM CHECKLIST',
+    '',
+    'The Cinder Crown is the villain. Do not tell the players.',
+  ].join('\n');
+
+  it('stops a handout at the next heading or rule, so a long cut cannot take the DM’s secrets with it', async () => {
+    const t = setup([{ id: 's1', text: adventure }], 8000);
+    t.answers(async () => 'HANDOUT | Journal | > *the crown sings | Do not tell the players.');
+    await t.run();
+    const [handout] = kinds(t) as { body: string }[];
+    expect(handout?.body).toBe(
+      '> *the crown sings. We dug toward the song.*\n>\n> *— Joran Vex, foreman*',
+    );
+    expect(handout?.body).not.toContain('villain');
+  });
+
+  it('takes the words under a heading when the model only named the heading', async () => {
+    const t = setup([{ id: 's1', text: adventure }], 8000);
+    t.answers(async () => 'HANDOUT | Tracker | HANDOUT 3 | COUNTDOWN TRACKER');
+    await t.run();
+    expect((kinds(t)[0] as { body: string }).body).toBe('> **BEATS REMAINING: 6**');
+  });
+
+  it('looks for a handout’s words only in the part of the source the model was shown', async () => {
+    // "the job" is also in an earlier heading; the model saw only the second part.
+    const text = [
+      '# THE JOB',
+      '',
+      'Intro.',
+      '',
+      '---',
+      '',
+      'The job is simple: seal the vault.',
+    ].join('\n');
+    const t = setup([{ id: 's1', text }], 40);
+    t.answers(async (prompt) =>
+      prompt.includes('seal the vault')
+        ? 'HANDOUT | The offer | The job is | seal the vault.'
+        : 'NONE',
+    );
+    await t.run();
+    expect((kinds(t)[0] as { body: string }).body).toBe('The job is simple: seal the vault.');
+  });
+
+  it('drops a handout that is only a heading, and one that another handout already contains', async () => {
+    const t = setup([{ id: 's1', text: adventure }], 8000);
+    t.answers(async () =>
+      [
+        'HANDOUT | Heading only | ### HANDOUT 2 | MINER’S JOURNAL PAGE',
+        'HANDOUT | Journal | > *the crown sings | foreman*',
+        'HANDOUT | Same again | We dug toward the song | foreman*',
+      ].join('\n'),
+    );
+    await t.run();
+    expect(kinds(t)).toHaveLength(1);
   });
 
   it('makes a handout of a picture, titled from its file, without asking the model', async () => {

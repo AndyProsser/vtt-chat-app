@@ -1,6 +1,8 @@
 import { Button } from '@radix-ui/themes';
 import type { LoreReviewItem } from '@vtt-chat-app/shared';
 
+import { NotesMarkdown } from '../notes/NotesMarkdown.js';
+
 type Item = Extract<LoreReviewItem, { kind: 'handout' }>;
 
 /** A handout draft: text cut out of a source, or one of the DM's pictures. */
@@ -23,7 +25,9 @@ export function HandoutCard({
         </small>
       </header>
       {item.body !== null && (
-        <blockquote className="vtt-lore-quote vtt-lore-pre">{item.body}</blockquote>
+        <blockquote className="vtt-lore-quote">
+          <NotesMarkdown text={item.body} />
+        </blockquote>
       )}
       <span className="vtt-muted">Saved as a draft. Players see it when you share it.</span>
       <div className="vtt-form-row">

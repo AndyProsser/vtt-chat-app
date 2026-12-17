@@ -1,6 +1,8 @@
 import { Card, Flex, Text } from '@radix-ui/themes';
 import type { LoreReviewItem } from '@vtt-chat-app/shared';
 
+import { LazyMarkdown } from '../LazyMarkdown.js';
+
 /** What one suggestion says. Plain text throughout: it was written by a model from files, and is only read here. */
 export function LoreSuggestion({
   item,
@@ -41,9 +43,15 @@ export function LoreSuggestion({
         <Text size="1" color="gray">
           {heading}
         </Text>
-        <Text size="3" className="lore-words">
-          {body}
-        </Text>
+        {item.kind === 'notes' || item.kind === 'handout' ? (
+          <div className="lore-markdown">
+            <LazyMarkdown text={body} rich />
+          </div>
+        ) : (
+          <Text size="3" className="lore-words">
+            {body}
+          </Text>
+        )}
         {quote && (
           <Text size="2" color="gray" className="lore-quote">
             {quote}

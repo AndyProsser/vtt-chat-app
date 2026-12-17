@@ -54,7 +54,8 @@ interface Read {
   source: SourceToRead;
   notes: PieceResult['notes'];
   entries: (FoundEntry & { template?: boolean })[];
-  handouts: NonNullable<PieceResult['handouts']>;
+  /** With the piece of the source each was found in: its words are looked for there and nowhere else. */
+  handouts: (NonNullable<PieceResult['handouts']>[number] & { piece: string })[];
   loot: NonNullable<PieceResult['loot']>;
 }
 
@@ -68,18 +69,55 @@ const escaped = (words: string): string =>
     .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('\\s+');
 
-/** The stretch of the source from `from` to `to`, in the source's own words, or null if they are not both in it. */
-function cutOut(text: string, from: string, to: string): string | null {
-  const start = new RegExp(escaped(from), 'i').exec(text);
-  if (!start) return null;
+const HEADING = /^\s{0,3}#{1,6}\s/;
+/** A line of dashes, stars or underscores on its own: the break between one handout and the next. */
+const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
+/** Less than this much once the markdown marks are taken away is a stray label, not a handout. */
+const MIN_HANDOUT_CHARS = 8;
+
+const plain = (s: string): string => s.replace(/[>#*_\s-]/g, '');
+
+/** Where the line after `index` starts, or the end of the text. */
+function nextLine(text: string, index: number): number {
+  const at = text.indexOf('\n', index);
+  return at === -1 ? text.length : at + 1;
+}
+
+/** The first heading or rule line that starts at or after `from`: where a handout cannot run past. */
+function boundaryAfter(text: string, from: number): number {
+  let at = from;
+  while (at < text.length) {
+    const end = nextLine(text, at);
+    const line = text.slice(at, end).replace(/\n$/, '');
+    if (HEADING.test(line) || RULE.test(line)) return at;
+    at = end;
+  }
+  return text.length;
+}
+
+/**
+ * The stretch of `piece` (the part of the source the model was shown) from `from` to `to`, in its own words, or null if
+ * they are not both in it. A handout never runs past the next heading or rule: an overlong cut would take the DM's own
+ * notes with it. If `from` is a heading, the handout is what is written under it.
+ */
+function cutOut(piece: string, from: string, to: string): string | null {
+  const match = new RegExp(escaped(from), 'i').exec(piece);
+  if (!match) return null;
+  let start = match.index;
+  const lineStart = piece.lastIndexOf('\n', start) + 1;
+  const lineEnd = nextLine(piece, start);
+  if (HEADING.test(piece.slice(lineStart, lineEnd).replace(/\n$/, ''))) {
+    start = lineEnd;
+    while (start < piece.length && /\s/.test(piece[start] ?? '')) start += 1;
+  }
+  const limit = boundaryAfter(piece, nextLine(piece, start) === start ? start : start);
   const last = new RegExp(escaped(to), 'ig');
-  last.lastIndex = start.index;
-  const end = last.exec(text);
-  if (!end) return null;
-  const body = text
-    .slice(start.index, Math.max(end.index + end[0].length, start.index + start[0].length))
-    .trim();
-  return body.length > 0 && body.length <= MAX_HANDOUT_CHARS ? body : null;
+  last.lastIndex = start;
+  const end = last.exec(piece);
+  const stop = end && end.index + end[0].length <= limit ? end.index + end[0].length : limit;
+  const body = piece.slice(start, Math.max(stop, start)).trim();
+  if (plain(body).length < MIN_HANDOUT_CHARS) return null;
+  return body.length <= MAX_HANDOUT_CHARS ? body : null;
 }
 
 /**
@@ -149,7 +187,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
         }
         read.notes.push(...result.notes);
         read.entries.push(...result.entries);
-        read.handouts.push(...(result.handouts ?? []));
+        read.handouts.push(...(result.handouts ?? []).map((h) => ({ ...h, piece })));
         read.loot.push(...(result.loot ?? []));
         done += 1;
         await store.setBuild(campaignId, { status: 'running', done, total });
@@ -172,13 +210,16 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
           { kind: 'handout', title: source.title, body: null, pictureSourceId: source.id },
           source,
         );
+      const cuts: string[] = [];
       for (const h of read.handouts) {
-        const cut = cutOut(source.text, h.from, h.to);
-        if (cut)
-          add(
-            { kind: 'handout', title: h.title.slice(0, 200), body: cut, pictureSourceId: null },
-            source,
-          );
+        const cut = cutOut(h.piece, h.from, h.to);
+        // The same text found twice, or inside another cut, is one handout.
+        if (!cut || cuts.some((c) => c.includes(cut) || cut.includes(c))) continue;
+        cuts.push(cut);
+        add(
+          { kind: 'handout', title: h.title.slice(0, 200), body: cut, pictureSourceId: null },
+          source,
+        );
       }
       const said = squash(source.text);
       for (const l of read.loot) {
