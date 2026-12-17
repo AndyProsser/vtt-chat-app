@@ -10,15 +10,6 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
-### Changed
-
-- **Lore Import's review goes through four stages, and says Accept and Decline.** The suggestions are grouped into **Notes**,
-  **Memory**, **Handouts** and **Loot**, with a pill for each stage that has something waiting and how many. **Notes**
-  shows your whole note with each change marked in place: what it replaces in red above what it writes in green, one
-  decision per change, and long unchanged stretches folded away. **Loot** is one screen of tick boxes: everything starts
-  ticked, and one button adds what is ticked and declines the rest. Memory and Handouts have **Accept all**. "Skip" is
-  now **Decline** (on the phone, **D** instead of **S**); a declined suggestion still stays declined.
-
 ### Added
 
 - **Stream Deck buttons for your status.** `--action toggle-away` switches between Online and Away (nothing when you are
@@ -28,10 +19,20 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **A Stream Deck button for the chat.** `--action open-chat` brings the main window forward, opening it if it is closed
   or hidden. It is the one deck action that opens the main window.
 
+### Changed
+
+- **Lore Import's review goes through four stages, and says Accept and Decline.** The suggestions are grouped into **Notes**,
+  **Memory**, **Handouts** and **Loot**, with a pill for each stage that has something waiting and how many. **Notes**
+  shows your whole note with each change marked in place: what it replaces in red above what it writes in green, one
+  decision per change, and long unchanged stretches folded away. **Loot** is one screen of tick boxes: everything starts
+  ticked, and one button adds what is ticked and declines the rest. The note comes before any "which source is right" question. On the desktop Memory and Handouts have **Accept all**. "Skip" is
+  now **Decline** (on the phone, **D** instead of **S**); a declined suggestion still stays declined.
+
 ### Fixed
 
-- **Lore Import no longer suggests handouts or loot you already have.** A handout whose title, or whose words, match one
-  you already have is left out, and so is loot you already have by name, shelved or dropped. Accepting a suggestion and
+- **Lore Import no longer suggests handouts or loot you already have.** A handout whose words match one
+  you already have is left out, and so is loot already on your prepared shelf by name (loot you have dropped can be found
+  again). A different handout that only shares a title with one of yours is still suggested. Accepting a suggestion and
   building again no longer offers it a second time.
 - **A GPU Whisper that fails to load its model is tried again.** The idle-start front for a Whisper on a GPU machine
   (`whisper-idle.py`, used by `compose.gpu.yml` and `remote-ai`) gave up after one failed start, which can happen for

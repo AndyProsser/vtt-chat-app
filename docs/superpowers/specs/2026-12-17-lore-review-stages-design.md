@@ -145,7 +145,8 @@ DM. Undo is not needed: the system is meant to be a bit better than our memories
 - A single list of rows: tick box, name, quantity, a line of description. Click a field to edit it in place. **Accept ticked** at the bottom;
   unticked rows are declined.
 - Accepted loot goes to the DM's shelf as prepared loot (as today). Existing shelf items with the same name are dropped at
-  build time, as for handouts.
+  build time (only the shelf: loot already dropped can be found again). For text handouts the match is on the words, not
+  the title alone.
 
 ### 5. Whispers: the same, with who gets it
 
