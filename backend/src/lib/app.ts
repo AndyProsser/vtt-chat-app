@@ -85,6 +85,8 @@ export interface AppDeps {
   lore?: LoreStore;
   /** Queues Lore Import's work for the worker: a build, or reading uploaded files. */
   loreEnqueue?: (campaignId: string, job: 'build' | 'read') => Promise<void>;
+  /** Hands the Lore Import service to whoever runs its daily sweep (index.ts). */
+  onLoreService?: (service: LoreService) => void;
   /** D&D Beyond character sync (link, sync now, unlink). Routes answer 'disabled' without it. */
   ddb?: DdbSyncService;
   /** The public status data at `/api/status`. */
@@ -193,6 +195,7 @@ export function createApp({
   media,
   lore,
   loreEnqueue,
+  onLoreService,
   sounds,
   schedule,
   onNotified,
@@ -461,26 +464,30 @@ export function createApp({
     });
     app.use('/api/campaigns/:campaignId/gm', gmNotesRoutes({ accounts, gm, maxFileBytes }));
     if (lore && (config.features ?? ALL_FEATURES).ai) {
+      const loreService = new LoreService({
+        store,
+        table,
+        lore,
+        media,
+        maxFileBytes,
+        notes: gm,
+        ...(config.loreArchiveDays === undefined ? {} : { archiveDays: config.loreArchiveDays }),
+        ...(liveIndex ? { recall: liveIndex } : {}),
+        ...(loreEnqueue
+          ? {
+              enqueue: async (id: string, job: 'build' | 'read') => {
+                await loreEnqueue(id, job);
+                realtime?.watchLore?.(id);
+              },
+            }
+          : {}),
+      });
+      onLoreService?.(loreService);
       app.use(
         '/api/campaigns/:campaignId/lore',
         loreRoutes({
           accounts,
-          lore: new LoreService({
-            store,
-            table,
-            lore,
-            media,
-            maxFileBytes,
-            ...(liveIndex ? { recall: liveIndex } : {}),
-            ...(loreEnqueue
-              ? {
-                  enqueue: async (id: string, job: 'build' | 'read') => {
-                    await loreEnqueue(id, job);
-                    realtime?.watchLore?.(id);
-                  },
-                }
-              : {}),
-          }),
+          lore: loreService,
           review: new LoreReview({
             lore,
             gm,

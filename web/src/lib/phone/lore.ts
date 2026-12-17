@@ -1,6 +1,7 @@
 /** Lore Import in the web app: the calls to the server, and the words the page uses about what comes back. */
 import type {
   LoreAnswer,
+  LoreArchivedSource,
   LoreBuild,
   LoreOverview,
   LoreReviewItem,
@@ -50,6 +51,26 @@ export const saveLoreText = (campaignId: string, id: string, text: string) =>
 
 export const deleteLoreSource = (campaignId: string, id: string) =>
   request('DELETE', `${root(campaignId)}/sources/${id}`);
+
+export const loreArchive = (campaignId: string) =>
+  request<{ sources: LoreArchivedSource[] }>('GET', `${root(campaignId)}/archive`).then(
+    (r) => r.sources,
+  );
+
+export const restoreLoreSource = (campaignId: string, id: string) =>
+  request('POST', `${root(campaignId)}/sources/${id}/restore`);
+
+export const moveLoreToNotes = (campaignId: string, id: string) =>
+  request('POST', `${root(campaignId)}/sources/${id}/to-notes`);
+
+/** What an archived source's row says about its end: days left, or that the server keeps it. */
+export function archiveNote(deletesAt: number | null, now = Date.now()): string {
+  if (deletesAt === null) return 'Kept until you delete it';
+  const left = deletesAt - now;
+  if (left < 86_400_000) return 'Deleted today';
+  const days = Math.ceil(left / 86_400_000);
+  return days === 1 ? 'Deleted tomorrow' : `Deleted in ${days} days`;
+}
 
 export const retryLoreSource = (campaignId: string, id: string) =>
   request('POST', `${root(campaignId)}/sources/${id}/read`);

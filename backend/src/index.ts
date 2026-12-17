@@ -5,6 +5,7 @@ export * from './lib/index.js';
 import { createAiStatus } from './lib/status/aiStatus.js';
 import { measureLoad } from './lib/status/load.js';
 import { processingLocation } from '@vtt-chat-app/shared';
+import { LoreReadyMailer } from './lib/lore/loreMailer.js';
 import { MemoryLoreStore, PostgresLoreStore } from './lib/lore/loreStore.js';
 import { UsageCounter } from './lib/usage/usageCounter.js';
 import { PostgresUsageStore } from './lib/usage/usageStore.js';
@@ -502,8 +503,28 @@ if (isEntryPoint) {
     const digestFailed = failureLog('weekly digest');
     setInterval(() => void digest.run().catch(digestFailed), 3_600_000).unref();
   }
+  // Lore Import (0.9.1): a build that has ended is announced to the DM once (by email, if the server has mail), and
+  // sources that were built and reviewed are archived and, after LORE_ARCHIVE_DAYS, deleted.
+  const loreMailer = new LoreReadyMailer({
+    store,
+    lore,
+    ...(mailer ? { send: (to, content) => mailer.sendLoreReady(to, content) } : {}),
+  });
+  const loreMailFailed = failureLog('Lore Import email');
+  setInterval(() => void loreMailer.run().catch(loreMailFailed), 60_000).unref();
   const app = createApp({
     lore,
+    onLoreService: (service) => {
+      const sweepLore = () =>
+        void service
+          .sweep()
+          .then(
+            (n) => n > 0 && console.log(`[backend] removed ${n} archived Lore Import source(s)`),
+          )
+          .catch(failureLog('tidying Lore Import'));
+      setTimeout(sweepLore, 150_000).unref();
+      setInterval(sweepLore, 24 * 3_600_000).unref();
+    },
     ...(pool
       ? {
           loreEnqueue: async (campaignId: string, job: 'build' | 'read') =>

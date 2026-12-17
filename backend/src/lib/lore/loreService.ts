@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   LORE_MP4_BRANDS,
   LORE_PASTE_MAX,
+  type LoreArchivedSource,
   type LoreBuild,
   type LoreOverview,
   type LoreSource,
@@ -13,6 +14,7 @@ import type { User } from '../../types/index.js';
 import { DomainError } from '../errors.js';
 import { detectMedia, type DetectedMedia, type MediaStorage } from '../media/mediaStorage.js';
 import type { Store } from '../store/store.js';
+import type { GmNoteFileView, GmNotesService } from '../table/gmNotesService.js';
 import type { MediaFile, TableStore } from '../table/tableStore.js';
 import type { LoreSourceRecord, LoreStore } from './loreStore.js';
 
@@ -30,11 +32,19 @@ export interface LoreServiceDeps {
    * where nothing could run it.
    */
   enqueue?: (campaignId: string, job: LoreJob) => Promise<void>;
+  /** Days an archived source is kept (`LORE_ARCHIVE_DAYS`, default 30); 0 keeps it until the DM deletes it. */
+  archiveDays?: number;
+  /** Where Move to Notes puts a picture or a PDF. */
+  notes?: Pick<GmNotesService, 'addFile'>;
   now?: () => number;
   newId?: () => string;
 }
 
 export type LoreJob = 'build' | 'read';
+
+/** How long an archived source is kept unless the operator says otherwise. */
+const ARCHIVE_DAYS = 30;
+const DAY_MS = 86_400_000;
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const EXTENSIONS: Record<string, LoreSource['kind']> = {
@@ -159,12 +169,102 @@ export class LoreService {
   async overview(user: User, campaignId: string): Promise<LoreOverview> {
     await this.requireDm(user, campaignId);
     await this.releaseAudio(campaignId);
+    await this.locked(campaignId, () => this.archiveSettled(campaignId));
     const [sources, build, waiting] = await Promise.all([
       this.deps.lore.listSources(campaignId),
       this.deps.lore.latestBuild(campaignId),
       this.deps.lore.listItems(campaignId, 'waiting'),
     ]);
-    return { sources: sources.map(view), build, waiting: waiting.length };
+    return {
+      sources: sources.filter((s) => s.archivedAt === null).map(view),
+      build,
+      waiting: waiting.length,
+    };
+  }
+
+  /**
+   * Archives every source that a finished build has read as it is now and that no waiting suggestion came from. The
+   * archive only hides: the words stay, and Recall keeps them. Call it inside `locked`.
+   */
+  private async archiveSettled(campaignId: string): Promise<void> {
+    const { lore } = this.deps;
+    const build = await lore.latestBuild(campaignId);
+    if (build?.status === 'queued' || build?.status === 'running') return;
+    const [sources, waiting] = await Promise.all([
+      lore.listSources(campaignId),
+      lore.listItems(campaignId, 'waiting'),
+    ]);
+    const held = new Set(waiting.flatMap((i) => i.sourceIds));
+    for (const s of sources)
+      if (s.archivedAt === null && view(s).built && buildable(s) && !held.has(s.id))
+        await lore.putSource({ ...s, archivedAt: this.now() });
+  }
+
+  async archived(user: User, campaignId: string): Promise<LoreArchivedSource[]> {
+    await this.requireDm(user, campaignId);
+    const days = this.deps.archiveDays ?? ARCHIVE_DAYS;
+    return (await this.deps.lore.listSources(campaignId)).flatMap((s) =>
+      s.archivedAt === null
+        ? []
+        : [
+            {
+              id: s.id,
+              title: s.title,
+              kind: s.kind,
+              archivedAt: s.archivedAt,
+              deletesAt: days > 0 ? s.archivedAt + days * DAY_MS : null,
+            },
+          ],
+    );
+  }
+
+  /**
+   * Back to the Build screen, to be built again: it is marked as not read yet, because a source that is built and has
+   * nothing waiting is exactly what gets archived.
+   */
+  async restore(user: User, campaignId: string, id: string): Promise<LoreSource> {
+    await this.requireDm(user, campaignId);
+    return this.locked(campaignId, async () => {
+      const record = await this.own(campaignId, id);
+      const next = { ...record, archivedAt: null, builtHash: null, updatedAt: this.now() };
+      await this.deps.lore.putSource(next);
+      return view(next);
+    });
+  }
+
+  /**
+   * Daily: archives what has settled (so a DM who never opens the page still has it tidied), then deletes what has
+   * been archived longer than the operator allows. Returns how many sources it deleted.
+   */
+  async sweep(): Promise<number> {
+    const { lore } = this.deps;
+    const days = this.deps.archiveDays ?? ARCHIVE_DAYS;
+    let deleted = 0;
+    for (const campaignId of await lore.campaignIdsWithSources()) {
+      await this.locked(campaignId, () => this.archiveSettled(campaignId));
+      if (days <= 0) continue;
+      const cutoff = this.now() - days * DAY_MS;
+      for (const s of await lore.listSources(campaignId))
+        if (s.archivedAt !== null && s.archivedAt <= cutoff) {
+          await this.discard(campaignId, s.id);
+          deleted += 1;
+        }
+    }
+    return deleted;
+  }
+
+  /** A picture or a PDF leaves Lore Import for the DM's Notes: moved, so it is not stored twice. */
+  async moveToNotes(user: User, campaignId: string, id: string): Promise<GmNoteFileView> {
+    await this.requireDm(user, campaignId);
+    const { notes, media } = this.deps;
+    const record = await this.own(campaignId, id);
+    if ((record.kind !== 'image' && record.kind !== 'pdf') || !record.mediaId)
+      throw new DomainError('conflict', 'only a picture or a PDF can be moved to Notes');
+    const bytes = await media?.get(record.mediaId);
+    if (!notes || !bytes) throw new DomainError('conflict', 'that file is no longer kept');
+    const file = await notes.addFile(user, campaignId, { bytes, name: record.title });
+    await this.discard(campaignId, id);
+    return file;
   }
 
   async startBuild(user: User, campaignId: string): Promise<LoreBuild> {
@@ -280,6 +380,7 @@ export class LoreService {
       mediaId: file.id,
       contentHash: file.sha256,
       builtHash: null,
+      archivedAt: null,
       createdAt: at,
       updatedAt: at,
     };
@@ -328,6 +429,7 @@ export class LoreService {
     input: { title?: string | undefined; text?: string | undefined },
   ): Promise<LoreSource> {
     const current = await this.own(campaignId, id);
+    // Changed words are not what a build read: back on the Build screen, whether or not it had been archived.
     let next: LoreSourceRecord = { ...current, updatedAt: this.now() };
     if (input.title !== undefined) next.title = cleanTitle(input.title);
     if (input.text !== undefined) {
@@ -338,7 +440,7 @@ export class LoreService {
       if (grows > 0) await this.requireRoom(campaignId, grows);
       if ([...text].length > Math.max(LORE_PASTE_MAX, [...(current.text ?? '')].length))
         throw new DomainError('too_large', 'that is too long');
-      next = { ...next, text, status: 'ready', contentHash: sha256(text) };
+      next = { ...next, text, status: 'ready', contentHash: sha256(text), archivedAt: null };
     }
     await this.deps.lore.putSource(next);
     if (next.status === 'ready' && next.text !== null)
@@ -349,6 +451,11 @@ export class LoreService {
   async remove(user: User, campaignId: string, id: string): Promise<void> {
     await this.requireDm(user, campaignId);
     await this.own(campaignId, id);
+    await this.discard(campaignId, id);
+  }
+
+  /** Deletes a source, its file, what Recall knows of it, and any waiting suggestion nothing else backs. */
+  private async discard(campaignId: string, id: string): Promise<void> {
     const gone = await this.locked(campaignId, async () => {
       const deleted = await this.deps.lore.deleteSource(id);
       await this.deps.lore.dropOrphanItems(campaignId);
@@ -419,6 +526,7 @@ export class LoreService {
       mediaId: null,
       contentHash: sha256(text),
       builtHash: null,
+      archivedAt: null,
       createdAt: at,
       updatedAt: at,
     };

@@ -101,6 +101,24 @@ export function loreRoutes(deps: LoreRouteDeps): Router {
     res.status(202).json({ source });
   });
 
+  router.get('/archive', async (req, res) => {
+    res.json({ sources: await lore.archived(authOf(res).user, campaign(req)) });
+  });
+
+  router.post('/sources/:sourceId/restore', async (req, res) => {
+    const source = await lore.restore(authOf(res).user, campaign(req), param(req.params.sourceId));
+    res.json({ source });
+  });
+
+  router.post('/sources/:sourceId/to-notes', async (req, res) => {
+    const file = await lore.moveToNotes(
+      authOf(res).user,
+      campaign(req),
+      param(req.params.sourceId),
+    );
+    res.status(201).json({ file });
+  });
+
   router.post('/build', async (req, res) => {
     res.status(202).json({ build: await lore.startBuild(authOf(res).user, campaign(req)) });
   });

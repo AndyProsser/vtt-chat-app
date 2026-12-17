@@ -88,6 +88,8 @@ export interface BackendConfig {
    * puts no limit on notes or attachments. Pictures and PDFs only; the campaign's overall file quota still applies.
    */
   gmNotesMaxBytes: number;
+  /** Days an archived Lore Import source is kept before it is deleted (`LORE_ARCHIVE_DAYS`, default 30; 0 keeps it until the DM deletes it). */
+  loreArchiveDays?: number;
   /** Built join page (`web/dist`). Unset: no browser pages are served and invites are API-only. */
   webDir: string | undefined;
   /** Built status page (`status/dist`), served at `/status`. Unset: only `/api/status` (the data) exists. */
@@ -173,6 +175,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BackendConfig 
     mediaDir: env.MEDIA_DIR || undefined,
     ollamaUrl: env.OLLAMA_URL || 'http://127.0.0.1:11434',
     gmNotesMaxBytes: megabytes(env.GM_NOTES_MAX_MB, 100),
+    loreArchiveDays: wholeDays(env.LORE_ARCHIVE_DAYS, 30),
     webDir: env.WEB_DIR || undefined,
     statusDir: env.STATUS_DIR || undefined,
     helpDir: env.HELP_DIR || undefined,
@@ -287,6 +290,12 @@ export function parseRecordCues(raw: string | undefined): ReadonlySet<CueKind> {
 }
 
 /** A size in whole megabytes from the environment, as bytes; a missing or unusable value is the default. */
+/** A whole number of days, 0 or more; anything else is the default. */
+function wholeDays(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return raw !== undefined && raw.trim() !== '' && Number.isInteger(n) && n >= 0 ? n : fallback;
+}
+
 function megabytes(value: string | undefined, fallback: number): number {
   const n = Number(value);
   return (Number.isFinite(n) && n >= 1 ? Math.floor(n) : fallback) * 1024 * 1024;

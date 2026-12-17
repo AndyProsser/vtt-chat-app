@@ -496,6 +496,61 @@ describe(`Lore Import sources (${backend.kind})`, () => {
     });
   });
 
+  describe('the archive', () => {
+    beforeEach(() => start());
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+
+    async function archive(id: string) {
+      const record = (await lore.getSource(id))!;
+      await lore.putSource({ ...record, builtHash: record.contentHash, archivedAt: Date.now() });
+    }
+
+    it('lists archived sources apart from the Build screen, with when they will go', async () => {
+      const id = (await paste('Greywick is cursed.', 'Notes')).body.source.id;
+      await archive(id);
+      expect((await call('GET', root(), dm.token)).body.sources).toEqual([]);
+      const { status, body } = await call('GET', `${root()}/archive`, dm.token);
+      expect(status).toBe(200);
+      expect(body.sources).toMatchObject([{ id, title: 'Notes', kind: 'paste' }]);
+      expect(body.sources[0].deletesAt - body.sources[0].archivedAt).toBe(30 * 86_400_000);
+    });
+
+    it('restores a source, and still lets the DM read and delete an archived one', async () => {
+      const id = (await paste()).body.source.id;
+      await archive(id);
+      expect((await call('GET', `${root()}/sources/${id}`, dm.token)).status).toBe(200);
+      expect((await call('POST', `${root()}/sources/${id}/restore`, dm.token)).status).toBe(200);
+      expect((await call('GET', root(), dm.token)).body.sources).toHaveLength(1);
+      await archive(id);
+      expect((await call('DELETE', `${root()}/sources/${id}`, dm.token)).status).toBe(204);
+      expect((await call('GET', `${root()}/archive`, dm.token)).body.sources).toEqual([]);
+    });
+
+    it('moves an archived picture to the DM’s Notes', async () => {
+      const id = (await file('map.png', png)).body.source.id;
+      await archive(id);
+      const moved = await call('POST', `${root()}/sources/${id}/to-notes`, dm.token);
+      expect(moved.status).toBe(201);
+      expect(moved.body.file).toMatchObject({ name: 'map', kind: 'image' });
+      expect((await call('GET', `${root()}/archive`, dm.token)).body.sources).toEqual([]);
+      const notes = await call('GET', `/api/campaigns/${campaign}/gm/notes`, dm.token);
+      expect(notes.body.files).toHaveLength(1);
+    });
+
+    it('refuses a player every archive route, and another campaign’s source', async () => {
+      const id = (await paste()).body.source.id;
+      for (const [method, path] of [
+        ['GET', '/archive'],
+        ['POST', `/sources/${id}/restore`],
+        ['POST', `/sources/${id}/to-notes`],
+      ] as const)
+        expect((await call(method, `${root()}${path}`, alice.token)).status).toBe(403);
+      expect((await call('POST', `${root(other)}/sources/${id}/restore`, dm.token)).status).toBe(
+        404,
+      );
+    });
+  });
+
   describe('on a server without AI', () => {
     beforeEach(() => start(false));
 

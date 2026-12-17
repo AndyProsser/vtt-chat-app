@@ -14,13 +14,21 @@ globalThis.ResizeObserver ??= class {
 };
 
 let waiting: number;
+let calls: string[];
+let archived: object[];
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   waiting = 2;
-  vi.stubGlobal('fetch', async (url: string) =>
-    Response.json(url.endsWith('/review') ? { items: [] } : { sources: [], build: null, waiting }),
-  );
+  calls = [];
+  archived = [];
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    calls.push(`${init?.method ?? 'GET'} ${url}`);
+    if (url.endsWith('/archive')) return Response.json({ sources: archived });
+    if (url.endsWith('/review')) return Response.json({ items: [] });
+    if (init?.method === 'POST') return Response.json({ source: {}, file: {} });
+    return Response.json({ sources: [], build: null, waiting });
+  });
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -71,5 +79,52 @@ describe('Lore import', () => {
     await draw(onBack);
     await act(async () => button('Back')!.click());
     expect(onBack).toHaveBeenCalled();
+  });
+
+  describe('the archive', () => {
+    const DAY = 86_400_000;
+    const archive = (id: string, title: string, kind: string) => ({
+      id,
+      title,
+      kind,
+      archivedAt: Date.now(),
+      deletesAt: Date.now() + 20 * DAY + 1000,
+    });
+    const text = (label: string) =>
+      [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label));
+
+    it('shows nothing when nothing is archived', async () => {
+      await draw();
+      expect(host.textContent).not.toContain('Archived');
+    });
+
+    it('keeps archived sources folded away until asked, then says when each goes', async () => {
+      archived = [archive('a1', 'Campaign notes', 'markdown')];
+      await draw();
+      expect(host.textContent).toContain('Archived');
+      expect(host.textContent).not.toContain('Campaign notes');
+      await act(async () => text('Archived')!.click());
+      expect(host.textContent).toContain('Campaign notes');
+      expect(host.textContent).toContain('Deleted in 21 days');
+    });
+
+    it('restores the newest archived source, and offers Move to Notes only for pictures and PDFs', async () => {
+      archived = [archive('a1', 'Notes', 'markdown'), archive('a2', 'Crude map', 'image')];
+      await draw();
+      await act(async () => text('Archived')!.click());
+      expect(
+        [...host.querySelectorAll('button')].filter((b) => b.textContent === 'Move to Notes'),
+      ).toHaveLength(1);
+      await act(async () => text('Restore')!.click());
+      expect(calls).toContain('POST /api/campaigns/c/lore/sources/a2/restore');
+    });
+
+    it('moves a picture to Notes', async () => {
+      archived = [archive('a2', 'Crude map', 'image')];
+      await draw();
+      await act(async () => text('Archived')!.click());
+      await act(async () => text('Move to Notes')!.click());
+      expect(calls).toContain('POST /api/campaigns/c/lore/sources/a2/to-notes');
+    });
   });
 });

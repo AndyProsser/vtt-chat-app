@@ -17,6 +17,15 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
 
 ### Added
 
+- **Lore Import tidies itself, and emails you when a build is done.** Once a build has read a source and you have
+  accepted or skipped every suggestion from it, the source moves to **Archived** at the bottom of the page: out of the
+  way of the next build, still yours, still searchable in Recall. From there you can **Restore** it, **Move to Notes**
+  (a picture or a PDF becomes a Notes attachment) or delete it. The server deletes an archived source 30 days after it
+  was archived; the operator can change that with `LORE_ARCHIVE_DAYS` (0 keeps them until you delete them). If the server
+  has mail set up, you get one email when a build ends: how many suggestions are waiting (or that nothing new was found,
+  or that it could not finish), with a link. It never contains your material. Accepted suggestions never depend on their
+  source, so deleting one does not undo them. The Archived list is on the web page; the desktop app's Lore tray just
+  stops listing archived sources.
 - **Lore Import on your phone, and in a desktop browser.** Open **Lore import** from the web app's menu (or from
   Notes) and talk into it: tap to record, tap to stop, and it uploads and names itself. Add files, a photo or some
   text beside it and press Build. The suggestions are behind the button by the title, which counts how many are waiting,
@@ -53,6 +62,13 @@ themselves; 0.9.0 and 0.9.1 work together, but Lore Import needs both on 0.9.1.
 
 ### Fixed
 
+- **Lore handouts were far too greedy.** A suggested handout could run on past the end of the real handout and take
+  the DM's own notes and secrets with it, and headings and tables of the adventure were suggested as handouts. A
+  handout now stops at the next heading or rule, is found only in the part of the source the model was shown, and a
+  suggestion that is only a heading, or is already contained in another, is dropped. The model is also told plainly
+  that advice, checklists, tables, stat blocks and anything DM-only are not handouts. The review now shows a
+  suggestion's Markdown formatted instead of as raw `**marks**`. Sources already built are not re-sorted: skip the
+  suggestions you do not want, or restore the source and build again.
 - Saving your notes no longer overwrites something that changed on another device while you were editing, such as a
   suggestion you accepted on your phone. You are asked first.
 - **The `/` command list is compact again.** The longest descriptions wrapped onto two or three lines; every command

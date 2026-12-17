@@ -57,6 +57,14 @@ a list, and Build at the bottom. Press Build when you're ready, then the list ic
 suggestions are waiting. They come one at a time, and each answer is saved as you tap it,
 so stop whenever you like and finish later, on the phone or at your computer.
 
+### When it's done
+
+Press Build, then put the phone down. If your server sends mail, one email tells you the build has finished and how
+many suggestions are waiting. A source that has been built, and whose suggestions you have all answered, moves to
+**Archived** under the list. Archived sources are hidden from the next build but kept: you can **Restore** one, **Move
+to Notes** (a map or a PDF becomes a Notes attachment) or delete it. Your server deletes them 30 days after they were
+archived (its operator can change that). Nothing you accepted depends on its source.
+
 ## Recall: find any memory mid-session
 
 The players want to visit the random trader from three sessions ago, and nobody remembers his name. Open **Recall** from

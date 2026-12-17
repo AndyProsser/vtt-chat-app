@@ -1,5 +1,5 @@
 import { Button, Callout, Flex, IconButton, Text, TextArea } from '@radix-ui/themes';
-import type { LoreOverview } from '@vtt-chat-app/shared';
+import type { LoreArchivedSource, LoreOverview } from '@vtt-chat-app/shared';
 import { Icon } from '@vtt-chat-app/ui-kit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -9,12 +9,14 @@ import {
   addLorePaste,
   buildLabel,
   deleteLoreSource,
+  loreArchive,
   loreOverview,
   startLoreBuild,
 } from '../../../lib/phone/lore.js';
 import { LoreRecord } from './LoreRecord.js';
 import { LoreReviewPanel } from './LoreReviewPanel.js';
 import { SubScreen } from '../SubScreen.js';
+import { ArchivedSources } from './ArchivedSources.js';
 import { LoreSources } from './LoreSources.js';
 
 const FILES =
@@ -36,13 +38,22 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
   const [uploading, setUploading] = useState(0);
   /** Uploads that did not get through, kept so a recording is not lost to a bad signal. */
   const [unsent, setUnsent] = useState<File[]>([]);
+  const [archived, setArchived] = useState<LoreArchivedSource[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(
     () =>
-      loreOverview(campaignId).then(setData, (e: unknown) =>
-        setError(e instanceof ApiError ? e.message : 'Could not reach the server.'),
+      Promise.all([
+        loreOverview(campaignId),
+        // A server that has no archive yet answers this with an error: show no archive, not a broken page.
+        loreArchive(campaignId).catch(() => []),
+      ]).then(
+        ([overview, archive]) => {
+          setData(overview);
+          setArchived(archive);
+        },
+        (e: unknown) => setError(e instanceof ApiError ? e.message : 'Could not reach the server.'),
       ),
     [campaignId],
   );
@@ -239,11 +250,18 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
         </Flex>
         <div className="lore-list">
           {data ? (
-            <LoreSources
-              campaignId={campaignId}
-              sources={data.sources}
-              onChanged={() => void load()}
-            />
+            <>
+              <LoreSources
+                campaignId={campaignId}
+                sources={data.sources}
+                onChanged={() => void load()}
+              />
+              <ArchivedSources
+                campaignId={campaignId}
+                sources={archived}
+                onChanged={() => void load()}
+              />
+            </>
           ) : (
             !error && <Text color="gray">Loading…</Text>
           )}

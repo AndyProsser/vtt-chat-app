@@ -46,7 +46,6 @@ import { serverHasAi } from '../../lib/phone/lore.js';
 import { WelcomeScreen } from './WelcomeScreen.js';
 import { SessionsTab } from './SessionsTab.js';
 import { SignIn } from './SignIn.js';
-import { BackButton } from '../BackButton.js';
 
 type Boot = 'checking' | 'ready';
 

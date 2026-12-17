@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addLoreFile,
   answerLore,
+  archiveNote,
   buildLabel,
   extensionFor,
   pickMimeType,
@@ -108,5 +109,18 @@ describe('talking to the server', () => {
     await answerLore('c1', 'i1', { answer: 'accept', pick: 1 });
     expect(calls[0]?.url).toBe('/api/campaigns/c1/lore/review/i1');
     expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ answer: 'accept', pick: 1 });
+  });
+});
+
+describe('archiveNote', () => {
+  const DAY = 86_400_000;
+  it('says how long an archived source has left, in plain days', () => {
+    expect(archiveNote(10 * DAY + 5, 0)).toBe('Deleted in 11 days');
+    expect(archiveNote(DAY, 0)).toBe('Deleted tomorrow');
+    expect(archiveNote(DAY / 2, 0)).toBe('Deleted today');
+    expect(archiveNote(0, DAY)).toBe('Deleted today');
+  });
+  it('says so when the server keeps them until the DM deletes them', () => {
+    expect(archiveNote(null, 0)).toBe('Kept until you delete it');
   });
 });

@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 
 import { EMAIL_BANNER_CID, EMAIL_BANNER_JPEG_BASE64 } from '../../consts/emailBanner.js';
 import type { DigestContent } from '../digest/digestService.js';
+import { renderLoreReadyMail, type LoreReadyContent } from '../mail/loreMail.js';
 import { renderDigestMail } from '../mail/digestMail.js';
 import { renderMagicLinkMail } from '../mail/magicLinkMail.js';
 import type { MagicLinkMessage, MagicLinkSender } from './delivery.js';
@@ -51,6 +52,12 @@ export class SmtpMailTransport implements MagicLinkSender {
   /** The weekly digest (counts only). Unlike a sign-in link this throws on failure, so the caller tries again next time. */
   async sendDigest(to: string, digest: DigestContent): Promise<void> {
     const { subject, text, html } = renderDigestMail(digest, this.publicUrl);
+    await this.mailer.sendMail({ from: this.from, to, subject, text, html, attachments: [BANNER] });
+  }
+
+  /** "Your Lore Import build has finished". Throws on failure; the caller logs it. */
+  async sendLoreReady(to: string, content: LoreReadyContent): Promise<void> {
+    const { subject, text, html } = renderLoreReadyMail(content, this.publicUrl);
     await this.mailer.sendMail({ from: this.from, to, subject, text, html, attachments: [BANNER] });
   }
 

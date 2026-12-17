@@ -14,6 +14,15 @@ tests cover Chrome's Opus in WebM and Safari's AAC in a fragmented MP4.
 **Not yet verified:** a real iPhone and a real Android phone, including what each does when the screen locks
 mid-recording, and a recording through real Whisper.
 
+## Lore Import: archive, email and the handout fix (0.9.1, 2026-12-17)
+
+Built and unit/route tested on memory and Postgres (migration 0078; design:
+[2026-12-17-lore-archive-and-email-design.md](superpowers/specs/2026-12-17-lore-archive-and-email-design.md)):
+archiving of built, reviewed sources, Restore, Move to Notes, the daily sweep, and the one-per-build email. Handouts are
+now cut inside the piece the model saw and stop at the next heading or rule. **Not yet run on the dev VM or against
+real mail** (the email, the 30-day sweep and Move to Notes have only run against test doubles), and the handout fix has
+not been tried on a real model: rebuild TheEmberVault to see it. The desktop app has no Archived list.
+
 ## 0.9.1 in progress (2026-12-16)
 
 Built and passing the full suite locally (Postgres included), **not yet run in the real app**: more `--action`s for a

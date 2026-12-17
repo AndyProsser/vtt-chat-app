@@ -9,6 +9,8 @@ export interface LoreSourceRecord extends Omit<LoreSource, 'built'> {
   contentHash: string;
   /** The `contentHash` the last finished build read, or null if none has. */
   builtHash: string | null;
+  /** When a finished build and a finished review let it go to the archive, or null while it is on the Build screen. */
+  archivedAt: number | null;
 }
 
 export interface LoreItemRecord {
@@ -19,6 +21,13 @@ export interface LoreItemRecord {
   fingerprint: string;
   state: 'waiting' | 'accepted' | 'skipped';
   createdAt: number;
+}
+
+/** A build that has ended and has not been announced to the DM yet. */
+export interface FinishedBuild {
+  id: string;
+  campaignId: string;
+  status: 'done' | 'failed';
 }
 
 export interface LoreStore {
@@ -32,6 +41,10 @@ export interface LoreStore {
   dropOrphanItems(campaignId: string): Promise<void>;
   /** Forgets a source's stored file, touching nothing else about it. */
   clearMedia(id: string): Promise<void>;
+  /** Campaigns that hold at least one source: what the daily sweep looks at. */
+  campaignIdsWithSources(): Promise<string[]>;
+  /** Builds that ended (done or failed) and were not handed out before; each is handed out once. */
+  takeFinishedBuilds(): Promise<FinishedBuild[]>;
   /** How much text this campaign's sources hold, in bytes: it counts against the campaign's storage. */
   textBytes(campaignId: string): Promise<number>;
   latestBuild(campaignId: string): Promise<LoreBuild | null>;
@@ -51,6 +64,7 @@ export class MemoryLoreStore implements LoreStore {
   private readonly sources = new Map<string, LoreSourceRecord>();
   private readonly items = new Map<string, LoreItemRecord>();
   private readonly builds = new Map<string, LoreBuild[]>();
+  private readonly announced = new Set<string>();
 
   putSource = async (r: LoreSourceRecord) => void this.sources.set(r.id, structuredClone(r));
   getSource = async (id: string) => structuredClone(this.sources.get(id));
@@ -76,6 +90,19 @@ export class MemoryLoreStore implements LoreStore {
   clearMedia = async (id: string) => {
     const r = this.sources.get(id);
     if (r) r.mediaId = null;
+  };
+  campaignIdsWithSources = async () => [
+    ...new Set([...this.sources.values()].map((r) => r.campaignId)),
+  ];
+  takeFinishedBuilds = async () => {
+    const out: FinishedBuild[] = [];
+    for (const [campaignId, list] of this.builds)
+      for (const b of list)
+        if ((b.status === 'done' || b.status === 'failed') && !this.announced.has(b.id)) {
+          this.announced.add(b.id);
+          out.push({ id: b.id, campaignId, status: b.status });
+        }
+    return out;
   };
   textBytes = async (campaignId: string) =>
     [...this.sources.values()]
@@ -126,6 +153,7 @@ type SourceRow = {
   media_id: string | null;
   content_hash: string;
   built_hash: string | null;
+  archived_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -139,6 +167,7 @@ const sourceFrom = (r: SourceRow): LoreSourceRecord => ({
   mediaId: r.media_id,
   contentHash: r.content_hash,
   builtHash: r.built_hash,
+  archivedAt: r.archived_at === null ? null : Number(r.archived_at),
   createdAt: Number(r.created_at),
   updatedAt: Number(r.updated_at),
 });
@@ -177,10 +206,10 @@ export class PostgresLoreStore implements LoreStore {
 
   async putSource(r: LoreSourceRecord): Promise<void> {
     await this.pool.query(
-      `INSERT INTO lore_sources (id, campaign_id, title, kind, status, text, media_id, content_hash, built_hash, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      `INSERT INTO lore_sources (id, campaign_id, title, kind, status, text, media_id, content_hash, built_hash, created_at, updated_at, archived_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (id) DO UPDATE SET title = $3, status = $5, text = $6, media_id = $7, content_hash = $8,
-         built_hash = $9, updated_at = $11`,
+         built_hash = $9, updated_at = $11, archived_at = $12`,
       [
         r.id,
         r.campaignId,
@@ -193,6 +222,7 @@ export class PostgresLoreStore implements LoreStore {
         r.builtHash,
         r.createdAt,
         r.updatedAt,
+        r.archivedAt,
       ],
     );
   }
@@ -236,6 +266,26 @@ export class PostgresLoreStore implements LoreStore {
 
   async clearMedia(id: string): Promise<void> {
     await this.pool.query('UPDATE lore_sources SET media_id = NULL WHERE id = $1', [id]);
+  }
+
+  async campaignIdsWithSources(): Promise<string[]> {
+    const { rows } = await this.pool.query<{ campaign_id: string }>(
+      'SELECT DISTINCT campaign_id FROM lore_sources',
+    );
+    return rows.map((r) => r.campaign_id);
+  }
+
+  async takeFinishedBuilds(): Promise<FinishedBuild[]> {
+    const { rows } = await this.pool.query<{
+      id: string;
+      campaign_id: string;
+      status: 'done' | 'failed';
+    }>(
+      `UPDATE lore_builds SET notified = TRUE
+        WHERE notified = FALSE AND status IN ('done', 'failed')
+        RETURNING id, campaign_id, status`,
+    );
+    return rows.map((r) => ({ id: r.id, campaignId: r.campaign_id, status: r.status }));
   }
 
   async textBytes(campaignId: string): Promise<number> {

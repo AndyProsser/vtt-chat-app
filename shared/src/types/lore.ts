@@ -26,6 +26,16 @@ export interface LoreBuild {
   total: number;
 }
 
+/** A source that has been built and reviewed, kept for a while (0.9.1). Only the archive route returns it. */
+export interface LoreArchivedSource {
+  id: string;
+  title: string;
+  kind: LoreSourceKind;
+  archivedAt: number;
+  /** When the server deletes it, or null when this server keeps archived sources until the DM deletes them. */
+  deletesAt: number | null;
+}
+
 export interface LoreOverview {
   sources: LoreSource[];
   build: LoreBuild | null;

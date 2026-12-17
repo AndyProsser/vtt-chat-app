@@ -35,6 +35,7 @@ const source = (campaignId: string, over: Partial<LoreSourceRecord> = {}): LoreS
   mediaId: null,
   contentHash: 'h1',
   builtHash: null,
+  archivedAt: null,
   createdAt: 1,
   updatedAt: 1,
   ...over,
@@ -132,5 +133,27 @@ describe(`LoreStore (${backend.kind})`, () => {
     expect(await store.getItem('not-a-uuid')).toBeUndefined();
     expect(await store.deleteSource('not-a-uuid')).toBeUndefined();
     expect(await store.settleItem('not-a-uuid', 'skipped')).toBe(false);
+  });
+
+  it('keeps when a source was archived, and which campaigns hold sources', async () => {
+    const { store, campaignId, other } = await fresh();
+    const a = source(campaignId, { archivedAt: 5 });
+    await store.putSource(a);
+    expect((await store.getSource(a.id))?.archivedAt).toBe(5);
+    await store.putSource({ ...a, archivedAt: null });
+    expect((await store.getSource(a.id))?.archivedAt).toBeNull();
+    expect(await store.campaignIdsWithSources()).toEqual([campaignId]);
+    expect(other).not.toBe(campaignId);
+  });
+
+  it('hands out each finished build once, and never one that is still running', async () => {
+    const { store, campaignId } = await fresh();
+    await store.putBuild(campaignId, { id: randomUUID(), status: 'running', done: 1, total: 2 });
+    expect(await store.takeFinishedBuilds()).toEqual([]);
+    const done = randomUUID();
+    await store.putBuild(campaignId, { id: done, status: 'queued', done: 0, total: 0 });
+    await store.putBuild(campaignId, { id: done, status: 'done', done: 2, total: 2 });
+    expect(await store.takeFinishedBuilds()).toEqual([{ id: done, campaignId, status: 'done' }]);
+    expect(await store.takeFinishedBuilds()).toEqual([]);
   });
 });
