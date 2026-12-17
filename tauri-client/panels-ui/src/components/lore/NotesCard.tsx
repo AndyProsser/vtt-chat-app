@@ -9,12 +9,12 @@ type Item = Extract<LoreReviewItem, { kind: 'notes' }>;
 export function NotesCard({
   item,
   onAccept,
-  onSkip,
+  onDecline,
   onBuildAgain,
 }: {
   item: Item;
   onAccept: () => void;
-  onSkip: () => void;
+  onDecline: () => void;
   onBuildAgain: () => void;
 }) {
   return (
@@ -46,8 +46,8 @@ export function NotesCard({
             Accept
           </Button>
         )}
-        <Button size="1" variant="soft" color="gray" onClick={onSkip}>
-          Skip
+        <Button size="1" variant="soft" color="gray" onClick={onDecline}>
+          Decline
         </Button>
       </div>
     </article>

@@ -4586,6 +4586,36 @@ html.vtt-popout #root {
   margin-top: 12px;
   font-size: 12px;
 }
+.vtt-lore-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vtt-lore-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--gray-a6);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gray-11);
+  font: inherit;
+  cursor: pointer;
+}
+.vtt-lore-step[aria-selected='true'] {
+  border-color: var(--accent-8);
+  background: var(--accent-a3);
+  color: var(--accent-11);
+}
+.vtt-lore-step-count {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--gray-a4);
+  font-size: 11px;
+  text-align: center;
+}
 .vtt-lore-card {
   display: flex;
   flex-direction: column;

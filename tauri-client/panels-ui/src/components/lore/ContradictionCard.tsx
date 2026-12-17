@@ -8,11 +8,11 @@ type Item = Extract<LoreReviewItem, { kind: 'contradiction' }>;
 export function ContradictionCard({
   item,
   onAccept,
-  onSkip,
+  onDecline,
 }: {
   item: Item;
   onAccept: (pick: number) => void;
-  onSkip: () => void;
+  onDecline: () => void;
 }) {
   const [pick, setPick] = useState<string>('');
   return (
@@ -34,7 +34,7 @@ export function ContradictionCard({
         <Button size="1" disabled={pick === ''} onClick={() => onAccept(Number(pick))}>
           Accept
         </Button>
-        <Button size="1" variant="soft" color="gray" onClick={onSkip}>
+        <Button size="1" variant="soft" color="gray" onClick={onDecline}>
           Neither
         </Button>
       </div>

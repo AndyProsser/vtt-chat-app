@@ -6,12 +6,13 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => [] as { call: string; body: unknown }[]);
-const env = vi.hoisted(() => ({ items: [] as unknown[] }));
+const env = vi.hoisted(() => ({ items: [] as unknown[], failing: new Set<string>() }));
 vi.mock('../../../src/lib/tauriBridge.js', () => ({
   campaignApi: vi.fn(async (method: string, path: string, body?: unknown) => {
     if (method === 'GET') return { items: env.items };
     api.push({ call: `${method} ${path}`, body });
-    const id = path.split('/').pop();
+    const id = path.split('/').pop()!;
+    if (env.failing.has(id)) throw new Error('that failed');
     env.items = env.items.filter((i) => (i as { id: string }).id !== id);
     return null;
   }),
@@ -57,6 +58,7 @@ const memory = (id: string, entryId: string | null) =>
 
 beforeEach(() => {
   api.length = 0;
+  env.failing.clear();
   changed = 0;
   rebuilt = 0;
   env.items = [notes('a'), memory('b', null), memory('c', 'e1')];
@@ -85,6 +87,11 @@ const buttons = (name: string) =>
     (b) => b.textContent?.trim() === name || b.getAttribute('aria-label') === name,
   );
 const click = (name: string, n = 0) => act(async () => buttons(name)[n]!.click());
+const stageTab = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) =>
+    t.textContent?.startsWith(name),
+  )!;
+const pickStage = (name: string) => act(async () => stageTab(name).click());
 const open = async () => {
   await draw();
   await click(`${env.items.length} suggested changes`);
@@ -114,9 +121,10 @@ describe('the Lore Import review', () => {
     expect(changed).toBeGreaterThan(0);
   });
 
-  it('skips a card', async () => {
+  it('declines a card, which sends the skip answer', async () => {
     await open();
-    await click('Skip');
+    expect(buttons('Skip')).toHaveLength(0);
+    await click('Decline');
     expect(api).toEqual([{ call: 'POST lore/review/a', body: { answer: 'skip' } }]);
     expect(document.querySelectorAll('.vtt-lore-card')).toHaveLength(2);
   });
@@ -132,9 +140,10 @@ describe('the Lore Import review', () => {
 
   it('says whether a memory card is new or a change to an entry', async () => {
     await open();
+    await pickStage('Memory');
     const cards = [...document.querySelectorAll('.vtt-lore-card')];
-    expect(cards[1]?.textContent).toContain('New in memory');
-    expect(cards[2]?.textContent).toContain('Change to something in your memory');
+    expect(cards[0]?.textContent).toContain('New in memory');
+    expect(cards[1]?.textContent).toContain('Change to something in your memory');
   });
 
   it('offers Accept all only when every notes card is for an empty section', async () => {
@@ -152,6 +161,73 @@ describe('the Lore Import review', () => {
     await click('Accept all');
     expect(api.map((c) => c.call)).toEqual(['POST lore/review/a', 'POST lore/review/c']);
     expect(document.querySelectorAll('.vtt-lore-card')).toHaveLength(1);
+  });
+});
+
+describe('the review stages', () => {
+  const handout = (id: string) =>
+    ({
+      id,
+      kind: 'handout',
+      title: `Letter ${id}`,
+      body: 'Dear reader.',
+      pictureSourceId: null,
+      sources: [{ id: 's1', title: 'Harbour scribbles' }],
+      outOfDate: false,
+    }) as LoreReviewItem;
+  const tabNames = () => [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent);
+
+  it('has a pill for each stage that has suggestions, with its count', async () => {
+    env.items = [notes('a'), memory('b', null), memory('c', 'e1'), handout('h')];
+    await open();
+    expect(tabNames()).toEqual(['Notes1', 'Memory2', 'Handouts1']);
+  });
+
+  it('starts on the first stage with suggestions', async () => {
+    env.items = [memory('b', null), handout('h')];
+    await open();
+    expect(stageTab('Memory').getAttribute('aria-selected')).toBe('true');
+    expect(document.querySelectorAll('.vtt-lore-card')).toHaveLength(1);
+  });
+
+  it('moves on when the stage it is on has nothing left', async () => {
+    env.items = [memory('b', null), handout('h')];
+    await open();
+    await click('Accept');
+    expect(stageTab('Handouts').getAttribute('aria-selected')).toBe('true');
+    expect(document.querySelector('.vtt-lore-card')?.textContent).toContain('Letter h');
+  });
+
+  it('says when nothing is left', async () => {
+    env.items = [memory('b', null)];
+    await draw();
+    await click('1 suggested change');
+    await click('Accept');
+    expect(document.body.textContent).toContain('Nothing left to review.');
+    expect(document.querySelectorAll('[role="tab"]')).toHaveLength(0);
+  });
+
+  it('accepts all the handouts one after another', async () => {
+    env.items = [handout('h1'), handout('h2')];
+    await open();
+    await click('Accept all');
+    expect(api.map((c) => c.call)).toEqual(['POST lore/review/h1', 'POST lore/review/h2']);
+  });
+
+  it('stops accepting all at the first failure and says why', async () => {
+    env.items = [handout('h1'), handout('h2'), handout('h3')];
+    env.failing.add('h2');
+    await open();
+    await click('Accept all');
+    expect(api.map((c) => c.call)).toEqual(['POST lore/review/h1', 'POST lore/review/h2']);
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('that failed');
+  });
+
+  it('offers Accept all for memory suggestions too', async () => {
+    env.items = [memory('b', null), memory('c', 'e1')];
+    await open();
+    await click('Accept all');
+    expect(api.map((c) => c.call)).toEqual(['POST lore/review/b', 'POST lore/review/c']);
   });
 });
 

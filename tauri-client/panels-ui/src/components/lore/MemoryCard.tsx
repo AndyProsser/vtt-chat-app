@@ -9,11 +9,11 @@ type Item = Extract<LoreReviewItem, { kind: 'memory' }>;
 export function MemoryCard({
   item,
   onAccept,
-  onSkip,
+  onDecline,
 }: {
   item: Item;
   onAccept: () => void;
-  onSkip: () => void;
+  onDecline: () => void;
 }) {
   return (
     <article className="vtt-lore-card">
@@ -37,8 +37,8 @@ export function MemoryCard({
         <Button size="1" onClick={onAccept}>
           Accept
         </Button>
-        <Button size="1" variant="soft" color="gray" onClick={onSkip}>
-          Skip
+        <Button size="1" variant="soft" color="gray" onClick={onDecline}>
+          Decline
         </Button>
       </div>
     </article>

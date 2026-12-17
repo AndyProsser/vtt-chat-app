@@ -7,7 +7,8 @@ import { accountErrorMessage, campaignApi } from '../lib/tauriBridge.js';
 export function useLoreReview(): {
   items: LoreReviewItem[];
   error: string | null;
-  answer: (id: string, a: LoreAnswer) => Promise<void>;
+  /** Sends one answer and reads the list again; false when the server refused it (the reason is in `error`). */
+  answer: (id: string, a: LoreAnswer) => Promise<boolean>;
 } {
   const [items, setItems] = useState<LoreReviewItem[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -27,12 +28,15 @@ export function useLoreReview(): {
   const answer = useCallback(
     async (id: string, a: LoreAnswer) => {
       setError(null);
+      let ok = true;
       try {
         await campaignApi('POST', `lore/review/${id}`, a);
       } catch (e) {
+        ok = false;
         setError(accountErrorMessage(e));
       }
       await load();
+      return ok;
     },
     [load],
   );

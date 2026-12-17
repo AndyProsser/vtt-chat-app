@@ -30,7 +30,7 @@ describe('MemoryCard', () => {
               excerpt: 'It *hunts*. It **thinks**.',
             }}
             onAccept={() => undefined}
-            onSkip={() => undefined}
+            onDecline={() => undefined}
           />
         </Theme>,
       ),
