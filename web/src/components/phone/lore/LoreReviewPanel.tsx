@@ -32,7 +32,8 @@ export function LoreReviewPanel({
   onAnswered?: () => void;
 }) {
   const [items, setItems] = useState<LoreReviewItem[]>();
-  const [noteBody, setNoteBody] = useState('');
+  // Null when the notes could not be read: the other stages do not need them.
+  const [noteBody, setNoteBody] = useState<string | null>(null);
   const [pick, setPick] = useState<number>();
   const [error, setError] = useState<string>();
   const busy = useRef(false);
@@ -40,12 +41,15 @@ export function LoreReviewPanel({
   // The note is read with the list, so a section changed meanwhile shows as out of date.
   const load = useCallback(
     () =>
-      Promise.all([loreReviewItems(campaignId), gmNotes(campaignId)]).then(
+      Promise.allSettled([loreReviewItems(campaignId), gmNotes(campaignId)]).then(
         ([review, notes]) => {
-          setItems(review);
-          setNoteBody(notes.body);
+          if (review.status === 'rejected') {
+            const e: unknown = review.reason;
+            return setError(e instanceof ApiError ? e.message : 'Could not reach the server.');
+          }
+          setItems(review.value);
+          setNoteBody(notes.status === 'fulfilled' ? notes.value.body : null);
         },
-        (e: unknown) => setError(e instanceof ApiError ? e.message : 'Could not reach the server.'),
       ),
     [campaignId],
   );
@@ -56,12 +60,11 @@ export function LoreReviewPanel({
   // The stage asked for, or the next one with something waiting when it has emptied.
   const shown =
     stages.find((s) => LORE_STAGES.indexOf(s.stage) >= LORE_STAGES.indexOf(wanted)) ?? stages[0];
-  // Which of two sources is right comes first; once those are answered the notes stage is the note itself.
-  const contradiction =
-    shown?.stage === 'notes' ? shown.items.find((i) => i.kind === 'contradiction') : undefined;
-  const diffMode = shown?.stage === 'notes' && !contradiction;
+  // The note comes first: answering which of two sources is right changes a section, which would make a change to
+  // the same section stale. Once the note's changes are answered, the contradictions follow one card at a time.
+  const diffMode = shown?.stage === 'notes' && shown.items.some((i) => i.kind === 'notes');
   // Loot is one screen of tick boxes, and notes are the note itself; the rest are one card at a time.
-  const item = diffMode || shown?.stage === 'loot' ? undefined : (contradiction ?? shown?.items[0]);
+  const item = diffMode || shown?.stage === 'loot' ? undefined : shown?.items[0];
 
   const answerItem = useCallback(
     async (target: LoreReviewItem, kind: 'accept' | 'skip') => {
@@ -108,7 +111,7 @@ export function LoreReviewPanel({
   if (!shown)
     return (
       <Text color="gray" as="p" align="center">
-        Nothing to review.
+        Nothing left to review.
       </Text>
     );
   return (
@@ -144,21 +147,35 @@ export function LoreReviewPanel({
           </Flex>
         </>
       ) : shown.stage === 'loot' ? (
-        <LoreLootBatch
-          campaignId={campaignId}
-          items={shown.items}
-          onDone={() => {
-            void load();
-            onAnswered?.();
-          }}
-        />
+        <>
+          <LoreLootBatch
+            campaignId={campaignId}
+            items={shown.items}
+            onDone={() => {
+              void load();
+              onAnswered?.();
+            }}
+          />
+          {error && (
+            <Text size="2" color="red" role="alert">
+              {error}
+            </Text>
+          )}
+        </>
       ) : (
         <>
-          <LoreNoteDiff
-            body={noteBody}
-            items={shown.items}
-            onAnswer={(target, kind) => void answerItem(target, kind)}
-          />
+          {noteBody === null ? (
+            <Text size="2" color="gray">
+              Your notes could not be read, so the changes to them cannot be shown. The other stages
+              still work.
+            </Text>
+          ) : (
+            <LoreNoteDiff
+              body={noteBody}
+              items={shown.items}
+              onAnswer={(target, kind) => void answerItem(target, kind)}
+            />
+          )}
           {error && (
             <Text size="2" color="red" role="alert">
               {error}

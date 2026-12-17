@@ -38,6 +38,9 @@ export function LoreNoteDiff({
         const item = items.find((x) => x.id === segment.itemId)!;
         return (
           <section key={segment.itemId} className="lore-change">
+            <Text size="2" weight="medium">
+              {segment.section}
+            </Text>
             {segment.removed && <pre className="lore-removed">{segment.removed}</pre>}
             <pre className="lore-added">{segment.added}</pre>
             <Text size="1" color="gray">
@@ -45,7 +48,7 @@ export function LoreNoteDiff({
             </Text>
             {segment.outOfDate && (
               <Text size="2" color="amber">
-                You've changed that section since this was suggested. Decline it, or Build again.
+                That section has changed since this was suggested. Decline it, or Build again.
               </Text>
             )}
             <Flex gap="2" className="lore-answers">

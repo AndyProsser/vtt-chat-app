@@ -25,6 +25,7 @@ export function LoreStepper({
           type="button"
           role="tab"
           aria-selected={stage === current}
+          aria-label={`${LORE_STAGE_LABELS[stage]}, ${count} waiting`}
           className="lore-step"
           onClick={() => onSelect(stage)}
         >

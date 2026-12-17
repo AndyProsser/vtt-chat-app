@@ -69,7 +69,7 @@ describe('Lore import', () => {
     const onBack = vi.fn();
     await draw(onBack);
     await act(async () => button('Review suggestions (2)')!.click());
-    expect(host.textContent).toContain('Nothing to review');
+    expect(host.textContent).toContain('Nothing left to review');
     expect(host.textContent).not.toContain('Build');
     await act(async () => button('Back')!.click());
     expect(host.textContent).toContain('Tap to record');

@@ -76,9 +76,9 @@ describe('the phone Notes review as the whole note with each change marked', () 
     await draw([item('a', 'Places', 'Old harbour.', 'A new harbour.')]);
     expect(text('.lore-removed')).toEqual(['Old harbour.']);
     expect(text('.lore-added')).toEqual(['A new harbour.']);
-    expect(host.querySelector('.lore-change')!.firstElementChild?.className).toContain(
-      'lore-removed',
-    );
+    const removed = host.querySelector('.lore-removed')!;
+    const added = host.querySelector('.lore-added')!;
+    expect(removed.compareDocumentPosition(added) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('folds a long run of unchanged text and opens it on a tap', async () => {
@@ -110,7 +110,12 @@ describe('the phone Notes review as the whole note with each change marked', () 
     await draw([item('a', 'Places', 'Old harbour.', 'Old harbour.\n\nx', { outOfDate: true })]);
     expect(buttons('Accept')).toHaveLength(0);
     expect(buttons('Decline')).toHaveLength(1);
-    expect(host.textContent).toContain('changed that section');
+    expect(host.textContent).toContain('has changed since');
+  });
+
+  it('says which section each change is for, even when the heading is folded away', async () => {
+    await draw([item('a', 'People', 'Ma Tide.', 'Ma Tide.\n\nx')]);
+    expect(host.querySelector('.lore-change')?.textContent).toContain('People');
   });
 
   it('shows a section the note does not have yet with its heading', async () => {

@@ -63,6 +63,7 @@ const memoryItem: LoreReviewItem = {
 let items: LoreReviewItem[];
 let noteBody: string;
 let noteReads: number;
+let notesFail: boolean;
 let answers: { url: string; body: unknown }[];
 let answerStatus: number;
 let host: HTMLDivElement;
@@ -72,11 +73,13 @@ beforeEach(() => {
   items = [note, clash];
   noteBody = '## Places\nA small harbour.';
   noteReads = 0;
+  notesFail = false;
   answers = [];
   answerStatus = 204;
   vi.stubGlobal('fetch', async (url: string, init?: { method?: string; body?: string }) => {
     if (init?.method === 'GET' && url.endsWith('/gm/notes')) {
       noteReads += 1;
+      if (notesFail) return new Response('{}', { status: 500 });
       return new Response(JSON.stringify({ body: noteBody }), { status: 200 });
     }
     if (init?.method === 'GET') return new Response(JSON.stringify({ items }), { status: 200 });
@@ -114,16 +117,18 @@ const key = (k: string) =>
   });
 
 describe('reviewing suggestions one at a time', () => {
-  it('asks about a contradiction first, then shows the note with its change marked', async () => {
+  it('shows the note first, then asks which source is right, so answering one cannot make the other stale', async () => {
     await draw();
     expect(host.textContent).toContain('2 left in Notes');
-    expect(host.textContent).toContain('Aldric');
-    expect(host.textContent).not.toContain('The harbour is closed.');
-    await click('Decline');
-    expect(answers).toEqual([{ url: '/api/campaigns/c/lore/review/c1', body: { answer: 'skip' } }]);
-    expect(host.textContent).toContain('1 left in Notes');
     expect(host.querySelector('.lore-added')?.textContent).toBe('The harbour is closed.');
     expect(host.textContent).toContain('A small harbour.');
+    expect(host.textContent).not.toContain('Aldric');
+    await click('Accept');
+    expect(answers).toEqual([
+      { url: '/api/campaigns/c/lore/review/n1', body: { answer: 'accept' } },
+    ]);
+    expect(host.textContent).toContain('1 left in Notes');
+    expect(host.textContent).toContain('Aldric');
   });
 
   it('accepts one change in the note on its own button', async () => {
@@ -187,7 +192,7 @@ describe('reviewing suggestions one at a time', () => {
   it('cannot accept a notes suggestion whose section has changed since', async () => {
     items = [{ ...note, outOfDate: true }];
     await draw();
-    expect(host.textContent).toContain('changed that section');
+    expect(host.textContent).toContain('has changed since');
     expect(host.textContent).toContain('Decline it');
     expect([...host.querySelectorAll('button')].map((b) => b.textContent?.trim())).not.toContain(
       'Accept',
@@ -215,11 +220,40 @@ describe('reviewing suggestions one at a time', () => {
   it('says so when there is nothing to review', async () => {
     items = [];
     await draw();
-    expect(host.textContent).toContain('Nothing to review');
+    expect(host.textContent).toContain('Nothing left to review');
   });
 });
 
 describe('the review stages on the phone', () => {
+  it('ignores Enter and D while the note or the loot is on screen, because no single card is shown', async () => {
+    items = [note, lootItem];
+    await draw();
+    await key('Enter');
+    await key('d');
+    expect(answers).toEqual([]);
+    await act(async () =>
+      [...host.querySelectorAll<HTMLElement>('[role="tab"]')]
+        .find((t) => t.textContent?.startsWith('Loot'))!
+        .click(),
+    );
+    await key('Enter');
+    await key('d');
+    expect(answers).toEqual([]);
+  });
+
+  it('still reviews the other stages when the notes cannot be read, and says so on the note', async () => {
+    notesFail = true;
+    items = [note, memoryItem];
+    await draw();
+    expect(host.textContent).toContain('could not be read');
+    await act(async () =>
+      [...host.querySelectorAll<HTMLElement>('[role="tab"]')]
+        .find((t) => t.textContent?.startsWith('Memory'))!
+        .click(),
+    );
+    expect(host.textContent).toContain('Ma Tide');
+  });
+
   it('shows the loot as one screen of tick boxes and adds what is ticked', async () => {
     items = [lootItem, { ...lootItem, id: 'l2', name: 'Rope' }];
     await draw();
@@ -231,7 +265,7 @@ describe('the review stages on the phone', () => {
       { url: '/api/campaigns/c/lore/review/l1', body: { answer: 'accept' } },
       { url: '/api/campaigns/c/lore/review/l2', body: { answer: 'skip' } },
     ]);
-    expect(host.textContent).toContain('Nothing to review');
+    expect(host.textContent).toContain('Nothing left to review');
   });
 
   const tabs = () => [...host.querySelectorAll<HTMLElement>('[role="tab"]')];
