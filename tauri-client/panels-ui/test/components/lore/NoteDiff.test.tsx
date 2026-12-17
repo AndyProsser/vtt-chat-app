@@ -58,7 +58,9 @@ const draw = (items: LoreReviewItem[], body = note) =>
     );
   });
 const buttons = (name: string) =>
-  [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === name);
+  [...document.querySelectorAll('button')].filter(
+    (b) => b.textContent?.trim() === name || b.getAttribute('aria-label') === name,
+  );
 const click = (name: string, n = 0) => act(async () => buttons(name)[n]!.click());
 const text = (selector: string) =>
   [...document.querySelectorAll(selector)].map((e) => e.textContent);

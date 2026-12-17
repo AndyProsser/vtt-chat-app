@@ -4624,10 +4624,28 @@ html.vtt-popout #root {
   border: 1px solid var(--gray-a5);
   border-radius: 8px;
 }
-.vtt-lore-card > header {
+.vtt-lore-card > header,
+.vtt-lore-change > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vtt-lore-card > header > div:first-child {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+/* Accept and Decline, at the top right of whatever they answer. */
+.vtt-lore-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.vtt-lore-all {
+  justify-content: flex-end;
 }
 .vtt-lore-note {
   display: flex;

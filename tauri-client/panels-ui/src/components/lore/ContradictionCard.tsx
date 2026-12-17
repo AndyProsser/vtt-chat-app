@@ -1,6 +1,8 @@
-import { Button, RadioGroup } from '@radix-ui/themes';
+import { RadioGroup } from '@radix-ui/themes';
 import type { LoreReviewItem } from '@vtt-chat-app/shared';
 import { useState } from 'react';
+
+import { ReviewActions } from './ReviewActions.js';
 
 type Item = Extract<LoreReviewItem, { kind: 'contradiction' }>;
 
@@ -18,10 +20,18 @@ export function ContradictionCard({
   return (
     <article className="vtt-lore-card">
       <header>
-        <b>Which is right: {item.about}?</b>
-        <small className="vtt-muted">
-          Notes: {item.section} · from {item.sources.map((s) => s.title).join(', ')}
-        </small>
+        <div>
+          <b>Which is right: {item.about}?</b>
+          <small className="vtt-muted">
+            Notes: {item.section} · from {item.sources.map((s) => s.title).join(', ')}
+          </small>
+        </div>
+        <ReviewActions
+          declineLabel="Neither"
+          acceptDisabled={pick === ''}
+          onAccept={() => onAccept(Number(pick))}
+          onDecline={onDecline}
+        />
       </header>
       <RadioGroup.Root size="1" value={pick} onValueChange={setPick}>
         {item.options.map((option, i) => (
@@ -30,14 +40,6 @@ export function ContradictionCard({
           </RadioGroup.Item>
         ))}
       </RadioGroup.Root>
-      <div className="vtt-form-row">
-        <Button size="1" disabled={pick === ''} onClick={() => onAccept(Number(pick))}>
-          Accept
-        </Button>
-        <Button size="1" variant="soft" color="gray" onClick={onDecline}>
-          Neither
-        </Button>
-      </div>
     </article>
   );
 }

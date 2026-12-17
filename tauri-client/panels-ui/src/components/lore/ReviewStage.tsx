@@ -1,4 +1,3 @@
-import { Button } from '@radix-ui/themes';
 import type { LoreAnswer, LoreReviewItem, LoreStage } from '@vtt-chat-app/shared';
 
 import { ContradictionCard } from './ContradictionCard.js';
@@ -6,6 +5,7 @@ import { HandoutCard } from './HandoutCard.js';
 import { LootBatch } from './LootBatch.js';
 import { MemoryCard } from './MemoryCard.js';
 import { NoteDiff } from './NoteDiff.js';
+import { AcceptAllButton } from './ReviewActions.js';
 
 interface Props {
   stage: LoreStage;
@@ -27,14 +27,11 @@ export function ReviewStage({ stage, items, give, busy, noteBody, onBuildAgain }
   return (
     <>
       {(many || (stage === 'notes' && allEmpty)) && (
-        <div className="vtt-form-row">
-          <Button
-            size="1"
+        <div className="vtt-lore-actions vtt-lore-all">
+          <AcceptAllButton
             loading={busy}
             onClick={() => void give(many ? items : notes, { answer: 'accept' })}
-          >
-            Accept all
-          </Button>
+          />
         </div>
       )}
       {/* The note first: answering which source is right changes a section, and would make its suggestion stale. */}

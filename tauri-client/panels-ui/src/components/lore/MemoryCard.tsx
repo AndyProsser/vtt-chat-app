@@ -1,7 +1,7 @@
-import { Button } from '@radix-ui/themes';
 import type { LoreReviewItem } from '@vtt-chat-app/shared';
 
 import { NotesMarkdown } from '../notes/NotesMarkdown.js';
+import { ReviewActions } from './ReviewActions.js';
 
 type Item = Extract<LoreReviewItem, { kind: 'memory' }>;
 
@@ -18,11 +18,14 @@ export function MemoryCard({
   return (
     <article className="vtt-lore-card">
       <header>
-        <b>{item.name}</b>
-        <small className="vtt-muted">
-          {item.entryId === null ? 'New in memory' : 'Change to something in your memory'} · from{' '}
-          {item.sources.map((s) => s.title).join(', ')}
-        </small>
+        <div>
+          <b>{item.name}</b>
+          <small className="vtt-muted">
+            {item.entryId === null ? 'New in memory' : 'Change to something in your memory'} · from{' '}
+            {item.sources.map((s) => s.title).join(', ')}
+          </small>
+        </div>
+        <ReviewActions onAccept={onAccept} onDecline={onDecline} />
       </header>
       {item.gist && <span>{item.gist}</span>}
       {item.aliases.length > 0 && (
@@ -33,14 +36,6 @@ export function MemoryCard({
           <NotesMarkdown text={item.excerpt} />
         </blockquote>
       )}
-      <div className="vtt-form-row">
-        <Button size="1" onClick={onAccept}>
-          Accept
-        </Button>
-        <Button size="1" variant="soft" color="gray" onClick={onDecline}>
-          Decline
-        </Button>
-      </div>
     </article>
   );
 }
