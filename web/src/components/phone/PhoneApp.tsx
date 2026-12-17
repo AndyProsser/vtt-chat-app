@@ -40,6 +40,8 @@ import { useRefreshWhileVisible } from '../../hooks/useRefreshWhileVisible.js';
 import { useUnconfirmed } from '../../hooks/useUnconfirmed.js';
 import { CampaignInfoScreen } from './CampaignInfoScreen.js';
 import { GmNotesScreen } from './GmNotesScreen.js';
+import { LoreScreen } from './lore/LoreScreen.js';
+import { serverHasAi } from '../../lib/phone/lore.js';
 import { WelcomeScreen } from './WelcomeScreen.js';
 import { SessionsTab } from './SessionsTab.js';
 import { SignIn } from './SignIn.js';
@@ -232,6 +234,10 @@ function Shell({
   const campaign = usePhoneStore((s) => s.campaigns.find((c) => c.id === campaignId));
   const say = useLiveChat(campaignId, onSessionEnded);
   const isDm = campaign?.role === 'dm';
+  const [ai, setAi] = useState(false);
+  useEffect(() => {
+    if (isDm) void serverHasAi().then(setAi);
+  }, [isDm]);
   const pending = usePhoneStore((s) => s.joinPending.length);
   const [screen, setScreen] = useState<'switch' | 'notifications' | MenuScreen>();
   const activity = usePhoneStore((s) => s.activity);
@@ -271,7 +277,11 @@ function Shell({
   useEffect(() => setScreen(undefined), [campaignId]);
   return (
     <div className="phone-page phone-page-app">
-      <div className="phone-shell" data-typing={typing ? '' : undefined}>
+      <div
+        className="phone-shell"
+        data-typing={typing ? '' : undefined}
+        data-wide={screen === 'lore' ? '' : undefined}
+      >
         <header className="phone-header">
           <div className="phone-header-row">
             <a className="site-brand" href="/">
@@ -325,7 +335,7 @@ function Shell({
                   </button>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Content align="end">
-                  {campaignMenu(campaign?.role ?? 'player', pending).map((entry) => (
+                  {campaignMenu(campaign?.role ?? 'player', pending, ai).map((entry) => (
                     <DropdownMenu.Item key={entry.id} onSelect={() => setScreen(entry.id)}>
                       {entry.label}
                       {entry.badge !== undefined && (
@@ -436,7 +446,17 @@ function Shell({
           )}
           {screen === 'notes' && isDm && (
             <SubScreen title="Notes" onBack={() => setScreen(undefined)}>
+              {ai && (
+                <Button size="3" variant="soft" mb="3" onClick={() => setScreen('lore')}>
+                  Lore import
+                </Button>
+              )}
               <GmNotesScreen campaignId={campaignId} />
+            </SubScreen>
+          )}
+          {screen === 'lore' && isDm && (
+            <SubScreen title="Lore import" onBack={() => setScreen(undefined)}>
+              <LoreScreen campaignId={campaignId} />
             </SubScreen>
           )}
           {screen === 'welcome' && isDm && (
