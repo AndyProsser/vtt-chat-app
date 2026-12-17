@@ -1,0 +1,29 @@
+/**
+ * A name in the case the DM's own material writes it. The model often hands back "hel's coin" for what the source
+ * calls *Hel's Coin*, and a shelf or glossary full of lowercase items beside capitalised ones reads as careless.
+ * Where the source has the name, its spelling wins; where it spells the name several ways, the one with the most
+ * capitals does (the lowercase one is usually the same item named in passing). It never takes a capital away. A capital only because a line or a
+ * sentence starts there says nothing about the name, so such an occurrence is ignored.
+ */
+const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const capitals = (s: string): number => (s.match(/\p{Lu}/gu) ?? []).length;
+
+/** True when `index` is the first word of a line or sentence, past any markdown that dresses it. */
+function startsSentence(text: string, index: number): boolean {
+  const before = text.slice(0, index).replace(/[\s*_>#-]+$/, '');
+  return before === '' || /[.!?:]$/.test(before) || text.slice(before.length, index).includes('\n');
+}
+
+export function inSourceCase(name: string, text: string): string {
+  const words = name.trim().split(/\s+/).map(escape);
+  if (words.length === 0 || words[0] === '') return name;
+  const pattern = new RegExp(words.join('\\s+'), 'giu');
+  let best: string | null = null;
+  for (const match of text.matchAll(pattern)) {
+    if (startsSentence(text, match.index)) continue;
+    const spelling = match[0].replace(/\s+/g, ' ');
+    if (best === null || capitals(spelling) > capitals(best)) best = spelling;
+  }
+  // Only ever adds capitals: "the Salt Choir" mid-sentence does not make "The Salt Choir" a worse name.
+  return best !== null && capitals(best) > capitals(name) ? best : name;
+}

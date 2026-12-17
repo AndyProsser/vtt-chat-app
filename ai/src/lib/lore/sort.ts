@@ -6,6 +6,7 @@
 import type { LoreItemBody } from '@vtt-chat-app/shared';
 
 import { keyOf, mentions, namesOf, nearMissKeys, sameLettersKeys } from '../names.js';
+import { inSourceCase } from './casing.js';
 import type { FoundEntry } from './prompt.js';
 
 export interface KnownEntry {
@@ -59,7 +60,9 @@ export function sortEntries(
     gist: e.gist,
     excerpt: e.excerpt,
   });
-  for (const e of found) {
+  for (const entry of found) {
+    // However the model cased it, the entry is written the way the DM's source writes the name.
+    const e = { ...entry, name: inSourceCase(entry.name, sourceText) };
     const key = keyOf(e.name);
     if (key === '' || seen.has(key)) continue;
     seen.add(key);

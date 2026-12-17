@@ -34,6 +34,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
   you already have is left out, and so is loot already on your prepared shelf by name (loot you have dropped can be found
   again). A different handout that only shares a title with one of yours is still suggested. Accepting a suggestion and
   building again no longer offers it a second time.
+- **Lore Import writes names the way your material does.** Loot and memory names the model handed back in lowercase
+  ("hel's coin", "gem of brightness") now take the capitals your source gives them ("Hel's Coin"); a capital is only ever
+  added, and one that is there just because a sentence starts is ignored. The same loot named twice, in any case or by two
+  sources, is one suggestion. A handout whose only title is a handout number ("Party Handout 2", a reference in your
+  prose) is no longer cut out, and a loot description that is the DM talking to themselves ("thematically perfect…") is
+  left off.
 - **A GPU Whisper waits for a busy GPU instead of failing.** The idle-start front for a Whisper on a GPU machine
   (`whisper-idle.py`, used by `compose.gpu.yml` and `remote-ai`) could not load its model while Ollama held the GPU
   (a Lore Import build, say), gave up with a 503, and the status page showed Transcription as Offline. A request now

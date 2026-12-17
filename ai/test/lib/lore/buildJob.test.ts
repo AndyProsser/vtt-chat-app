@@ -490,6 +490,35 @@ describe('handouts, loot and contradictions', () => {
       expect((kinds(t) as { kind: string }[]).filter((i) => i.kind === 'loot')).toHaveLength(1);
     });
 
+    it('writes a loot name the way the source does', async () => {
+      const t = setup([{ id: 's1', text: "| Vault altar | *Hel's Coin* | Common |" }]);
+      t.answers(async () => "LOOT | hel's coin | - | 1");
+      await t.run();
+      expect((kinds(t) as { name: string }[])[0]?.name).toBe("Hel's Coin");
+    });
+
+    it('does not put the DM’s own commentary on loot as its description', async () => {
+      const text =
+        'Wand of Binding: thematically perfect, the wand that helped seal the elemental.';
+      const t = setup([{ id: 's1', text }]);
+      t.answers(
+        async () =>
+          'LOOT | Wand of Binding | thematically perfect, the wand that helped seal the elemental | 1',
+      );
+      await t.run();
+      expect(kinds(t)).toEqual([
+        { kind: 'loot', name: 'Wand of Binding', description: '', quantity: 1 },
+      ]);
+    });
+
+    it('does not make a handout of a title that is only a handout number', async () => {
+      const t = setup([{ id: 's1', text: letter }]);
+      const numbered = cut.replace('A warning', 'Party Handout 2');
+      t.answers(async () => numbered);
+      await t.run();
+      expect(kinds(t)).toEqual([]);
+    });
+
     it('still suggests what is new beside what is held', async () => {
       const t = setup([{ id: 's1', text: `${letter}\n2 brass lanterns\n1 rope` }]);
       t.store.heldHandouts.push({ title: 'Something else', body: null });

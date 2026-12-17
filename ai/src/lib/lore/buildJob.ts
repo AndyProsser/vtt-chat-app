@@ -20,6 +20,7 @@ import {
 } from './prompt.js';
 import { sortEntries } from './sort.js';
 import type { CommitResult, LoreBuildStore, NewItem, SourceToRead } from './store.js';
+import { inSourceCase } from './casing.js';
 
 export const LORE_BUILD_JOB = 'lore-build';
 
@@ -80,6 +81,12 @@ const MIN_HANDOUT_CHARS = 40;
  */
 const NOT_FOR_PLAYERS =
   /\bDM[- ]?only\b|\bGM[- ]?only\b|\bDM (tracker|checklist|notes|guidance|advice)\b|\bwhispers?\b|\(individual\)|\[[ x]\]|\battunement\b|\bsecrets?\b|\bstat ?block\b|\bprivate\b|\bread[- ]?aloud only\b/i;
+
+/** The DM talking to themselves, in a place a player may see: not for a loot description. */
+const DM_VOICE = /\bthematic(ally)?\b|\bstory item\b|\b(DM|GM)\b|\bplot\b/i;
+
+/** A real handout has a title of its own; "Party Handout 2" is a reference in the DM's prose, not a name. */
+const NUMBERED_HANDOUT = /^\s*(party |individual |player )?handouts?\s*[\dA-Z]?\s*$/i;
 
 const plain = (s: string): string => s.replace(/[>#*_\s-]/g, '');
 
@@ -267,6 +274,7 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
           )
         )
           continue;
+        if (NUMBERED_HANDOUT.test(h.title)) continue;
         if (alreadyHeld(cut)) continue;
         // The same text found twice, or inside another cut, is one handout.
         if (cuts.some((c) => c.includes(cut) || cut.includes(c))) continue;
@@ -281,11 +289,15 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
         if (!said.includes(squash(l.name)) || l.name.length > 200) continue;
         if (heldLoot.has(squash(l.name)) || seenLoot.has(squash(l.name))) continue;
         seenLoot.add(squash(l.name));
-        const described = l.description !== '' && said.includes(squash(l.description));
+        // The DM's own commentary on an item ("thematically perfect…") is not something to show with it.
+        const described =
+          l.description !== '' &&
+          said.includes(squash(l.description)) &&
+          !DM_VOICE.test(l.description);
         add(
           {
             kind: 'loot',
-            name: l.name,
+            name: inSourceCase(l.name, source.text),
             description: described ? l.description.slice(0, 2000) : '',
             quantity: l.quantity,
           },
