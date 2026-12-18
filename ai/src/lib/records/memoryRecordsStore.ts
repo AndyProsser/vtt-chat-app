@@ -3,6 +3,7 @@ import {
   DEFAULT_BARD,
   type AiSettings,
   type BardId,
+  type StateHistory,
 } from '@vtt-chat-app/shared';
 
 import type { LlmUsage } from '../../consts/claude.js';
@@ -37,6 +38,9 @@ export class MemoryRecordsStore implements RecordsStore {
   summaries = new Map<string, StoredSummary>();
   campaigns = new Map<string, string>();
   aiSettings: AiSettings = DEFAULT_AI_SETTINGS;
+  stateHistories = new Map<string, StateHistory[]>();
+  characterStates = async (recordingId: string) =>
+    structuredClone(this.stateHistories.get(recordingId) ?? []);
 
   getRecording = async (id: string) => this.recordings.get(id);
   putRecording = async (r: Recording) => void this.recordings.set(r.id, { ...r });

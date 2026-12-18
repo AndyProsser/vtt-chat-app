@@ -151,6 +151,13 @@ export const TABLES: readonly TableSpec[] = [
     refs: ['recording_id'],
     userText: ['user_id'],
   },
+  // How each linked character read at a recording's start and stop (0.9.3): a reprocess words the same state.
+  {
+    name: 'character_snapshots',
+    where: IN_CAMPAIGN_RECORDINGS,
+    order: 'recording_id, character_id, phase',
+    refs: ['recording_id', 'character_id'],
+  },
   {
     name: 'transcript_segments',
     where: `track_id IN (SELECT t.id FROM recording_tracks t JOIN recordings r ON r.id = t.recording_id WHERE r.campaign_id = $1)`,

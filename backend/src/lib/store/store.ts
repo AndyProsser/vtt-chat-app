@@ -1,3 +1,5 @@
+import type { CharacterState } from '@vtt-chat-app/shared';
+
 import type {
   Campaign,
   CampaignSummary,
@@ -16,6 +18,14 @@ import type {
   Session,
   User,
 } from '../../types/index.js';
+
+export interface CharacterSnapshot {
+  recordingId: string;
+  characterId: string;
+  phase: 'start' | 'end';
+  state: CharacterState;
+  takenAt: number;
+}
 
 /**
  * Everything the services need from storage. Postgres implements it for real
@@ -139,6 +149,12 @@ export interface Store {
   deleteCharacter(id: string): Promise<void>;
   /** Characters linked to a D&D Beyond sheet, least recently synced first. */
   listLinkedCharacters(): Promise<Character[]>;
+
+  /**
+   * How a linked character's sheet read at a recording's start or stop; a second one for the same moment replaces it.
+   * The records worker reads these (`RecordsStore.characterStates`).
+   */
+  putCharacterSnapshot(snapshot: CharacterSnapshot): Promise<void>;
 
   /** Notes that `userId` uploaded the portrait stored under `id` (see `listUnusedAvatarFiles`). */
   recordAvatarFile(id: string, userId: string, at: number): Promise<void>;

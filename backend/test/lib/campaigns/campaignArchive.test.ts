@@ -146,6 +146,11 @@ async function seed(): Promise<Seed> {
     [randomUUID(), s.recording],
   );
   await q(
+    `INSERT INTO character_snapshots (recording_id, character_id, phase, state, taken_at)
+     VALUES ($1, $2, 'end', '{"level":3}', 20)`,
+    [s.recording, character],
+  );
+  await q(
     `INSERT INTO recordings (id, campaign_id, started_at, stopped_at, status) VALUES ($1, $2, 40, 50, 'stopped')`,
     [s.unfinished, s.campaign],
   );
@@ -178,6 +183,23 @@ describe.runIf(run)('campaign export and import', () => {
     }
     const known = new Set([...TABLES.map((t) => t.name), ...Object.keys(NOT_EXPORTED)]);
     expect([...tree].filter((t) => !known.has(t))).toEqual([]);
+  });
+
+  it('carries snapshots through export and import', async () => {
+    const s = await seed();
+    const media = memoryMedia();
+    media.files.set(s.media, Buffer.from('PNG!'));
+    const { bytes } = await pack(await exportCampaign(backend.pool!, s.campaign), media);
+    const copy = await importCampaign(backend.pool!, readArchive(bytes), { media, asNew: true });
+    // the copy's snapshot hangs off the copy's own recording and character
+    expect(
+      await count(
+        `character_snapshots s JOIN recordings r ON r.id = s.recording_id
+           JOIN characters c ON c.id = s.character_id`,
+        `r.campaign_id = $1 AND c.campaign_id = $1 AND s.state->>'level' = '3'`,
+        [copy.campaignId],
+      ),
+    ).toBe(1);
   });
 
   it('warns about a session with no transcript yet', async () => {

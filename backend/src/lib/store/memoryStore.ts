@@ -17,7 +17,7 @@ import type {
   Session,
   User,
 } from '../../types/index.js';
-import type { Store } from './store.js';
+import type { Store, CharacterSnapshot } from './store.js';
 
 const membershipKey = (campaignId: string, userId: string): string => `${campaignId}:${userId}`;
 
@@ -346,10 +346,18 @@ export class MemoryStore implements Store {
       .filter((c) => c.sourceUrl !== null)
       .map(copy)
       .sort((a, b) => (a.syncedAt ?? 0) - (b.syncedAt ?? 0) || a.id.localeCompare(b.id));
+  /** By recording, character and phase. */
+  characterSnapshots = new Map<string, CharacterSnapshot>();
+  putCharacterSnapshot = async (s: CharacterSnapshot): Promise<void> => {
+    this.characterSnapshots.set(`${s.recordingId} ${s.characterId} ${s.phase}`, structuredClone(s));
+  };
+
   putCharacter = async (character: Character): Promise<void> => {
     this.data.characters.set(character.id, copy(character));
   };
   deleteCharacter = async (id: string): Promise<void> => {
+    for (const [key, s] of this.characterSnapshots)
+      if (s.characterId === id) this.characterSnapshots.delete(key);
     this.data.characters.delete(id);
     // Like the database's ON DELETE SET NULL: nothing keeps pointing at a character that is gone.
     for (const [key, m] of this.data.memberships) {

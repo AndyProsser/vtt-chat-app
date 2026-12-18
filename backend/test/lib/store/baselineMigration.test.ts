@@ -1,9 +1,13 @@
+import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 
 import pg from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 
-import { migrate } from '../../../src/lib/store/migrate.js';
+import { migrate, MIGRATIONS_DIR } from '../../../src/lib/store/migrate.js';
 import { createPool } from '../../../src/lib/store/postgresStore.js';
 import { TEST_DATABASE_URL } from '../../../src/lib/store/testing.js';
 
@@ -46,10 +50,19 @@ async function recorded(names: string[]) {
   return { pool, state };
 }
 
+/** A migrations folder holding the baseline and nothing after it. */
+async function onlyBaseline(): Promise<URL> {
+  const dir = await mkdtemp(join(tmpdir(), 'baseline-'));
+  cleanups.push(() => rm(dir, { recursive: true }));
+  await copyFile(new URL('0081_baseline.sql', MIGRATIONS_DIR), join(dir, '0081_baseline.sql'));
+  return pathToFileURL(`${dir}/`);
+}
+
 run('the migration baseline', () => {
   it('is recorded, and not run, on a database that 0.9.2 brought up to date', async () => {
     const { pool, state } = await recorded(['0001_init.sql', '0080_connection_log.sql']);
-    const applied = await migrate(pool);
+    // Only the baseline: later migrations need the tables this stand-in does not have.
+    const applied = await migrate(pool, await onlyBaseline());
     expect(applied).not.toContain('0081_baseline.sql');
     expect((await state()).names).toContain('0081_baseline.sql');
     expect((await state()).tables).toEqual(['schema_migrations']);

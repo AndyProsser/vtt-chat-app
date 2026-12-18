@@ -746,5 +746,54 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
       expect(await store.listNotesChunks(recordingId, '1')).toEqual([]);
       expect(await store.getChapterNotesCache(recordingId, '1')).toBeUndefined();
     });
+
+    it('returns start, end and the previous session\u2019s end', async () => {
+      const campaignId = await db.campaign('Barovia');
+      const session = async (startedAt: number) => {
+        const id = randomUUID();
+        await store.putRecording({ id, campaignId, startedAt, stoppedAt: null, status: 'stopped' });
+        return id;
+      };
+      const [older, last, now, later] = [
+        await session(10),
+        await session(20),
+        await session(30),
+        await session(40),
+      ];
+      const userId = randomUUID();
+      const characterId = randomUUID();
+      await db.pool.query(
+        `INSERT INTO users (id, email, display_name, consent_version, consent_at, created_at)
+       VALUES ($1, $2, 'Pat', '1', 1, 1)`,
+        [userId, `${userId}@x.test`],
+      );
+      await db.pool.query(
+        `INSERT INTO characters (id, user_id, campaign_id, name) VALUES ($1, $2, $3, 'Thrain')`,
+        [characterId, userId, campaignId],
+      );
+      const snap = (recordingId: string, phase: 'start' | 'end', level: number) =>
+        db.pool.query(
+          `INSERT INTO character_snapshots (recording_id, character_id, phase, state, taken_at)
+         VALUES ($1, $2, $3, $4, 1)`,
+          [recordingId, characterId, phase, JSON.stringify({ level })],
+        );
+      await snap(older, 'end', 1);
+      await snap(last, 'end', 2);
+      await snap(now, 'start', 3);
+      await snap(now, 'end', 4);
+      await snap(later, 'end', 5);
+
+      expect(await store.characterStates(now)).toEqual([
+        {
+          characterId,
+          userId,
+          name: 'Thrain',
+          previous: { level: 2 },
+          start: { level: 3 },
+          end: { level: 4 },
+        },
+      ]);
+      expect(await store.characterStates(await session(50))).toEqual([]);
+    });
   },
 );

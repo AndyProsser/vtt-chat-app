@@ -1,4 +1,4 @@
-import type { AiSettings, BardId } from '@vtt-chat-app/shared';
+import type { AiSettings, BardId, StateHistory } from '@vtt-chat-app/shared';
 
 import type {
   Recording,
@@ -43,6 +43,12 @@ export interface StoredNotesChunk {
 }
 
 export interface RecordsStore {
+  /**
+   * Each linked character's sheet at this recording's start and stop, and at the end of the campaign's last earlier
+   * recording that has one. Only characters with a snapshot for this recording.
+   */
+  characterStates(recordingId: string): Promise<StateHistory[]>;
+
   getRecording(id: string): Promise<Recording | undefined>;
   putRecording(recording: Recording): Promise<void>;
   setRecordingStatus(id: string, status: RecordingStatus): Promise<void>;

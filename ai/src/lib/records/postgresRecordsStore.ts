@@ -6,6 +6,8 @@ import {
   normaliseAiSettings,
   type AiSettings,
   type BardId,
+  type CharacterState,
+  type StateHistory,
 } from '@vtt-chat-app/shared';
 import pg from 'pg';
 
@@ -328,6 +330,39 @@ export class PostgresRecordsStore implements RecordsStore {
       if ((error as { code?: string }).code === '22P02') return []; // not a UUID: no such campaign
       throw error;
     }
+  }
+
+  async characterStates(recordingId: string): Promise<StateHistory[]> {
+    const { rows } = await this.pool.query<Row>(
+      `SELECT c.id, c.user_id, c.name, s.phase, s.state
+         FROM character_snapshots s JOIN characters c ON c.id = s.character_id
+        WHERE s.recording_id = $1 ORDER BY c.name, c.id`,
+      [recordingId],
+    );
+    if (rows.length === 0) return [];
+    const found = new Map<string, StateHistory>();
+    for (const r of rows) {
+      const id = r.id as string;
+      const history = found.get(id) ?? {
+        characterId: id,
+        userId: r.user_id as string,
+        name: r.name as string,
+      };
+      history[r.phase as 'start' | 'end'] = r.state as CharacterState;
+      found.set(id, history);
+    }
+    const earlier = await this.pool.query<Row>(
+      `SELECT DISTINCT ON (s.character_id) s.character_id, s.state
+         FROM recordings now
+         JOIN recordings r ON r.campaign_id = now.campaign_id AND r.started_at < now.started_at
+         JOIN character_snapshots s ON s.recording_id = r.id AND s.phase = 'end'
+        WHERE now.id = $1 AND s.character_id = ANY ($2::uuid[])
+        ORDER BY s.character_id, r.started_at DESC`,
+      [recordingId, [...found.keys()]],
+    );
+    for (const r of earlier.rows)
+      found.get(r.character_id as string)!.previous = r.state as CharacterState;
+    return [...found.values()];
   }
 
   async listSummaries(recordingId: string): Promise<StoredSummary[]> {

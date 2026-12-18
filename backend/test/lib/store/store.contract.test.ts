@@ -7,6 +7,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Campaign, JoinRequest, Membership, SignupRequest } from '../../../src/types/index.js';
 import { migrate, MIGRATIONS_DIR } from '../../../src/lib/store/migrate.js';
 import { createPool } from '../../../src/lib/store/postgresStore.js';
+import { MemoryStore } from '../../../src/lib/store/memoryStore.js';
 import type { Store } from '../../../src/lib/store/store.js';
 import { openTestBackend, TEST_DATABASE_URL } from '../../../src/lib/store/testing.js';
 
@@ -553,5 +554,65 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('migrate', () => {
       await admin.query(`DROP SCHEMA ${schema} CASCADE`);
       await admin.end();
     }
+  });
+
+  it('keeps one snapshot per recording, character and phase', async () => {
+    const c = campaign();
+    await store.putCampaign(c);
+    const userId = backend.newId();
+    await store.putUser(person(userId, 'Pat'));
+    const character = {
+      id: backend.newId(),
+      userId,
+      campaignId: c.id,
+      name: 'Thrain',
+      className: null,
+      race: null,
+      level: null,
+      avatarUrl: null,
+      sourceUrl: null,
+      syncedAt: null,
+      sourceAvatar: null,
+      sheet: null,
+    };
+    await store.putCharacter(character);
+    const recordingId = backend.newId();
+    await backend.pool?.query(
+      `INSERT INTO recordings (id, campaign_id, started_at, status) VALUES ($1, $2, 1, 'recording')`,
+      [recordingId, c.id],
+    );
+    const snapshot = (phase: 'start' | 'end', level: number) => ({
+      recordingId,
+      characterId: character.id,
+      phase,
+      takenAt: level,
+      state: {
+        level,
+        hp: { current: 1, max: 2, temp: 0 },
+        conditions: [],
+        deathSaves: { successes: 0, failures: 0, stable: false },
+        limited: [],
+        slots: [],
+        hitDiceUsed: 0,
+        inspiration: false,
+        appearance: {},
+      },
+    });
+    const kept = async (): Promise<string[]> => {
+      if (store instanceof MemoryStore)
+        return [...store.characterSnapshots.values()].map((s) => `${s.phase} ${s.state.level}`);
+      const { rows } = await backend.pool!.query<{ phase: string; level: string }>(
+        `SELECT phase, state->>'level' AS level FROM character_snapshots`,
+      );
+      return rows.map((r) => `${r.phase} ${r.level}`);
+    };
+
+    await store.putCharacterSnapshot(snapshot('start', 3));
+    await store.putCharacterSnapshot(snapshot('start', 4));
+    await store.putCharacterSnapshot(snapshot('end', 5));
+    expect((await kept()).sort()).toEqual(['end 5', 'start 4']);
+
+    await store.deleteCharacter(character.id);
+    expect(await kept()).toEqual([]);
   });
 });

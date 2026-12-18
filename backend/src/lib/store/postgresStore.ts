@@ -22,7 +22,7 @@ import type {
   User,
   WhisperCard,
 } from '../../types/index.js';
-import type { Store } from './store.js';
+import type { Store, CharacterSnapshot } from './store.js';
 
 /** The slice of `pg.Pool` / `pg.PoolClient` the store uses, so a transaction can reuse the same code. */
 interface Queryable {
@@ -738,6 +738,15 @@ export class PostgresStore implements Store {
         c.sourceAvatar,
         c.sheet === null ? null : JSON.stringify(c.sheet),
       ],
+    );
+  }
+
+  async putCharacterSnapshot(s: CharacterSnapshot): Promise<void> {
+    await this.db.query(
+      `INSERT INTO character_snapshots (recording_id, character_id, phase, state, taken_at)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (recording_id, character_id, phase) DO UPDATE SET state = $4, taken_at = $5`,
+      [s.recordingId, s.characterId, s.phase, JSON.stringify(s.state), s.takenAt],
     );
   }
 
