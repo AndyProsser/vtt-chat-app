@@ -28,6 +28,7 @@ export interface PruneResult {
   magicLinks: number;
   notifications: number;
   jobs: number;
+  connections: number;
 }
 
 export class RowPruner {
@@ -36,6 +37,8 @@ export class RowPruner {
       store: Store;
       schedule: ScheduleStore;
       jobs?: ClearableJobs;
+      /** The connection log, which keeps its own 7 days. */
+      connections?: { prune(): Promise<number> };
       now?: () => number;
     },
   ) {}
@@ -56,6 +59,7 @@ export class RowPruner {
     const jobs = this.deps.jobs
       ? (await this.deps.jobs.clear(days(PRUNE_AFTER_DAYS.jobs))).removed
       : 0;
-    return { ...signIns, notifications, jobs };
+    const connections = (await this.deps.connections?.prune()) ?? 0;
+    return { ...signIns, notifications, jobs, connections };
   }
 }

@@ -18,6 +18,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
   opens the main window.
 - **A Stream Deck button for the chat.** `--action open-chat` brings the main window forward, opening it if it is closed
   or hidden. It is the one deck action that opens the main window.
+- **`vtt-admin connections`: what a player's connection did, for when something is wrong.** Your server now keeps 7
+  days of each player's voice link (round trip, jitter and loss, about every 30 seconds, and every bad one) and of when
+  they came online, went offline, and joined or left voice. `connections` shows each player's drops and how bad their
+  link was over the last day (`--hours` up to 168, `--campaign`), and `connections --user <email>` lists one person's
+  drops and bad stretches in time order, so "why did they drop on Tuesday?" has an answer. It is numbers only, is deleted
+  with the account or campaign, and needs no setting. No wire change: the apps already sent these reports.
 
 ### Changed
 

@@ -735,6 +735,24 @@ success, and a live message (a chat line, a soundboard play) when the server acc
 stops counting at once and drops what was waiting to be written; counts already written stay until you clear them.
 Players are not told in the app that it is on (an in-app notice is a planned addition): tell your table.
 
+**When someone has connection trouble: `connections`.** Every player's app already reports its voice link (round trip,
+jitter and packet loss) to the server every few seconds. The server writes one of those down about every 30 seconds
+per player (every one that is bad), and writes down when each person comes online, goes offline, and joins or leaves
+voice. It keeps **7 days** and deletes the rest daily. Numbers and a kind only, no text; a row goes with its account or
+campaign. It is always on and needs no setting.
+
+```bash
+./vtt-admin connections                       # the last 24 hours: each player's drops, bad samples, round trip, jitter, loss
+./vtt-admin connections --hours 72 --campaign <id>
+./vtt-admin connections --user sam@example.com   # one person: when they dropped, and every bad stretch, in time order
+```
+
+A **bad sample** has 5% or more loss, a round trip of 400 ms or more, or 60 ms or more jitter, which is when voice
+is audibly poor. Read the table for who to look at (drops first), then `--user` for what happened and when (times are
+UTC). Loss and jitter on one player only usually mean their network; on everyone at once, look at the server's own
+uplink (`./vtt-admin status`, and `docker compose logs livekit`). It sees only what a client reports while its voice is
+connected, so a player who never joined voice has events but no samples.
+
 **Worker restarts:** the worker has a stable name, `WORKER_ID` (the Compose bundle sets `worker-1`; natively it
 defaults to the hostname). If the worker is killed mid-job, the restarted one takes its own job back at once
 instead of waiting out the 5-minute lease. A lease held by a worker with a different name is still honoured.

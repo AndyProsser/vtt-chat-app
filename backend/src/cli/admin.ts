@@ -1,3 +1,5 @@
+import { summarise, timeline } from './connectionsReport.js';
+import type { ConnectionLogStore } from '../lib/realtime/connectionLogStore.js';
 import { ALL_FEATURES } from '../lib/usage/features.js';
 import type { UsageStore } from '../lib/usage/usageStore.js';
 import {
@@ -78,6 +80,8 @@ export interface AdminDeps {
   /** This server's public address (`PUBLIC_URL`), so help can print where the Operator guide is. */
   publicUrl?: string | undefined;
   store: Store;
+  /** The connection log (`connections`); absent without a database. */
+  connections?: ConnectionLogStore;
   /** The usage counters (`usage` commands); absent without a database. */
   usage?: UsageStore;
   accounts: AccountService;
@@ -429,6 +433,8 @@ export async function runAdmin(args: string[], options: AdminDeps): Promise<numb
         return await memory(deps, command, rest);
       case 'usage':
         return await usageCommands(deps, command, rest);
+      case 'connections':
+        return await connectionsCommand(deps, argv.slice(1));
       case 'digest':
         return await digest(deps, command, rest);
       case 'updates':
@@ -1947,6 +1953,91 @@ async function usageCommands(
     deps.out('');
     deps.out(`Not used in this time (${unused.length}): ${unused.join(', ')}`);
   }
+  return 0;
+}
+
+/** `connections`: each player's link over the last day (or `--hours`), and with `--user` what happened to one. */
+async function connectionsCommand(deps: Ctx, rest: string[]): Promise<number> {
+  const { ui } = deps;
+  const log = deps.connections;
+  if (!log)
+    throw new SettingError(
+      'the connection log is kept in the database, which this server has not got',
+    );
+  const flag = (name: string): string | undefined => {
+    const at = rest.indexOf(name);
+    return at >= 0 ? rest[at + 1] : undefined;
+  };
+  const hoursText = flag('--hours') ?? '24';
+  if (!/^\d+$/.test(hoursText) || Number(hoursText) < 1 || Number(hoursText) > 168)
+    throw new SettingError('--hours must be a whole number from 1 to 168 (the log keeps 7 days)');
+  const hours = Number(hoursText);
+  const now = deps.now?.() ?? Date.now();
+  const campaignId = flag('--campaign');
+  const email = flag('--user');
+  const user = email ? await deps.store.getUserByEmail(email) : undefined;
+  if (email && !user) throw new SettingError('no account with that email (see: user list)');
+  const rows = await log.since(now - hours * 3_600_000, {
+    ...(campaignId ? { campaignId } : {}),
+    ...(user ? { userId: user.id } : {}),
+  });
+  const names = new Map(
+    (await deps.store.listCampaignSummaries()).map((c) => [c.campaign.id, c.campaign.name]),
+  );
+  const people = new Map((await deps.store.listUsers()).map((u) => [u.id, u.displayName]));
+  const who = (id: string) => people.get(id) ?? 'a deleted account';
+  const title = `the last ${plural(hours, 'hour')}`;
+
+  if (user) {
+    deps.out(ui.title(`connection of ${user.displayName}`, title));
+    deps.out('');
+    const lines = timeline(rows);
+    if (lines.length === 0) {
+      deps.out(ui.dim('  nothing to report: no drops and no bad link in this time'));
+      return 0;
+    }
+    for (const l of lines) deps.out(`  ${stamp(l.at)}  ${l.bad ? ui.warn(l.text) : l.text}`);
+    return 0;
+  }
+
+  deps.out(ui.title('connections', title));
+  deps.out('');
+  const summary = summarise(rows);
+  if (summary.length === 0) {
+    deps.out(ui.dim('  nobody connected in this time'));
+    return 0;
+  }
+  const n = (x: number) => String(Math.round(x));
+  ui.table(
+    summary.map((r) => [
+      ui.bold(who(r.userId)),
+      names.get(r.campaignId) ?? 'a deleted campaign',
+      r.online === null ? '' : r.online ? ui.good('online') : 'offline',
+      String(r.drops),
+      `${r.bad} of ${r.samples}`,
+      `${n(r.rttAvg)} / ${n(r.rttMax)}`,
+      `${n(r.jitterAvg)} / ${n(r.jitterMax)}`,
+      `${r.lossAvg.toFixed(1)} / ${r.lossMax.toFixed(1)}`,
+    ]),
+    {
+      header: [
+        'player',
+        'table',
+        'now',
+        'drops',
+        'bad samples',
+        'round trip ms avg/max',
+        'jitter ms avg/max',
+        'loss % avg/max',
+      ],
+    },
+  ).forEach(deps.out);
+  deps.out('');
+  deps.out(
+    ui.dim(
+      'A bad sample has 5% loss, a 400 ms round trip or 60 ms jitter. One player in detail: connections --user <email>',
+    ),
+  );
   return 0;
 }
 

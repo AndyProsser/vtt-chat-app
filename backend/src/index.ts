@@ -7,6 +7,11 @@ import { measureLoad } from './lib/status/load.js';
 import { processingLocation } from '@vtt-chat-app/shared';
 import { LoreReadyMailer } from './lib/lore/loreMailer.js';
 import { MemoryLoreStore, PostgresLoreStore } from './lib/lore/loreStore.js';
+import { ConnectionLog } from './lib/realtime/connectionLog.js';
+import {
+  MemoryConnectionLogStore,
+  PostgresConnectionLogStore,
+} from './lib/realtime/connectionLogStore.js';
 import { UsageCounter } from './lib/usage/usageCounter.js';
 import { PostgresUsageStore } from './lib/usage/usageStore.js';
 import { PostgresConsentStore } from './lib/recording/consentStore.js';
@@ -222,7 +227,13 @@ if (isEntryPoint) {
     log: (line) => console.warn(`[parties] ${line}`),
   });
   parties.startTicking();
+  // Connection diagnostics (0.9.x): 7 days of link samples and drops, read with `vtt-admin connections`.
+  const connections = new ConnectionLog({
+    store: pool ? new PostgresConnectionLogStore(pool) : new MemoryConnectionLogStore(),
+    log: (line) => console.warn(`[connections] ${line}`),
+  });
   const hub = new Hub({
+    connections,
     store,
     lore: {
       state: async (campaignId) => {
@@ -399,13 +410,14 @@ if (isEntryPoint) {
   const pruner = new RowPruner({
     store,
     schedule,
+    connections,
     ...(pool ? { jobs: new PostgresJobQueue(pool) } : {}),
   });
   const prune = () =>
     void pruner
       .prune()
       .then((r) => {
-        const total = r.sessions + r.magicLinks + r.notifications + r.jobs;
+        const total = r.sessions + r.magicLinks + r.notifications + r.jobs + r.connections;
         if (total > 0) console.log('[backend] pruned old rows', r);
       })
       .catch((error: unknown) => console.error('[backend] pruning old rows failed', error));

@@ -135,6 +135,18 @@ export const SERVER_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    group: 'connections',
+    title: 'Connection diagnostics',
+    commands: [
+      {
+        usage: 'connections [--hours N] [--campaign <id>] [--user <email>]',
+        summary:
+          "each player's voice link over the last day (up to 7 days): drops, bad samples, round trip, jitter " +
+          "and loss. With --user, a timeline of one person's drops and bad stretches",
+      },
+    ],
+  },
+  {
     group: 'usage',
     title: 'Usage counters',
     commands: [

@@ -71,9 +71,21 @@ describe('RowPruner', () => {
       clear: async (before: number) => (cleared.push(before), { removed: 3, heldBack: 0 }),
     };
 
-    const result = await new RowPruner({ store, schedule, jobs, now: () => NOW }).prune();
+    const result = await new RowPruner({
+      store,
+      schedule,
+      jobs,
+      connections: { prune: async () => 5 },
+      now: () => NOW,
+    }).prune();
 
-    expect(result).toEqual({ sessions: 2, magicLinks: 1, notifications: 1, jobs: 3 });
+    expect(result).toEqual({
+      sessions: 2,
+      magicLinks: 1,
+      notifications: 1,
+      jobs: 3,
+      connections: 5,
+    });
     const left = (await store.listSessionsForUser('u1')).map((s) => s.id).sort();
     expect(left).toEqual(['active', 'idle-recently', 'revoked-recently']);
     expect(await store.getMagicLinkByHash('fresh')).toBeDefined();

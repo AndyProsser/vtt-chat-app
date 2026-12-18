@@ -1,3 +1,4 @@
+import type { ConnectionLog } from './connectionLog.js';
 import type { LoreStateEvent, BridgeStateEvent, TimerDm, TimerPublic } from '@vtt-chat-app/shared';
 import { randomUUID } from 'node:crypto';
 
@@ -72,6 +73,8 @@ export interface HubOptions {
   liveIndex?: RecallLive;
   /** Usage counters (0.8.2): told of each accepted frame that is a use of a feature. Never waited on. */
   usage?: { hit(feature: string, who: { campaignId: string; userId: string }): Promise<void> };
+  /** Connection diagnostics (0.9.x): told of link samples and of people coming and going. Never waited on. */
+  connections?: Pick<ConnectionLog, 'sample' | 'event'>;
   /** Recall's state for the DM's snapshot and its live event, and the model warm-up on a DM's arrival (row 3). */
   recall?: {
     state(campaignId: string): Promise<'off' | 'learning' | 'ready'>;
@@ -770,6 +773,7 @@ export class Hub {
         )
       : false;
     state.campaigns.add(campaignId);
+    if (newlyOnline) this.options.connections?.event(campaignId, auth.user.id, 'online');
     this.mirrorOnlineCount();
 
     const missed =
@@ -853,6 +857,11 @@ export class Hub {
       data.status,
     );
     this.mirrorVoiceCount();
+    this.options.connections?.event(
+      data.campaignId,
+      auth.user.id,
+      data.inVoice ? 'voice-in' : 'voice-out',
+    );
     this.broadcast(data.campaignId, 'audio.update', {
       campaignId: data.campaignId,
       userId: auth.user.id,
@@ -894,6 +903,7 @@ export class Hub {
       at: this.now(),
     };
     if (!this.presence.setStats(data.campaignId, auth.user.id, stats)) return;
+    this.options.connections?.sample(data.campaignId, auth.user.id, stats);
 
     const dmIds = await this.statsAudience(data.campaignId);
     this.broadcast(
@@ -1393,6 +1403,7 @@ export class Hub {
       this.options.parties?.forgetTable(campaignId);
     }
     if (this.presence.disconnect(campaignId, auth.user.id, state.conn.id)) {
+      this.options.connections?.event(campaignId, auth.user.id, 'offline');
       this.lastOnline.set(`${campaignId}:${auth.user.id}`, this.now());
       void this.options.parties?.userOffline(campaignId, auth.user.id).catch(() => undefined);
       this.maybeAutoStop(campaignId);

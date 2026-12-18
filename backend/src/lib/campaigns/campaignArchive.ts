@@ -206,6 +206,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   lore_chunks: 'scratch, so a retry does not reread the pieces of a source already read',
   chapter_notes_cache: 'scratch, so a retry does not redo an already-finished chapter',
   notes_chunk_cache: 'scratch, so a retry does not reread the pieces of transcript already noted',
+  connection_log:
+    'the operator’s 7 days of link samples for diagnostics: short-lived, and about one server’s network',
   chat_reads: 'when each person last read the chat: personal, and starts again on a new server',
   session_reads: 'which sessions each person has read: personal, and starts again on a new server',
   handout_marks: 'each person’s own pins and archive of handouts: personal view state',

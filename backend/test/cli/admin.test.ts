@@ -1,3 +1,5 @@
+import { CampaignService } from '../../src/lib/campaigns/campaignService.js';
+import { MemoryConnectionLogStore } from '../../src/lib/realtime/connectionLogStore.js';
 import {
   MemoryJobQueue,
   MemoryRecordsStore,
@@ -1997,5 +1999,65 @@ describe('usage', () => {
     expect(await run('usage show')).toBe(1);
     expect(err.join('\n')).toContain('database');
     expect(await runUsage('usage nonsense')).toBe(2);
+  });
+});
+
+describe('connections', () => {
+  let log: MemoryConnectionLogStore;
+  let campaignId: string;
+  let samEmail: string;
+  const runConnections = (args: string) => run(args, [], { connections: log });
+  beforeEach(async () => {
+    log = new MemoryConnectionLogStore();
+    const dm = await register('dm');
+    const sam = await register('sam');
+    samEmail = sam.email;
+    campaignId = (await new CampaignService({ store }).createCampaign(dm, 'Table')).id;
+    const row = (
+      at: number,
+      kind: 'sample' | 'online' | 'offline',
+      s: [number, number, number] | null,
+    ) => ({
+      at,
+      campaignId,
+      userId: sam.id,
+      kind,
+      rttMs: s?.[0] ?? null,
+      jitterMs: s?.[1] ?? null,
+      lossPct: s?.[2] ?? null,
+    });
+    await log.add(row(0, 'online', null));
+    await log.add(row(1, 'sample', [600, 80, 12]));
+    await log.add(row(2, 'offline', null));
+  });
+
+  it('shows each player with their drops and how bad their link was', async () => {
+    expect(await runConnections('connections')).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain('sam');
+    expect(text).toContain('Table');
+    expect(text).toMatch(/sam\s+Table\s+offline\s+1\s+1 of 1\s+600 \/ 600/);
+  });
+
+  it('shows one person’s drops and bad stretches, by their email', async () => {
+    expect(await runConnections(`connections --user ${samEmail}`)).toBe(0);
+    const text = out.join('\n');
+    expect(text).toContain('came online');
+    expect(text).toContain('bad link: 600 ms round trip');
+    expect(text).toContain('went offline');
+  });
+
+  it('says so when nobody connected in the time asked for, and refuses a window past 7 days', async () => {
+    expect(
+      await runConnections('connections --campaign 99999999-9999-4999-8999-999999999999'),
+    ).toBe(0);
+    expect(out.join('\n')).toContain('nobody connected');
+    expect(await runConnections('connections --hours 200')).toBe(1);
+    expect(err.join('\n')).toContain('1 to 168');
+  });
+
+  it('is listed in the help', async () => {
+    expect(await run('help')).toBe(0);
+    expect(out.join('\n')).toContain('connections [--hours N]');
   });
 });

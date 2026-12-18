@@ -39,6 +39,7 @@ import { DiskMediaStorage } from '../lib/media/mediaStorage.js';
 import { PostgresTableStore } from '../lib/table/postgresTableStore.js';
 import { migrate } from '../lib/store/migrate.js';
 import { createPool, PostgresStore } from '../lib/store/postgresStore.js';
+import { PostgresConnectionLogStore } from '../lib/realtime/connectionLogStore.js';
 import { PostgresUsageStore } from '../lib/usage/usageStore.js';
 import { runAdmin, type Probe } from './admin.js';
 import { adminHost, helpWidth } from './help.js';
@@ -242,6 +243,7 @@ async function main(): Promise<number> {
       ...(digestTest ? { digestTest } : {}),
       store,
       usage: new PostgresUsageStore(pool),
+      connections: new PostgresConnectionLogStore(pool),
       accounts,
       signups: new SignupService({ store, accounts }),
       jobs: new PostgresJobQueue(pool),

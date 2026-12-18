@@ -5,6 +5,10 @@ Where the build actually stands, so the next session (or the next machine) can p
 - **As of:** 2026-12-16 · **Latest release:** 0.9.0 (protocol 7), tagged 2026-12-16 as a draft until published; the `.deb` self-update was tried on Ubuntu (dev.4 to dev.5), the `.rpm` one has never run · **Next:** 0.9.1, Lore Import ([plan](superpowers/plans/2026-12-16-0.9.0-plan-2-lore-import.md)) · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
+## Connection diagnostics (0.9.x, 2026-12-18)
+
+`vtt-admin connections [--hours N] [--campaign <id>] [--user <email>]`. **Built:** migration 0080 (`connection_log`, deleted with the account or campaign), the hub writing link samples (one per player per 30 s, every bad one) and online, offline, voice-in and voice-out events through `ConnectionLog`, a daily prune at 7 days in `RowPruner`, the summary table and the per-person timeline. No wire change, no new route: the CLI reads the database. **Tested:** the throttle, event de-duplication, both stores (the Postgres one on real Postgres, with the cascade), the hub calls, the summary and timeline maths, and the command. **Not verified:** on a real server with real players; that the numbers read sensibly against a real bad connection; what the log costs in rows over 7 days at a full table (a rough count: 2 samples a minute per voice player, 3 000 rows a day each).
+
 ## Lore Import review in stages (0.9.2, 2026-12-17)
 
 Built and unit tested (design: [2026-12-17-lore-review-stages-design.md](superpowers/specs/2026-12-17-lore-review-stages-design.md),
