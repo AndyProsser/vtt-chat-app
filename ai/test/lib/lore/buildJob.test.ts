@@ -297,6 +297,27 @@ describe('handouts, loot and contradictions', () => {
     expect((kinds(t)[0] as { title: string }).title).toBe('Crown Lore');
   });
 
+  it('asks a notes-only question of a piece that came back with no note, and only then', async () => {
+    const text = 'Greywick is a cursed town. The harbour freezes in June. '.repeat(20);
+    const t = setup([{ id: 's1', text }]);
+    t.answers(async (prompt) =>
+      prompt.includes('Four kinds of record')
+        ? 'ENTRY | place | Greywick | - | a cursed town | - | Greywick is a cursed town.'
+        : 'NOTE | Premise | A cursed harbour town. | Greywick is a cursed town.',
+    );
+    await t.run();
+    expect(t.asked.length).toBe(2);
+    expect(kinds(t).some((b) => b.kind === 'notes')).toBe(true);
+  });
+
+  it('does not ask for notes again when the first answer had one', async () => {
+    const text = 'Greywick is a cursed town. The harbour freezes in June. '.repeat(20);
+    const t = setup([{ id: 's1', text }]);
+    t.answers(async () => 'NOTE | Premise | A cursed harbour town. | Greywick is a cursed town.');
+    await t.run();
+    expect(t.asked.length).toBe(1);
+  });
+
   it('finds a handout whose words the model put in quotation marks', async () => {
     const t = setup([
       { id: 's1', text: 'To whoever finds this: run, and do not look back at what is behind you.' },

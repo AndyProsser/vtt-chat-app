@@ -12,6 +12,7 @@ import { findContradictions, type Claim } from './contradictions.js';
 import type { JobHandler } from '../jobs/worker.js';
 import type { Job } from '../../types/index.js';
 import {
+  buildNotesPrompt,
   buildPiecePrompt,
   parsePieceAnswer,
   splitSource,
@@ -28,6 +29,8 @@ export const LORE_BUILD_JOB = 'lore-build';
 
 /** About 2,000 tokens of material a call: comfortable for a small local model with the prompt and its answer. */
 const PIECE_CHARS = 8000;
+/** A piece shorter than this is too little to ask about twice. */
+const MIN_NOTE_PIECE_CHARS = 600;
 
 export type Ask = (prompt: string) => Promise<string>;
 
@@ -220,6 +223,13 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
           ask ??= await deps.ask(job);
           await deps.gate?.();
           result = parsePieceAnswer(await askTwice(ask, buildPiecePrompt(source.title, piece)));
+          // A piece with real text and no note gets one more, notes-only question.
+          if (result.notes.length === 0 && piece.length >= MIN_NOTE_PIECE_CHARS) {
+            const more = parsePieceAnswer(
+              await askTwice(ask, buildNotesPrompt(source.title, piece)),
+            );
+            result = { ...result, notes: more.notes };
+          }
           await store.putChunk(source.id, source.contentHash, index, result);
         }
         read.notes.push(...result.notes);

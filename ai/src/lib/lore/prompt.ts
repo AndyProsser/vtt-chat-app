@@ -52,6 +52,26 @@ ${piece}
 """`;
 }
 
+/**
+ * The second, notes-only question, asked of a piece the first answer wrote no NOTE line for. A small model given four
+ * kinds of record often skips the notes; asked for nothing else it writes them.
+ */
+export function buildNotesPrompt(title: string, piece: string): string {
+  return `You are reading a Dungeon Master's own notes for their tabletop campaign.
+Write down what the material says about the campaign, and nothing you were not told. Never invent a name, a fact or a detail. Keep the DM's wording where you can.
+
+Answer with one record per line, fields separated by " | ", and nothing else:
+NOTE | section | one or two sentences for that section | the words in the material it came from
+
+A section is one of: ${LORE_SECTIONS.join(', ')}.
+Write between one and six NOTE lines, each about a different thing. If the material has nothing for the notes, answer NONE.
+
+Material, from "${title}":
+"""
+${piece}
+"""`;
+}
+
 const orNull = (field: string): string | null => (field === '' || field === '-' ? null : field);
 
 export function parsePieceAnswer(answer: string): PieceResult {
