@@ -24,9 +24,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **Lore Import's review goes through four stages, and says Accept and Decline.** The suggestions are grouped into **Notes**,
   **Memory**, **Handouts** and **Loot**, with a pill for each stage that has something waiting and how many. **Notes**
   shows your whole note with each change marked in place: what it replaces in red above what it writes in green, one
-  decision per change, and long unchanged stretches folded away. **Loot** is one screen of tick boxes: everything starts
-  ticked, and one button adds what is ticked and declines the rest. The note comes before any "which source is right" question. On the desktop Memory and Handouts have **Accept all**. "Skip" is
-  now **Decline** (on the phone, **D** instead of **S**); a declined suggestion still stays declined.
+  decision per change, and long unchanged stretches folded away. **Loot** on the phone is one screen of tick boxes:
+  everything starts ticked, and one button adds what is ticked and declines the rest. The note comes before any "which
+  source is right" question. On the desktop every suggestion, loot included, is a card with **Accept** and **Decline**
+  icons at its top right, and **Accept all** sits beside the title. "Skip" is now **Decline** (on the phone, **D**
+  instead of **S**); a declined suggestion still stays declined.
 
 ### Fixed
 
@@ -34,6 +36,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
   you already have is left out, and so is loot already on your prepared shelf by name (loot you have dropped can be found
   again). A different handout that only shares a title with one of yours is still suggested. Accepting a suggestion and
   building again no longer offers it a second time.
+- **Lore Import's desktop review no longer overflows.** A handout with a long unbroken line (a hand-drawn map, say) pushed
+  the card past the dialog's edge; it now wraps or scrolls inside its card. Memory names are written as headings
+  ("Fire Snake", "The Crown's Song"; small words like "of" stay lowercase). A handout cut from inside a code block
+  keeps its opening ``` line, so it no longer renders as one block of code.
 - **Lore Import writes names the way your material does.** Loot and memory names the model handed back in lowercase
   ("hel's coin", "gem of brightness") now take the capitals your source gives them ("Hel's Coin"); a capital is only ever
   added, and one that is there just because a sentence starts is ignored. The same loot named twice, in any case or by two

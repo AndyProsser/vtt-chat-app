@@ -27,3 +27,36 @@ export function inSourceCase(name: string, text: string): string {
   // Only ever adds capitals: "the Salt Choir" mid-sentence does not make "The Salt Choir" a worse name.
   return best !== null && capitals(best) > capitals(name) ? best : name;
 }
+
+const SMALL = new Set([
+  'a',
+  'an',
+  'the',
+  'of',
+  'in',
+  'on',
+  'at',
+  'to',
+  'for',
+  'by',
+  'and',
+  'or',
+  'but',
+  'nor',
+]);
+
+/**
+ * A name as a heading: each word starts with a capital, except the small joining words in the middle ("Gem of
+ * Brightness"). Capitals the name already has are kept, so "Hel's Coin" and "DM" are not touched.
+ */
+export function titled(name: string): string {
+  return name
+    .trim()
+    .split(/(\s+)/)
+    .map((word, i) =>
+      i === 0 || !SMALL.has(word.toLowerCase())
+        ? word.replace(/^(\P{L}*)(\p{Ll})/u, (_, lead: string, c: string) => lead + c.toUpperCase())
+        : word,
+    )
+    .join('');
+}

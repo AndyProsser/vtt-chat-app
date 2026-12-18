@@ -65,10 +65,14 @@ describe('what is saved without asking', () => {
     expect(sortEntries([found(name)], [], text).save.map((e) => e.name)).toEqual([name]);
   });
 
-  it.each(['the party', 'Maps', 'The answer'])('not %s: an ordinary word', (name) => {
+  it.each([
+    ['the party', 'The Party'],
+    ['Maps', 'Maps'],
+    ['The answer', 'The Answer'],
+  ])('not %s: an ordinary word, asked about as a heading', (name, heading) => {
     const sorted = sortEntries([found(name)], [], text);
     expect(sorted.save).toEqual([]);
-    expect(sorted.ask.map((c) => c.name)).toEqual([name]);
+    expect(sorted.ask.map((c) => c.name)).toEqual([heading]);
   });
 });
 

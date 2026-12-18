@@ -333,10 +333,10 @@ describe('the other kinds of suggestion', () => {
       { ...base, id: 'l', kind: 'loot', name: 'Brass lantern', description: '', quantity: 2 },
     ];
     await open1();
-    expect(document.querySelector('.vtt-lore-loot')?.textContent).toContain('2 × Brass lantern');
+    expect(document.querySelector('.vtt-lore-card')?.textContent).toContain('2 × Brass lantern');
   });
 
-  it('adds the ticked loot and declines the rest from one button', async () => {
+  it('declines one loot suggestion from its icon', async () => {
     const lootItem = (id: string, name: string) => ({
       ...base,
       id,
@@ -347,12 +347,26 @@ describe('the other kinds of suggestion', () => {
     });
     env.items = [lootItem('l1', 'Rope'), lootItem('l2', 'Key')];
     await open();
-    await act(async () => document.querySelectorAll<HTMLElement>('[role="checkbox"]')[1]!.click());
-    await click('Add 1, decline 1');
-    expect(api).toEqual([
-      { call: 'POST lore/review/l1', body: { answer: 'accept' } },
-      { call: 'POST lore/review/l2', body: { answer: 'skip' } },
-    ]);
+    await click('Decline', 1);
+    expect(api).toEqual([{ call: 'POST lore/review/l2', body: { answer: 'skip' } }]);
+  });
+
+  it('takes all the loot from Accept all, next to the title', async () => {
+    const lootItem = (id: string, name: string) => ({
+      ...base,
+      id,
+      kind: 'loot',
+      name,
+      description: '',
+      quantity: 1,
+    });
+    env.items = [lootItem('l1', 'Rope'), lootItem('l2', 'Key')];
+    await open();
+    expect(
+      document.querySelector('.vtt-lore-title-row')?.querySelector('[aria-label="Accept all"]'),
+    ).not.toBeNull();
+    await click('Accept all');
+    expect(api.map((a) => a.call)).toEqual(['POST lore/review/l1', 'POST lore/review/l2']);
   });
 
   async function open1() {

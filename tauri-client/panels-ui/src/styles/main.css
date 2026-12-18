@@ -4582,6 +4582,7 @@ html.vtt-popout #root {
 .vtt-lore-cards {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 10px;
   margin-top: 12px;
   font-size: 12px;
@@ -4619,6 +4620,7 @@ html.vtt-popout #root {
 .vtt-lore-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--gray-a5);
@@ -4644,8 +4646,11 @@ html.vtt-popout #root {
   align-items: center;
   gap: 6px;
 }
-.vtt-lore-all {
-  justify-content: flex-end;
+.vtt-lore-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .vtt-lore-note {
   display: flex;
@@ -4692,26 +4697,10 @@ html.vtt-popout #root {
   background: var(--green-a3);
   color: var(--green-11);
 }
-.vtt-lore-loot {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.vtt-lore-loot-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--gray-a5);
-  border-radius: 8px;
-  cursor: pointer;
-}
-.vtt-lore-loot-what {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 .vtt-lore-quote {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
   margin: 0;
   padding-left: 8px;
   border-left: 2px solid var(--gray-a6);

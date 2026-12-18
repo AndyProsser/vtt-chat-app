@@ -11,7 +11,8 @@ import { useState } from 'react';
 
 import { useLoreReview } from '../../hooks/useLoreReview.js';
 import { ToolButton } from '../ToolButton.js';
-import { ReviewStage } from './ReviewStage.js';
+import { AcceptAllButton } from './ReviewActions.js';
+import { acceptAllItems, ReviewStage } from './ReviewStage.js';
 import { ReviewStepper } from './ReviewStepper.js';
 
 interface Props {
@@ -44,32 +45,43 @@ function Cards({ onChanged, onBuildAgain }: Omit<Props, 'waiting'>) {
   // The stage asked for, or the next one with something waiting when it has emptied.
   const shown =
     stages.find((s) => LORE_STAGES.indexOf(s.stage) >= LORE_STAGES.indexOf(wanted)) ?? stages[0];
+  const all = shown ? acceptAllItems(shown.stage, shown.items) : null;
   return (
-    <div className="vtt-lore-cards">
-      {shown && (
-        <>
-          <ReviewStepper
-            stages={stages.map((s) => ({ stage: s.stage, count: s.items.length }))}
-            current={shown.stage}
-            onSelect={setWanted}
-          />
-          <ReviewStage
-            stage={shown.stage}
-            items={shown.items}
-            give={give}
-            busy={busy}
-            noteBody={noteBody}
-            onBuildAgain={onBuildAgain}
-          />
-        </>
-      )}
-      {!shown && !error && <span className="vtt-muted">Nothing left to review.</span>}
-      {error && (
-        <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
-          {error}
-        </div>
-      )}
-    </div>
+    <>
+      <div className="vtt-lore-title-row">
+        <Dialog.Title size="3">Suggested changes</Dialog.Title>
+        {all && (
+          <AcceptAllButton loading={busy} onClick={() => void give(all, { answer: 'accept' })} />
+        )}
+      </div>
+      <Dialog.Description size="1" color="gray">
+        From your Lore Import. Nothing is changed until you accept it.
+      </Dialog.Description>
+      <div className="vtt-lore-cards">
+        {shown && (
+          <>
+            <ReviewStepper
+              stages={stages.map((s) => ({ stage: s.stage, count: s.items.length }))}
+              current={shown.stage}
+              onSelect={setWanted}
+            />
+            <ReviewStage
+              stage={shown.stage}
+              items={shown.items}
+              give={give}
+              noteBody={noteBody}
+              onBuildAgain={onBuildAgain}
+            />
+          </>
+        )}
+        {!shown && !error && <span className="vtt-muted">Nothing left to review.</span>}
+        {error && (
+          <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
+            {error}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -88,10 +100,6 @@ export function ReviewList({ waiting, onChanged, onBuildAgain }: Props) {
         </ToolButton>
       </Dialog.Trigger>
       <Dialog.Content size="2" maxWidth="560px">
-        <Dialog.Title size="3">Suggested changes</Dialog.Title>
-        <Dialog.Description size="1" color="gray">
-          From your Lore Import. Nothing is changed until you accept it.
-        </Dialog.Description>
         <Cards onChanged={onChanged} onBuildAgain={onBuildAgain} />
         <div className="vtt-form-row vtt-lore-close">
           <Dialog.Close>

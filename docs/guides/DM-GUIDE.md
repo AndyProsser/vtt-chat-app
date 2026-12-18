@@ -43,7 +43,7 @@ On a server with the AI switched on, the **Campaign** window has a **Lore Import
    replaces in red above what it writes in green, with the section named on each; **Accept** or **Decline** each change (a
    long unchanged stretch is folded; tap it to open it). On the desktop, **Rendered** shows the note as it will read.
    If two of your sources disagree, you pick which is right, or neither, after the note. **Memory** and **Handouts** are
-   cards (on the desktop with **Accept all**). **Loot** is one
+   cards, and so is **Loot** on the desktop (with **Accept all** beside the title). On the phone **Loot** is one
    screen of tick boxes: everything starts ticked, and one button adds what is ticked and declines the rest. A
    **Decline** stays declined, and anything you already have (a handout by its title or its words, loot by its name) is
    not suggested again. Names that are plainly in your material and new to the campaign go into the glossary without

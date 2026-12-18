@@ -21,6 +21,7 @@ import {
 import { sortEntries } from './sort.js';
 import type { CommitResult, LoreBuildStore, NewItem, SourceToRead } from './store.js';
 import { inSourceCase } from './casing.js';
+import { wholeFences } from './fences.js';
 
 export const LORE_BUILD_JOB = 'lore-build';
 
@@ -128,7 +129,7 @@ function cutOut(piece: string, from: string, to: string): { body: string; start:
   last.lastIndex = start;
   const end = last.exec(piece);
   const stop = end && end.index + end[0].length <= limit ? end.index + end[0].length : limit;
-  const body = piece.slice(start, Math.max(stop, start)).trim();
+  const body = wholeFences(piece.slice(0, start), piece.slice(start, Math.max(stop, start)).trim());
   if (plain(body).length < MIN_HANDOUT_CHARS) return null;
   return body.length <= MAX_HANDOUT_CHARS ? { body, start } : null;
 }

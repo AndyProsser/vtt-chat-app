@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { inSourceCase } from '../../../src/lib/lore/casing.js';
+import { inSourceCase, titled } from '../../../src/lib/lore/casing.js';
 
 describe('a name in the case the source writes it', () => {
   it('takes the capitals the source gives a proper name', () => {
@@ -45,5 +45,19 @@ describe('a name in the case the source writes it', () => {
 
   it('is not thrown by characters that mean something in a pattern', () => {
     expect(inSourceCase('scroll (fire)', 'a Scroll (Fire) of heat')).toBe('Scroll (Fire)');
+  });
+});
+
+describe('a name as a heading', () => {
+  it('capitalises each word but the small ones in the middle', () => {
+    expect(titled('securing the Cinder Crown')).toBe('Securing the Cinder Crown');
+    expect(titled("the crown's song")).toBe("The Crown's Song");
+    expect(titled('fire snake')).toBe('Fire Snake');
+    expect(titled('gem of brightness or fire opals')).toBe('Gem of Brightness or Fire Opals');
+  });
+
+  it('keeps capitals the name already has', () => {
+    expect(titled("Hel's Coin")).toBe("Hel's Coin");
+    expect(titled('DM brief')).toBe('DM Brief');
   });
 });
