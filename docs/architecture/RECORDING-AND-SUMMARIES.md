@@ -191,6 +191,32 @@ and campaign memory read stored text. Only changes and non-default values are re
 points on paper. Spending counts only what was used between the two readings. Design:
 [character state](../superpowers/specs/2026-12-16-character-session-state-design.md).
 
+## Character portraits (0.9.3)
+
+A portrait is up to eight short lines about how a character behaves and looks. Design:
+[character portraits](../superpowers/specs/2026-12-18-character-portraits-design.md).
+
+```mermaid
+flowchart LR
+  sheet[Sheet writing<br/>DDB sync] -->|changed| read[portrait-read job<br/>scribe model]
+  read --> lines[(portrait lines)]
+  read --> hooks[(hooks, DM only)]
+  notes[Scribe's notes] --> play[portrait-play job<br/>after the tales] --> lines
+  hand[Player or DM] --> lines
+  lines --> tales[Character and session tales]
+  hooks -->|joined at display| brief[DM's brief]
+```
+
+- **The sheet's writing is secret.** Only the read job sees it. A line that names something from it, or copies four
+  words of it, is dropped by code, not only asked for in the prompt. It is in no API answer, no prompt for the bard or
+  memory, and no search index.
+- **Play traits** come from the scribe's notes, never a tale (the bard may invent), and show only after two sessions.
+- **The tales:** a character's tale gets their whole portrait; the session tale one line each from two of those who
+  played, taking turns. A retry picks the same two. Chapters, the brief, notes and memory get nothing.
+- **Hooks** are joined onto the DM's brief as it is read and never stored in a summary.
+- A failed portrait job never holds back or repeats a tale.
+- With an off-network or cloud model the backstories go to it; `ai.llm.kind` and the in-app off-site notice say so.
+
 ## Privacy rules (hard)
 
 - **Whispers and private channels are never recorded, transcribed or summarised into a shared

@@ -42,7 +42,7 @@ export const AI_SETTING_KEYS = {
   'ai.transcription.glossary':
     'corrections (default: fix misheard names afterwards) | prompt | both | off',
   'ai.llm.kind':
-    'local | remote | claude | openai (claude needs ANTHROPIC_API_KEY, openai needs OPENAI_API_KEY and ai.llm.model; session text leaves the server)',
+    'local | remote | claude | openai (claude needs ANTHROPIC_API_KEY, openai needs OPENAI_API_KEY and ai.llm.model; session text and character backstories leave the server)',
   'ai.llm.url': 'http(s) URL of an OpenAI-compatible server, or "none"',
   'ai.llm.model': 'model name, or "none"',
   'ai.llm.price-in': 'US dollars per million input tokens, for the cost in jobs list, or "none"',

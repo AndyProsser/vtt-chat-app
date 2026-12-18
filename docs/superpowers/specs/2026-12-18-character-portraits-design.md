@@ -132,3 +132,13 @@ and remove their lines, and the bard never sees the source.
 
 Table and migration shape, route names, prompts, how long a run of words counts as copied, how candidates are matched,
 and the screen layout.
+
+## Changed while building (2026-12-18)
+
+- A new route, `GET /campaigns/:id/portraits`, lists which characters the reader may open: the roster carries no
+  character id, and a patch release may add routes but not fields.
+- The appearance box on the sheet counts as private like the rest, so a line copying four of its words is dropped.
+- Secret names are matched whatever their case; a word also written in lower case in the backstory is not treated as a
+  name.
+- A read that yields no usable line leaves the old sheet lines in place.
+- The DM's hooks cover the current players' active characters, whether or not they played that session.

@@ -40,7 +40,7 @@ export function recordingBar(
 /** The one sentence everyone sees about where a recorded session is processed. An older server says nothing. */
 export function processingNotice(processing: RecordingView['processing']): string {
   if (processing === 'offsite')
-    return 'This session is sent off-site to be processed (the server’s operator chose an outside service).';
+    return 'This session, and what players wrote on their character sheets, is sent off-site to be processed (the server’s operator chose an outside service).';
   if (processing === 'local')
     return 'This session is processed on the server’s own network; it does not leave it.';
   return 'Where this session is processed is not reported by this server.';

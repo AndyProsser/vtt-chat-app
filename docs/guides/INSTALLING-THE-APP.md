@@ -234,6 +234,13 @@ phone (or open the address it shows in any browser), sign in there if asked, and
 it first: accept it, then approve. (If the app itself says the notice changed, sign in on the web page, accept
 it, and connect again.)
 
+## Character portraits
+
+On a server from 0.9.3 with AI on, your character card (Settings, Characters) has a **Portrait**: a few lines on how
+the character behaves and looks, which the bard draws on. Change or remove any of them, or add your own. If your sheet is
+linked, what you wrote under backstory, traits and appearance is read to suggest lines; other players never see that
+writing. The DM can see and edit every character's lines.
+
 ## Updates
 
 After the first install the app updates itself (a banner offers "Restart to update"). Updates are signed with
