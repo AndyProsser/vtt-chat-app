@@ -47,16 +47,24 @@ const SMALL = new Set([
 
 /**
  * A name as a heading: each word starts with a capital, except the small joining words in the middle ("Gem of
- * Brightness"). Capitals the name already has are kept, so "Hel's Coin" and "DM" are not touched.
+ * Brightness"). Capitals the name already has are kept, so "Hel's Coin" and "DM" are not touched. A long word in
+ * capitals ("CINDER GALLERY", from a shouted heading in the source) is a heading's style and not the name's, so it
+ * becomes "Cinder Gallery"; a short one ("DM", "SRD") is left, as it is probably an abbreviation.
  */
+const letters = (w: string): number => (w.match(/\p{L}/gu) ?? []).length;
+
 export function titled(name: string): string {
+  // A name with no lowercase at all is a shouted heading, so its three-letter words ("THE") are shouted too.
+  const allCaps = !/\p{Ll}/u.test(name);
+  const shouted = (w: string): boolean => !/\p{Ll}/u.test(w) && letters(w) >= (allCaps ? 3 : 4);
   return name
     .trim()
     .split(/(\s+)/)
-    .map((word, i) =>
-      i === 0 || !SMALL.has(word.toLowerCase())
-        ? word.replace(/^(\P{L}*)(\p{Ll})/u, (_, lead: string, c: string) => lead + c.toUpperCase())
-        : word,
-    )
+    .map((word, i) => {
+      const w = shouted(word) ? word.toLowerCase() : word;
+      return i === 0 || !SMALL.has(w)
+        ? w.replace(/^(\P{L}*)(\p{Ll})/u, (_, lead: string, c: string) => lead + c.toUpperCase())
+        : w;
+    })
     .join('');
 }

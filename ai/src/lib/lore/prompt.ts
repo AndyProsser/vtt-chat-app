@@ -64,8 +64,12 @@ export function parsePieceAnswer(answer: string): PieceResult {
       .map((f) => f.trim());
     const [tag, ...rest] = fields;
     if (tag === 'HANDOUT' && rest.length >= 3) {
-      const [title, from, to] = rest as [string, string, string];
-      if (title && orNull(from)) out.handouts.push({ title, from, to: orNull(to) ?? from });
+      // A small model quotes the words it was asked to copy; the quotes are not in the material.
+      const unquoted = (w: string): string => w.replace(/^["'“‘`]+|["'”’`]+$/g, '').trim();
+      const [title, rawFrom, rawTo] = rest as [string, string, string];
+      const from = unquoted(rawFrom);
+      if (title && orNull(from))
+        out.handouts.push({ title, from, to: orNull(unquoted(rawTo)) ?? from });
     } else if (tag === 'LOOT' && rest.length >= 3) {
       const [name, description, count] = rest as [string, string, string];
       const quantity = Math.min(100_000, Math.max(1, Math.trunc(Number(count)) || 1));

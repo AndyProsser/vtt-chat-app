@@ -60,4 +60,12 @@ describe('a name as a heading', () => {
     expect(titled("Hel's Coin")).toBe("Hel's Coin");
     expect(titled('DM brief')).toBe('DM Brief');
   });
+
+  it('turns a shouted heading into a name, and leaves short abbreviations alone', () => {
+    expect(titled('CINDER GALLERY')).toBe('Cinder Gallery');
+    expect(titled('COUNTDOWN')).toBe('Countdown');
+    expect(titled("THE MOUNTAIN'S PATIENCE")).toBe("The Mountain's Patience");
+    expect(titled('THE EMBER VAULT')).toBe('The Ember Vault');
+    expect(titled('SRD cross-reference')).toBe('SRD Cross-reference');
+  });
 });

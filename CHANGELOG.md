@@ -39,6 +39,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Fixed
 
+- **Lore Import finds the handouts you laid out under your own headings.** A heading such as `### Handout 1 — The Job` is now read directly: the handout is what is written under it, up to the next heading or rule, with a `**Title:**` line used as its name. Before, finding them depended on the AI noticing them in the right part of a long file, and a small model often did not. Names you wrote in capitals (`CINDER GALLERY`) are now suggested as `Cinder Gallery`.
 - **Lore Import no longer suggests handouts or loot you already have.** A handout whose words match one
   you already have is left out, and so is loot already on your prepared shelf by name (loot you have dropped can be found
   again). A different handout that only shares a title with one of yours is still suggested. Accepting a suggestion and

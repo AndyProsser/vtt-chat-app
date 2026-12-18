@@ -238,6 +238,78 @@ describe('handouts, loot and contradictions', () => {
     ]);
   });
 
+  it('finds the handouts under the DM’s own headings even when the model finds none', async () => {
+    const t = setup([
+      {
+        id: 's1',
+        text: [
+          '# THE VAULT',
+          '',
+          'Post Handout 1 after the first beat.',
+          '',
+          '# APPENDIX C: PARTY HANDOUTS (2)',
+          '',
+          '---',
+          '',
+          '### HANDOUT 1 — THE JOB',
+          '',
+          '**Title:** The Ember Vault — The Job',
+          '**Type:** Party',
+          '',
+          '> Deadsnows needs you. A tremor cracked open a sealed vault beneath the mine.',
+          '',
+          '---',
+          '',
+          '### HANDOUT 2 — CROWN LORE',
+          '',
+          '> The crown sings to anyone who holds it, and the song is very beautiful.',
+          '',
+        ].join('\n'),
+      },
+    ]);
+    t.answers(async () => 'NONE');
+    await t.run();
+    expect(kinds(t)).toEqual([
+      {
+        kind: 'handout',
+        title: 'The Ember Vault — The Job',
+        body: '> Deadsnows needs you. A tremor cracked open a sealed vault beneath the mine.',
+        pictureSourceId: null,
+      },
+      {
+        kind: 'handout',
+        title: 'Crown Lore',
+        body: '> The crown sings to anyone who holds it, and the song is very beautiful.',
+        pictureSourceId: null,
+      },
+    ]);
+  });
+
+  it('keeps a handout under a handout heading even when its words read like an item', async () => {
+    const t = setup([
+      {
+        id: 's1',
+        text: '### HANDOUT 5 — CROWN LORE\n\n> A blackened circlet (requires attunement) hums when held to the ear.\n',
+      },
+    ]);
+    t.answers(async () => 'NONE');
+    await t.run();
+    expect((kinds(t)[0] as { title: string }).title).toBe('Crown Lore');
+  });
+
+  it('finds a handout whose words the model put in quotation marks', async () => {
+    const t = setup([
+      { id: 's1', text: 'To whoever finds this: run, and do not look back at what is behind you.' },
+    ]);
+    t.answers(
+      async () => 'HANDOUT | A warning | "To whoever finds" | "look back at what is behind you."',
+    );
+    await t.run();
+    expect((kinds(t)[0] as { body: string }).body).toBe(
+      'To whoever finds this: run, and do not look back at what is behind you.',
+    );
+  });
+
   it('drops a handout whose words are not in the source', async () => {
     const t = setup([{ id: 's1', text: 'The harbour is quiet.' }]);
     t.answers(
@@ -286,7 +358,7 @@ describe('handouts, loot and contradictions', () => {
     const t = setup([{ id: 's1', text: adventure }], 8000);
     t.answers(async () => 'HANDOUT | Tracker | HANDOUT 3 | COUNTDOWN TRACKER');
     await t.run();
-    expect((kinds(t)[0] as { body: string }).body).toBe(
+    expect((kinds(t) as { body: string }[]).map((h) => h.body)).toContain(
       '> **BEATS REMAINING: 6.** The mountain groans, and a little more of the roof comes down.',
     );
   });
@@ -324,7 +396,11 @@ describe('handouts, loot and contradictions', () => {
       ].join('\n'),
     );
     await t.run();
-    expect(kinds(t)).toHaveLength(1);
+    // The two under the DM's headings, and nothing more: the model's cuts are a heading, and the journal again.
+    expect((kinds(t) as { title: string }[]).map((h) => h.title)).toEqual([
+      'Found in the Collapsed Adit',
+      'Countdown Tracker',
+    ]);
   });
 
   it('drops a handout that is only a label, not text written for the players', async () => {

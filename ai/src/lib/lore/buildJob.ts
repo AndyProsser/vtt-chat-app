@@ -20,7 +20,8 @@ import {
 } from './prompt.js';
 import { sortEntries } from './sort.js';
 import type { CommitResult, LoreBuildStore, NewItem, SourceToRead } from './store.js';
-import { inSourceCase } from './casing.js';
+import { inSourceCase, titled } from './casing.js';
+import { headingHandouts } from './handoutHeadings.js';
 import { wholeFences } from './fences.js';
 
 export const LORE_BUILD_JOB = 'lore-build';
@@ -264,24 +265,40 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
           source,
         );
       const cuts: string[] = [];
-      for (const h of read.handouts) {
-        const found = cutOut(h.piece, h.from, h.to);
-        if (!found) continue;
-        const cut = found.body;
+      // The DM's own "### Handout 1 — The Job" headings first, then what the model found.
+      const candidates = [
+        ...headingHandouts(source.text).map((h) => ({
+          title: titled(h.title),
+          cut: h.body,
+          above: headingsAbove(source.text, h.start),
+          // The DM called it a handout: its title and the headings above it are checked, its words are not.
+          named: true,
+        })),
+        ...read.handouts.flatMap((h) => {
+          const found = cutOut(h.piece, h.from, h.to);
+          return found
+            ? [
+                {
+                  title: h.title,
+                  cut: found.body,
+                  above: headingsAbove(h.piece, found.start),
+                  named: false,
+                },
+              ]
+            : [];
+        }),
+      ];
+      for (const { title, cut, above, named } of candidates) {
         // Guidance, items and whispers are not handouts, whatever the model called them.
-        if (
-          [h.title, cut, ...headingsAbove(h.piece, found.start)].some((t) =>
-            NOT_FOR_PLAYERS.test(t),
-          )
-        )
+        if ([title, ...(named ? [] : [cut]), ...above].some((t) => NOT_FOR_PLAYERS.test(t)))
           continue;
-        if (NUMBERED_HANDOUT.test(h.title)) continue;
+        if (NUMBERED_HANDOUT.test(title)) continue;
         if (alreadyHeld(cut)) continue;
         // The same text found twice, or inside another cut, is one handout.
         if (cuts.some((c) => c.includes(cut) || cut.includes(c))) continue;
         cuts.push(cut);
         add(
-          { kind: 'handout', title: h.title.slice(0, 200), body: cut, pictureSourceId: null },
+          { kind: 'handout', title: title.slice(0, 200), body: cut, pictureSourceId: null },
           source,
         );
       }
