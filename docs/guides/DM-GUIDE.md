@@ -36,7 +36,7 @@ On a server with the AI switched on, the **Campaign** window has a **Lore Import
 1. **Add your material**, in any order and as messy as it is: paste text, or add text, Markdown, Word, PDF and picture
    files. For talking instead of typing, add a voice memo or press **Record** (leave voice or mute first). A recording
    is transcribed on the server and its audio is then deleted; open the pencil on it to fix names it misheard.
-2. **Press Build.** The AI reads what is new or changed. On a small server this takes a while; leave it, and you get a
+2. **Press Transmute.** The AI reads (it turns a jumble of material into something ordered, which you review; nothing changes until you accept it) what is new or changed. On a small server this takes a while; leave it, and you get a
    notification when it is ready.
 3. **Answer the suggestions.** They come in four stages, shown as pills with how many are left in each: **Notes**,
    **Memory**, **Handouts** and **Loot**. **Notes** shows your whole note with every change marked in place, what it
@@ -59,20 +59,20 @@ and talk, tap it again to stop. It uploads straight away, named by the date and 
 Keep the page open while you talk; if the phone locks or a call comes in, what you said so far is added.
 
 The page looks the same on a phone and in a desktop browser: the record button, Files / Photo / Text, your sources in
-a list, and Build at the bottom. Press Build when you're ready, then the list icon beside the title, which shows how many
+a list, and Transmute at the bottom. Press Transmute when you're ready, then the list icon beside the title, which shows how many
 suggestions are waiting. They come one at a time, and each answer is saved as you tap it,
 so stop whenever you like and finish later, on the phone or at your computer.
 
 ### When it's done
 
-Press Build, then put the phone down. If your server sends mail, one email tells you the build has finished and how
-many suggestions are waiting. A source that has been built, and whose suggestions you have all answered, moves to
-**archived**: hidden from the next build but kept. The **Builds** button beside the review button lists every build you
+Press Transmute, then put the phone down. If your server sends mail, one email tells you the transmutation has finished and how
+many suggestions are waiting. A source that has been transmuted, and whose suggestions you have all answered, moves to
+**archived**: hidden from the next transmutation but kept. The **Transmutations** button beside the review button lists every one you
 have run, newest first, each with a pill showing how many of its suggestions are still to review. Open one to see its
 files: **Restore** one, **Move to Notes** (a map or a PDF becomes a Notes attachment) or delete it. Your server deletes
-archived files 30 days after they were archived (its operator can change that). **Cancel** a build that is running, or
+archived files 30 days after they were archived (its operator can change that). **Cancel** a transmutation that is running, or
 **Delete** one that has finished, and the suggestions still waiting from it are removed with it (anything you already
-accepted stays) while its files go back to the Build screen. Nothing you accepted depends on its source.
+accepted stays) while its files go back to the Transmute screen. Nothing you accepted depends on its source.
 
 ## Recall: find any memory mid-session
 

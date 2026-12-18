@@ -51,7 +51,7 @@ export function TranscriptEditor({
         <Dialog.Content size="2" maxWidth="560px">
           <Dialog.Title size="3">{title}</Dialog.Title>
           <Dialog.Description size="1" color="gray">
-            What was heard. Fix any names it got wrong before you build.
+            What was heard. Fix any names it got wrong before you transmute.
           </Dialog.Description>
           {text !== null && (
             <TextArea

@@ -22,10 +22,12 @@ export function BuildButton({
   return (
     <>
       {build?.status === 'failed' && (
-        <span className="vtt-muted">The last build did not finish. You can try it again.</span>
+        <span className="vtt-muted">
+          The last transmutation did not finish. You can try it again.
+        </span>
       )}
       <Button size="3" disabled={!canBuild(overview)} onClick={onBuild}>
-        Build
+        Transmute
       </Button>
     </>
   );

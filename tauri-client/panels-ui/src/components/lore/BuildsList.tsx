@@ -38,7 +38,7 @@ function File({ source, onChanged }: { source: LoreBuildSource; onChanged: () =>
         {source.title}
       </span>
       <small className="vtt-muted">
-        {archived ? archiveNote(source.deletesAt) : 'On the Build screen'}
+        {archived ? archiveNote(source.deletesAt) : 'On the Transmute screen'}
       </small>
       {archived && (
         <span className="vtt-form-row">
@@ -112,7 +112,7 @@ function Build({ build, onChanged }: { build: LoreBuildEntry; onChanged: () => v
           <small className="vtt-muted">
             {active
               ? 'Cancelling stops it and drops what it has found.'
-              : 'Deleting removes the suggestions still waiting from this build. Its files go back to the Build screen.'}
+              : 'Deleting removes the suggestions still waiting from this transmutation. Its files go back to the Transmute screen.'}
           </small>
           {asking ? (
             <Button
@@ -124,7 +124,7 @@ function Build({ build, onChanged }: { build: LoreBuildEntry; onChanged: () => v
             </Button>
           ) : (
             <Button size="1" variant="soft" color="red" onClick={() => setAsking(true)}>
-              {active ? 'Cancel build' : 'Delete build'}
+              {active ? 'Cancel transmutation' : 'Delete transmutation'}
             </Button>
           )}
           {error && (
@@ -145,15 +145,15 @@ export function BuildsList({ archive, onChanged }: Props) {
   return (
     <Dialog.Root>
       <Dialog.Trigger>
-        <ToolButton label="Builds and archive" text="Builds">
+        <ToolButton label="Transmutations and archive" text="Transmutations">
           <Archive size={13} />
         </ToolButton>
       </Dialog.Trigger>
       <Dialog.Content size="2" maxWidth="560px">
-        <Dialog.Title size="3">Builds</Dialog.Title>
+        <Dialog.Title size="3">Transmutations</Dialog.Title>
         <Dialog.Description size="1" color="gray">
-          Each build you ran, newest first. Reviewed files are archived and deleted by the server
-          after a while.
+          Each transmutation you ran, newest first. Reviewed files are archived and deleted by the
+          server after a while.
         </Dialog.Description>
         <div className="vtt-lore-builds">
           {builds.map((b) => (

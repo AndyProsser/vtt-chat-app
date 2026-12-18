@@ -70,7 +70,7 @@ describe('Lore import', () => {
     await draw(onBack);
     await act(async () => button('Review suggestions (2)')!.click());
     expect(host.textContent).toContain('Nothing left to review');
-    expect(host.textContent).not.toContain('Build');
+    expect(host.textContent).not.toContain('Transmute');
     await act(async () => button('Back')!.click());
     expect(host.textContent).toContain('Tap to record');
     expect(onBack).not.toHaveBeenCalled();
@@ -108,11 +108,11 @@ describe('Lore import', () => {
     });
     const text = (label: string) =>
       [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label));
-    const open = async () => act(async () => button('Builds and archive')!.click());
+    const open = async () => act(async () => button('Transmutations and archive')!.click());
 
     it('has no archive button until there is a build or an archived file', async () => {
       await draw();
-      expect(button('Builds and archive')).toBeUndefined();
+      expect(button('Transmutations and archive')).toBeUndefined();
     });
 
     it('lists each build with how many suggestions are left to review', async () => {
@@ -141,7 +141,7 @@ describe('Lore import', () => {
       await draw();
       await open();
       await act(async () => text('1 file')!.click());
-      await act(async () => text('Delete build')!.click());
+      await act(async () => text('Delete transmutation')!.click());
       expect(calls.some((c) => c.startsWith('DELETE'))).toBe(false);
       await act(async () => text('Press again to confirm')!.click());
       expect(calls).toContain('DELETE /api/campaigns/c/lore/builds/b1');
@@ -152,7 +152,7 @@ describe('Lore import', () => {
       await draw();
       await open();
       await act(async () => text('Reading 3/3')!.click());
-      expect(text('Cancel build')).toBeDefined();
+      expect(text('Cancel transmutation')).toBeDefined();
     });
 
     it('restores a file, and offers Move to Notes only for pictures and PDFs', async () => {

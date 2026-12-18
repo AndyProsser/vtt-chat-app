@@ -27,6 +27,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **Lore Import's "Build" is now "Transmute".** The button, "Transmute again", the **Transmutations** list (it was Builds), the progress text and the email all use the new word, in both apps. It is turning a jumble of material into something ordered, which you then review. Only wording changes: nothing about how it works, and the apps and servers still understand each other.
 - **Lore Import's review goes through four stages, and says Accept and Decline.** The suggestions are grouped into **Notes**,
   **Memory**, **Handouts** and **Loot**, with a pill for each stage that has something waiting and how many. **Notes**
   shows your whole note with each change marked in place: what it replaces in red above what it writes in green, one

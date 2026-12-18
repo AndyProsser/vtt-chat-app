@@ -85,7 +85,7 @@ export class LoreReview {
     if (card.kind === 'notes') {
       const { body } = await gm.get(user, campaignId);
       if (outOfDate(card, body))
-        throw new DomainError('conflict', 'you have changed that section since: build again');
+        throw new DomainError('conflict', 'you have changed that section since: transmute again');
       return () => gm.save(user, campaignId, writeSection(body, card.section, card.after));
     }
     if (card.kind === 'memory') return () => this.remember(user, campaignId, card);

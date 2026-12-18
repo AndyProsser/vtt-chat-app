@@ -23,7 +23,7 @@ export function ReviewActions({
     <div className="vtt-lore-actions">
       {buildAgain ? (
         <Button size="1" onClick={buildAgain}>
-          Build again
+          Transmute again
         </Button>
       ) : (
         <IconButton

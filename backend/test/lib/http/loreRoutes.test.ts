@@ -505,7 +505,7 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       await lore.putSource({ ...record, builtHash: record.contentHash, archivedAt: Date.now() });
     }
 
-    it('lists archived sources apart from the Build screen, with when they will go', async () => {
+    it('lists archived sources apart from the Transmute screen, with when they will go', async () => {
       const id = (await paste('Greywick is cursed.', 'Notes')).body.source.id;
       await archive(id);
       expect((await call('GET', root(), dm.token)).body.sources).toEqual([]);
@@ -526,7 +526,7 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       expect((await call('GET', `${root()}/archive`, dm.token)).body.sources).toEqual([]);
     });
 
-    it('lists builds, and deleting one takes its sources back to the Build screen', async () => {
+    it('lists builds, and deleting one takes its sources back to the Transmute screen', async () => {
       const id = (await paste('Greywick is cursed.', 'Notes')).body.source.id;
       await archive(id);
       const build = crypto.randomUUID();

@@ -109,7 +109,7 @@ describe('the Notes review as the whole note with each change marked', () => {
   it('offers to build again, not to accept, when the section has changed since', async () => {
     await draw([item('a', 'Places', 'Old harbour.', 'Old harbour.\n\nx', { outOfDate: true })]);
     expect(buttons('Accept')).toHaveLength(0);
-    await click('Build again');
+    await click('Transmute again');
     expect(rebuilt).toBe(1);
     expect(answers).toEqual([]);
   });

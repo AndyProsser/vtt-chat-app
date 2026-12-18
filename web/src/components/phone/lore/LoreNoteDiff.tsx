@@ -19,7 +19,7 @@ function Same({ text, lines }: { text: string; lines: number }) {
 /**
  * The DM's notes, whole, with what Lore Import suggests marked in place: what a suggestion replaces in red above what
  * it writes in green, each its own decision. Unchanged text folds. A change whose section the DM has edited since can
- * only be declined: the Build screen makes it again from the new text.
+ * only be declined: the Transmute screen makes it again from the new text.
  */
 export function LoreNoteDiff({
   body,
@@ -48,7 +48,7 @@ export function LoreNoteDiff({
             </Text>
             {segment.outOfDate && (
               <Text size="2" color="amber">
-                That section has changed since this was suggested. Decline it, or Build again.
+                That section has changed since this was suggested. Decline it, or Transmute again.
               </Text>
             )}
             <Flex gap="2" className="lore-answers">

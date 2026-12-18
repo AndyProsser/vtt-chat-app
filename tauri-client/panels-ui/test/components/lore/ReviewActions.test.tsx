@@ -53,7 +53,7 @@ describe('the Accept and Decline icons', () => {
     expect(button('Accept')?.disabled).toBe(true);
   });
 
-  it('are replaced by a Build again button when asked', async () => {
+  it('are replaced by a Transmute again button when asked', async () => {
     await draw(
       <ReviewActions
         buildAgain={() => calls.push('b')}
@@ -64,7 +64,7 @@ describe('the Accept and Decline icons', () => {
     expect(button('Accept')).toBeUndefined();
     await act(async () =>
       [...document.querySelectorAll('button')]
-        .find((b) => b.textContent === 'Build again')!
+        .find((b) => b.textContent === 'Transmute again')!
         .click(),
     );
     expect(calls).toEqual(['b']);

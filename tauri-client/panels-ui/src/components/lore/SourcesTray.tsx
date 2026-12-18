@@ -55,7 +55,7 @@ function Tray({ onNotesChanged, maxFileBytes }: Required<Props>) {
       <div className="vtt-lore-list">
         {overview?.sources.length === 0 && (
           <span className="vtt-muted">
-            Add what you already have, then press Build. Nothing changes until you accept it.
+            Add what you already have, then press Transmute. Nothing changes until you accept it.
           </span>
         )}
         {overview?.sources.map((s) => (

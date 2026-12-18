@@ -9,9 +9,9 @@ export interface LoreReadyContent {
 }
 
 const FOOTER =
-  'You get this because you pressed Build in Lore Import. It is sent only when the server has mail set up, and it never contains your material.';
+  'You get this because you pressed Transmute in Lore Import. It is sent only when the server has mail set up, and it never contains your material.';
 
-/** The "your build has finished" email: counts and the campaign's name, never a line of the DM's sources. */
+/** The "your transmutation has finished" email: counts and the campaign's name, never a line of the DM's sources. */
 export function renderLoreReadyMail(
   content: LoreReadyContent,
   publicUrl: string,
@@ -26,10 +26,10 @@ export function renderLoreReadyMail(
         : `Lore Import: ${waiting} ${waiting === 1 ? 'suggestion is' : 'suggestions are'} ready to review`;
   const body =
     status === 'failed'
-      ? `The build for ${campaignName} could not finish. Nothing was lost: open Lore Import and choose Build again.`
+      ? `The transmutation for ${campaignName} could not finish. Nothing was lost: open Lore Import and choose Transmute again.`
       : waiting === 0
-        ? `The build for ${campaignName} has finished and found nothing new to suggest.`
-        : `The build for ${campaignName} has finished. ${waiting} ${waiting === 1 ? 'suggestion is' : 'suggestions are'} waiting for you to accept or skip, one at a time, in Lore Import.`;
+        ? `The transmutation for ${campaignName} has finished and found nothing new to suggest.`
+        : `The transmutation for ${campaignName} has finished. ${waiting} ${waiting === 1 ? 'suggestion is' : 'suggestions are'} waiting for you to accept or skip, one at a time, in Lore Import.`;
   return {
     subject,
     text: [body, '', `Open the app: ${url}`, '', FOOTER, ''].join('\n'),

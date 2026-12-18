@@ -54,20 +54,20 @@ describe('what a source says about itself', () => {
     [source({ status: 'failed' }), "Couldn't be read"],
     [source({ kind: 'pdf', status: 'no-text' }), 'No text found'],
     [source({ kind: 'image', status: 'no-text' }), 'New'],
-    [source({ kind: 'image', status: 'no-text', built: true }), 'Built'],
+    [source({ kind: 'image', status: 'no-text', built: true }), 'Transmuted'],
     [source({}), 'New'],
-    [source({ built: true }), 'Built'],
+    [source({ built: true }), 'Transmuted'],
   ])('%o is %s', (s, label) => expect(sourceState(s).label).toBe(label));
 });
 
 describe('the Build button', () => {
   it('counts what it will read', () => {
     expect(buildLabel([source({}), source({ kind: 'image', status: 'no-text' })], null)).toEqual({
-      label: 'Build from 2 new sources',
+      label: 'Transmute 2 new sources',
       enabled: true,
     });
     expect(buildLabel([source({}), source({ built: true })], null).label).toBe(
-      'Build from 1 new source',
+      'Transmute 1 new source',
     );
   });
 
@@ -75,11 +75,11 @@ describe('the Build button', () => {
     expect(buildLabel([source({ built: true })], null).enabled).toBe(false);
     expect(buildLabel([source({ status: 'reading' })], null).enabled).toBe(false);
     expect(buildLabel([source({})], { id: 'b', status: 'running', done: 1, total: 3 })).toEqual({
-      label: 'Building, 1 of 3…',
+      label: 'Transmuting, 1 of 3…',
       enabled: false,
     });
     expect(buildLabel([source({})], { id: 'b', status: 'queued', done: 0, total: 0 }).label).toBe(
-      'Building…',
+      'Transmuting…',
     );
   });
 });

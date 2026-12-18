@@ -38,7 +38,7 @@ export function LoreBuilds({
   if (builds.length === 0 && sources.length === 0)
     return (
       <Text color="gray" align="center" as="p">
-        Nothing here yet. Each build you run is listed here.
+        Nothing here yet. Each transmutation you run is listed here.
       </Text>
     );
   return (
@@ -116,10 +116,14 @@ function BuildRow({
           <Text size="1" color="gray" as="p">
             {active
               ? 'Cancelling stops it and drops what it has found.'
-              : 'Deleting this build removes the suggestions still waiting from it. Its files go back to the Build screen.'}
+              : 'Deleting this transmutation removes the suggestions still waiting from it. Its files go back to the Transmute screen.'}
           </Text>
           <Button variant="soft" color="red" onClick={remove.press}>
-            {remove.armed ? 'Press again to confirm' : active ? 'Cancel build' : 'Delete build'}
+            {remove.armed
+              ? 'Press again to confirm'
+              : active
+                ? 'Cancel transmutation'
+                : 'Delete transmutation'}
           </Button>
           {error && (
             <Text size="2" color="red" role="alert">
@@ -158,7 +162,7 @@ function FileRow({
     <li className="lore-archived">
       <div className="lore-source-title">{source.title}</div>
       <Text size="1" color="gray" as="div">
-        {archived ? archiveNote(source.deletesAt) : 'On the Build screen'}
+        {archived ? archiveNote(source.deletesAt) : 'On the Transmute screen'}
       </Text>
       {archived && (
         <Flex gap="2" wrap="wrap" mt="2">

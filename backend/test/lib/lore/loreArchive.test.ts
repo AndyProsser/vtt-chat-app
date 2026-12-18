@@ -79,7 +79,7 @@ function setup(options: { archiveDays?: number } = {}) {
 }
 
 describe('archiving a source', () => {
-  it('moves a built source off the Build screen once nothing is waiting on it', async () => {
+  it('moves a built source off the Transmute screen once nothing is waiting on it', async () => {
     const t = setup();
     await t.lore.putSource(t.source('s1'));
     await t.finishedBuild();
@@ -111,7 +111,7 @@ describe('archiving a source', () => {
     expect((await busy.service.overview(busy.user, 'c1')).sources).toHaveLength(1);
   });
 
-  it('restores a source to the Build screen, to be built again rather than archived straight back', async () => {
+  it('restores a source to the Transmute screen, to be built again rather than archived straight back', async () => {
     const t = setup();
     await t.lore.putSource(t.source('s1', { archivedAt: 5 }));
     await t.service.restore(t.user, 'c1', 's1');

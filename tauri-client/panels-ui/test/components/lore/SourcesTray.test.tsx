@@ -128,37 +128,37 @@ describe('the Lore Import sources tray', () => {
 
   it('offers Build for a source no build has read', async () => {
     await draw();
-    expect(button('Build')?.disabled).toBe(false);
-    await click('Build');
+    expect(button('Transmute')?.disabled).toBe(false);
+    await click('Transmute');
     expect(api).toEqual([{ call: 'POST lore/build', body: undefined }]);
   });
   it('disables Build when everything is read and nothing waits', async () => {
     env.overview = overview({ sources: [source({ built: true })] });
     await draw();
-    expect(button('Build')?.disabled).toBe(true);
+    expect(button('Transmute')?.disabled).toBe(true);
   });
-  it('offers Build again while a suggestion waits', async () => {
+  it('offers Transmute again while a suggestion waits', async () => {
     env.overview = overview({ sources: [source({ built: true })], waiting: 1 });
     await draw();
-    expect(button('Build')?.disabled).toBe(false);
+    expect(button('Transmute')?.disabled).toBe(false);
   });
   it('shows progress and no Build button while a build runs', async () => {
     env.overview = overview({ build: { id: 'b', status: 'running', done: 3, total: 8 } });
     await draw();
     expect(host.textContent).toContain('Reading 3 of 8');
-    expect(button('Build')).toBeUndefined();
+    expect(button('Transmute')).toBeUndefined();
   });
   it('says a queued build is waiting its turn', async () => {
     env.overview = overview({ build: { id: 'b', status: 'queued', done: 0, total: 0 } });
     await draw();
     expect(host.textContent).toContain('Waiting to start');
-    expect(button('Build')).toBeUndefined();
+    expect(button('Transmute')).toBeUndefined();
   });
-  it('says when the last build failed, and lets it be tried again', async () => {
+  it('says when the last transmutation failed, and lets it be tried again', async () => {
     env.overview = overview({ build: { id: 'b', status: 'failed', done: 1, total: 8 } });
     await draw();
-    expect(host.textContent).toContain('The last build did not finish');
-    expect(button('Build')?.disabled).toBe(false);
+    expect(host.textContent).toContain('The last transmutation did not finish');
+    expect(button('Transmute')?.disabled).toBe(false);
   });
 
   it('posts a paste as title and text', async () => {
@@ -207,9 +207,9 @@ describe('the Lore Import sources tray', () => {
           .click();
       });
 
-    it('has no Builds button until there is a build or an archived file', async () => {
+    it('has no Transmutations button until there is a build or an archived file', async () => {
       await draw();
-      expect(button('Builds and archive')).toBeUndefined();
+      expect(button('Transmutations and archive')).toBeUndefined();
     });
 
     it('lists each build with how many suggestions are left to review', async () => {
@@ -218,17 +218,17 @@ describe('the Lore Import sources tray', () => {
         sources: [],
       };
       await draw();
-      await click('Builds and archive');
+      await click('Transmutations and archive');
       expect(document.body.textContent).toContain('3 to review');
       expect(document.body.textContent).toContain('Reviewed');
     });
 
-    it('deletes a build on the second press, which takes its files back to the Build screen', async () => {
+    it('deletes a build on the second press, which takes its files back to the Transmute screen', async () => {
       env.archive = { builds: [entry('b1', 2, [file('a1', 'markdown')])], sources: [] };
       await draw();
-      await click('Builds and archive');
+      await click('Transmutations and archive');
       await press('1 file');
-      await press('Delete build');
+      await press('Delete transmutation');
       expect(api).toEqual([]);
       await press('Sure?');
       expect(api).toEqual([{ call: 'DELETE lore/builds/b1', body: undefined }]);
@@ -237,9 +237,9 @@ describe('the Lore Import sources tray', () => {
     it('offers to cancel a running build', async () => {
       env.archive = { builds: [entry('b1', 0, [], 'running')], sources: [] };
       await draw();
-      await click('Builds and archive');
+      await click('Transmutations and archive');
       await press('0 files');
-      expect(document.body.textContent).toContain('Cancel build');
+      expect(document.body.textContent).toContain('Cancel transmutation');
     });
 
     it('restores a file and moves only a picture or PDF to Notes', async () => {
@@ -248,7 +248,7 @@ describe('the Lore Import sources tray', () => {
         sources: [],
       };
       await draw();
-      await click('Builds and archive');
+      await click('Transmutations and archive');
       await press('2 files');
       expect(
         [...document.body.querySelectorAll('button')].filter(

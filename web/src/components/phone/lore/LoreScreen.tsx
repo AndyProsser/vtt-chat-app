@@ -149,7 +149,7 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
 
   if (archiveOpen)
     return (
-      <SubScreen title="Builds" onBack={() => setArchiveOpen(false)}>
+      <SubScreen title="Transmutations" onBack={() => setArchiveOpen(false)}>
         <LoreBuilds campaignId={campaignId} archive={archive} onChanged={() => void load()} />
       </SubScreen>
     );
@@ -179,7 +179,7 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
         size="3"
         variant="soft"
         color="gray"
-        aria-label="Builds and archive"
+        aria-label="Transmutations and archive"
         onClick={() => setArchiveOpen(true)}
       >
         <Icon name="archive" size={22} />
@@ -294,7 +294,7 @@ export function LoreScreen({ campaignId, onBack }: { campaignId: string; onBack:
         <Flex direction="column" gap="2" className="lore-bottom">
           {data?.build?.status === 'failed' && (
             <Text size="2" color="red" align="center">
-              The last build didn't finish. Try it again.
+              The last transmutation didn't finish. Try it again.
             </Text>
           )}
           <Button size="3" disabled={!action.enabled} onClick={() => void build()}>

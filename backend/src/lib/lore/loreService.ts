@@ -361,18 +361,18 @@ export class LoreService {
   async startBuild(user: User, campaignId: string): Promise<LoreBuild> {
     await this.requireDm(user, campaignId);
     const { enqueue, lore } = this.deps;
-    if (!enqueue) throw new DomainError('conflict', 'this server cannot run a build');
+    if (!enqueue) throw new DomainError('conflict', 'this server cannot run a transmutation');
     return this.locked(campaignId, async () => {
       const latest = await lore.latestBuild(campaignId);
       if (latest?.status === 'queued' || latest?.status === 'running')
-        throw new DomainError('conflict', 'a build is already running');
+        throw new DomainError('conflict', 'a transmutation is already running');
       const [sources, waiting] = await Promise.all([
         lore.listSources(campaignId),
         lore.listItems(campaignId, 'waiting'),
       ]);
       const behind = new Set(waiting.flatMap((i) => i.sourceIds));
       if (!sources.some((s) => buildable(s) && (!view(s).built || behind.has(s.id))))
-        throw new DomainError('conflict', 'there is nothing new to build from');
+        throw new DomainError('conflict', 'there is nothing new to transmute from');
       const build: LoreBuild = { id: this.newId(), status: 'queued', done: 0, total: 0 };
       await lore.putBuild(campaignId, build, this.now());
       try {

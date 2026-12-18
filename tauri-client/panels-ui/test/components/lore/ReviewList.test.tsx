@@ -150,7 +150,7 @@ describe('the Lore Import review', () => {
     env.items = [notes('a', { outOfDate: true }), notes('d', { outOfDate: true })];
     await open();
     expect(buttons('Accept')).toHaveLength(0);
-    await click('Build again');
+    await click('Transmute again');
     expect(rebuilt).toBe(1);
     expect(api).toEqual([]);
   });

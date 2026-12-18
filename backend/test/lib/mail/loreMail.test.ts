@@ -30,6 +30,6 @@ describe('the Lore Import email', () => {
   it('says when a build could not finish', () => {
     const mail = renderLoreReadyMail({ campaignName: 'T', status: 'failed', waiting: 0 }, url);
     expect(mail.subject).toBe('Lore Import could not finish');
-    expect(mail.text).toMatch(/Build again/);
+    expect(mail.text).toMatch(/Transmute again/);
   });
 });

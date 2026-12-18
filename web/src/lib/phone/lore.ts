@@ -152,7 +152,7 @@ export function sourceState(s: LoreSource): {
     return { label: s.kind === 'audio' ? 'Transcribing' : 'Reading', color: 'amber' };
   if (s.status === 'failed') return { label: "Couldn't be read", color: 'red' };
   if (!buildable(s)) return { label: 'No text found', color: 'gray' };
-  return s.built ? { label: 'Built', color: 'green' } : { label: 'New', color: 'violet' };
+  return s.built ? { label: 'Transmuted', color: 'green' } : { label: 'New', color: 'violet' };
 }
 
 export function buildLabel(
@@ -161,10 +161,10 @@ export function buildLabel(
 ): { label: string; enabled: boolean } {
   if (build?.status === 'queued' || build?.status === 'running')
     return {
-      label: build.total > 0 ? `Building, ${build.done} of ${build.total}…` : 'Building…',
+      label: build.total > 0 ? `Transmuting, ${build.done} of ${build.total}…` : 'Transmuting…',
       enabled: false,
     };
   const fresh = sources.filter((s) => buildable(s) && !s.built).length;
-  if (fresh === 0) return { label: 'Nothing new to build', enabled: false };
-  return { label: `Build from ${fresh} new source${fresh === 1 ? '' : 's'}`, enabled: true };
+  if (fresh === 0) return { label: 'Nothing new to transmute', enabled: false };
+  return { label: `Transmute ${fresh} new source${fresh === 1 ? '' : 's'}`, enabled: true };
 }
