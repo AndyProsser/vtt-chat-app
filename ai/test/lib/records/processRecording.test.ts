@@ -1960,3 +1960,18 @@ describe('who the session tale may mention (0.9.3)', () => {
     for (const prompt of prompts) expect(prompt).not.toContain('Vex');
   });
 });
+
+describe('the portrait look at play', () => {
+  it('is queued after the tales, and a failing queue does not fail the job', async () => {
+    const queued: string[] = [];
+    await handler({
+      enqueuePortraitPlay: async (id) => {
+        queued.push(id);
+        expect((await records.getRecording(id))?.status).toBe('processed');
+        throw new Error('queue gone');
+      },
+    }).run(job());
+    expect(queued).toEqual([REC]);
+    expect(records.notified).toEqual([REC]);
+  });
+});

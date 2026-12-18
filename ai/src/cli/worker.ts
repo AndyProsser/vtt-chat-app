@@ -73,6 +73,10 @@ import {
   scheduleRetentionPurges,
 } from '../lib/records/purgeRecording.js';
 import { createTitleTaleHandler, TITLE_TALE_JOB } from '../lib/records/titleJob.js';
+import { PORTRAIT_PLAY_JOB, PORTRAIT_READ_JOB } from '../lib/portrait/jobs.js';
+import { createPortraitPlayHandler } from '../lib/portrait/playJob.js';
+import { PostgresPortraitStore } from '../lib/portrait/postgresStore.js';
+import { createPortraitReadHandler } from '../lib/portrait/readJob.js';
 import { createQuietGate } from '../lib/records/quietGate.js';
 import { createLoreBuildHandler, LORE_BUILD_JOB } from '../lib/lore/buildJob.js';
 import { PostgresLoreBuildStore } from '../lib/lore/postgresStore.js';
@@ -246,6 +250,8 @@ async function main(): Promise<void> {
   const records = new PostgresRecordsStore(pool);
   const handler = createProcessRecordingHandler({
     records,
+    enqueuePortraitPlay: async (recordingId) =>
+      void (await queue.enqueue({ kind: PORTRAIT_PLAY_JOB, recordingId }, Date.now())),
     // So a job can say which local model it used (jobs list, status).
     localModelNames: { llm: ollamaModel, ...(twoModels ? { story: storyModel } : {}) },
     // Local AI waits while a table records, when ai.pause-while-recording is on.
@@ -351,6 +357,15 @@ async function main(): Promise<void> {
     env: process.env,
     log,
   });
+  // Character portraits (0.9.3): the sheet's writing and what was done at the table, both read by the scribe.
+  const portraitDeps = {
+    records,
+    portraits: new PostgresPortraitStore(pool),
+    localGenerate: holdForModel(ollamaGenerate(ollamaModel, SCRIBE_SAMPLING), modelKeeper, hold),
+    gate: createQuietGate({ records, log }),
+    env: process.env,
+    log,
+  };
   // Lore Import (0.9.1): the scribe sorts the DM's own material, with the same providers as a session's notes.
   const loreBuild = createLoreBuildHandler({
     store: new PostgresLoreBuildStore(pool),
@@ -417,6 +432,8 @@ async function main(): Promise<void> {
     handlers: {
       [PROCESS_RECORDING_JOB]: thenIndex(handler),
       [TITLE_TALE_JOB]: thenIndex(titleTale),
+      [PORTRAIT_READ_JOB]: createPortraitReadHandler(portraitDeps),
+      [PORTRAIT_PLAY_JOB]: createPortraitPlayHandler(portraitDeps),
       [INDEX_PASSAGES_JOB]: indexPassages,
       [INDEX_FILES_JOB]: indexPassages,
       [INDEX_TALES_JOB]: indexPassages,

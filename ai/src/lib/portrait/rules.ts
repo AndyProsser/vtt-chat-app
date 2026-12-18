@@ -93,6 +93,8 @@ const bare = (s: string): string =>
     .map((w) => w.toLowerCase())
     .join(' ');
 
+export const sameLine = (a: string, b: string): boolean => bare(a) === bare(b);
+
 /** The suggestions not already among the lines (shown, hidden or removed), each once. */
 export function freshSuggestions(
   suggested: readonly string[],

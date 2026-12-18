@@ -106,6 +106,8 @@ export interface ProcessRecordingDeps {
   rungs?: { scribe: Rung[]; story: Rung[] };
   /** The local models' names (the worker's `OLLAMA_MODEL` and `OLLAMA_STORY_MODEL`), so a job can say which it used. */
   localModelNames?: LocalModelNames;
+  /** Asks for a look at what each character did, once the tales are written (character portraits). */
+  enqueuePortraitPlay?: (recordingId: string) => Promise<void>;
   /** Overridable for tests that inject `fetch`. */
   buildProviders?: typeof buildJobProviders;
 }
@@ -903,6 +905,10 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
     }
 
     await deps.records.setRecordingStatus(recording.id, 'processed');
+    // A portrait is never a reason to fail, or run again, a job whose tales are written.
+    await deps.enqueuePortraitPlay?.(recording.id).catch((error: unknown) => {
+      log(`${recording.id}: the look at what the characters did was not queued: ${String(error)}`);
+    });
     // Tell the table. A failure here must not fail (and so re-run) a job that has just succeeded.
     await deps.records.notifySummaryReady(recording.id, now()).catch((error: unknown) => {
       log(`${recording.id}: could not store the "summary ready" notification: ${String(error)}`);
