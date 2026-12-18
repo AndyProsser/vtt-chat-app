@@ -35,7 +35,7 @@ interface Resource {
   slot: boolean;
 }
 
-function resources(s: CharacterState): Resource[] {
+function listed(s: CharacterState): Resource[] {
   return [
     ...s.limited.map((l) => ({
       key: `limited:${l.name}`,
@@ -49,6 +49,25 @@ function resources(s: CharacterState): Resource[] {
       return { key: `slot:${l.level}`, label, used: l.used, max: l.max, slot: true };
     }),
   ];
+}
+
+/** Two things with one name (a pair of wands) cannot be told apart between readings, so they are counted together. */
+function resources(s: CharacterState): Resource[] {
+  const byKey = new Map<string, Resource>();
+  for (const r of listed(s)) {
+    const seen = byKey.get(r.key);
+    byKey.set(
+      r.key,
+      seen
+        ? {
+            ...seen,
+            used: seen.used + r.used,
+            max: seen.max === null || r.max === null ? null : seen.max + r.max,
+          }
+        : r,
+    );
+  }
+  return [...byKey.values()];
 }
 
 const isEmpty = (r: Resource): boolean => r.max !== null && r.used >= r.max;

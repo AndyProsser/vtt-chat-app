@@ -1922,7 +1922,8 @@ describe('character state in the tales (0.9.3)', () => {
   it('gives a character\u2019s own tale only that character', async () => {
     records.stateHistories.get(REC)!.push({
       characterId: 'c2',
-      userId: 'someone-else',
+      // spoke this session, so the session tale may tell of them
+      userId: 'alice',
       name: 'Vex',
       start: state(48, 0),
       end: state(20, 0),
@@ -1931,5 +1932,31 @@ describe('character state in the tales (0.9.3)', () => {
     const own = prompts.filter((p) => p.startsWith('You are the bard') && p.includes('Thrain'));
     expect(own.filter((p) => p.includes('Vex'))).toHaveLength(1); // the session's tale
     expect(own).toHaveLength(2);
+  });
+});
+
+describe('who the session tale may mention (0.9.3)', () => {
+  it('gives no hint or appearance for a player who was not there', async () => {
+    records.players.set('camp-1', ['bob', 'away']);
+    records.stateHistories.set(REC, [
+      {
+        characterId: 'c2',
+        userId: 'away',
+        name: 'Vex',
+        end: {
+          level: 5,
+          hp: { current: 20, max: 48, temp: 0 },
+          conditions: [],
+          deathSaves: { successes: 0, failures: 0, stable: false },
+          limited: [],
+          slots: [],
+          hitDiceUsed: 0,
+          inspiration: false,
+          appearance: { eyes: 'Violet' },
+        },
+      },
+    ]);
+    await handler().run(job());
+    for (const prompt of prompts) expect(prompt).not.toContain('Vex');
   });
 });

@@ -13,6 +13,7 @@ import { DEFAULT_AI_SETTINGS, DM_DELETE_MAX_MINUTES } from '@vtt-chat-app/shared
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../../../src/lib/app.js';
+import { withState } from '../../../src/lib/http/summaryAddenda.js';
 import type { BackendConfig } from '../../../src/lib/config.js';
 import { MemoryRecallStore } from '../../../src/lib/recall/recallStore.js';
 import { CampaignSearch } from '../../../src/lib/search/campaignSearch.js';
@@ -863,10 +864,10 @@ describe('where the party ended up (0.9.3)', () => {
   };
   const SECTION = '\n\n## Where the party ended up\n- Thrain: 4/48 HP';
 
-  it('the DM reads exact state on the notes and the brief', async () => {
+  it('the DM reads exact state once, on the brief, which shares a tab with the notes', async () => {
     const read = await texts(await hurt(), dm);
-    expect(read.notes).toBe(`## Events\n- a fight${SECTION}`);
     expect(read['dm-only']).toContain(SECTION);
+    expect(read.notes).toBe('## Events\n- a fight');
     expect(read.session).not.toContain('4/48');
   });
 
@@ -876,10 +877,18 @@ describe('where the party ended up (0.9.3)', () => {
     expect(JSON.stringify(read)).not.toMatch(/4\/48|Where the party ended up/);
   });
 
+  it('puts it on the notes when there is no brief', async () => {
+    const id = await hurt();
+    const notes = (await records.getSummary(id, 'notes', ''))!;
+    expect(withState([notes], await records.characterStates(id))[0]!.text).toBe(
+      `## Events\n- a fight${SECTION}`,
+    );
+  });
+
   it('the stored summary is unchanged', async () => {
     const id = await hurt();
     await texts(id, dm);
-    const stored = await records.getSummary(id, 'notes', '');
-    expect(stored?.text).toBe('## Events\n- a fight');
+    const stored = await records.getSummary(id, 'dm-only', '');
+    expect(stored?.text).not.toContain('4/48');
   });
 });

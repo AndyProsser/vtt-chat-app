@@ -178,3 +178,24 @@ describe('storyStateLine', () => {
     }
   });
 });
+
+describe('two things with one name', () => {
+  const wands = (first: number, second: number) =>
+    state({
+      limited: [
+        { name: 'Wand', used: first, max: 7 },
+        { name: 'Wand', used: second, max: 7 },
+      ],
+    });
+
+  it('invents no spending when neither changed', () => {
+    const same = wands(7, 0);
+    expect(exactStateLines(thrain({ start: same, end: same }))).toEqual([]);
+  });
+
+  it('counts what was spent from either', () => {
+    expect(exactStateLines(thrain({ start: wands(7, 0), end: wands(7, 3) }))).toEqual([
+      'Thrain: used 10/14 Wand',
+    ]);
+  });
+});

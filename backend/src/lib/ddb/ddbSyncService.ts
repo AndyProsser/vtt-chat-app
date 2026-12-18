@@ -181,7 +181,10 @@ export class DdbSyncService {
             state,
             takenAt,
           });
-        await this.apply(character, outcome.character);
+        // The read takes seconds: build on the character as it is now, and leave one unlinked or relinked alone.
+        const current = await store.getCharacter(character.id);
+        if (current?.sourceUrl === character.sourceUrl)
+          await this.apply(current, outcome.character);
         return state !== null;
       }),
     );

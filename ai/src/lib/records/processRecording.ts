@@ -775,9 +775,12 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
 
     // How each linked character came out of it: read once, from the snapshots, so a retry words the same thing.
     const histories = await deps.records.characterStates(recording.id);
-    /** The session's tale tells of everyone; a character's own tale of that character; nothing else is told. */
+    // A sheet is read whether or not its player came. Someone who said nothing this session is not offered to a tale,
+    // or the tale (and its fact check, which is shown the hint) would put them in a session they missed.
+    const spoke = new Set(utterances.map((u) => u.speaker.id));
+    /** The session's tale tells of everyone there; a character's own tale of that character; nothing else is told. */
     const hintsFor = (kind: SummaryKind, subject: string) => {
-      if (kind === 'session') return stateHints(histories);
+      if (kind === 'session') return stateHints(histories.filter((h) => spoke.has(h.userId)));
       if (kind !== 'character') return {};
       const named = histories.filter((h) => h.name === subject);
       if (named.length) return stateHints(named);

@@ -121,3 +121,9 @@ A second sheet, 150276899 (Sorcerer 5 with magic items and feat spells), for spe
 ## Left to the builder
 
 Table and migration shape, HP band thresholds, the exact phrases, and how the notes view composes the state on.
+
+## Changed while building (2026-12-18)
+
+- The DM's exact lines are joined onto the brief only (the notes when there is no brief): both show in one Notes tab,
+  so appending to each showed the section twice.
+- The session tale is offered only the characters whose player spoke or typed; the DM still sees every linked one.

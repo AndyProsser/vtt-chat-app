@@ -65,6 +65,7 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
   /** Sheets by character id, for tests with more than one; an Error is thrown. */
   const byId = new Map<string, FetchOutcome | Error>();
   const changed: string[] = [];
+  const hooks: { onFetch?: () => Promise<void> } = {};
   const service = new DdbSyncService({
     store,
     campaigns,
@@ -74,6 +75,7 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
     now: () => clock,
     onChanged: (id) => changed.push(id),
     fetchSheet: async (id) => {
+      await hooks.onFetch?.();
       const found = byId.get(id) ?? sheet;
       if (found instanceof Error) throw found;
       return found;
@@ -89,6 +91,9 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
     stored,
     changed,
     byId,
+    set onFetch(run: () => Promise<void>) {
+      hooks.onFetch = run;
+    },
     setSheet: (s: FetchOutcome) => (sheet = s),
     tick: (ms: number) => (clock += ms),
   };
@@ -413,5 +418,18 @@ describe('DdbSyncService.snapshot', () => {
     t.byId.set('1', new Error('boom'));
     expect(await t.service.snapshot(t.campaign.id, 'rec', 'end')).toBe(1);
     expect(kept(t)).toEqual([[b, 'end', state.hp]]);
+  });
+
+  it('does not undo an unlink made while the sheet was being read', async () => {
+    const t = await setup();
+    t.setSheet(read());
+    const a = await player(t, 1);
+    t.onFetch = async () => {
+      const now = (await t.store.getCharacter(a))!;
+      await t.store.putCharacter({ ...now, sourceUrl: null });
+    };
+    await t.service.snapshot(t.campaign.id, 'rec', 'start');
+    expect((await t.store.getCharacter(a))?.sourceUrl).toBeNull();
+    expect((await t.store.getCharacter(a))?.name).not.toBe('Thrain');
   });
 });
