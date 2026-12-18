@@ -47,11 +47,40 @@ describe('the connection log', () => {
 
   it('always keeps a bad sample, so a bad stretch is not thinned out', async () => {
     log.sample(c, u, good);
-    clock += 1_000;
+    clock += 3_000;
     log.sample(c, u, { rttMs: 500, jitterMs: 5, packetLossPct: 0 });
-    clock += 1_000;
+    clock += 3_000;
     log.sample(c, u, { rttMs: 40, jitterMs: 5, packetLossPct: 9 });
     expect(await rows()).toHaveLength(3);
+  });
+
+  it('keeps a stream of bad samples to one every 2 seconds, and a flipping client to one event a second', async () => {
+    const bad = { rttMs: 900, jitterMs: 5, packetLossPct: 0 };
+    for (let i = 0; i < 100; i++) {
+      log.sample(c, u, bad);
+      log.event(c, u, i % 2 ? 'voice-in' : 'voice-out');
+      clock += 10;
+    }
+    const kept = await rows();
+    expect(kept.filter((r) => r.kind === 'sample')).toHaveLength(1);
+    expect(kept.filter((r) => r.kind !== 'sample').length).toBeLessThanOrEqual(2);
+  });
+
+  it('drops rows rather than hold more than 200 waiting for a slow database', async () => {
+    let released!: () => void;
+    const gate = new Promise<void>((r) => (released = r));
+    let written = 0;
+    const slow = new ConnectionLog({
+      store: { ...store, add: async () => (await gate, void written++) } as never,
+      now: () => clock,
+    });
+    for (let i = 0; i < 500; i++) {
+      clock += SAMPLE_EVERY_MS;
+      slow.sample(randomUUID(), randomUUID(), good);
+    }
+    released();
+    await flush();
+    expect(written).toBe(200);
   });
 
   it('writes an event once, not again until something else happens', async () => {
@@ -59,7 +88,9 @@ describe('the connection log', () => {
     log.event(c, u, 'online');
     log.event(c, u, 'voice-in');
     log.event(c, u, 'voice-in');
+    clock += 2_000;
     log.event(c, u, 'offline');
+    clock += 2_000;
     log.event(c, u, 'online');
     expect((await rows()).map((r) => r.kind)).toEqual(['online', 'voice-in', 'offline', 'online']);
   });
