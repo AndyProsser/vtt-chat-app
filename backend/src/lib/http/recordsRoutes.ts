@@ -26,6 +26,7 @@ import type { Store } from '../store/store.js';
 import { ChapterCache } from './chapterCache.js';
 import { historyHit } from './historyHits.js';
 import { authOf, requireAuth } from './middleware.js';
+import { withState } from './summaryAddenda.js';
 
 export interface RecordsRouteDeps {
   accounts: AccountService;
@@ -290,7 +291,10 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
             })),
           }
         : {}),
-      summaries: visible(summaries, isDm).map((s) => {
+      summaries: (isDm
+        ? withState(visible(summaries, isDm), await records.characterStates(recording.id))
+        : visible(summaries, isDm)
+      ).map((s) => {
         const t = s.kind === 'chapter' ? title.get(s.subject) : undefined;
         return { ...summaryView(s), ...(t ? { title: t } : {}) };
       }),

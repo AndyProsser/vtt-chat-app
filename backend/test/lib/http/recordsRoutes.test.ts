@@ -798,3 +798,88 @@ describe('search on the shared index', () => {
     expect((await search(dm.token, 'd')).status).toBe(400);
   });
 });
+
+describe('where the party ended up (0.9.3)', () => {
+  const state = (current: number) => ({
+    level: 5,
+    hp: { current, max: 48, temp: 0 },
+    conditions: [],
+    deathSaves: { successes: 0, failures: 0, stable: false },
+    limited: [],
+    slots: [],
+    hitDiceUsed: 0,
+    inspiration: false,
+    appearance: {},
+  });
+
+  /** A session with the scribe's notes, after which Thrain was on 4 of 48 hit points. */
+  async function hurt() {
+    const id = await seed();
+    await records.putSummary({
+      recordingId: id,
+      kind: 'notes',
+      subject: '',
+      visibility: 'dm',
+      text: '## Events\n- a fight',
+      modelCalls: 1,
+      createdAt: 9,
+    });
+    if (records instanceof MemoryRecordsStore) {
+      records.stateHistories.set(id, [
+        { characterId: 'c1', userId: player.id, name: 'Thrain', end: state(4) },
+      ]);
+    } else {
+      const characterId = backend.newId();
+      await backend.store.putCharacter({
+        id: characterId,
+        userId: player.id,
+        campaignId: campaign,
+        name: 'Thrain',
+        className: null,
+        race: null,
+        level: null,
+        avatarUrl: null,
+        sourceUrl: null,
+        syncedAt: null,
+        sourceAvatar: null,
+        sheet: null,
+      });
+      await backend.store.putCharacterSnapshot({
+        recordingId: id,
+        characterId,
+        phase: 'end',
+        state: state(4),
+        takenAt: 9,
+      });
+    }
+    return id;
+  }
+
+  const texts = async (id: string, who: Person) => {
+    const { body } = await call('GET', `/api/campaigns/${campaign}/recordings/${id}`, who.token);
+    return Object.fromEntries(
+      (body.summaries as { kind: string; text: string }[]).map((s) => [s.kind, s.text]),
+    );
+  };
+  const SECTION = '\n\n## Where the party ended up\n- Thrain: 4/48 HP';
+
+  it('the DM reads exact state on the notes and the brief', async () => {
+    const read = await texts(await hurt(), dm);
+    expect(read.notes).toBe(`## Events\n- a fight${SECTION}`);
+    expect(read['dm-only']).toContain(SECTION);
+    expect(read.session).not.toContain('4/48');
+  });
+
+  it('a player sees neither the lines nor any number', async () => {
+    const read = await texts(await hurt(), player);
+    expect(Object.keys(read)).toEqual(['session']);
+    expect(JSON.stringify(read)).not.toMatch(/4\/48|Where the party ended up/);
+  });
+
+  it('the stored summary is unchanged', async () => {
+    const id = await hurt();
+    await texts(id, dm);
+    const stored = await records.getSummary(id, 'notes', '');
+    expect(stored?.text).toBe('## Events\n- a fight');
+  });
+});
