@@ -228,6 +228,7 @@ pub fn run() {
             account_commands::portrait_get,
             account_commands::portrait_line_add,
             account_commands::portrait_line_edit,
+            account_commands::portrait_line_accept,
             account_commands::portrait_line_remove,
             account_commands::account_set_avatar,
             account_commands::avatar_upload,

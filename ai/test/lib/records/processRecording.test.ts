@@ -2002,6 +2002,7 @@ describe('portraits in the tales (0.9.3)', () => {
       await portraits.putStory(id, { backstory: SECRET }, 'h');
       await portraits.markRead(id, 'h', [`hook: ${SECRET}`], false);
       await portraits.replaceSheetLines(id, [`${name} first habit`, `${name} second habit`]);
+      for (const l of await portraits.lines(id)) await portraits.approveLine(l.id);
     }
     for (const [at, event] of [
       [0, 'started'],
@@ -2066,6 +2067,16 @@ describe('portraits in the tales (0.9.3)', () => {
     await handler({ portraits }).run(job());
     for (const p of bard().filter((p) => !p.includes('title of the session')))
       expect(habits(p).filter((h) => h.startsWith('BOB') || h.startsWith('CAT'))).toEqual([]);
+  });
+
+  it('tells the bard nothing from a sheet that nobody has accepted', async () => {
+    for (const id of ['c-a', 'c-b', 'c-c']) {
+      for (const l of await portraits.lines(id)) await portraits.removeLine(l.id);
+      await portraits.replaceSheetLines(id, [`${id} waiting habit`]);
+    }
+    await handler({ portraits }).run(job());
+    expect(bard().length).toBeGreaterThan(0);
+    for (const p of prompts) expect(p).not.toContain('waiting habit');
   });
 
   it('writes the tales when the portraits cannot be read', async () => {

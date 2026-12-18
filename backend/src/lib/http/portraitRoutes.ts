@@ -49,7 +49,14 @@ export function portraitRoutes(deps: PortraitRouteDeps): Router {
 
   async function view(characterId: string, isDm: boolean) {
     const lines = visibleLines(await portraits.lines(characterId)).map(
-      ({ id, text, source, edited }) => ({ id, text, source, edited }),
+      // Only a sheet line still waiting is unaccepted.
+      ({ id, text, source, edited, approved }) => ({
+        id,
+        text,
+        source,
+        edited,
+        approved: approved || edited || source !== 'sheet',
+      }),
     );
     if (!isDm) return { lines };
     return { lines, hooks: (await portraits.getStory(characterId))?.hooks ?? [] };
@@ -96,6 +103,13 @@ export function portraitRoutes(deps: PortraitRouteDeps): Router {
     const text = textOf(req.body);
     const line = await shownLine(characterId, String(req.params.lineId));
     await portraits.editLine(line.id, text);
+    res.json(await view(characterId, isDm));
+  });
+
+  router.post('/lines/:lineId/accept', async (req, res) => {
+    const { characterId, isDm } = await open(req.params, authOf(res).user.id);
+    const line = await shownLine(characterId, String(req.params.lineId));
+    await portraits.approveLine(line.id);
     res.json(await view(characterId, isDm));
   });
 

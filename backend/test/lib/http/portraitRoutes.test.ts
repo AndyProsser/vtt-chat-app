@@ -172,6 +172,25 @@ describe('whose portraits there are', () => {
   });
 });
 
+describe('accepting a line read from the sheet', () => {
+  it('lets the owner or the DM accept it, and nobody else', async () => {
+    const waiting = (await call('GET', path, owner)).body.lines[0];
+    expect(waiting).toMatchObject({ text: 'Sleeps lightly', approved: false });
+    const url = `${path}/lines/${waiting.id}/accept`;
+    expect((await call('POST', url, other)).status).toBe(404);
+    expect((await call('POST', url, undefined)).status).toBe(401);
+    for (const who of [owner, dm]) {
+      const accepted = await call('POST', url, who);
+      expect(accepted.body.lines[0]).toMatchObject({ approved: true });
+    }
+  });
+
+  it('counts a line a person typed as accepted', async () => {
+    const added = await call('POST', `${path}/lines`, owner, { text: 'Limps' });
+    expect(added.body.lines[0]).toMatchObject({ text: 'Limps', approved: true });
+  });
+});
+
 describe('hooks on the DM’s brief', () => {
   const summaries = ['session', 'dm-only', 'notes'].map((kind) => ({
     recordingId: 'r',

@@ -57,7 +57,7 @@ export function createPortraitReadHandler(deps: PortraitJobDeps): JobHandler {
             .filter(([k]) => k !== 'background')
             .map(([, v]) => v);
           const staying = (await deps.portraits.lines(s.characterId)).filter(
-            (l) => l.source !== 'sheet' || l.edited || l.removed,
+            (l) => l.source !== 'sheet' || l.approved || l.edited || l.removed,
           );
           const past = Object.entries(s.story)
             .filter(([k]) => PAST.includes(k))

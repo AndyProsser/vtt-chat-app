@@ -10,6 +10,8 @@ export interface PortraitLine {
   source: 'sheet' | 'play' | 'hand';
   edited: boolean;
   removed: boolean;
+  /** A person said the bard may use it. Only a line read from the sheet needs this. */
+  approved: boolean;
   /** In how many recordings a play trait has been seen. */
   sightings: number;
 }
@@ -25,12 +27,21 @@ const SPOTLIGHT = 2;
 const rank = (l: PortraitLine): number =>
   l.source === 'hand' ? 0 : l.edited ? 1 : l.source === 'sheet' ? 2 : 3;
 
-export function visibleLines(lines: readonly PortraitLine[]): PortraitLine[] {
+/** A line read from the sheet may retell the secret past in other words, so a person has to let it through. */
+const waiting = (l: PortraitLine): boolean => l.source === 'sheet' && !l.edited && !l.approved;
+
+/** The lines the bard is given. */
+export function bardLines(lines: readonly PortraitLine[]): PortraitLine[] {
   return lines
-    .filter((l) => !l.removed)
+    .filter((l) => !l.removed && !waiting(l))
     .filter((l) => l.source !== 'play' || l.edited || l.sightings >= PLAY_SIGHTINGS_NEEDED)
     .sort((a, b) => rank(a) - rank(b))
     .slice(0, PORTRAIT_MAX_LINES);
+}
+
+/** What the player and the DM see: the bard's lines, then those waiting to be accepted. */
+export function visibleLines(lines: readonly PortraitLine[]): PortraitLine[] {
+  return [...bardLines(lines), ...lines.filter((l) => !l.removed && waiting(l))];
 }
 
 /** Words that open sentences with a capital without naming anyone. */

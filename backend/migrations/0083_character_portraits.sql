@@ -21,6 +21,7 @@ CREATE TABLE portrait_lines (
     source       text NOT NULL CHECK (source IN ('sheet', 'play', 'hand')),
     edited       boolean NOT NULL DEFAULT false,
     removed      boolean NOT NULL DEFAULT false,
+    approved     boolean NOT NULL DEFAULT false,
     created_at   bigint NOT NULL,
     updated_at   bigint NOT NULL
 );

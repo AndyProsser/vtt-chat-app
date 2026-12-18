@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "acf766dc472c70e20096185455e44717d4215263dbaf6ea1fdb4202253912a25",
+  "hash": "a13b6f80291bb7a1add387d536a2f2748a5de57a0a8fa3bbd4548827f42e4098",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -211,6 +211,7 @@
       "http/portraitRoutes.ts GET /",
       "http/portraitRoutes.ts PATCH /lines/:lineId",
       "http/portraitRoutes.ts POST /lines",
+      "http/portraitRoutes.ts POST /lines/:lineId/accept",
       "http/recallRoutes.ts GET /",
       "http/recallRoutes.ts GET /passages/:passageId",
       "http/recallRoutes.ts POST /marks",

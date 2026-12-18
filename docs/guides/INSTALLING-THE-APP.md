@@ -237,7 +237,9 @@ it, and connect again.)
 ## Character portraits
 
 On a server from 0.9.3 with AI on, your character card (Settings, Characters) has a **Portrait**: a few lines on how
-the character behaves and looks, which the bard draws on. Change or remove any of them, or add your own. If your sheet is
+the character behaves and looks, which the bard draws on. Change or remove any of them, or add your own.
+A line read from your sheet is marked **Waiting to be accepted**: the bard does not use it until you or the DM accept
+it, so check it gives nothing away. If your sheet is
 linked, what you wrote under backstory, traits and appearance is read to suggest lines; other players never see that
 writing. The DM can see and edit every character's lines, and also gets **hooks** drawn from that writing (secrets,
 names and loose threads) on their brief, so write nothing there that your DM should not know.

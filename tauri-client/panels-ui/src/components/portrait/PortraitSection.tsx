@@ -3,7 +3,12 @@ import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { usePortrait } from '../../hooks/usePortrait.js';
-import { portraitLineAdd, portraitLineEdit, portraitLineRemove } from '../../lib/tauriBridge.js';
+import {
+  portraitLineAccept,
+  portraitLineAdd,
+  portraitLineEdit,
+  portraitLineRemove,
+} from '../../lib/tauriBridge.js';
 import { ToolButton } from '../ToolButton.js';
 
 const MAX_CHARS = 200;
@@ -28,7 +33,10 @@ export function PortraitSection({ characterId }: { characterId: string }) {
   return (
     <section className="vtt-sessions" aria-label="Portrait">
       <b>Portrait</b>
-      <span className="vtt-muted">The bard uses these lines. The player can read them.</span>
+      <span className="vtt-muted">
+        The bard uses these lines. The player can read them. A line read from the sheet waits until
+        the player or the DM accepts it.
+      </span>
       {view && !view.hooks && (
         <span className="vtt-muted">
           The DM also sees plot hooks drawn from your sheet’s writing.
@@ -63,7 +71,22 @@ export function PortraitSection({ characterId }: { characterId: string }) {
               </div>
             ) : (
               <div className="vtt-form-row" key={line.id}>
-                <span style={{ flex: 1 }}>{line.text}</span>
+                <span style={{ flex: 1 }}>
+                  {line.text}
+                  {!line.approved && (
+                    <span className="vtt-muted" style={{ display: 'block' }}>
+                      Waiting to be accepted
+                    </span>
+                  )}
+                </span>
+                {!line.approved && (
+                  <ToolButton
+                    label="Let the bard use this line"
+                    onClick={() => void change(() => portraitLineAccept(characterId, line.id))}
+                  >
+                    <Check size={14} />
+                  </ToolButton>
+                )}
                 <ToolButton
                   label="Edit this line"
                   onClick={() => setEditing({ id: line.id, text: line.text })}

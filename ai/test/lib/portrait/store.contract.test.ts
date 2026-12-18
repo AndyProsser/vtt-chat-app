@@ -58,6 +58,18 @@ afterAll(async () => db?.close());
 const texts = async () => (await store.lines(thrain)).map((l) => l.text);
 
 describe('PortraitStore', () => {
+  it('keeps an accepted sheet line when the sheet is read again', async () => {
+    await store.replaceSheetLines(thrain, ['taken', 'waiting']);
+    const [taken] = await store.lines(thrain);
+    expect(taken).toMatchObject({ text: 'taken', approved: false });
+    await store.approveLine(taken!.id);
+    await store.replaceSheetLines(thrain, ['new']);
+    expect((await store.lines(thrain)).map((l) => [l.text, l.approved])).toEqual([
+      ['taken', true],
+      ['new', false],
+    ]);
+  });
+
   it('knows the campaign’s characters', async () => {
     expect(await store.campaignCharacters(campaignId)).toMatchObject([
       { id: thrain, name: 'Thrain', race: 'Dwarf', className: 'Fighter' },

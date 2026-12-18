@@ -145,3 +145,6 @@ and the screen layout.
 - A line also goes when two telling words of one backstory sentence come back in it: a real model retold the past in
   other words. A secret wholly reworded still gets through.
 - A sheet with under 150 characters of writing is called thin without asking a model, which otherwise invents.
+- **Sheet lines wait to be accepted** (Andy, 2026-12-18), by the player or the DM: a real model retold secrets in words
+  no code check catches. This replaces "it just happens" for lines read from a sheet; lines from play and hand-written
+  lines need no approval.

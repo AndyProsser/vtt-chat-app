@@ -977,6 +977,24 @@ pub async fn portrait_line_edit(
     .await
 }
 
+/// Lets the bard use a line read from the sheet.
+#[tauri::command]
+pub async fn portrait_line_accept(
+    state: State<'_, AccountState>,
+    character_id: String,
+    line_id: String,
+) -> Result<Value, AccountError> {
+    portrait_call(
+        &state,
+        "POST",
+        &character_id,
+        Some(&line_id),
+        "/accept",
+        None,
+    )
+    .await
+}
+
 #[tauri::command]
 pub async fn portrait_line_remove(
     state: State<'_, AccountState>,

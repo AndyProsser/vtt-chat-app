@@ -4,6 +4,7 @@ import {
   freshSuggestions,
   leaks,
   pickSpotlight,
+  bardLines,
   visibleLines,
   type PortraitLine,
 } from '../../../src/lib/portrait/rules.js';
@@ -14,6 +15,7 @@ const line = (id: string, over: Partial<PortraitLine> = {}): PortraitLine => ({
   text: `line ${id}`,
   source: 'sheet',
   edited: false,
+  approved: false,
   removed: false,
   sightings: 0,
   ...over,
@@ -37,7 +39,7 @@ describe('visibleLines', () => {
 
   it('puts what people wrote first and stops at eight', () => {
     const lines = [
-      ...Array.from({ length: 8 }, (_, i) => line(`s${i}`)),
+      ...Array.from({ length: 8 }, (_, i) => line(`s${i}`, { approved: true })),
       line('play', { source: 'play', sightings: 2 }),
       line('edited', { edited: true }),
       line('hand', { source: 'hand' }),
@@ -153,5 +155,25 @@ describe('the past retold in other words', () => {
     expect(told('Counts his gold twice.')).toBe(false);
     expect(told('Sniffs every wine as if he had a friend to impress.')).toBe(false);
     expect(told('Wears an immaculate waistcoat.')).toBe(false);
+  });
+});
+
+describe('a line read from a sheet', () => {
+  const pending = line('p', { source: 'sheet' });
+
+  it('is shown, but not for the bard until a person accepts or rewrites it', () => {
+    expect(ids(visibleLines([pending]))).toEqual(['p']);
+    expect(bardLines([pending])).toEqual([]);
+    expect(ids(bardLines([{ ...pending, approved: true }]))).toEqual(['p']);
+    expect(ids(bardLines([{ ...pending, edited: true }]))).toEqual(['p']);
+    expect(bardLines([{ ...pending, approved: true, removed: true }])).toEqual([]);
+  });
+
+  it('never crowds another line out while it waits', () => {
+    const played = Array.from({ length: 8 }, (_, i) =>
+      line(`h${i}`, { source: 'play', sightings: 2 }),
+    );
+    expect(bardLines([pending, ...played])).toHaveLength(8);
+    expect(ids(visibleLines([pending, ...played]))).toHaveLength(9);
   });
 });

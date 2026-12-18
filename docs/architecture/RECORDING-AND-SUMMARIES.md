@@ -210,6 +210,8 @@ flowchart LR
 - **The sheet's writing is secret.** Only the read job sees it. A line that names something from it, or copies four
   words of it, is dropped by code, not only asked for in the prompt. It is in no API answer, no prompt for the bard or
   memory, and no search index.
+- **A person lets sheet lines through.** A line read from a sheet waits until the player or DM accepts or rewrites it
+  (`POST …/portrait/lines/:id/accept`); code cannot catch a secret put in other words. Accepted lines survive a re-read.
 - **Play traits** come from the scribe's notes, never a tale (the bard may invent), and show only after two sessions.
 - **The tales:** a character's tale gets their whole portrait; the session tale one line each from two of those who
   played, taking turns. A retry picks the same two. Chapters, the brief, notes and memory get nothing.

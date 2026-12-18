@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { pickSpotlight, visibleLines } from './rules.js';
+import { bardLines, pickSpotlight } from './rules.js';
 import type { PortraitCharacter, PortraitStore } from './store.js';
 
 /** `"Name: line"` for the tales of one recording: everyone's own, and the few the session's tale is offered. */
@@ -26,7 +26,7 @@ export async function taleLines(
   const own = new Map<string, string[]>();
   const turns: { characterId: string; featuredAt: number | null; here: boolean }[] = [];
   for (const c of played) {
-    const lines = visibleLines(await portraits.lines(c.id)).map((l) => `${c.name}: ${l.text}`);
+    const lines = bardLines(await portraits.lines(c.id)).map((l) => `${c.name}: ${l.text}`);
     if (lines.length === 0) continue;
     own.set(c.id, lines);
     const story = await portraits.getStory(c.id);

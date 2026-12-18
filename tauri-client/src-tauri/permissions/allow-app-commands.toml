@@ -68,6 +68,7 @@ commands.allow = [
   "portrait_get",
   "portrait_line_add",
   "portrait_line_edit",
+  "portrait_line_accept",
   "portrait_line_remove",
   "account_set_avatar",
   "avatar_upload",

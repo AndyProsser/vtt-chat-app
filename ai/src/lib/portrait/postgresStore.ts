@@ -33,6 +33,7 @@ const toLine = (r: Row): PortraitLine => ({
   source: r.source as PortraitLine['source'],
   edited: r.edited as boolean,
   removed: r.removed as boolean,
+  approved: r.approved as boolean,
   sightings: r.sightings as number,
 });
 
@@ -130,7 +131,16 @@ export class PostgresPortraitStore implements PortraitStore {
        VALUES ($1, $2, $3, $4, $5, $5)`,
       [id, characterId, text, source, at],
     );
-    return { id, characterId, text, source, edited: false, removed: false, sightings: 0 };
+    return {
+      id,
+      characterId,
+      text,
+      source,
+      edited: false,
+      removed: false,
+      approved: false,
+      sightings: 0,
+    };
   }
 
   async editLine(lineId: string, text: string): Promise<void> {
@@ -138,6 +148,10 @@ export class PostgresPortraitStore implements PortraitStore {
       lineId,
       text,
     ]);
+  }
+
+  async approveLine(lineId: string): Promise<void> {
+    await this.pool.query('UPDATE portrait_lines SET approved = true WHERE id = $1', [lineId]);
   }
 
   async removeLine(lineId: string): Promise<void> {
@@ -149,7 +163,7 @@ export class PostgresPortraitStore implements PortraitStore {
     try {
       await client.query('BEGIN');
       await client.query(
-        `DELETE FROM portrait_lines WHERE character_id = $1 AND source = 'sheet' AND NOT edited AND NOT removed`,
+        `DELETE FROM portrait_lines WHERE character_id = $1 AND source = 'sheet' AND NOT approved AND NOT edited AND NOT removed`,
         [characterId],
       );
       const now = Date.now();

@@ -70,7 +70,15 @@ export class MemoryPortraitStore implements PortraitStore {
     this.kept.filter((l) => l.characterId === characterId).map(this.view);
   getLine = async (lineId: string) => this.kept.filter((l) => l.id === lineId).map(this.view)[0];
   addLine = async ({ characterId, text, source }: NewPortraitLine) => {
-    const line = { id: randomUUID(), characterId, text, source, edited: false, removed: false };
+    const line = {
+      id: randomUUID(),
+      characterId,
+      text,
+      source,
+      edited: false,
+      removed: false,
+      approved: false,
+    };
     this.kept.push(line);
     return this.view(line);
   };
@@ -78,13 +86,22 @@ export class MemoryPortraitStore implements PortraitStore {
     const l = this.kept.find((x) => x.id === lineId);
     if (l) Object.assign(l, { text, edited: true });
   };
+  approveLine = async (lineId: string) => {
+    const l = this.kept.find((x) => x.id === lineId);
+    if (l) l.approved = true;
+  };
   removeLine = async (lineId: string) => {
     const l = this.kept.find((x) => x.id === lineId);
     if (l) l.removed = true;
   };
   replaceSheetLines = async (characterId: string, texts: readonly string[]) => {
     this.kept = this.kept.filter(
-      (l) => l.characterId !== characterId || l.source !== 'sheet' || l.edited || l.removed,
+      (l) =>
+        l.characterId !== characterId ||
+        l.source !== 'sheet' ||
+        l.approved ||
+        l.edited ||
+        l.removed,
     );
     for (const text of texts) await this.addLine({ characterId, text, source: 'sheet', at: 0 });
   };

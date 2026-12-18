@@ -53,9 +53,11 @@ export interface PortraitStore {
   addLine(line: NewPortraitLine): Promise<PortraitLine>;
   /** A person's own words: the line stays as written from then on. */
   editLine(lineId: string, text: string): Promise<void>;
+  /** The bard may use this line read from the sheet. */
+  approveLine(lineId: string): Promise<void>;
   /** Kept, so it is not suggested again. */
   removeLine(lineId: string): Promise<void>;
-  /** Swaps the sheet lines nobody has edited or removed for new ones. */
+  /** Swaps the sheet lines nobody has accepted, edited or removed for new ones. */
   replaceSheetLines(characterId: string, texts: readonly string[]): Promise<void>;
   /** Which lines this recording showed; replaces what it said before, so a reprocess never counts twice. */
   setSightings(recordingId: string, lineIds: readonly string[]): Promise<void>;

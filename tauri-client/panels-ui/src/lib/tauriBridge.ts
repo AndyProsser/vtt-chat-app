@@ -191,6 +191,8 @@ export interface PortraitLine {
   text: string;
   source: 'sheet' | 'play' | 'hand';
   edited: boolean;
+  /** False: read from the sheet and waiting; the bard does not get it yet. */
+  approved: boolean;
 }
 export interface PortraitView {
   lines: PortraitLine[];
@@ -204,6 +206,8 @@ export const portraitLineAdd = (characterId: string, text: string) =>
   invoke<PortraitView>('portrait_line_add', { characterId, text });
 export const portraitLineEdit = (characterId: string, lineId: string, text: string) =>
   invoke<PortraitView>('portrait_line_edit', { characterId, lineId, text });
+export const portraitLineAccept = (characterId: string, lineId: string) =>
+  invoke<PortraitView>('portrait_line_accept', { characterId, lineId });
 export const portraitLineRemove = (characterId: string, lineId: string) =>
   invoke<PortraitView>('portrait_line_remove', { characterId, lineId });
 
