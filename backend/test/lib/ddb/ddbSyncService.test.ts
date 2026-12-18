@@ -58,9 +58,12 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
       level: 5,
       portraitUrl: 'https://www.dndbeyond.com/a.png',
       sheet: null,
+      state: null,
     },
   };
   let clock = 1_000;
+  /** Sheets by character id, for tests with more than one; an Error is thrown. */
+  const byId = new Map<string, FetchOutcome | Error>();
   const changed: string[] = [];
   const service = new DdbSyncService({
     store,
@@ -70,7 +73,11 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
     intervalMs: 1_000,
     now: () => clock,
     onChanged: (id) => changed.push(id),
-    fetchSheet: async () => sheet,
+    fetchSheet: async (id) => {
+      const found = byId.get(id) ?? sheet;
+      if (found instanceof Error) throw found;
+      return found;
+    },
     fetchImage: opts.image ?? (async () => PNG),
   });
   return {
@@ -81,6 +88,7 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
     character,
     stored,
     changed,
+    byId,
     setSheet: (s: FetchOutcome) => (sheet = s),
     tick: (ms: number) => (clock += ms),
   };
@@ -317,5 +325,93 @@ describe('DdbSyncService', () => {
     await expect(
       t.service.createLinked(t.user, t.campaign.id, 'https://example.com/x'),
     ).rejects.toThrow(/not a D&D Beyond/);
+  });
+});
+
+describe('DdbSyncService.snapshot', () => {
+  const state = {
+    level: 5,
+    hp: { current: 4, max: 48, temp: 0 },
+    conditions: ['poisoned'],
+    deathSaves: { successes: 0, failures: 0, stable: false },
+    limited: [],
+    slots: [],
+    hitDiceUsed: 0,
+    inspiration: false,
+    appearance: {},
+  };
+  const read = (over: { state: typeof state | null } = { state }): FetchOutcome => ({
+    ok: true,
+    character: {
+      name: 'Thrain',
+      race: null,
+      className: null,
+      level: 5,
+      portraitUrl: null,
+      sheet: null,
+      ...over,
+    },
+  });
+
+  /** A player whose active character is linked to D&D Beyond character `sheetId`. */
+  async function player(t: Awaited<ReturnType<typeof setup>>, sheetId: number) {
+    const userId = `player-${sheetId}`;
+    const id = `character-${sheetId}`;
+    await t.store.putCharacter({
+      ...t.character,
+      id,
+      userId,
+      sourceUrl: `https://www.dndbeyond.com/characters/${sheetId}`,
+    });
+    await t.store.putMembership({
+      campaignId: t.campaign.id,
+      userId,
+      role: 'player',
+      activeCharacterId: id,
+      suspendedCharacterId: null,
+      joinedAt: 1,
+    });
+    return id;
+  }
+
+  const kept = (t: Awaited<ReturnType<typeof setup>>) =>
+    [...t.store.characterSnapshots.values()].map((s) => [s.characterId, s.phase, s.state.hp]);
+
+  it('snapshots each player\u2019s active linked character', async () => {
+    const t = await setup();
+    t.setSheet(read());
+    const a = await player(t, 1);
+    const b = await player(t, 2);
+    expect(await t.service.snapshot(t.campaign.id, 'rec', 'start')).toBe(2);
+    expect(kept(t)).toEqual([
+      [a, 'start', state.hp],
+      [b, 'start', state.hp],
+    ]);
+    // and the roster gets what the same reading said
+    expect((await t.store.getCharacter(a))?.name).toBe('Thrain');
+  });
+
+  it('stores nothing when sync is off, the sheet is private or there is no state', async () => {
+    const off = await setup({ enabled: false });
+    off.setSheet(read());
+    await player(off, 1);
+    expect(await off.service.snapshot(off.campaign.id, 'rec', 'start')).toBe(0);
+    for (const sheet of [{ ok: false, reason: 'private' } as const, read({ state: null })]) {
+      const t = await setup();
+      t.setSheet(sheet);
+      await player(t, 1);
+      expect(await t.service.snapshot(t.campaign.id, 'rec', 'end')).toBe(0);
+      expect(kept(t)).toEqual([]);
+    }
+  });
+
+  it('one failing sheet does not stop the others', async () => {
+    const t = await setup();
+    t.setSheet(read());
+    await player(t, 1);
+    const b = await player(t, 2);
+    t.byId.set('1', new Error('boom'));
+    expect(await t.service.snapshot(t.campaign.id, 'rec', 'end')).toBe(1);
+    expect(kept(t)).toEqual([[b, 'end', state.hp]]);
   });
 });

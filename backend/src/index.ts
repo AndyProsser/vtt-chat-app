@@ -20,6 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { Valkey } from 'iovalkey';
 
+import type { RecordingChange } from './lib/recording/recordingState.js';
 import {
   AccountService,
   attachWebSocketServer,
@@ -207,6 +208,8 @@ if (isEntryPoint) {
     log: (line) => console.warn(`[recording] ${line}`),
   });
   let capture: RecordingCapture | undefined;
+  /** Set below once D&D Beyond sync exists: it reads the party's sheets as a recording starts and stops. */
+  let snapshotParty: ((change: RecordingChange) => void) | undefined;
   // Voice groups: enforced through LiveKit when it is reachable (the same server the recorder uses).
   const hubRef: { current?: Hub } = {};
   const audioRouter = createLiveKitAudioRouter({
@@ -266,7 +269,10 @@ if (isEntryPoint) {
     schedule,
     parties,
     onMemberRemoved: (campaignId, userId) => void audioRouter.remove?.(campaignId, userId),
-    onRecordingChange: (change) => capture?.onRecordingChange(change),
+    onRecordingChange: (change) => {
+      capture?.onRecordingChange(change);
+      snapshotParty?.(change);
+    },
     persistRecording: async (change) => capture?.persist(change),
     onRecordingAck: (campaignId) => capture?.onAck(campaignId),
     onTableEvent: (campaignId, type, data, only) =>
@@ -457,6 +463,15 @@ if (isEntryPoint) {
   });
   if (ddb.enabled) {
     const ddbFailed = failureLog('D&D Beyond sync');
+    // Only where recordings are saved: a snapshot belongs to one. Never awaited, so it cannot delay a start or stop.
+    if (capture) {
+      const snapshotFailed = failureLog('character snapshot');
+      snapshotParty = ({ campaignId, recordingId, event }) => {
+        if (event !== 'STARTED' && event !== 'STOPPED') return;
+        const phase = event === 'STARTED' ? 'start' : 'end';
+        void ddb.snapshot(campaignId, recordingId, phase).catch(snapshotFailed);
+      };
+    }
     setInterval(() => void ddb.syncDue().catch(ddbFailed), 3_600_000).unref();
     console.log(
       `[backend] D&D Beyond sync on: linked characters refresh every ${config.ddbSync.intervalHours} h`,

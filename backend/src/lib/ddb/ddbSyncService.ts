@@ -154,6 +154,40 @@ export class DdbSyncService {
     return done;
   }
 
+  /**
+   * Keeps how each player's linked character reads as a recording starts or stops, and brings the roster up to date
+   * from the same reading. Returns how many were kept. A sheet that cannot be read is simply missing: nothing here
+   * holds up the recording, which the caller does not wait for.
+   */
+  async snapshot(campaignId: string, recordingId: string, phase: 'start' | 'end'): Promise<number> {
+    if (!this.deps.enabled) return 0;
+    const { store } = this.deps;
+    const takenAt = this.now();
+    const players = (await store.listMemberships(campaignId)).filter((m) => m.role === 'player');
+    const kept = await Promise.allSettled(
+      players.map(async (m) => {
+        if (!m.activeCharacterId) return false;
+        const character = await store.getCharacter(m.activeCharacterId);
+        const id = character?.sourceUrl ? characterIdFromUrl(character.sourceUrl) : undefined;
+        if (!character || !id) return false;
+        const outcome = await this.fetchSheet(id);
+        if (!outcome.ok) return false;
+        const { state } = outcome.character;
+        if (state)
+          await store.putCharacterSnapshot({
+            recordingId,
+            characterId: character.id,
+            phase,
+            state,
+            takenAt,
+          });
+        await this.apply(character, outcome.character);
+        return state !== null;
+      }),
+    );
+    return kept.filter((r) => r.status === 'fulfilled' && r.value).length;
+  }
+
   async syncCharacter(character: Character): Promise<SyncResult> {
     const id = character.sourceUrl ? characterIdFromUrl(character.sourceUrl) : undefined;
     if (!id) return 'unreadable';
