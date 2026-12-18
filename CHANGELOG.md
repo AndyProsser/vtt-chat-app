@@ -10,6 +10,13 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-18
+
+Lore Import's review, in four stages, with a new name for the button. Also Stream Deck status keys, a connection report
+for operators, and a one-line AppImage install. Update the server first, then the apps follow by themselves. There is no
+change to how the apps and server talk to each other, so 0.9.1 and 0.9.2 work together. Operators with a GPU Whisper
+should rebuild its image (see Fixed).
+
 ### Added
 
 - **Stream Deck buttons for your status.** `--action toggle-away` switches between Online and Away (nothing when you are
@@ -63,6 +70,16 @@ the GitHub release notes and refuses to build a release without one. How to writ
   `WHISPER_START_RETRY_SECONDS`), and each failed try asks Ollama to unload its model (`OLLAMA_URL`, set for you in both
   compose files), which it does as soon as its running job ends. The status page's check no longer loads the model or
   waits, so an idle or queued Whisper shows as Ready. Rebuild the Whisper image on the GPU machine to get it.
+
+### Known limits
+
+- Lore Import's notes and names still depend on the AI model. A small one sometimes splits one person into two
+  ("Elder Maerin" and "Elder Maerin Deadsnow"); everything waits for you to accept it, so a duplicate is one Decline.
+  A handout under a heading that says "Handout" is read without the model; one the model has to find may be missed.
+- On the phone, the loot ticks start again from ticked if you leave the Loot stage and come back. The note's changes are
+  marked by colour as well as by the strike-through, and the phone's "out of date" note has no Transmute again button.
+- `vtt-admin connections` shows numbers only; there is no screen for it, by design. It keeps 7 days.
+- The Linux AppImage still needs the AppIndicator library for the tray icon: the install script checks and tells you.
 
 ## [0.9.1] - 2026-12-17
 
