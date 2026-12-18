@@ -108,3 +108,22 @@ export function portraitRoutes(deps: PortraitRouteDeps): Router {
 
   return router;
 }
+
+/** Which characters the reader may open a portrait of: all of the campaign's for the DM, their own for a player. */
+export function portraitListRoutes(deps: PortraitRouteDeps): Router {
+  const router = Router({ mergeParams: true });
+  router.use(requireAuth(deps.accounts));
+  router.get('/', async (req, res) => {
+    const { campaignId } = req.params as Record<string, string>;
+    const userId = authOf(res).user.id;
+    const m = await deps.store.getMembership(campaignId!, userId);
+    if (!m) throw new DomainError('forbidden', 'not a member of this campaign');
+    const all = await deps.portraits.campaignCharacters(campaignId!);
+    res.json({
+      characters: all
+        .filter((c) => m.role === 'dm' || c.userId === userId)
+        .map(({ id, userId: owner, name }) => ({ id, userId: owner, name })),
+    });
+  });
+  return router;
+}

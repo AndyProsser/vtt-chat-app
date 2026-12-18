@@ -148,6 +148,30 @@ describe('who sees a portrait', () => {
   });
 });
 
+describe('whose portraits there are', () => {
+  it('lists every character to the DM, and a player only their own', async () => {
+    const campaignId = path.split('/')[3]!;
+    for (const [id, userId] of [
+      [characterId, owner.id],
+      ['c-other', other.id],
+    ] as const)
+      portraits.characters.push({
+        id,
+        campaignId,
+        userId,
+        name: id,
+        race: null,
+        className: null,
+      });
+    const url = `/api/campaigns/${campaignId}/portraits`;
+    const ids = async (who: Person) =>
+      (await call('GET', url, who)).body.characters.map((c: { id: string }) => c.id);
+    expect(await ids(dm)).toEqual([characterId, 'c-other']);
+    expect(await ids(owner)).toEqual([characterId]);
+    expect((await call('GET', url, undefined)).status).toBe(401);
+  });
+});
+
 describe('hooks on the DM’s brief', () => {
   const summaries = ['session', 'dm-only', 'notes'].map((kind) => ({
     recordingId: 'r',

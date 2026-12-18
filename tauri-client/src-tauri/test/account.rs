@@ -765,3 +765,19 @@ fn a_lore_upload_path_encodes_the_name_and_the_panel_may_reach_lore() {
         "/api/campaigns/c1/lore/review/i-1"
     );
 }
+
+#[test]
+fn portrait_paths_check_every_id() {
+    use super::portrait_path;
+    assert_eq!(
+        portrait_path("c1", "ch-1", None).unwrap(),
+        "/api/campaigns/c1/characters/ch-1/portrait"
+    );
+    assert_eq!(
+        portrait_path("c1", "ch-1", Some("l_2")).unwrap(),
+        "/api/campaigns/c1/characters/ch-1/portrait/lines/l_2"
+    );
+    assert!(portrait_path("c1", "../x", None).is_err());
+    assert!(portrait_path("c/1", "ch-1", None).is_err());
+    assert!(portrait_path("c1", "ch-1", Some("a/b")).is_err());
+}

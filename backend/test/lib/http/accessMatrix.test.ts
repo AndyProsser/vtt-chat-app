@@ -104,6 +104,7 @@ const memberRoutes = (c: string): Route[] => [
   ['POST', `/api/campaigns/${c}/characters`, { name: 'Zed' }],
   ['DELETE', `/api/campaigns/${c}/characters/${ID}`],
   ['GET', `/api/campaigns/${c}/characters/${ID}/portrait`],
+  ['GET', `/api/campaigns/${c}/portraits`],
   ['GET', `/api/campaigns/${c}/chat`],
   ['POST', `/api/campaigns/${c}/voice-token`],
   ['POST', `/api/campaigns/${c}/leave`],

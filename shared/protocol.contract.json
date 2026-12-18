@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "a45d7c98e4c675a2577ffa524e50cc9367ecff68f6b6541a0f6c8bf7c151338f",
+  "hash": "acf766dc472c70e20096185455e44717d4215263dbaf6ea1fdb4202253912a25",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -81,6 +81,7 @@
       "app.ts USE /api/campaigns/:campaignId/handouts",
       "app.ts USE /api/campaigns/:campaignId/loot",
       "app.ts USE /api/campaigns/:campaignId/lore",
+      "app.ts USE /api/campaigns/:campaignId/portraits",
       "app.ts USE /api/campaigns/:campaignId/recall",
       "app.ts USE /api/campaigns/:campaignId/recordings",
       "app.ts USE /api/campaigns/:campaignId/sessions",

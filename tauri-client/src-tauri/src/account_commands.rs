@@ -914,6 +914,78 @@ pub async fn recall_mark(
         .await
 }
 
+/// The characters whose portraits the reader may open: all of them for the DM, their own for a player.
+#[tauri::command]
+pub async fn portrait_characters(state: State<'_, AccountState>) -> Result<Value, AccountError> {
+    let (server, token, campaign) = credentials(&state).await?;
+    let path = format!("/api/campaigns/{campaign}/portraits");
+    AccountClient::new(&server)
+        .relay(&token, "GET", &path, None)
+        .await
+}
+
+/// One portrait call; the server decides who may make it. `tail` is appended to a checked path.
+async fn portrait_call(
+    state: &State<'_, AccountState>,
+    method: &str,
+    character_id: &str,
+    line_id: Option<&str>,
+    tail: &str,
+    body: Option<Value>,
+) -> Result<Value, AccountError> {
+    let (server, token, campaign) = credentials(state).await?;
+    let path = crate::account::portrait_path(&campaign, character_id, line_id)?;
+    AccountClient::new(&server)
+        .relay(&token, method, &format!("{path}{tail}"), body)
+        .await
+}
+
+#[tauri::command]
+pub async fn portrait_get(
+    state: State<'_, AccountState>,
+    character_id: String,
+) -> Result<Value, AccountError> {
+    portrait_call(&state, "GET", &character_id, None, "", None).await
+}
+
+#[tauri::command]
+pub async fn portrait_line_add(
+    state: State<'_, AccountState>,
+    character_id: String,
+    text: String,
+) -> Result<Value, AccountError> {
+    let body = serde_json::json!({ "text": text });
+    portrait_call(&state, "POST", &character_id, None, "/lines", Some(body)).await
+}
+
+#[tauri::command]
+pub async fn portrait_line_edit(
+    state: State<'_, AccountState>,
+    character_id: String,
+    line_id: String,
+    text: String,
+) -> Result<Value, AccountError> {
+    let body = serde_json::json!({ "text": text });
+    portrait_call(
+        &state,
+        "PATCH",
+        &character_id,
+        Some(&line_id),
+        "",
+        Some(body),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn portrait_line_remove(
+    state: State<'_, AccountState>,
+    character_id: String,
+    line_id: String,
+) -> Result<Value, AccountError> {
+    portrait_call(&state, "DELETE", &character_id, Some(&line_id), "", None).await
+}
+
 /// D&D Beyond sync for one of the player's characters: `status`, `link` (with a sheet address),
 /// `sync` or `unlink`. The server does the work; this only keeps the paths fixed.
 #[tauri::command]

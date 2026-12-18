@@ -322,6 +322,25 @@ pub fn recall_passage_path(campaign_id: &str, passage_id: &str) -> Result<String
     ))
 }
 
+/// A character's portrait, or one line of it (character portraits, 0.9.3).
+pub fn portrait_path(
+    campaign_id: &str,
+    character_id: &str,
+    line_id: Option<&str>,
+) -> Result<String, AccountError> {
+    if !plain_id(campaign_id) || !plain_id(character_id) || !line_id.is_none_or(plain_id) {
+        return Err(AccountError::new(
+            "invalid_input",
+            "that request is not allowed",
+        ));
+    }
+    let base = format!("/api/campaigns/{campaign_id}/characters/{character_id}/portrait");
+    Ok(match line_id {
+        Some(line) => format!("{base}/lines/{line}"),
+        None => base,
+    })
+}
+
 fn plain_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64

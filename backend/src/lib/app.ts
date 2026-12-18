@@ -37,7 +37,7 @@ import type { UsageCounter } from './usage/usageCounter.js';
 import { usageMiddleware } from './usage/usageMiddleware.js';
 import { notificationRoutes, sessionRoutes } from './http/scheduleRoutes.js';
 import { soundLibraryRoutes, soundPlaybackRoutes } from './http/soundRoutes.js';
-import { portraitRoutes } from './http/portraitRoutes.js';
+import { portraitListRoutes, portraitRoutes } from './http/portraitRoutes.js';
 import { recordsRoutes } from './http/recordsRoutes.js';
 import type { MediaStorage } from './media/mediaStorage.js';
 import { ScheduleService } from './schedule/scheduleService.js';
@@ -444,11 +444,16 @@ export function createApp({
     );
   }
 
-  if (portraits)
+  if (portraits) {
     app.use(
       '/api/campaigns/:campaignId/characters/:characterId/portrait',
       portraitRoutes({ accounts, store, portraits }),
     );
+    app.use(
+      '/api/campaigns/:campaignId/portraits',
+      portraitListRoutes({ accounts, store, portraits }),
+    );
+  }
 
   if (recall) app.use('/api/campaigns/:campaignId/recall', recallRoutes({ accounts, recall }));
   if (media) app.use('/api/avatars', avatarRoutes({ accounts, media, store }));
