@@ -3,8 +3,7 @@
 Runs **Whisper** (and optionally **Ollama**) on a machine with a GPU, for a VTT Chat server without one. Why you would: a CPU-only
 server transcribes at roughly real time or slower, and on a 2010-era CPU much slower; a gaming PC's GPU does a session in minutes
 (Whisper large-v3-turbo about 27x real time on a GTX 1080). Why you might not: the session's audio and text then travel to that
-machine (your own, on your own network; it never leaves your control). The setup and settings are in the header of
-[`compose.yml`](compose.yml) and in the [operator guide](../../../docs/guides/OPERATOR-GUIDE.md).
+machine (your own, on your own network; it never leaves your control). The step-by-step guide is [GPU-BOX.md](../../../docs/guides/GPU-BOX.md); `./setup.sh` here looks at the card, picks the models that suit it, writes `.env` and prints the commands for the server. The same steps, images and models serve a server with its own GPU (`../gpu.sh`). The settings are in the header of [`compose.yml`](compose.yml) and in the [operator guide](../../../docs/guides/OPERATOR-GUIDE.md).
 
 ```mermaid
 flowchart LR

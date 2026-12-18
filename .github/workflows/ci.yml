@@ -20,6 +20,8 @@ jobs:
       - run: infra/get.test.sh
       - run: infra/backup-native.test.sh
       - run: infra/compose/setup.test.sh
+      - run: infra/compose/gpu.test.sh
+      - run: infra/compose/remote-ai/setup.test.sh
       - run: infra/compose/vtt-admin.test.sh
       - run: python3 -I infra/compose/whisper-idle.test.py
       - run: npm run lint

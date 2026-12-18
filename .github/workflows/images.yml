@@ -7,6 +7,7 @@ name: Images
 # The tag's NAME decides which image tags move (same rule as the desktop release, release-channel.sh):
 #   v0.4.1         pushes :0.4.1 and :0.4 (the line) and :latest
 #   v0.4.1-dev.2   pushes :0.4.1-dev.2 only. A dev build never moves :latest or the line tag.
+#   The Whisper CUDA image is large and slow to compile, so it is built for release tags only.
 # Images are linux/amd64 only for now (the target is a VM or homelab server).
 
 on:
@@ -46,6 +47,14 @@ jobs:
             target: ''
             file: infra/compose/whisper-compat.Dockerfile
             context: infra/compose
+          # Whisper on an NVIDIA GPU (compose.gpu.yml, remote-ai/): about 30 minutes to compile and 6 GB, so it is built for
+          # releases only (a dev build uses :latest) and the layer cache keeps a later release fast. CUDA 12.4 for the cards 61, 75, 86
+          # and 89 (GTX 10 to RTX 40); newer cards build it themselves with their own CUDA_ARCHS.
+          - image: vtt-chat-whisper-cuda
+            target: ''
+            file: infra/compose/whisper-cuda.Dockerfile
+            context: infra/compose
+            releaseOnly: true
           # Postgres 18 Alpine with pgvector (Recall, 0.8.0).
           - image: vtt-chat-postgres
             target: ''
@@ -73,13 +82,27 @@ jobs:
           fi
           echo "list=${list}" >> "$GITHUB_OUTPUT"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+          skip=false
+          if [ "${{ matrix.releaseOnly }}" = true ] && [ "$(tauri-client/scripts/release-channel.sh "$TAG")" != release ]; then
+            skip=true
+            echo "${{ matrix.image }} is built for releases only: skipping $TAG"
+          fi
+          echo "skip=${skip}" >> "$GITHUB_OUTPUT"
+      - name: Make room for a large image
+        if: steps.tags.outputs.skip != 'true' && matrix.image == 'vtt-chat-whisper-cuda'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
       - uses: docker/setup-buildx-action@v3
+        if: steps.tags.outputs.skip != 'true'
       - uses: docker/login-action@v3
+        if: steps.tags.outputs.skip != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
+        if: steps.tags.outputs.skip != 'true'
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}

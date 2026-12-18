@@ -3,9 +3,14 @@
 #   docker compose -f compose.yml -f compose.gpu.yml --profile records up -d --build
 #   (or put COMPOSE_FILE=compose.yml:compose.gpu.yml in .env and use plain `docker compose`)
 #
+# Easiest: run ./gpu.sh. It looks at the card, picks the models, window and cache that suit it, and writes them (and
+# COMPOSE_FILE) into .env. A GPU on another machine is set up the same way by remote-ai/setup.sh.
+#
 # Needs the NVIDIA driver and the NVIDIA Container Toolkit with CDI on the host (`nvidia-ctk cdi list`
-# shows nvidia.com/gpu=all). Whisper runs from whisper-cuda.Dockerfile, built here once (~30 min, ~5.8 GB),
-# because upstream's CUDA image has no kernels for GTX 10-series (Pascal) cards; CUDA_ARCHS picks the cards.
+# shows nvidia.com/gpu=all). Whisper runs from whisper-cuda.Dockerfile, which CI publishes as
+# ghcr.io/andyprosser/vtt-chat-whisper-cuda (WHISPER_GPU_IMAGE; gpu.sh sets it when the image exists). Without it, it
+# is built here once (~30 min, ~5.8 GB), because upstream's CUDA image has no kernels for GTX 10-series (Pascal)
+# cards; CUDA_ARCHS picks the cards.
 #
 # Neither service keeps the GPU busy between sessions: Whisper runs behind whisper-idle.py, which stops
 # whisper-server (and so frees its VRAM) after WHISPER_IDLE_SECONDS idle, and Ollama unloads the model after
@@ -14,9 +19,9 @@
 #
 # Defaults for a card with 8 GB (measured on a GTX 1080, docs/architecture/RECORDING-AND-SUMMARIES.md):
 # Whisper large-v3-turbo q5_0 (~1 GB of VRAM, about 27x faster than real time) and qwen3:8b for the
-# summaries (~5.5 GB). Set WHISPER_MODEL_FILE / OLLAMA_MODEL in .env to change them; on a 4-6 GB card use
-# ggml-small.en-q5_1.bin and qwen3.5:4b (the CPU defaults). These override the CPU defaults in compose.yml, so the services
-# that name a model are repeated here.
+# summaries (~5.5 GB). Set WHISPER_MODEL_FILE / OLLAMA_MODEL in .env to change them (./gpu.sh picks them from the
+# card's memory; a 6 GB card or smaller gets qwen3.5:4b). These override the CPU defaults in compose.yml, so the
+# services that name a model are repeated here.
 services:
   worker:
     environment:
@@ -57,3 +62,7 @@ services:
 
   ollama:
     devices: ['nvidia.com/gpu=all']
+    environment:
+      # What fits this card (./gpu.sh writes them). The 8-bit cache needs flash attention; blank keeps Ollama's defaults.
+      OLLAMA_FLASH_ATTENTION: ${OLLAMA_FLASH_ATTENTION:-}
+      OLLAMA_KV_CACHE_TYPE: ${OLLAMA_KV_CACHE_TYPE:-}

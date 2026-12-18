@@ -11,9 +11,13 @@
 #   vtt-admin settings set ai.llm.url   http://<this-machine>:11434
 #   vtt-admin settings set ai.llm.model qwen3:8b
 #
-# Setup:   cp .env.example .env   (set AI_BIND to this machine's LAN address), then
-#          docker compose up -d --build              Whisper only (the first build takes about 30 minutes, ~5.8 GB)
-#          docker compose --profile ollama up -d     Whisper and Ollama (skip the profile if Ollama already runs on this machine)
+# Setup:   ./setup.sh        looks at the GPU, picks the models that suit it, writes .env and prints the server commands
+#                            (./setup.sh --pull fetches the language model, ./setup.sh --check tests the result)
+#          docker compose pull && docker compose up -d     Whisper, from the published image
+#          docker compose up -d --build                    or build it here (about 30 minutes, ~5.8 GB) if it is not published
+#          docker compose --profile ollama up -d           Whisper and Ollama (skip the profile if Ollama already runs on this machine)
+#          By hand instead: cp .env.example .env and set AI_BIND to this machine's LAN address.
+# A server with its own GPU uses ../gpu.sh instead: the same models, image and .env keys.
 #
 # Why AI_BIND is not 0.0.0.0 by default: neither service has a password. Bind them to the LAN address only, allow the ports
 # from the server only (a firewall rule), and never forward them from the router. A remote that is off, asleep or
@@ -89,6 +93,9 @@ services:
       # <same number>` tells the app the real window too — the OpenAI-compatible API can't ask Ollama for it.
       OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-8192}
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-2m}
+      # What fits this card (./setup.sh writes them). The 8-bit cache needs flash attention.
+      OLLAMA_FLASH_ATTENTION: ${OLLAMA_FLASH_ATTENTION:-0}
+      OLLAMA_KV_CACHE_TYPE: ${OLLAMA_KV_CACHE_TYPE:-f16}
     ports: ['${AI_BIND:-127.0.0.1}:${OLLAMA_PORT:-11434}:11434']
     volumes: [ollama-data:/root/.ollama]
 

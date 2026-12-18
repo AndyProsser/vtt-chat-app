@@ -400,14 +400,19 @@ as off-site and shows the off-site notice.
 
 ### With an NVIDIA GPU (including GTX 10-series)
 
-Add the GPU override. It builds Whisper for your card once (about 30 minutes, a ~6 GB image; upstream's
-CUDA image does not run on GTX 10-series cards) and runs Whisper and Ollama on the GPU:
+The step-by-step guide, with the model table for each card size, is [GPU-BOX.md](GPU-BOX.md). The short version: `gpu.sh`
+looks at the card, picks the models, window and cache that suit it, writes them into `.env` and turns on the GPU
+override, which runs Whisper and Ollama on the card. Whisper comes from a published image (or, if there is none, is built
+for your card once: about 30 minutes, a ~6 GB image; upstream's CUDA image does not run on GTX 10-series cards).
 
 ```bash
 nvidia-ctk cdi list | grep nvidia.com/gpu=all    # the NVIDIA Container Toolkit with CDI must be set up
-echo 'COMPOSE_FILE=compose.yml:compose.gpu.yml' >> .env   # so every docker compose command includes it
-docker compose --profile records up -d --build --wait
+./gpu.sh                                         # picks the models for the card; --dry-run shows them first
+docker compose --profile records up -d --wait    # add --build if gpu.sh says the image is not published
+./gpu.sh --pull && ./gpu.sh --check
 ```
+
+By hand instead: `echo 'COMPOSE_FILE=compose.yml:compose.gpu.yml' >> .env`, then `docker compose --profile records up -d --build --wait`.
 
 Defaults for an 8 GB card: Whisper **`large-v3-turbo`** (q5_0, ~574 MB download, ~1 GB of VRAM, ~27×
 faster than real time) and **`qwen3:8b`** for the summaries (~5.2 GB download, ~5.5 GB of VRAM, ~15 s a
@@ -504,8 +509,8 @@ transcribes in roughly 80 minutes, and a summary on the CPU takes minutes and, w
 details. A GPU PC does the same work in minutes with the better models. So:
 
 1. On the gaming PC run Ollama and a Whisper server that speak the OpenAI-compatible API. The repo has a ready-made Compose
-   file for the Whisper half (and Ollama, if it is not already installed there): [`infra/compose/remote-ai/`](../../infra/compose/remote-ai/README.md)
-   (its CUDA image covers GTX 10-series and newer cards). Pull `qwen3:8b`, and let them listen on the LAN address only (a host-installed
+   file for the Whisper half (and Ollama, if it is not already installed there): [`infra/compose/remote-ai/`](../../infra/compose/remote-ai/README.md),
+   set up by `./setup.sh`, which picks the models that suit the card ([GPU-BOX.md](GPU-BOX.md); its CUDA image covers GTX 10-series and newer cards). Pull `qwen3:8b`, and let them listen on the LAN address only (a host-installed
    Ollama needs `OLLAMA_HOST` set and `OLLAMA_CONTEXT_LENGTH=8192`; allow the ports only from the VM, never the internet).
 
    **Raising that window takes two steps, both needed.** `OLLAMA_CONTEXT_LENGTH` (in `.env` for the Compose

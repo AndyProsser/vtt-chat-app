@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **A GPU is set up by a script, with the models chosen for the card.** `./gpu.sh` on a server with its own NVIDIA GPU, or `remote-ai/setup.sh` on a separate GPU machine, looks at the card and picks Whisper, the language model, its window and its cache from the card's memory. It writes `.env`, prints the exact `vtt-admin` commands for the server, and has `--pull` (fetch the model), `--check` (test the result) and `--dry-run`. The two work the same way and use the same images and settings, so moving a GPU from a separate machine into the server changes nothing else. Only the 8 GB row is measured; the other sizes are estimates and the script says so. New guide: [GPU-BOX.md](docs/guides/GPU-BOX.md).
+- **The Whisper CUDA image is published with each release** (`ghcr.io/andyprosser/vtt-chat-whisper-cuda`, for GTX 10-series to RTX 40), so a GPU machine pulls it instead of compiling for 30 minutes. The scripts use it when it exists and otherwise build it, only for the card in the machine.
+
 ## [0.9.2] - 2026-12-18
 
 Lore Import's review, in four stages, with a new name for the button. Also Stream Deck status keys, a connection report
