@@ -250,6 +250,7 @@ async function main(): Promise<void> {
   const records = new PostgresRecordsStore(pool);
   const handler = createProcessRecordingHandler({
     records,
+    portraits: new PostgresPortraitStore(pool),
     enqueuePortraitPlay: async (recordingId) =>
       void (await queue.enqueue({ kind: PORTRAIT_PLAY_JOB, recordingId }, Date.now())),
     // So a job can say which local model it used (jobs list, status).

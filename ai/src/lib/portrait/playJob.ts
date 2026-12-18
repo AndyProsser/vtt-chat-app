@@ -6,6 +6,7 @@ import { parsePortraitAnswer } from './parse.js';
 import { buildPlayPrompt } from './prompts.js';
 import { freshSuggestions, sameLine, type PortraitLine } from './rules.js';
 import type { PortraitCharacter } from './store.js';
+import { whoPlayed } from './whoPlayed.js';
 
 const MAX_NEW_TRAITS = 3;
 
@@ -17,7 +18,7 @@ export function createPortraitPlayHandler(deps: PortraitJobDeps): JobHandler {
   const now = deps.now ?? Date.now;
 
   /** Who played: each player who spoke or typed, as the character of theirs the transcript names. */
-  async function whoPlayed(
+  async function playersIn(
     campaignId: string,
     recordingId: string,
     startedAt: number,
@@ -29,12 +30,7 @@ export function createPortraitPlayHandler(deps: PortraitJobDeps): JobHandler {
     const players = new Set(await deps.records.playerIds(campaignId));
     const spokeAs = new Map<string, string>();
     for (const l of lines) if (players.has(l.speaker.id)) spokeAs.set(l.speaker.id, l.speaker.name);
-    const characters = await deps.portraits.campaignCharacters(campaignId);
-    return [...spokeAs].flatMap(([userId, name]) => {
-      const theirs = characters.filter((c) => c.userId === userId);
-      // Under another name (a display name), only someone with one character can be told apart.
-      return theirs.find((c) => c.name === name) ?? (theirs.length === 1 ? theirs : []);
-    });
+    return whoPlayed(spokeAs, await deps.portraits.campaignCharacters(campaignId));
   }
 
   return {
@@ -45,7 +41,7 @@ export function createPortraitPlayHandler(deps: PortraitJobDeps): JobHandler {
       if (recording?.status !== 'processed') return;
       const notes = await deps.records.getSummary(recording.id, 'notes', '');
       if (!notes) return;
-      const played = await whoPlayed(recording.campaignId, recording.id, recording.startedAt);
+      const played = await playersIn(recording.campaignId, recording.id, recording.startedAt);
       if (played.length === 0) return;
       const seen: string[] = [];
       await withScribe(deps, job, async (ask) => {

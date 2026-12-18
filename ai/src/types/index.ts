@@ -84,6 +84,8 @@ export interface SummaryContext {
    */
   condition?: string[];
   appearance?: string[];
+  /** Character portraits, `"Name: line"`: a character's own, or one each from two for the session's tale. */
+  portrait?: string[];
   /**
    * What the campaign has already met that this session's notes mention (campaign memory, one line each), from earlier
    * sessions only. For the tale and the Game Master's brief; never the scribe, whose job is what happened.

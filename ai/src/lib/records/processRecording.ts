@@ -14,6 +14,9 @@ import type {
 } from '../../types/index.js';
 import type { LlmUsage } from '../../consts/claude.js';
 import { stateHints } from '../stateHints.js';
+import type { PortraitCharacter, PortraitStore } from '../portrait/store.js';
+import { taleLines, type TaleLines } from '../portrait/taleLines.js';
+import { whoPlayed } from '../portrait/whoPlayed.js';
 import { describeJobModels, type LocalModelNames } from '../jobModels.js';
 import { chatUtterances, mergeTimeline } from '../chat.js';
 import { formatTranscript } from '../format.js';
@@ -106,6 +109,8 @@ export interface ProcessRecordingDeps {
   rungs?: { scribe: Rung[]; story: Rung[] };
   /** The local models' names (the worker's `OLLAMA_MODEL` and `OLLAMA_STORY_MODEL`), so a job can say which it used. */
   localModelNames?: LocalModelNames;
+  /** Character portraits; absent: the tales are told without them. */
+  portraits?: PortraitStore;
   /** Asks for a look at what each character did, once the tales are written (character portraits). */
   enqueuePortraitPlay?: (recordingId: string) => Promise<void>;
   /** Overridable for tests that inject `fetch`. */
@@ -780,6 +785,34 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
     // A sheet is read whether or not its player came. Someone who said nothing this session is not offered to a tale,
     // or the tale (and its fact check, which is shown the hint) would put them in a session they missed.
     const spoke = new Set(utterances.map((u) => u.speaker.id));
+    // Portraits are a nicety: a tale is never held up, or failed, for want of one.
+    const speakers = new Map<string, string>();
+    for (const u of utterances) speakers.set(u.speaker.id, u.speaker.name);
+    let portrait: TaleLines = { own: new Map(), session: [] };
+    let played: PortraitCharacter[] = [];
+    if (deps.portraits) {
+      try {
+        const players = new Set(await deps.records.playerIds(recording.campaignId));
+        played = whoPlayed(
+          new Map([...speakers].filter(([id]) => players.has(id))),
+          await deps.portraits.campaignCharacters(recording.campaignId),
+        );
+        portrait = await taleLines(deps.portraits, played, recording.id, now());
+      } catch (error: unknown) {
+        log(`${recording.id}: portraits could not be read: ${String(error)}`);
+      }
+    }
+    const portraitFor = (kind: SummaryKind, subject: string): Partial<SummaryContext> => {
+      const lines =
+        kind === 'session'
+          ? portrait.session
+          : kind === 'character'
+            ? played
+                .filter((c) => speakers.get(c.userId) === subject)
+                .flatMap((c) => portrait.own.get(c.id) ?? [])
+            : [];
+      return lines.length ? { portrait: lines } : {};
+    };
     /** The session's tale tells of everyone there; a character's own tale of that character; nothing else is told. */
     const hintsFor = (kind: SummaryKind, subject: string) => {
       if (kind === 'session') return stateHints(histories.filter((h) => spoke.has(h.userId)));
@@ -815,7 +848,12 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
           : await sessionNotes(context);
       const result = await writeFromNotes(models, notes, {
         kind,
-        context: { ...context, ...(await telling(kind, notes)), ...hintsFor(kind, subject) },
+        context: {
+          ...context,
+          ...(await telling(kind, notes)),
+          ...hintsFor(kind, subject),
+          ...portraitFor(kind, subject),
+        },
         llm: settings.llm,
         fallbackEnabled: settings.fallback.enabled,
         fit,

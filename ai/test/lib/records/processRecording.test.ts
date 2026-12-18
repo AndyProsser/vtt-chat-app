@@ -6,6 +6,7 @@ import { CANCELLED_MESSAGE, MemoryJobQueue } from '../../../src/lib/jobs/queue.j
 import type { Rung } from '../../../src/lib/quality/ladder.js';
 import { buildJobProviders } from '../../../src/lib/providers/fromSettings.js';
 import { processNext } from '../../../src/lib/jobs/worker.js';
+import { MemoryPortraitStore } from '../../../src/lib/portrait/memoryStore.js';
 import { MemoryRecordsStore } from '../../../src/lib/records/memoryRecordsStore.js';
 import {
   createProcessRecordingHandler,
@@ -1973,5 +1974,97 @@ describe('the portrait look at play', () => {
     }).run(job());
     expect(queued).toEqual([REC]);
     expect(records.notified).toEqual([REC]);
+  });
+});
+
+describe('portraits in the tales (0.9.3)', () => {
+  const SECRET = 'Sold her brother to Vecna';
+  let portraits: MemoryPortraitStore;
+
+  beforeEach(async () => {
+    records.players.set('camp-1', ['alice', 'bob', 'cat']);
+    await records.putTrack(track('t-cat', 'cat'));
+    portraits = new MemoryPortraitStore();
+    for (const [id, userId] of [
+      ['c-a', 'alice'],
+      ['c-b', 'bob'],
+      ['c-c', 'cat'],
+    ] as const) {
+      const name = userId.toUpperCase();
+      portraits.characters.push({
+        id,
+        campaignId: 'camp-1',
+        userId,
+        name,
+        race: null,
+        className: null,
+      });
+      await portraits.putStory(id, { backstory: SECRET }, 'h');
+      await portraits.markRead(id, 'h', [`hook: ${SECRET}`], false);
+      await portraits.replaceSheetLines(id, [`${name} first habit`, `${name} second habit`]);
+    }
+    for (const [at, event] of [
+      [0, 'started'],
+      [1000, 'paused'],
+      [1500, 'resumed'],
+      [9000, 'stopped'],
+    ] as const) {
+      await records.addRecordingEvent({ recordingId: REC, at, event });
+    }
+  });
+
+  const bard = () => prompts.filter((p) => p.startsWith('You are the bard'));
+  const habits = (p: string) => p.match(/\w+ (first|second) habit/g) ?? [];
+  const sessionTale = () => bard().find((p) => p.includes('title of the session'))!;
+
+  it('gives a character’s tale their whole portrait, and the session one line from two', async () => {
+    await handler({ portraits }).run(job());
+    const bobs = bard().find((p) => habits(p).filter((h) => h.startsWith('BOB')).length === 2)!;
+    expect(habits(bobs)).toEqual(['BOB first habit', 'BOB second habit']);
+    const inSession = habits(sessionTale());
+    expect(inSession).toHaveLength(2);
+    expect(new Set(inSession.map((h) => h.split(' ')[0])).size).toBe(2);
+  });
+
+  it('picks the same two on a retry', async () => {
+    await handler({ portraits }).run(job());
+    const first = habits(sessionTale());
+    expect(first).toHaveLength(2);
+    records.summaries.clear();
+    prompts.length = 0;
+    await handler({ portraits }).run(job());
+    expect(habits(sessionTale())).toEqual(first);
+  });
+
+  it('keeps chapters, the brief, the notes and memory without it', async () => {
+    await handler({ portraits }).run(job());
+    for (const p of prompts.filter(
+      (p) => !p.startsWith('You are the bard') || /part \d of \d/.test(p),
+    ))
+      expect(p).not.toContain('habit');
+  });
+
+  it('lets no secret reach a prompt or a summary, on a first run or a retry', async () => {
+    let tales = 0;
+    const flaky = async (prompt: string) => {
+      prompts.push(prompt);
+      if (prompt.startsWith('You are the bard') && ++tales === 1) throw new Error('GPU fell over');
+      if (prompt.startsWith('You keep the campaign memory')) return 'NONE';
+      if (prompt.startsWith('Name this session')) return '';
+      return prompt.startsWith('You are the scribe') ? '## Events\n- a bell' : 'The bell rang.';
+    };
+    const run = () => handler({ portraits, localGenerate: flaky }).run(job());
+    await expect(run()).rejects.toThrow('GPU fell over');
+    await run();
+    for (const p of prompts) expect(p).not.toContain('Vecna');
+    for (const s of records.summaries.values()) expect(s.text).not.toContain('Vecna');
+  });
+
+  it('writes the tales when the portraits cannot be read', async () => {
+    portraits.campaignCharacters = async () => {
+      throw new Error('database gone');
+    };
+    await handler({ portraits }).run(job());
+    expect((await records.getRecording(REC))?.status).toBe('processed');
   });
 });

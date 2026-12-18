@@ -398,7 +398,12 @@ export async function writeFromNotes(
       ...(context.characterName ? [context.characterName] : []),
     ];
     // What the sheets said is as good as the notes for checking a tale: it was offered to the storyteller.
-    const support = [...notes, ...(context.condition ?? []), ...(context.appearance ?? [])];
+    const support = [
+      ...notes,
+      ...(context.condition ?? []),
+      ...(context.appearance ?? []),
+      ...(context.portrait ?? []),
+    ];
     const offenders = (text: string) => ungroundedInTale(text, support.join('\n'), known);
     modelCalls += 1;
     let tale = tidyTale(stripThinking(await ladder.ask(prompt)));
