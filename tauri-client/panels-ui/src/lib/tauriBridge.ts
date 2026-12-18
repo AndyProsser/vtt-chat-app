@@ -185,6 +185,28 @@ export const recallPassage = (passageId: string) =>
 export const recallMark = (target: { passageId: string } | { entryId: string }) =>
   invoke<void>('recall_mark', target);
 
+/** Character portraits (0.9.3): the lines the bard uses, and the DM's hooks. */
+export interface PortraitLine {
+  id: string;
+  text: string;
+  source: 'sheet' | 'play' | 'hand';
+  edited: boolean;
+}
+export interface PortraitView {
+  lines: PortraitLine[];
+  hooks?: string[];
+}
+export const portraitCharacters = () =>
+  invoke<{ characters: { id: string; userId: string; name: string }[] }>('portrait_characters');
+export const portraitGet = (characterId: string) =>
+  invoke<PortraitView>('portrait_get', { characterId });
+export const portraitLineAdd = (characterId: string, text: string) =>
+  invoke<PortraitView>('portrait_line_add', { characterId, text });
+export const portraitLineEdit = (characterId: string, lineId: string, text: string) =>
+  invoke<PortraitView>('portrait_line_edit', { characterId, lineId, text });
+export const portraitLineRemove = (characterId: string, lineId: string) =>
+  invoke<PortraitView>('portrait_line_remove', { characterId, lineId });
+
 /** D&D Beyond sync (`ddb_api`): is it on, link a sheet, sync now, unlink. Answers the updated character. */
 export const ddbStatus = () => invoke<{ enabled: boolean }>('ddb_api', { action: 'status' });
 export const ddbAction = (action: 'link' | 'sync' | 'unlink', characterId: string, url?: string) =>

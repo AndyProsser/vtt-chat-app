@@ -29,6 +29,7 @@ import { isDm } from '../../lib/tableModel.js';
 import { useTableStore } from '../../lib/tableStore.js';
 import { accountErrorMessage, campaignApi, ddbAction } from '../../lib/tauriBridge.js';
 import { PictureButton } from '../PictureButton.js';
+import { PortraitSection } from '../portrait/PortraitSection.js';
 import { EmblemIcon, Portrait } from '../Portrait.js';
 import { ToolButton } from '../ToolButton.js';
 import { CharacterStats } from './CharacterStats.js';
@@ -303,6 +304,7 @@ function CharacterCard({
       )}
 
       {record.sheet && <CharacterStats sheet={record.sheet} />}
+      <PortraitSection characterId={record.id} />
 
       <div className="vtt-form-row">
         {linked ? (

@@ -5,6 +5,10 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const opened = vi.hoisted(() => [] as string[]);
+// The popup also holds the portrait, which is not what is tested here.
+vi.mock('../../src/components/portrait/CharacterPortrait.js', () => ({
+  CharacterPortrait: () => null,
+}));
 vi.mock('../../src/lib/tauriBridge.js', () => ({
   openExternalLink: vi.fn(async (url: string) => {
     opened.push(url);

@@ -14,6 +14,7 @@ import { useTableStore } from '../lib/tableStore.js';
 import { GroupRename } from './GroupRename.js';
 import { Portrait } from './Portrait.js';
 import { RailAvatar } from './RailAvatar.js';
+import { usePortraitsAvailable } from '../hooks/usePortrait.js';
 
 /**
  * Everyone at the table, stacked: the DM pinned on top, then the groups with a horizontal rule between
@@ -23,6 +24,7 @@ import { RailAvatar } from './RailAvatar.js';
  */
 export function AvatarRail({ dm, selfId = null }: { dm: boolean; selfId?: string | null }) {
   const startAsk = useMuteAskStore((s) => s.start);
+  const portraits = usePortraitsAvailable();
   const members = useTableStore((s) => s.members);
   const view = useTableStore((s) => s.parties);
   const sections = useMemo(() => railSections(members, view), [members, view]);
@@ -92,6 +94,7 @@ export function AvatarRail({ dm, selfId = null }: { dm: boolean; selfId?: string
               >
                 <RailAvatar
                   member={m}
+                  dmPortraits={dm && portraits}
                   partyId={section.id === 'main' ? undefined : section.id}
                   groupName={groupNameOf(view, m.userId)}
                   aside={view.aside?.playerId === m.userId}

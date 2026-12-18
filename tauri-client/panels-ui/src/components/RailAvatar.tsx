@@ -27,12 +27,15 @@ export const RailAvatar = memo(function RailAvatar({
   partyId,
   groupName,
   aside,
+  dmPortraits = false,
 }: {
   member: Member;
   partyId: string | undefined;
   groupName: string | undefined;
   /** In the DM's private talk right now (the DM or the player). */
   aside?: boolean;
+  /** The viewer is the DM, on a server that writes portraits. */
+  dmPortraits?: boolean;
 }) {
   const speaking = useIsSpeaking(member.userId);
   const card = memberCard(member);
@@ -47,6 +50,8 @@ export const RailAvatar = memo(function RailAvatar({
   const muted = member.online && member.inVoice && member.muted;
   const sheet = member.character?.sheet ?? null;
   const [detail, setDetail] = useState(false);
+  // The popup opens for a linked sheet; the DM also opens it for a hand-made character's portrait.
+  const clickable = Boolean(sheet) || (dmPortraits && Boolean(member.character));
   return (
     <>
       <HoverCard.Root openDelay={250}>
@@ -90,8 +95,8 @@ export const RailAvatar = memo(function RailAvatar({
           size="1"
           side="right"
           maxWidth="220px"
-          className={sheet ? 'vtt-hover-card vtt-hover-card-click' : 'vtt-hover-card'}
-          {...(sheet
+          className={clickable ? 'vtt-hover-card vtt-hover-card-click' : 'vtt-hover-card'}
+          {...(clickable
             ? { onClick: () => setDetail(true), title: 'Click for the full character details' }
             : {})}
         >
@@ -120,7 +125,7 @@ export const RailAvatar = memo(function RailAvatar({
           <StatusDot member={member} />
         </HoverCard.Content>
       </HoverCard.Root>
-      {sheet && (
+      {clickable && (
         <CharacterDetail member={member} sheet={sheet} open={detail} onOpenChange={setDetail} />
       )}
     </>
