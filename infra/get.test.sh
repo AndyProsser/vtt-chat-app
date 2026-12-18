@@ -41,7 +41,10 @@ for p in records records-remote; do
   [[ $(cat "$f") == "COMPOSE_PROFILES=$p" ]] || fail "an existing $p install must be left as it is"; rm -f "$f"
 done
 [[ $(remote_profile records) == records-remote && $(remote_profile ai) == ai-remote ]] || fail "the no-AVX profile keeps the shape"
-"$here/get.sh" --help | grep -q -- '--ai-remote' || fail "help lists --ai-remote"
+# Capture the help before grepping it: grep -q quits at the first match, and with pipefail the writer's broken pipe
+# would fail the check now and then.
+help_text=$("$here/get.sh" --help)
+grep -q -- '--ai-remote' <<<"$help_text" || fail "help lists --ai-remote"
 out=$("$here/install.sh" --help); grep -q -- '--with-ai' <<<"$out" || fail "install.sh help lists --with-ai"
 valid_email a@b.co || fail "email"; ! valid_email a@b || fail "bad email"; ! valid_email "a b@c.de" || fail "email space"
 for ip in 104.21.67.121 172.67.1.1 188.114.97.3 162.159.0.1; do is_cloudflare_ip "$ip" || fail "cloudflare $ip"; done
@@ -75,8 +78,8 @@ my.registry/team/vtt-chat-caddy:0.4.0-dev.2'
 # the script refuses to run without root unless told it is a test run; and --help works
 out=$("$here/get.sh" --yes --domain vtt.example.com --email a@b.co --version 0.4.0 2>&1 || true)
 grep -q "run this as root" <<<"$out" || fail "root check"
-"$here/get.sh" --help | grep -q -- '--domain' || fail "help"
-"$here/get.sh" --help | grep -q -- '--http' || fail "help lists --http"
+grep -q -- '--domain' <<<"$help_text" || fail "help"
+grep -q -- '--http' <<<"$help_text" || fail "help lists --http"
 out=$("$here/get.sh" --yes --http --behind-tunnel --domain x 2>&1 || true); grep -q "pick one" <<<"$out" || fail "--http with a tunnel"
 out=$("$here/get.sh" --yes --port 99999 --domain x.example.com 2>&1 || true); grep -q "1 to 65535" <<<"$out" || fail "bad --port"
 echo "get.sh: all checks passed"
