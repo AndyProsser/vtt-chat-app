@@ -46,13 +46,15 @@ Pick the one that suits your system. All three are the same app. **If you can, u
 add the menu entry, the icon and the tray library for you. The AppImage runs anywhere, but you have to give it
 its menu entry and icon yourself (see [below](#appimage-menu-entry-and-icon)).
 
-| File        | Use it on                                                             | How                                                                                                           |
-| ----------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `.AppImage` | Any distribution. Updates itself. Needs its menu entry added by hand. | `chmod +x *.AppImage`, then run it. If it will not start, install `libfuse2` (`libfuse2t64` on Ubuntu 24.04). |
-| `.deb`      | Debian, Ubuntu, Mint, Pop!_OS                                         | `sudo apt install ./VTT.Chat_*.deb`                                                                           |
-| `.rpm`      | Fedora, RHEL, openSUSE                                                | `sudo dnf install ./VTT.Chat-*.rpm` (`sudo zypper install` on openSUSE)                                       |
+| File        | Use it on                                                             | How                                                                     |
+| ----------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `.AppImage` | Any distribution. Updates itself. Needs its menu entry added by hand. | `chmod +x *.AppImage`, then run it. No FUSE library is needed.          |
+| `.deb`      | Debian, Ubuntu, Mint, Pop!_OS                                         | `sudo apt install ./VTT.Chat_*.deb`                                     |
+| `.rpm`      | Fedora, RHEL, openSUSE                                                | `sudo dnf install ./VTT.Chat-*.rpm` (`sudo zypper install` on openSUSE) |
 
 The AppImage needs a menu entry and icon of its own: see [AppImage: menu entry and icon](#appimage-menu-entry-and-icon).
+
+The AppImage does not need `libfuse2`, which older AppImages did. It carries the newer runtime, checked on a clean Ubuntu 24.04 (2026-12-18): with only `fusermount3` it mounts itself, and with no FUSE tools at all it unpacks itself and runs.
 
 All three update themselves from 0.9.0: click the update when the app offers it. For a `.deb` or `.rpm` your desktop asks
 for your password once, and the app never sees it. (Coming from 0.8, install 0.9.0 by hand one last time.) If an update
