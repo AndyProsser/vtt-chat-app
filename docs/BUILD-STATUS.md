@@ -5,6 +5,15 @@ Where the build actually stands, so the next session (or the next machine) can p
 - **As of:** 2026-12-18 · **Latest release:** 0.9.2 (protocol 7), prepared 2026-12-18 and a draft until published (0.9.0 was tagged 2026-12-16; the `.deb` self-update was tried on Ubuntu (dev.4 to dev.5), the `.rpm` one has never run) · **Next:** 0.9.3, character state in session records · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
+## 0.9.3: character state at start and stop (2026-12-18)
+
+Built on `feat/character-state`; unit and Postgres tests only.
+
+- **Not verified:** a real recording with a real linked sheet, and a read of a tale that had the hint.
+- **Unconfirmed:** condition ids other than 1, 3, 6 and 15; the pact-slot maximum for a Warlock (no Warlock sheet
+  tried); two spell-casting classes report slots used with no maximum.
+- A server restart mid-session leaves no end reading, so that session gets no end-of-session lines.
+
 ## 0.9.2 release (2026-12-18)
 
 **Built and checked:** everything in the 0.9.2 section of the changelog, with the full lint, build, typecheck and test run green (backend 1562, ai 1000, web 472, panels-ui 956 and the rest).

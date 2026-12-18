@@ -174,6 +174,23 @@ transcript (they shape the summary, they are not lines to read).
 (`infra/records-smoke/compose-e2e.ts`) now starts a scene mid-recording and checks the marker, the chapter title
 and the timeline event, and records whether a summary names the scene as a metric.
 
+## Character state at start and stop (0.9.3)
+
+With `DDB_SYNC=1`, the backend reads each player's active linked D&D Beyond sheet when a recording starts and again
+when it stops, and keeps both readings with the recording (`character_snapshots`). Neither start nor stop waits for it;
+a private sheet or an unreachable service just means no lines for that character. A reprocess uses the kept readings.
+
+| Reader                                        | Gets                                                                                   | How                                                             |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| DM: scribe's notes and brief                  | exact values (`4/48 HP, poisoned, used 3/3 Rage`) and what changed since last session  | joined on when the DM opens the session, never stored           |
+| Session tale, and a character's own tale      | a hint with no numbers (`battered, sick with poison`) and the player's appearance text | offered in the prompt as optional, and to the tale's fact check |
+| Chapter tales, notes, campaign memory, Recall | nothing                                                                                |                                                                 |
+
+The exact values are never stored in a summary, because stored notes are read back to the bard on a retry, and Recall
+and campaign memory read stored text. Only changes and non-default values are reported, since many players track hit
+points on paper. Spending counts only what was used between the two readings. Design:
+[character state](../superpowers/specs/2026-12-16-character-session-state-design.md).
+
 ## Privacy rules (hard)
 
 - **Whispers and private channels are never recorded, transcribed or summarised into a shared
