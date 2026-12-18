@@ -6,6 +6,7 @@ import {
   mergeTranscripts,
   type JobQueue,
   type PortraitStore,
+  waitingLines,
   type RecordsStore,
   type RecordingEventName,
   type StoredSummary,
@@ -167,12 +168,16 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
     );
     const hooks: { name: string; hooks: string[] }[] = [];
     let nudge: string | undefined;
+    const waiting: { name: string; count: number }[] = [];
     for (const c of characters) {
       const story = await portraits.getStory(c.id);
       if (story?.nudgedRecordingId === recordingId) nudge = c.name;
-      if (active.has(c.id) && story?.hooks.length) hooks.push({ name: c.name, hooks: story.hooks });
+      if (!active.has(c.id)) continue;
+      if (story?.hooks.length) hooks.push({ name: c.name, hooks: story.hooks });
+      const count = waitingLines(await portraits.lines(c.id)).length;
+      if (count) waiting.push({ name: c.name, count });
     }
-    return withHooks(shown, hooks, nudge);
+    return withHooks(shown, hooks, nudge, waiting);
   }
 
   router.get('/', async (req, res) => {

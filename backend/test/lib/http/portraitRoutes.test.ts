@@ -36,6 +36,7 @@ let dm: Person;
 let owner: Person;
 let other: Person;
 let portraits: MemoryPortraitStore;
+let records: MemoryRecordsStore;
 let path: string;
 let characterId: string;
 
@@ -65,7 +66,8 @@ async function person(name: string): Promise<Person> {
 beforeEach(async () => {
   const store = await backend.reset();
   portraits = new MemoryPortraitStore();
-  const app = createApp({ config: CONFIG, store, records: new MemoryRecordsStore(), portraits });
+  records = new MemoryRecordsStore();
+  const app = createApp({ config: CONFIG, store, records, portraits });
   await new Promise<void>((resolve) => {
     server = app.listen(0, '127.0.0.1', resolve);
   });
@@ -188,6 +190,49 @@ describe('accepting a line read from the sheet', () => {
   it('counts a line a person typed as accepted', async () => {
     const added = await call('POST', `${path}/lines`, owner, { text: 'Limps' });
     expect(added.body.lines[0]).toMatchObject({ text: 'Limps', approved: true });
+  });
+});
+
+describe('lines waiting to be accepted', () => {
+  it('are mentioned on the DM’s brief until they are dealt with, and never to a player', async () => {
+    const campaignId = path.split('/')[3]!;
+    portraits.characters.push({
+      id: characterId,
+      campaignId,
+      userId: owner.id,
+      name: 'Thrain',
+      race: null,
+      className: null,
+    });
+    const id = '00000000-0000-4000-8000-000000000009';
+    await records.putRecording({
+      id,
+      campaignId,
+      startedAt: 1,
+      stoppedAt: 2,
+      status: 'processed',
+    });
+    for (const [kind, visibility] of [
+      ['session', 'members'],
+      ['dm-only', 'dm'],
+    ] as const)
+      await records.putSummary({
+        recordingId: id,
+        kind,
+        subject: '',
+        visibility,
+        text: kind,
+        modelCalls: 1,
+        createdAt: 1,
+      });
+    const url = `/api/campaigns/${campaignId}/recordings/${id}`;
+    const seen = async (who: Person) => (await call('GET', url, who)).text;
+    expect(await seen(dm)).toContain('Waiting for you');
+    expect(await seen(dm)).toContain('Thrain: 1 portrait line to accept or remove');
+    expect(await seen(owner)).not.toContain('Waiting for you');
+    const [line] = (await call('GET', path, dm)).body.lines;
+    await call('POST', `${path}/lines/${line.id}/accept`, dm);
+    expect(await seen(dm)).not.toContain('Waiting for you');
   });
 });
 

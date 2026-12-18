@@ -39,9 +39,13 @@ export function bardLines(lines: readonly PortraitLine[]): PortraitLine[] {
     .slice(0, PORTRAIT_MAX_LINES);
 }
 
+/** The lines still waiting for a person to accept them. */
+export const waitingLines = (lines: readonly PortraitLine[]): PortraitLine[] =>
+  lines.filter((l) => !l.removed && waiting(l));
+
 /** What the player and the DM see: the bard's lines, then those waiting to be accepted. */
 export function visibleLines(lines: readonly PortraitLine[]): PortraitLine[] {
-  return [...bardLines(lines), ...lines.filter((l) => !l.removed && waiting(l))];
+  return [...bardLines(lines), ...waitingLines(lines)];
 }
 
 /** Words that open sentences with a capital without naming anyone. */

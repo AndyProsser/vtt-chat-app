@@ -26,13 +26,20 @@ export function withHooks(
   summaries: StoredSummary[],
   hooks: readonly { name: string; hooks: readonly string[] }[],
   nudge?: string,
+  waiting: readonly { name: string; count: number }[] = [],
 ): StoredSummary[] {
   const lines = hooks.flatMap((c) => c.hooks.map((h) => `${c.name}: ${h.replace(/\s+/g, ' ')}`));
   if (nudge)
     lines.push(
       `${nudge} has little written on their sheet: a line or two from their player would help the bard.`,
     );
-  if (lines.length === 0) return summaries;
-  const section = `\n\n## Character hooks\n${lines.map((l) => `- ${l}`).join('\n')}`;
+  const todo = waiting.map(
+    (c) =>
+      `${c.name}: ${c.count} portrait line${c.count === 1 ? '' : 's'} to accept or remove (click their picture at the table). The bard leaves ${c.count === 1 ? 'it' : 'them'} out until then.`,
+  );
+  const block = (title: string, items: readonly string[]) =>
+    items.length ? `\n\n## ${title}\n${items.map((l) => `- ${l}`).join('\n')}` : '';
+  const section = block('Waiting for you', todo) + block('Character hooks', lines);
+  if (!section) return summaries;
   return summaries.map((s) => (s.kind === 'dm-only' ? { ...s, text: s.text + section } : s));
 }
