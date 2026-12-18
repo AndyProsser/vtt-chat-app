@@ -20,3 +20,7 @@ export * from './summaryPlan.js';
 export * from './tokenBudget.js';
 export * from './whisperCli.js';
 export * from './whisperJson.js';
+export * from './portrait/rules.js';
+export * from './portrait/store.js';
+export { MemoryPortraitStore } from './portrait/memoryStore.js';
+export { PostgresPortraitStore } from './portrait/postgresStore.js';

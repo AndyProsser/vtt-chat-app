@@ -158,6 +158,26 @@ export const TABLES: readonly TableSpec[] = [
     order: 'recording_id, character_id, phase',
     refs: ['recording_id', 'character_id'],
   },
+  // Character portraits (0.9.3): the sheet's writing and DM hooks, the lines, and where play traits were seen.
+  {
+    name: 'character_story',
+    where: 'character_id IN (SELECT id FROM characters WHERE campaign_id = $1)',
+    order: 'character_id',
+    refs: ['character_id', 'nudged_recording_id', 'featured_recording_id'],
+  },
+  {
+    name: 'portrait_lines',
+    where: 'character_id IN (SELECT id FROM characters WHERE campaign_id = $1)',
+    order: 'created_at, id',
+    ids: ['id'],
+    refs: ['character_id'],
+  },
+  {
+    name: 'portrait_sightings',
+    where: IN_CAMPAIGN_RECORDINGS,
+    order: 'line_id, recording_id',
+    refs: ['line_id', 'recording_id'],
+  },
   {
     name: 'transcript_segments',
     where: `track_id IN (SELECT t.id FROM recording_tracks t JOIN recordings r ON r.id = t.recording_id WHERE r.campaign_id = $1)`,

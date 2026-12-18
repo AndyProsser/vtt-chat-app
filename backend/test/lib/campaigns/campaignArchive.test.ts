@@ -151,6 +151,21 @@ async function seed(): Promise<Seed> {
     [s.recording, character],
   );
   await q(
+    `INSERT INTO character_story (character_id, story, hash, read_hash, hooks, updated_at)
+     VALUES ($1, '{"backstory":"ash"}', 'h', 'h', '["a debt"]', 1)`,
+    [character],
+  );
+  const line = randomUUID();
+  await q(
+    `INSERT INTO portrait_lines (id, character_id, text, source, created_at, updated_at)
+     VALUES ($1, $2, 'hums', 'play', 1, 1)`,
+    [line, character],
+  );
+  await q(`INSERT INTO portrait_sightings (line_id, recording_id) VALUES ($1, $2)`, [
+    line,
+    s.recording,
+  ]);
+  await q(
     `INSERT INTO recordings (id, campaign_id, started_at, stopped_at, status) VALUES ($1, $2, 40, 50, 'stopped')`,
     [s.unfinished, s.campaign],
   );
@@ -197,6 +212,23 @@ describe.runIf(run)('campaign export and import', () => {
         `character_snapshots s JOIN recordings r ON r.id = s.recording_id
            JOIN characters c ON c.id = s.character_id`,
         `r.campaign_id = $1 AND c.campaign_id = $1 AND s.state->>'level' = '3'`,
+        [copy.campaignId],
+      ),
+    ).toBe(1);
+  });
+
+  it('carries portraits through export and import', async () => {
+    const s = await seed();
+    const media = memoryMedia();
+    media.files.set(s.media, Buffer.from('PNG!'));
+    const { bytes } = await pack(await exportCampaign(backend.pool!, s.campaign), media);
+    const copy = await importCampaign(backend.pool!, readArchive(bytes), { media, asNew: true });
+    expect(
+      await count(
+        `portrait_sightings s JOIN portrait_lines l ON l.id = s.line_id
+           JOIN characters c ON c.id = l.character_id JOIN character_story t ON t.character_id = c.id
+           JOIN recordings r ON r.id = s.recording_id`,
+        `c.campaign_id = $1 AND r.campaign_id = $1 AND t.story->>'backstory' = 'ash'`,
         [copy.campaignId],
       ),
     ).toBe(1);
