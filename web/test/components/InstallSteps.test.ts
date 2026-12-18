@@ -22,7 +22,7 @@ describe('the install steps', () => {
     expect(host.textContent).toContain(
       `curl -fsSL ${window.location.origin}/help/scripts/install-appimage.sh | bash`,
     );
-    expect(host.querySelectorAll('ol > li')).toHaveLength(1);
+    expect(host.querySelectorAll('ol > li')).toHaveLength(2);
     expect(host.textContent).toContain('libayatana-appindicator3-1');
     expect(host.textContent).toContain('libappindicator-gtk3');
     expect(host.textContent).toContain('no sudo');

@@ -87,8 +87,9 @@ export const LINUX_GUIDES: readonly InstallGuide[] = [
     label: 'AppImage',
     who: 'Any distribution. Updates itself.',
     steps: [
+      { text: 'Download the file with the button above.' },
       {
-        text: 'Download the file with the button above, then paste this into a terminal. It is a quick-install script from this server that gives the AppImage a menu entry and an icon.',
+        text: 'Paste this into a terminal. It is a quick-install script from this server that gives the AppImage a menu entry and an icon.',
         // Made absolute where it is shown (`InstallSteps`): the address of the server the page came from.
         command: `curl -fsSL __SERVER__${APPIMAGE_SCRIPT_PATH} | bash`,
         notes: [
