@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import sharp from 'sharp';
 
@@ -12,6 +12,7 @@ import {
   type FetchLike,
   type FetchOutcome,
 } from '@vtt-chat-app/ddb';
+import type { PortraitStore } from '@vtt-chat-app/ai';
 
 import {
   AVATAR_PIXELS,
@@ -31,6 +32,10 @@ export interface DdbSyncDeps {
   /** Off by default: the sync reaches out to a third party, so the operator must opt in. */
   enabled: boolean;
   intervalMs: number;
+  /** Where the sheet's own writing is kept for the portrait; absent (no database): portraits are off. */
+  stories?: Pick<PortraitStore, 'putStory'>;
+  /** Asks the worker to read the campaign's changed stories. */
+  enqueuePortraitRead?: (campaignId: string) => Promise<void>;
   /** Called when a sync changed a character, so live clients refresh the roster. */
   onChanged?: (campaignId: string) => void;
   now?: () => number;
@@ -229,7 +234,22 @@ export class DdbSyncService {
     const changed =
       JSON.stringify({ ...next, syncedAt: 0 }) !== JSON.stringify({ ...character, syncedAt: 0 });
     if (changed) this.deps.onChanged?.(next.campaignId);
+    await this.keepStory(next, sheet);
     return next;
+  }
+
+  /** Never fails or holds up a sync: the portrait is a nicety, and the next sync tries again. */
+  private async keepStory(character: Character, sheet: DdbCharacter): Promise<void> {
+    const { stories, enqueuePortraitRead } = this.deps;
+    if (!stories) return;
+    try {
+      const fields: Record<string, string> = { ...sheet.story };
+      const hash = createHash('sha256').update(JSON.stringify(fields)).digest('hex');
+      if (await stories.putStory(character.id, fields, hash, this.now()))
+        await enqueuePortraitRead?.(character.campaignId);
+    } catch (error) {
+      console.warn(`[backend] could not keep a character's story: ${String(error)}`);
+    }
   }
 
   /**

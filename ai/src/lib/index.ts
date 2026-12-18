@@ -24,3 +24,4 @@ export * from './portrait/rules.js';
 export * from './portrait/store.js';
 export { MemoryPortraitStore } from './portrait/memoryStore.js';
 export { PostgresPortraitStore } from './portrait/postgresStore.js';
+export * from './portrait/jobs.js';

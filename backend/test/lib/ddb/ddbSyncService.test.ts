@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { MemoryPortraitStore } from '@vtt-chat-app/ai';
 import type { FetchOutcome } from '@vtt-chat-app/ddb';
 
 import { CampaignService } from '../../../src/lib/campaigns/campaignService.js';
@@ -25,7 +26,14 @@ beforeAll(async () => {
     .toBuffer();
 });
 
-async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | undefined> } = {}) {
+async function setup(
+  opts: {
+    enabled?: boolean;
+    image?: () => Promise<Buffer | undefined>;
+    enqueuePortraitRead?: (campaignId: string) => Promise<void>;
+  } = {},
+) {
+  const portraits = new MemoryPortraitStore();
   const store = new MemoryStore();
   const accounts = new AccountService({ store });
   const campaigns = new CampaignService({ store });
@@ -67,7 +75,11 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
   const byId = new Map<string, FetchOutcome | Error>();
   const changed: string[] = [];
   const hooks: { onFetch?: () => Promise<void> } = {};
+  const queued: string[] = [];
   const service = new DdbSyncService({
+    stories: portraits,
+    enqueuePortraitRead:
+      opts.enqueuePortraitRead ?? (async (campaignId) => void queued.push(campaignId)),
     store,
     campaigns,
     media,
@@ -92,6 +104,8 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
     stored,
     changed,
     byId,
+    portraits,
+    queued,
     set onFetch(run: () => Promise<void>) {
       hooks.onFetch = run;
     },
@@ -453,5 +467,32 @@ describe('DdbSyncService.snapshot', () => {
     await t.service.snapshot(t.campaign.id, 'rec', 'start');
     expect((await t.store.getCharacter(a))?.sourceUrl).toBeNull();
     expect((await t.store.getCharacter(a))?.name).not.toBe('Thrain');
+  });
+});
+
+describe('DdbSyncService and the portrait', () => {
+  it('a first link queues a read', async () => {
+    const t = await setup();
+    await t.service.link(t.user, t.campaign.id, t.character.id, URL1);
+    expect(t.queued).toEqual([t.campaign.id]);
+    expect((await t.portraits.getStory(t.character.id))?.story).toEqual(NO_STORY);
+  });
+
+  it('an unchanged story queues nothing', async () => {
+    const t = await setup();
+    await t.service.link(t.user, t.campaign.id, t.character.id, URL1);
+    await t.service.syncNow(t.user, t.campaign.id, t.character.id);
+    expect(t.queued).toHaveLength(1);
+  });
+
+  it('a failing queue does not fail the sync', async () => {
+    const t = await setup({
+      enqueuePortraitRead: async () => {
+        throw new Error('database gone');
+      },
+    });
+    await expect(
+      t.service.link(t.user, t.campaign.id, t.character.id, URL1),
+    ).resolves.toMatchObject({ name: 'Thessaly' });
   });
 });

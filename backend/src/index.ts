@@ -69,7 +69,9 @@ import { countUnreadHandouts } from './lib/table/handoutUnread.js';
 import { logValkeyOutages } from './lib/valkeyLog.js';
 import {
   MemoryRecordsStore,
+  PORTRAIT_READ_JOB,
   PostgresJobQueue,
+  PostgresPortraitStore,
   PostgresRecordsStore,
   readLocalAiStatus,
   type RecordsStore,
@@ -456,6 +458,16 @@ if (isEntryPoint) {
     store,
     campaigns: new CampaignService({ store }),
     enabled: config.ddbSync.enabled,
+    ...(pool
+      ? {
+          stories: new PostgresPortraitStore(pool),
+          enqueuePortraitRead: async (campaignId: string) =>
+            void (await new PostgresJobQueue(pool).enqueue(
+              { kind: PORTRAIT_READ_JOB, campaignId, dedupeQueuedOnly: true },
+              Date.now(),
+            )),
+        }
+      : {}),
     intervalMs: config.ddbSync.intervalHours * 3_600_000,
     ...(media ? { media } : {}),
     onChanged: (campaignId) =>
