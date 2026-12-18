@@ -64,6 +64,14 @@ describe('leaks', () => {
     expect(leaks('Speaks of Strahd in a whisper', ['Strahd took everything.'], open)).toBe(true);
   });
 
+  it('rejects a secret name however it is written', () => {
+    expect(leaks('flinches when vecna is named', secret, open)).toBe(true);
+    expect(leaks('Flinches when VECNA is named', secret, open)).toBe(true);
+    // a zero-width space inside the name, and full-width letters
+    expect(leaks('Flinches when Vec\u200bna is named', secret, open)).toBe(true);
+    expect(leaks('Flinches when \uff36ecna is named', secret, open)).toBe(true);
+  });
+
   it('allows the character’s own name, race and class', () => {
     const own = ['Liath the Aasimar was a Sorcerer before she was anything else.'];
     expect(leaks('Liath walks like a Sorcerer and an Aasimar', own, open)).toBe(false);

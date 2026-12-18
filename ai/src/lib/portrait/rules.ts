@@ -44,8 +44,13 @@ const NOT_NAMES = new Set(
   ).split(' '),
 );
 
+/** Look-alike forms are folded and invisible characters dropped first, so neither hides a name. */
 const words = (s: string): string[] =>
-  s.replace(/['’]s\b/g, '').match(/\p{L}[\p{L}\p{N}'’-]*/gu) ?? [];
+  s
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/['’]s\b/g, '')
+    .match(/\p{L}[\p{L}\p{N}'’-]*/gu) ?? [];
 
 const capitalised = (w: string): boolean => /^\p{Lu}/u.test(w);
 
@@ -73,8 +78,8 @@ function runs(text: string): string[] {
 export function leaks(line: string, secret: readonly string[], open: readonly string[]): boolean {
   const openWords = new Set(open.flatMap(words).map((w) => w.toLowerCase()));
   const hidden = names(secret);
+  // However the line writes it: a name in small letters gives the secret away just as well.
   const named = words(line)
-    .filter(capitalised)
     .map((w) => w.toLowerCase())
     .some((w) => hidden.has(w) && !openWords.has(w));
   if (named) return true;
