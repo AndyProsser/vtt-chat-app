@@ -451,9 +451,9 @@ The previous design got identity for free from D&D Beyond. That is gone. Decided
 - Campaigns are private; a General channel exists beside them. System operations are CLI‑only; there
   is no web admin UI. No Spectator role.
 
-- **Admin UI is minimal and may grow.** Most admin work stays in the CLI; the app gets only a small
-  "quick access" surface. First candidate: a **connection status screen** for the DM/Admin showing
-  each player's connection stability, jitter and latency.
+- **No Admin UI; the CLI is the console (Andy, 2026‑12‑18).** Admin work, including a look at each
+  player's connection stability, jitter and latency, is a `vtt-admin` command, not a screen in the app.
+  An operator web UI may be built one day, but it would be used too little to be worth it now.
 - **Invite codes expire but are multi‑use** (the DM sends one invite to the whole group). Expiry in
   days is CLI‑configurable.
 - **Sessions are long‑lived, Discord‑style** — players should rarely sign in again. They are

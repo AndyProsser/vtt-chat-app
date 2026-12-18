@@ -62,9 +62,8 @@ _Refreshed 2026-12-03. The earlier threads are in [docs/archive/INTENT-HISTORY-2
    be one quick action); invites by magic link / side-channel code / QR; first account = Admin;
    campaign creation CLOSED or OPEN; minimal admin UI (CLI-first; connection-status screen for
    DM/Admin); multi-use expiring invites; long-lived revocable sessions with offline-limit
-   re-auth. Default offline/expiry limit **30 days** (CLI-configurable). **Open:** extra Admin
-   quick-access actions beyond the connection-status screen (suggested: invite create/revoke + QR,
-   device/session list with revoke, pending summary confirmations, storage/pipeline health).
+   re-auth. Default offline/expiry limit **30 days** (CLI-configurable). **Closed 2026-12-18 (Andy):** no Admin
+   quick-access screen; anything an operator needs is a `vtt-admin` command.
    (CLAUDE.md §11.)
 2. **Client ↔ server sync protocol** — _decided 2026-11-05:_ revive archived "Plan B" (Rust-owned
    WebSocket, bounded replay buffer, snapshot fallback). **WebSocket carries everything

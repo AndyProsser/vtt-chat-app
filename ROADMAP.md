@@ -79,7 +79,6 @@ Parked on 2026-11-21 (Andy). **None is scheduled or designed enough to build**; 
 | **Localise the app** (translate the interface; needs a string catalogue and a language setting)                 | probably none | [0.6.7 cleanup survey](docs/tracker/0.6.7-CLEANUP-SURVEY.md) |
 | **Customisable global hotkeys**, a Hotkeys tab in Settings (Linux needs the Global Shortcuts portal on Wayland) | none          | [PLAYER-GUIDE.md](docs/guides/PLAYER-GUIDE.md)               |
 | Web push for the phone web app                                                                                  | _wire_        | [MOBILE-WEB-APP.md](docs/architecture/MOBILE-WEB-APP.md)     |
-| The Admin quick-access screen (connection status, devices)                                                      | _wire_        | [.claude/intent.md](.claude/intent.md)                       |
 | **A Raspberry Pi 5 server** (Andy, 2026-12-08): ARM images, local transcription only, summaries remote or cloud | none          | [below](#a-raspberry-pi-5-server)                            |
 | **AMD and Intel GPUs** (Andy, 2026-12-08), including a mini PC's integrated graphics                            | none          | [below](#amd-and-intel-gpus)                                 |
 | **The campaign storybook** (Andy, 2026-12-09): one story written from every session, a parting gift             | _wire_        | [below](#keeping-a-campaign-export-and-storybook)            |
