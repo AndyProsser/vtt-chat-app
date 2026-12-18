@@ -33,7 +33,7 @@ export interface DdbSyncDeps {
   enabled: boolean;
   intervalMs: number;
   /** Where the sheet's own writing is kept for the portrait; absent (no database): portraits are off. */
-  stories?: Pick<PortraitStore, 'putStory'>;
+  stories?: Pick<PortraitStore, 'putStory' | 'unreadStories'>;
   /** Asks the worker to read the campaign's changed stories. */
   enqueuePortraitRead?: (campaignId: string) => Promise<void>;
   /** Called when a sync changed a character, so live clients refresh the roster. */
@@ -245,8 +245,13 @@ export class DdbSyncService {
     try {
       const fields: Record<string, string> = { ...sheet.story };
       const hash = createHash('sha256').update(JSON.stringify(fields)).digest('hex');
-      if (await stories.putStory(character.id, fields, hash, this.now()))
-        await enqueuePortraitRead?.(character.campaignId);
+      const changed = await stories.putStory(character.id, fields, hash, this.now());
+      // Also when an earlier read gave nothing usable and left a story unread.
+      const unread = async () =>
+        (await stories.unreadStories(character.campaignId)).some(
+          (s) => s.characterId === character.id,
+        );
+      if (changed || (await unread())) await enqueuePortraitRead?.(character.campaignId);
     } catch (error) {
       console.warn(`[backend] could not keep a character's story: ${String(error)}`);
     }

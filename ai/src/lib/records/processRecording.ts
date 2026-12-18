@@ -808,15 +808,14 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
         log(`${recording.id}: portraits could not be read: ${String(error)}`);
       }
     }
+    // Two players under one name share one tale: neither's habits go into it, or the other reads them as their own.
+    const ownLines = (subject: string): string[] => {
+      const named = played.filter((c) => speakers.get(c.userId) === subject);
+      return named.length === 1 ? (portrait.own.get(named[0]!.id) ?? []) : [];
+    };
     const portraitFor = (kind: SummaryKind, subject: string): Partial<SummaryContext> => {
       const lines =
-        kind === 'session'
-          ? portrait.session
-          : kind === 'character'
-            ? played
-                .filter((c) => speakers.get(c.userId) === subject)
-                .flatMap((c) => portrait.own.get(c.id) ?? [])
-            : [];
+        kind === 'session' ? portrait.session : kind === 'character' ? ownLines(subject) : [];
       return lines.length ? { portrait: lines } : {};
     };
     /** The session's tale tells of everyone there; a character's own tale of that character; nothing else is told. */

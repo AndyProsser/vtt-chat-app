@@ -117,3 +117,41 @@ describe('pickSpotlight', () => {
     expect(pickSpotlight([])).toEqual([]);
   });
 });
+
+describe('ordinary words that open a sentence', () => {
+  const secret = [
+    'Nothing remained of the house. Growing up, she kept to herself. Quiet and watchful, she trusts no one.',
+    'Freedom. Chains are meant to be broken.',
+    'Her mother was an Elf.',
+  ];
+
+  it('are not names', () => {
+    const open = ['Liath', 'Half-Elf'];
+    for (const line of [
+      'says nothing when strangers ask about her past',
+      'growing restless in crowded rooms',
+      'values her freedom above coin',
+      'quiet and watchful in a crowd',
+      'moves like an elf',
+    ])
+      expect(leaks(line, secret, open), line).toBe(false);
+  });
+});
+
+describe('the past retold in other words', () => {
+  const past = [
+    'Pim owes forty gold crowns to a lending house after forging a marriage certificate for a friend. He sends money home to his aunt and tells her he is a successful wine merchant.',
+  ];
+  const told = (l: string) => leaks(l, past, [], past);
+
+  it('is caught when two telling words of one sentence come back', () => {
+    expect(told('Smiles when explaining how he forged a marriage certificate.')).toBe(true);
+    expect(told('Sends gold home to an aunt who believes he is wealthy.')).toBe(true);
+  });
+
+  it('is not caught by one word, or by words from different sentences', () => {
+    expect(told('Counts his gold twice.')).toBe(false);
+    expect(told('Sniffs every wine as if he had a friend to impress.')).toBe(false);
+    expect(told('Wears an immaculate waistcoat.')).toBe(false);
+  });
+});

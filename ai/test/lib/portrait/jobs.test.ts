@@ -25,6 +25,9 @@ const job = (kind: string, over: Partial<Job> = {}): Job =>
     ...over,
   }) as Job;
 
+/** Enough writing to be worth reading. */
+const LONG = 'Then came a long and quiet year of odd jobs on the road. '.repeat(3);
+
 let records: MemoryRecordsStore;
 let portraits: MemoryPortraitStore;
 let prompts: string[];
@@ -89,7 +92,7 @@ describe('parsePortraitAnswer', () => {
 
 describe('reading the sheet', () => {
   beforeEach(async () => {
-    await portraits.putStory('thrain', { backstory: 'Fled the wrath of Vecna.' }, 'h1');
+    await portraits.putStory('thrain', { backstory: `Fled the wrath of Vecna. ${LONG}` }, 'h1');
   });
 
   it('writes lines and hooks, and marks the story read', async () => {
@@ -116,7 +119,7 @@ describe('reading the sheet', () => {
     answer = 'LINE: Flinches at vecna\nLINE: Sleeps lightly';
     await read();
     expect(await texts()).toEqual(['Sleeps lightly']);
-    await portraits.putStory('thrain', { backstory: 'Now Vecna knows.' }, 'h2');
+    await portraits.putStory('thrain', { backstory: `Now Vecna knows. ${LONG}` }, 'h2');
     answer = 'LINE: Speaks of Vecna';
     await read();
     expect(await texts()).toEqual(['Sleeps lightly']);
@@ -125,9 +128,41 @@ describe('reading the sheet', () => {
   it('is told what it found before, so it can say what is new', async () => {
     answer = 'HOOK: a sister in the city\nLINE: Sleeps lightly';
     await read();
-    await portraits.putStory('thrain', { backstory: 'More.' }, 'h2');
+    await portraits.putStory('thrain', { backstory: `More. ${LONG}` }, 'h2');
     await read();
     expect(prompts[1]).toContain('a sister in the city');
+  });
+
+  it('asks no model about a sheet with a few words on it, and calls it thin', async () => {
+    await portraits.replaceSheetLines('thrain', ['made up']);
+    await portraits.putStory(
+      'thrain',
+      { backstory: 'Cleric from the north.', background: 'Acolyte' },
+      'h3',
+    );
+    answer = 'LINE: Wears a heavy cloak';
+    await read();
+    expect(prompts).toEqual([]);
+    expect(await texts()).toEqual([]);
+    expect(await portraits.getStory('thrain')).toMatchObject({
+      thin: true,
+      hooks: [],
+      readHash: 'h3',
+    });
+  });
+
+  it('drops a line that retells the backstory', async () => {
+    await portraits.putStory(
+      'thrain',
+      {
+        backstory:
+          'Thrain forged a marriage certificate for a friend, fled the city that same night and has slept in barns ever since, telling nobody why at all, not even the innkeeper.',
+      },
+      'h4',
+    );
+    answer = 'LINE: Boasts about forging a certificate of marriage\nLINE: Sleeps lightly';
+    await read();
+    expect(await texts()).toEqual(['Sleeps lightly']);
   });
 
   it('asks no model about a blank sheet', async () => {

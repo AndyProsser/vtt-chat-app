@@ -8,7 +8,7 @@ import { freshSuggestions, sameLine, type PortraitLine } from './rules.js';
 import type { PortraitCharacter } from './store.js';
 import { whoPlayed } from './whoPlayed.js';
 
-const MAX_NEW_TRAITS = 3;
+const MAX_NEW_TRAITS = 2;
 
 /**
  * Looks at what each character did, from the scribe's notes and never from a tale, which the bard is allowed to invent.

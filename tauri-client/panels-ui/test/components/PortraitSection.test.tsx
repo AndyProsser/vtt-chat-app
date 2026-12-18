@@ -58,12 +58,16 @@ describe('PortraitSection', () => {
     expect(host.textContent).toContain('Sleeps lightly');
     expect(host.textContent).toContain('The bard uses these lines. The player can read them.');
     expect(host.textContent).not.toContain('Hooks');
+    expect(host.textContent).toContain(
+      'The DM also sees plot hooks drawn from your sheet’s writing',
+    );
   });
 
   it('shows the hooks it is given', async () => {
     bridge.portraitGet.mockResolvedValue({ lines: [], hooks: ['owes a debt'] });
     await draw();
     expect(host.textContent).toContain('owes a debt');
+    expect(host.textContent).not.toContain('The DM also sees');
   });
 
   it('adds, edits and removes a line', async () => {

@@ -40,7 +40,8 @@ const NOT_NAMES = new Set(
     'even every few for from had has have he her here hers him his how i if in into is it its just many may me might ' +
     'more most much must my never no not now of on once one only or other our out over own same she should so some ' +
     'still such than that the their them then there these they this those though to too under until up very was we ' +
-    'were what when where which while who whom why will with without would yet you your'
+    'were what when where which while who whom why will with without would yet you your ' +
+    'another anything everyone everything first last later life nothing people quiet someone something soon years'
   ).split(' '),
 );
 
@@ -54,16 +55,47 @@ const words = (s: string): string[] =>
 
 const capitalised = (w: string): boolean => /^\p{Lu}/u.test(w);
 
-/** Capitalised words that are never written small: in the private writing, those are its names. */
+const sentences = (text: string): string[] =>
+  text.split(/(?<=[.!?:;])\s+|\n+/).filter((s) => s.trim());
+
+/**
+ * Capitalised words that are never written small: in the private writing, those are its names. A word seen only at the
+ * start of a sentence is not one when it is a sentence by itself (a sheet's "Freedom.") or reads as a verb or adverb.
+ */
 function names(secret: readonly string[]): Set<string> {
-  const all = secret.flatMap(words);
-  const small = new Set(all.filter((w) => !capitalised(w)).map((w) => w.toLowerCase()));
-  return new Set(
-    all
-      .filter(capitalised)
+  const small = new Set<string>();
+  const inside = new Set<string>();
+  const opening = new Set<string>();
+  for (const sentence of secret.flatMap(sentences)) {
+    const all = words(sentence);
+    all.forEach((w, i) => {
+      const lower = w.toLowerCase();
+      if (!capitalised(w)) small.add(lower);
+      else if (i > 0) inside.add(lower);
+      else if (all.length > 1 && !/(ing|ed|ly)$/.test(lower)) opening.add(lower);
+    });
+  }
+  return new Set([...inside, ...opening].filter((w) => !small.has(w) && !NOT_NAMES.has(w)));
+}
+
+/** A word without its ending, so "forged" and "forging" are one. Words too short or too common to tell are left out. */
+const tellingStems = (text: string): Set<string> =>
+  new Set(
+    words(text)
       .map((w) => w.toLowerCase())
-      .filter((w) => !small.has(w) && !NOT_NAMES.has(w)),
+      .filter((w) => w.length >= 4 && !NOT_NAMES.has(w))
+      .map((w) => w.replace(/(ing|ed|es|s|e)$/, '')),
   );
+
+/** This many telling words of one sentence of the backstory, back in a line, is the past retold. */
+const RETOLD_WORDS = 2;
+
+function retells(line: string, story: readonly string[], openStems: ReadonlySet<string>): boolean {
+  const said = [...tellingStems(line)].filter((w) => !openStems.has(w));
+  return story.flatMap(sentences).some((sentence) => {
+    const written = tellingStems(sentence);
+    return said.filter((w) => written.has(w)).length >= RETOLD_WORDS;
+  });
 }
 
 function runs(text: string): string[] {
@@ -72,11 +104,24 @@ function runs(text: string): string[] {
 }
 
 /**
- * Whether a line a model wrote repeats something only the private writing holds. It catches names and copied words, not
- * a secret put in new words; the player can see and remove their lines.
+ * Whether a line a model wrote repeats something only the private writing holds: a name, copied words, or (for `story`,
+ * the writing about what happened to them) two telling words of one sentence. A secret wholly reworded gets through;
+ * the player can see and remove their lines.
  */
-export function leaks(line: string, secret: readonly string[], open: readonly string[]): boolean {
-  const openWords = new Set(open.flatMap(words).map((w) => w.toLowerCase()));
+export function leaks(
+  line: string,
+  secret: readonly string[],
+  open: readonly string[],
+  story: readonly string[] = [],
+): boolean {
+  // "Half-Elf" also opens "elf".
+  const openWords = new Set(
+    open
+      .flatMap(words)
+      .flatMap((w) => [w, ...w.split('-')])
+      .map((w) => w.toLowerCase()),
+  );
+  if (retells(line, story, tellingStems(open.join(' ')))) return true;
   const hidden = names(secret);
   // However the line writes it: a name in small letters gives the secret away just as well.
   const named = words(line)

@@ -485,6 +485,25 @@ describe('DdbSyncService and the portrait', () => {
     expect(t.queued).toHaveLength(1);
   });
 
+  it('a story still unread is queued again', async () => {
+    const t = await setup();
+    t.portraits.characters.push({
+      id: t.character.id,
+      campaignId: t.campaign.id,
+      userId: t.user.id,
+      name: 'Thessaly',
+      race: null,
+      className: null,
+    });
+    await t.service.link(t.user, t.campaign.id, t.character.id, URL1);
+    await t.service.syncNow(t.user, t.campaign.id, t.character.id);
+    expect(t.queued).toHaveLength(2);
+    const story = (await t.portraits.getStory(t.character.id))!;
+    await t.portraits.markRead(t.character.id, story.hash, [], false);
+    await t.service.syncNow(t.user, t.campaign.id, t.character.id);
+    expect(t.queued).toHaveLength(2);
+  });
+
   it('a failing queue does not fail the sync', async () => {
     const t = await setup({
       enqueuePortraitRead: async () => {

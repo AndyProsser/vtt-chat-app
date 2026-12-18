@@ -29,6 +29,11 @@ export function PortraitSection({ characterId }: { characterId: string }) {
     <section className="vtt-sessions" aria-label="Portrait">
       <b>Portrait</b>
       <span className="vtt-muted">The bard uses these lines. The player can read them.</span>
+      {view && !view.hooks && (
+        <span className="vtt-muted">
+          The DM also sees plot hooks drawn from your sheet’s writing.
+        </span>
+      )}
       {error && (
         <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
           {error}

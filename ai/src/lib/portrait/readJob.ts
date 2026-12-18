@@ -7,6 +7,10 @@ import { freshSuggestions, leaks } from './rules.js';
 const MAX_SHEET_LINES = 6;
 const MAX_HOOKS = 5;
 const HOOK_MAX_CHARS = 300;
+/** Less writing than this and a model only invents: the sheet is thin, and nothing is made of it. */
+const THIN_CHARS = 150;
+/** The writing about what happened to them, as against how they behave and look. */
+const PAST = ['backstory', 'allies', 'organisations', 'enemies', 'otherNotes', 'bonds'];
 
 /**
  * Writes sheet lines and the Game Master's hooks for every character in the campaign whose writing changed. An answer
@@ -25,7 +29,12 @@ export function createPortraitReadHandler(deps: PortraitJobDeps): JobHandler {
         for (const s of unread) {
           const character = characters.find((c) => c.id === s.characterId);
           if (!character) continue;
-          if (Object.values(s.story).every((v) => !v)) {
+          const written = Object.entries(s.story)
+            .filter(([k]) => k !== 'background')
+            .map(([, v]) => v)
+            .join('')
+            .trim();
+          if (written.length < THIN_CHARS) {
             await deps.portraits.replaceSheetLines(s.characterId, []);
             await deps.portraits.markRead(s.characterId, s.hash, [], true);
             continue;
@@ -50,8 +59,11 @@ export function createPortraitReadHandler(deps: PortraitJobDeps): JobHandler {
           const staying = (await deps.portraits.lines(s.characterId)).filter(
             (l) => l.source !== 'sheet' || l.edited || l.removed,
           );
+          const past = Object.entries(s.story)
+            .filter(([k]) => PAST.includes(k))
+            .map(([, v]) => v);
           const lines = freshSuggestions(
-            answer.lines.filter((line) => !leaks(line, secret, open)),
+            answer.lines.filter((line) => !leaks(line, secret, open, past)),
             staying,
           ).slice(0, MAX_SHEET_LINES);
           if (lines.length) await deps.portraits.replaceSheetLines(s.characterId, lines);

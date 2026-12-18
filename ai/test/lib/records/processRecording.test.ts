@@ -2060,6 +2060,14 @@ describe('portraits in the tales (0.9.3)', () => {
     for (const s of records.summaries.values()) expect(s.text).not.toContain('Vecna');
   });
 
+  it('gives no portrait to a tale two characters of one name share', async () => {
+    await records.putTrack(track('t-bob', 'bob', { speakerName: 'CAT' }));
+    portraits.characters.find((c) => c.id === 'c-b')!.name = 'CAT';
+    await handler({ portraits }).run(job());
+    for (const p of bard().filter((p) => !p.includes('title of the session')))
+      expect(habits(p).filter((h) => h.startsWith('BOB') || h.startsWith('CAT'))).toEqual([]);
+  });
+
   it('writes the tales when the portraits cannot be read', async () => {
     portraits.campaignCharacters = async () => {
       throw new Error('database gone');

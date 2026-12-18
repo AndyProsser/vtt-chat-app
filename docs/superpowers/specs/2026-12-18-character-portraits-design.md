@@ -142,3 +142,6 @@ and the screen layout.
   name.
 - A read that yields no usable line leaves the old sheet lines in place.
 - The DM's hooks cover the current players' active characters, whether or not they played that session.
+- A line also goes when two telling words of one backstory sentence come back in it: a real model retold the past in
+  other words. A secret wholly reworded still gets through.
+- A sheet with under 150 characters of writing is called thin without asking a model, which otherwise invents.
