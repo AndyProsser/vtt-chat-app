@@ -1,5 +1,6 @@
 import type { DdbCharacter } from '../types/index.js';
 import { parseSheet } from './parseSheet.js';
+import { parseState } from './parseState.js';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -45,5 +46,6 @@ export function parseCharacter(body: unknown): DdbCharacter | undefined {
     level: total >= 1 && total <= 30 ? total : null,
     portraitUrl: portrait && /^https:\/\//i.test(portrait) ? portrait : null,
     sheet: parseSheet(data),
+    state: parseState(data),
   };
 }

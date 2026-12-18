@@ -24,6 +24,22 @@ export interface DdbClass {
   subclass: string | null;
 }
 
+/** How a character is at the moment the sheet was read. */
+export interface DdbState {
+  level: number;
+  hp: { current: number; max: number; temp: number };
+  conditions: string[];
+  deathSaves: { successes: number; failures: number; stable: boolean };
+  /** Features, items and feat spells with a limited number of uses. */
+  limited: { name: string; used: number; max: number }[];
+  /** `max` is null when it cannot be worked out (two spell-casting classes). */
+  slots: { level: number | 'pact'; used: number; max: number | null }[];
+  hitDiceUsed: number;
+  inspiration: boolean;
+  /** As the player wrote it. */
+  appearance: { gender?: string; height?: string; hair?: string; eyes?: string; skin?: string };
+}
+
 /** What a sync brings back. */
 export interface DdbCharacter {
   name: string;
@@ -34,6 +50,7 @@ export interface DdbCharacter {
   portraitUrl: string | null;
   /** Ability scores, max HP, AC and passive perception; null when the reply has no ability scores. */
   sheet: DdbSheet | null;
+  state: DdbState | null;
 }
 
 export type FetchLike = (

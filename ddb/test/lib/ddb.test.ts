@@ -49,6 +49,7 @@ describe('parseCharacter', () => {
       level: 5,
       portraitUrl: 'https://www.dndbeyond.com/avatars/1/2/abc.jpeg',
       sheet: null,
+      state: null,
     });
   });
   it('uses a single class name plainly and tolerates missing fields', () => {
@@ -62,6 +63,7 @@ describe('parseCharacter', () => {
       level: 4,
       portraitUrl: null,
       sheet: null,
+      state: null,
     });
   });
   it('drops non-https portraits and refuses a reply with no name', () => {
