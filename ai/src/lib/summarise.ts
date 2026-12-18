@@ -397,7 +397,9 @@ export async function writeFromNotes(
       ...(options.known ?? []),
       ...(context.characterName ? [context.characterName] : []),
     ];
-    const offenders = (text: string) => ungroundedInTale(text, notes.join('\n'), known);
+    // What the sheets said is as good as the notes for checking a tale: it was offered to the storyteller.
+    const support = [...notes, ...(context.condition ?? []), ...(context.appearance ?? [])];
+    const offenders = (text: string) => ungroundedInTale(text, support.join('\n'), known);
     modelCalls += 1;
     let tale = tidyTale(stripThinking(await ladder.ask(prompt)));
     let bad = offenders(tale);
@@ -410,13 +412,18 @@ export async function writeFromNotes(
     }
     if (TALE_REVIEW && options.reviewLadder) {
       modelCalls += 1;
-      const reviewed = await reviewTale(options.reviewLadder, tale, notes, async (unsupported) => {
-        modelCalls += 1;
-        const again = tidyTale(
-          stripThinking(await ladder.ask(prompt + buildAvoidNames(unsupported))),
-        );
-        return stripSentencesNaming(again, offenders(again));
-      });
+      const reviewed = await reviewTale(
+        options.reviewLadder,
+        tale,
+        support,
+        async (unsupported) => {
+          modelCalls += 1;
+          const again = tidyTale(
+            stripThinking(await ladder.ask(prompt + buildAvoidNames(unsupported))),
+          );
+          return stripSentencesNaming(again, offenders(again));
+        },
+      );
       if (reviewed.removed.length > 0) ladder.record('ungrounded');
       tale = reviewed.text;
     }

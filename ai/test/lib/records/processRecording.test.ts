@@ -1861,3 +1861,75 @@ describe('campaign memory (Stage 12 F)', () => {
     });
   });
 });
+
+describe('character state in the tales (0.9.3)', () => {
+  const state = (current: number, used: number) => ({
+    level: 5,
+    hp: { current, max: 48, temp: 0 },
+    conditions: current < 48 ? ['poisoned'] : [],
+    deathSaves: { successes: 0, failures: 0, stable: false },
+    limited: [{ name: 'Rage', used, max: 3 }],
+    slots: [],
+    hitDiceUsed: 0,
+    inspiration: false,
+    appearance: { eyes: 'Amber', hair: 'long\nand black' },
+  });
+
+  beforeEach(async () => {
+    records.players.set('camp-1', ['bob']);
+    for (const [at, event] of [
+      [0, 'started'],
+      [1000, 'paused'],
+      [1500, 'resumed'],
+      [9000, 'stopped'],
+    ] as const) {
+      await records.addRecordingEvent({ recordingId: REC, at, event });
+    }
+    records.stateHistories.set(REC, [
+      {
+        characterId: 'c1',
+        userId: 'bob',
+        // the sheet's name, which the transcript does not use
+        name: 'Thrain',
+        start: state(48, 0),
+        end: state(4, 3),
+      },
+    ]);
+  });
+
+  it('no exact line reaches any prompt, on a first run or a retry', async () => {
+    let tales = 0;
+    const flaky = async (prompt: string) => {
+      prompts.push(prompt);
+      if (prompt.startsWith('You are the bard') && ++tales === 1) throw new Error('GPU fell over');
+      if (prompt.startsWith('You keep the campaign memory')) return 'NONE';
+      if (prompt.startsWith('Name this session')) return '';
+      return prompt.startsWith('You are the scribe') ? '## Events\n- a bell' : 'The bell rang.';
+    };
+    await expect(handler({ localGenerate: flaky }).run(job())).rejects.toThrow('GPU fell over');
+    await handler({ localGenerate: flaky }).run(job());
+
+    for (const prompt of prompts) expect(prompt).not.toMatch(/4\/48|3\/3|Rage/);
+    const hinted = prompts.filter((p) => p.includes('Thrain: barely standing'));
+    expect(hinted.every((p) => p.startsWith('You are the bard'))).toBe(true);
+    expect(hinted.every((p) => p.includes('Thrain: eyes Amber; hair long and black'))).toBe(true);
+    // the session's tale (both attempts) and bob's own; no chapter, brief, notes or memory
+    expect(hinted).toHaveLength(3);
+    for (const prompt of prompts.filter((p) => p.includes('of this session')))
+      if (/part \d of \d/.test(prompt)) expect(prompt).not.toContain('Thrain');
+  });
+
+  it('gives a character\u2019s own tale only that character', async () => {
+    records.stateHistories.get(REC)!.push({
+      characterId: 'c2',
+      userId: 'someone-else',
+      name: 'Vex',
+      start: state(48, 0),
+      end: state(20, 0),
+    });
+    await handler().run(job());
+    const own = prompts.filter((p) => p.startsWith('You are the bard') && p.includes('Thrain'));
+    expect(own.filter((p) => p.includes('Vex'))).toHaveLength(1); // the session's tale
+    expect(own).toHaveLength(2);
+  });
+});

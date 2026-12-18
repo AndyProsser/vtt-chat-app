@@ -13,6 +13,7 @@ import type {
   Utterance,
 } from '../../types/index.js';
 import type { LlmUsage } from '../../consts/claude.js';
+import { stateHints } from '../stateHints.js';
 import { describeJobModels, type LocalModelNames } from '../jobModels.js';
 import { chatUtterances, mergeTimeline } from '../chat.js';
 import { formatTranscript } from '../format.js';
@@ -772,6 +773,21 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       uncounted = 0;
     }
 
+    // How each linked character came out of it: read once, from the snapshots, so a retry words the same thing.
+    const histories = await deps.records.characterStates(recording.id);
+    /** The session's tale tells of everyone; a character's own tale of that character; nothing else is told. */
+    const hintsFor = (kind: SummaryKind, subject: string) => {
+      if (kind === 'session') return stateHints(histories);
+      if (kind !== 'character') return {};
+      const named = histories.filter((h) => h.name === subject);
+      if (named.length) return stateHints(named);
+      // The transcript may use another name for them: fall back to whose account spoke under this one.
+      const speakers = new Set(
+        utterances.filter((u) => u.speaker.name === subject).map((u) => u.speaker.id),
+      );
+      return stateHints(histories.filter((h) => speakers.has(h.userId)));
+    };
+
     for (const { kind, subject, visibility, utterances: covered, context } of plan) {
       if (await deps.records.getSummary(recording.id, kind, subject)) continue;
       if (covered.length === 0) {
@@ -794,7 +810,7 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
           : await sessionNotes(context);
       const result = await writeFromNotes(models, notes, {
         kind,
-        context: { ...context, ...(await telling(kind, notes)) },
+        context: { ...context, ...(await telling(kind, notes)), ...hintsFor(kind, subject) },
         llm: settings.llm,
         fallbackEnabled: settings.fallback.enabled,
         fit,
