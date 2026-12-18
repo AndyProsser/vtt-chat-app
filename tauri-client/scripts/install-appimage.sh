@@ -67,3 +67,20 @@ fi
 
 echo "Done. VTT Chat is installed at $target"
 echo "Open VTT Chat from your application menu. If the icon looks generic, log out and back in once."
+
+# The tray icon needs the AppIndicator library, on every desktop (KDE needs no extension, GNOME needs one). This script
+# never uses sudo, so it only says what to run.
+if ! ldconfig -p 2>/dev/null | grep -qE 'libayatana-appindicator3\.so|libappindicator3\.so'; then
+  # shellcheck disable=SC1091
+  distro="$(. /etc/os-release 2>/dev/null && echo "${ID:-} ${ID_LIKE:-}")"
+  case " $distro " in
+    *" debian "* | *" ubuntu "*) fix="sudo apt install libayatana-appindicator3-1" ;;
+    *" fedora "* | *" rhel "*) fix="sudo dnf install libappindicator-gtk3" ;;
+    *" arch "*) fix="sudo pacman -S libayatana-appindicator" ;;
+    *) fix="" ;;
+  esac
+  echo
+  echo "The tray icon needs the AppIndicator library, which is not installed."
+  if [ -n "$fix" ]; then echo "Install it once with:  $fix"; else echo "Install your distribution's libayatana-appindicator3 (or libappindicator-gtk3) package."; fi
+  echo "The app works without it, but has no tray icon."
+fi

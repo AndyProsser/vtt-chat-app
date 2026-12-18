@@ -5,11 +5,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import pg from 'pg';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import { migrate, MIGRATIONS_DIR } from '../../../src/lib/store/migrate.js';
 import { createPool } from '../../../src/lib/store/postgresStore.js';
 import { TEST_DATABASE_URL } from '../../../src/lib/store/testing.js';
+
+// Each test replays every migration there is into a fresh schema, and that list only grows.
+vi.setConfig({ testTimeout: 30_000 });
 
 // Migration 0076 (0.9.1): Lore Import's tables replace 0059's lore_imports. Postgres only.
 const run = TEST_DATABASE_URL === undefined ? describe.skip : describe;

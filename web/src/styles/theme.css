@@ -195,6 +195,12 @@ html::-webkit-scrollbar {
 .install-steps li {
   min-width: 0;
 }
+.install-notes {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+}
 .install-command-row {
   display: flex;
   align-items: stretch;

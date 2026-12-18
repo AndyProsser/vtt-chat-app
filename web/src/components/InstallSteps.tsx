@@ -66,6 +66,17 @@ export function InstallSteps({ guide }: { guide: InstallGuide }) {
           <Flex direction="column" gap="2" className="fit">
             <Text size="2">{step.text}</Text>
             {step.command && <Command command={here(step.command)} />}
+            {step.notes && (
+              <ul className="install-notes">
+                {step.notes.map((note) => (
+                  <li key={note}>
+                    <Text size="1" color="gray">
+                      {note}
+                    </Text>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Flex>
         </li>
       ))}

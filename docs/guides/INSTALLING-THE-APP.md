@@ -87,6 +87,8 @@ Then open **VTT Chat** from your application menu. If the icon looks generic, ru
 What it does, all inside your home folder (no `sudo`): copies the newest `VTT.Chat*.AppImage` in `~/Downloads` to
 `~/.local/opt/VTT.Chat.AppImage`, pulls the real icon out of it, and writes
 `~/.local/share/applications/vtt-chat-app.desktop` with the icon given by full path, so no icon cache can hide it.
+At the end it checks for the AppIndicator library the tray icon needs (on KDE as well as GNOME) and, if it is
+missing, prints the one command to install it (`apt`, `dnf` or `pacman`); it never runs `sudo` itself.
 The script is short and readable if you would rather check it first (download it with `curl -fsSL URL -o install-appimage.sh`,
 look at it, then `bash install-appimage.sh`).
 

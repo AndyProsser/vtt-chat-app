@@ -88,19 +88,15 @@ export const LINUX_GUIDES: readonly InstallGuide[] = [
     who: 'Any distribution. Updates itself.',
     steps: [
       {
-        text: 'Download the file and make it runnable:',
-        command: 'chmod +x ~/Downloads/VTT.Chat_*.AppImage',
-      },
-      {
-        text: 'Run it. If it will not start, install libfuse2 first (libfuse2t64 on Ubuntu 24.04).',
-      },
-      {
-        text: 'An AppImage is a single file, so your desktop does not know it exists. To add the menu entry and icon (no sudo, all inside your home folder), run:',
+        text: 'Download the file with the button above, then paste this into a terminal. It is a quick-install script from this server that gives the AppImage a menu entry and an icon.',
         // Made absolute where it is shown (`InstallSteps`): the address of the server the page came from.
         command: `curl -fsSL __SERVER__${APPIMAGE_SCRIPT_PATH} | bash`,
-      },
-      {
-        text: 'For the tray icon you also need the AppIndicator library: libayatana-appindicator3-1 (Ubuntu, Debian) or libappindicator-gtk3 (Fedora).',
+        notes: [
+          'What it does: copies the newest VTT.Chat AppImage from ~/Downloads to ~/.local/opt, takes the icon out of it, and writes a menu entry in ~/.local/share/applications.',
+          'Everything stays inside your home folder. It needs no sudo and changes nothing system-wide. To undo it, add  -s -- --remove  after bash.',
+          'The tray icon needs the AppIndicator library: libayatana-appindicator3-1 (Debian, Ubuntu) or libappindicator-gtk3 (Fedora). The script checks for it and prints the install command if it is missing.',
+          'You can read the script first by opening its address in your browser.',
+        ],
       },
     ],
   },
@@ -108,6 +104,6 @@ export const LINUX_GUIDES: readonly InstallGuide[] = [
 
 /** Shown under every Linux option. */
 export const LINUX_NOTES: readonly string[] = [
-  'GNOME needs the AppIndicator extension to show the tray icon (Ubuntu has it on already). Without it the app still works: open it from the menu.',
+  'KDE Plasma shows the tray icon with no extension. GNOME needs the AppIndicator extension (Ubuntu has it on already); without it the app still works: open it from the menu.',
   'On Wayland, global hotkeys may not work. The app tells you when that is the case.',
 ];
