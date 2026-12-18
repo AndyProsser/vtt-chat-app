@@ -881,6 +881,13 @@ ready") and update when they click; the app never restarts by itself mid-game. K
 (`~/.tauri/vtt-chat-updater.key`) safe and backed up: if it is lost, installed apps can never update again
 ([CLIENT-UPDATES.md](../architecture/CLIENT-UPDATES.md)).
 
+### Updating past 0.9.2: go through 0.9.2 first
+
+From 0.9.3 a new database is built by one migration instead of the 80 that led to 0.9.2. A server on **0.9.2** updates
+as usual. A server on anything older stops at start with a message and changes nothing: run 0.9.2 once (set
+`VTT_VERSION=0.9.2`, bring the stack up), then update again. The same applies to a database restored from a backup made
+before 0.9.2. Campaign files (`.vttcampaign`) are not affected.
+
 ### Updating to 0.8: the database gains pgvector
 
 0.8.0 adds **Recall** (the DM's search over the campaign's memory), which needs the **pgvector** extension.

@@ -45,7 +45,7 @@ const toJob = (r: Row): Job => ({
   updatedAt: r.updated_at as number,
 });
 
-/** The `jobs` table of `backend/migrations/0003_records.sql`. Safe to run from several workers. */
+/** The `jobs` table of `backend/migrations/`. Safe to run from several workers. */
 export class PostgresJobQueue implements JobQueue {
   constructor(private readonly pool: pg.Pool) {}
 

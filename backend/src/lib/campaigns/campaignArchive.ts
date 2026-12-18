@@ -22,7 +22,7 @@ import type { MediaStorage } from '../media/mediaStorage.js';
 export const ARCHIVE_FORMAT = 'vtt-campaign';
 /**
  * 2 (0.8.0): campaign memory lives in the glossary (memory fields, relations, lore imports). A version-1 file's
- * `campaign_memory` rows are merged into the glossary on import, by migration 0058's rule.
+ * `campaign_memory` rows are merged into the glossary on import, by the rule that moved them there in 0.8.0.
  */
 export const ARCHIVE_VERSION = 2;
 

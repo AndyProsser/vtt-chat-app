@@ -545,7 +545,7 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('migrate', () => {
       // Every .sql file in migrations/, in order: a file with a bad name (skipped by migrate) fails here.
       // Read from the folder, so a new migration needs no edit to this test (it went stale at 0033).
       const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith('.sql')).sort();
-      expect(files[0]).toBe('0001_init.sql');
+      expect(files[0]).toBe('0081_baseline.sql');
       expect(await migrate(pool)).toEqual(files);
       expect(await migrate(pool)).toEqual([]);
     } finally {

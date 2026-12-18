@@ -71,7 +71,7 @@ const passage = (
     [randomUUID(), campaign, fields.source, fields.recordingId ?? null, fields.sourceIds],
   );
 
-pg('Recall tables (migration 0057)', () => {
+pg('Recall tables', () => {
   it('stores a transcript window from public tracks', async () => {
     const { q, ids } = await seed();
     await passage(q, ids.campaign, {

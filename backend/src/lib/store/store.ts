@@ -19,7 +19,7 @@ import type {
 
 /**
  * Everything the services need from storage. Postgres implements it for real
- * (`migrations/0001_init.sql`); `MemoryStore` implements it for tests and for running the
+ * (`migrations/0081_baseline.sql`); `MemoryStore` implements it for tests and for running the
  * services without a database. Kept to plain get/put/list so both are trivial to keep honest.
  */
 export interface Store {

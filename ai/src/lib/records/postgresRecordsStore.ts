@@ -85,7 +85,7 @@ const toTrack = (r: Row): RecordingTrack => ({
   purgedAt: (r.purged_at as number | null) ?? null,
 });
 
-/** The records tables of `backend/migrations/0003_records.sql`. */
+/** The records tables of `backend/migrations/`. */
 /** A recording still open after this long is taken as abandoned, not live. */
 const LIVE_RECORDING_MAX_MS = 12 * 3_600_000;
 

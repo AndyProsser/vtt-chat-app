@@ -2,7 +2,7 @@ import type { AiSettings, BardId, ChatKind, TableRules } from '@vtt-chat-app/sha
 
 /**
  * Domain types for accounts, campaigns and sessions. The shapes match
- * `backend/migrations/0001_init.sql`; the decisions behind them are in CLAUDE.md §11.
+ * `backend/migrations/0081_baseline.sql`; the decisions behind them are in CLAUDE.md §11.
  * Timestamps are epoch milliseconds so tests can drive a fake clock.
  */
 

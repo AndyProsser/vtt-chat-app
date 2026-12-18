@@ -5,6 +5,11 @@ import type pg from 'pg';
 /** `backend/migrations/`, resolved from both `src/lib/store/` and `dist/lib/store/`. */
 export const MIGRATIONS_DIR = new URL('../../../migrations/', import.meta.url);
 
+/** The schema 0.9.2 had, in one file, in place of the 80 it took to get there. */
+const BASELINE = '0081_baseline.sql';
+/** The last of those 80: a database that has run it already has everything the baseline builds. */
+const LAST_BEFORE_BASELINE = '0080_connection_log.sql';
+
 /**
  * Applies every `NNNN_name.sql` in `migrations/` that hasn't run yet, in filename order, each in its
  * own transaction. Returns the names it applied. A migration is never edited once released — add a
@@ -26,6 +31,16 @@ export async function migrate(pool: pg.Pool, dir: URL = MIGRATIONS_DIR): Promise
         (r) => r.name,
       ),
     );
+    // A database with history but no baseline is from 0.9.2 or older.
+    if (done.size > 0 && !done.has(BASELINE)) {
+      if (!done.has(LAST_BEFORE_BASELINE))
+        throw new Error(
+          'this database is from a version older than 0.9.2, which this server cannot update directly: ' +
+            'run version 0.9.2 once, then update again. Nothing was changed.',
+        );
+      await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [BASELINE]);
+      done.add(BASELINE);
+    }
     const files = (await readdir(dir)).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort();
     for (const file of files) {
       if (done.has(file)) continue;

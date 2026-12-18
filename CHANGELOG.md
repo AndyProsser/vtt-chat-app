@@ -18,6 +18,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 ### Changed
 
 - **The AppImage install on the download page reads as two steps**: download the file, then run the quick-install command.
+- **The server can only be updated to this version from 0.9.2.** The 80 database migrations up to 0.9.2 are now one. A server, or a restored backup, from before 0.9.2 stops at start with a message and changes nothing: run 0.9.2 once, then update.
 
 ## [0.9.2] - 2026-12-18
 
