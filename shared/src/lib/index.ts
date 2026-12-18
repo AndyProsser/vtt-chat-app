@@ -27,3 +27,4 @@ export * from './orderCommands.js';
 export * from './loreNotes.js';
 export * from './loreReview.js';
 export * from './loreTemplate.js';
+export * from './characterState.js';
