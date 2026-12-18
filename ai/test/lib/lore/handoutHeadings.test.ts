@@ -52,4 +52,10 @@ describe('headingHandouts', () => {
     expect(headingHandouts('### HANDOUT 3 — EMPTY\n\n---\n\nmore\n')).toEqual([]);
     expect(headingHandouts('## Handouts\n\n- **Pin the 5 party handouts**\n')).toEqual([]);
   });
+
+  it('stays fast on a very long line of spaces', () => {
+    const started = Date.now();
+    headingHandouts(`### ${' '.repeat(200_000)}x\n\n${'#'.repeat(50_000)} \n`);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
 });
