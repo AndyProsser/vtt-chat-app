@@ -16,6 +16,7 @@ import type { LlmUsage } from '../../consts/claude.js';
 import { stateHints } from '../stateHints.js';
 import type { PortraitCharacter, PortraitStore } from '../portrait/store.js';
 import { taleLines, type TaleLines } from '../portrait/taleLines.js';
+import { nudgeThin } from '../portrait/nudge.js';
 import { whoPlayed } from '../portrait/whoPlayed.js';
 import { describeJobModels, type LocalModelNames } from '../jobModels.js';
 import { chatUtterances, mergeTimeline } from '../chat.js';
@@ -798,6 +799,11 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
           await deps.portraits.campaignCharacters(recording.campaignId),
         );
         portrait = await taleLines(deps.portraits, played, recording.id, now());
+        const earlier = (await deps.records.listRecordingsForCampaign(recording.campaignId))
+          .filter((r) => r.startedAt < recording.startedAt)
+          .sort((a, b) => b.startedAt - a.startedAt)
+          .map((r) => r.id);
+        await nudgeThin(deps.portraits, played, recording.id, earlier, now());
       } catch (error: unknown) {
         log(`${recording.id}: portraits could not be read: ${String(error)}`);
       }

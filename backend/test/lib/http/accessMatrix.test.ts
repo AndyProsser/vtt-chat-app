@@ -1,7 +1,7 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { MemoryRecordsStore } from '@vtt-chat-app/ai';
+import { MemoryRecordsStore, MemoryPortraitStore } from '@vtt-chat-app/ai';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../../../src/lib/app.js';
@@ -70,6 +70,7 @@ beforeEach(async () => {
     config: CONFIG,
     store,
     records: new MemoryRecordsStore(),
+    portraits: new MemoryPortraitStore(),
     table: new MemoryTableStore(),
     media: new MemoryMediaStorage(),
     sounds: new MemorySoundStore(),
@@ -102,6 +103,7 @@ const memberRoutes = (c: string): Route[] => [
   ['GET', `/api/campaigns/${c}/characters`],
   ['POST', `/api/campaigns/${c}/characters`, { name: 'Zed' }],
   ['DELETE', `/api/campaigns/${c}/characters/${ID}`],
+  ['GET', `/api/campaigns/${c}/characters/${ID}/portrait`],
   ['GET', `/api/campaigns/${c}/chat`],
   ['POST', `/api/campaigns/${c}/voice-token`],
   ['POST', `/api/campaigns/${c}/leave`],

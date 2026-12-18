@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { nudgeThin } from '../../../src/lib/portrait/nudge.js';
+import type { PortraitCharacter } from '../../../src/lib/portrait/store.js';
 import { parsePortraitAnswer } from '../../../src/lib/portrait/parse.js';
 import { createPortraitPlayHandler } from '../../../src/lib/portrait/playJob.js';
 import { createPortraitReadHandler } from '../../../src/lib/portrait/readJob.js';
@@ -205,5 +207,35 @@ describe('looking at play', () => {
     records.players.set('camp', []);
     await play('s1');
     expect(prompts).toEqual([]);
+  });
+});
+
+describe('the thin-backstory nudge', () => {
+  const played = [{ id: 'thrain' }, { id: 'other' }] as PortraitCharacter[];
+  const thin = async (id: string) => {
+    await portraits.putStory(id, { backstory: '' }, 'h');
+    await portraits.markRead(id, 'h', [], true);
+  };
+  const nudged = async (recordingId: string) =>
+    (
+      await Promise.all(
+        ['thrain', 'other'].map(async (id) =>
+          (await portraits.getStory(id))?.nudgedRecordingId === recordingId ? id : null,
+        ),
+      )
+    ).filter(Boolean);
+
+  it('names one a session, and not the same one for four sessions', async () => {
+    await thin('thrain');
+    await thin('other');
+    const earlier: string[] = [];
+    const names: string[][] = [];
+    for (let i = 1; i <= 6; i += 1) {
+      await nudgeThin(portraits, played, `r${i}`, earlier, i);
+      await nudgeThin(portraits, played, `r${i}`, earlier, i + 100); // a retry names nobody else
+      names.push((await nudged(`r${i}`)) as string[]);
+      earlier.unshift(`r${i}`);
+    }
+    expect(names).toEqual([['other'], ['thrain'], [], [], [], ['other']]);
   });
 });

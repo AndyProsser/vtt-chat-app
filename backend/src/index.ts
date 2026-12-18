@@ -552,6 +552,7 @@ if (isEntryPoint) {
   const loreMailFailed = failureLog('Lore Import email');
   setInterval(() => void loreMailer.run().catch(loreMailFailed), 60_000).unref();
   const app = createApp({
+    ...(pool ? { portraits: new PostgresPortraitStore(pool) } : {}),
     lore,
     onLoreService: (service) => {
       const sweepLore = () =>

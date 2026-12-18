@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "bf51998fa01c73e694d30c210f386c8d61476031b49078788912bde05b681fda",
+  "hash": "a45d7c98e4c675a2577ffa524e50cc9367ecff68f6b6541a0f6c8bf7c151338f",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -76,6 +76,7 @@
       "app.ts USE /api/auth/oidc",
       "app.ts USE /api/avatars",
       "app.ts USE /api/campaigns",
+      "app.ts USE /api/campaigns/:campaignId/characters/:characterId/portrait",
       "app.ts USE /api/campaigns/:campaignId/gm",
       "app.ts USE /api/campaigns/:campaignId/handouts",
       "app.ts USE /api/campaigns/:campaignId/loot",
@@ -205,6 +206,10 @@
       "http/loreRoutes.ts POST /sources/:sourceId/to-notes",
       "http/oidcRoutes.ts GET /",
       "http/oidcRoutes.ts GET /callback",
+      "http/portraitRoutes.ts DELETE /lines/:lineId",
+      "http/portraitRoutes.ts GET /",
+      "http/portraitRoutes.ts PATCH /lines/:lineId",
+      "http/portraitRoutes.ts POST /lines",
       "http/recallRoutes.ts GET /",
       "http/recallRoutes.ts GET /passages/:passageId",
       "http/recallRoutes.ts POST /marks",

@@ -5,6 +5,7 @@ import {
   mergeTimeline,
   mergeTranscripts,
   type JobQueue,
+  type PortraitStore,
   type RecordsStore,
   type RecordingEventName,
   type StoredSummary,
@@ -26,7 +27,7 @@ import type { Store } from '../store/store.js';
 import { ChapterCache } from './chapterCache.js';
 import { historyHit } from './historyHits.js';
 import { authOf, requireAuth } from './middleware.js';
-import { withState } from './summaryAddenda.js';
+import { withHooks, withState } from './summaryAddenda.js';
 
 export interface RecordsRouteDeps {
   accounts: AccountService;
@@ -43,6 +44,8 @@ export interface RecordsRouteDeps {
   search?: CampaignSearch;
   /** Server dev mode (`DEV_MODE=1`): a DM may delete a session of any length. Off: only short test sessions. */
   devMode?: boolean;
+  /** Character portraits: their hooks go on the DM's brief. */
+  portraits?: PortraitStore;
 }
 
 const voiceBody = z.object({
@@ -150,6 +153,27 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
       .map((s, i) => ({ s, i }))
       .sort((a, b) => summaryRank(a.s.kind) - summaryRank(b.s.kind) || a.i - b.i)
       .map(({ s }) => s);
+
+  /** The Game Master's view, with what is only ever joined on as it is read. */
+  async function forDm(campaignId: string, recordingId: string, summaries: StoredSummary[]) {
+    const shown = withState(visible(summaries, true), await records.characterStates(recordingId));
+    const { portraits } = deps;
+    if (!portraits) return shown;
+    const characters = await portraits.campaignCharacters(campaignId);
+    const active = new Set(
+      (await store.listMemberships(campaignId))
+        .filter((m) => m.role === 'player')
+        .map((m) => m.activeCharacterId),
+    );
+    const hooks: { name: string; hooks: string[] }[] = [];
+    let nudge: string | undefined;
+    for (const c of characters) {
+      const story = await portraits.getStory(c.id);
+      if (story?.nudgedRecordingId === recordingId) nudge = c.name;
+      if (active.has(c.id) && story?.hooks.length) hooks.push({ name: c.name, hooks: story.hooks });
+    }
+    return withHooks(shown, hooks, nudge);
+  }
 
   router.get('/', async (req, res) => {
     const { campaignId, isDm } = await membership(req, authOf(res).user.id);
@@ -292,7 +316,7 @@ export function recordsRoutes(deps: RecordsRouteDeps): Router {
           }
         : {}),
       summaries: (isDm
-        ? withState(visible(summaries, isDm), await records.characterStates(recording.id))
+        ? await forDm(campaignId, recording.id, summaries)
         : visible(summaries, isDm)
       ).map((s) => {
         const t = s.kind === 'chapter' ? title.get(s.subject) : undefined;

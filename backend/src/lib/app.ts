@@ -1,4 +1,4 @@
-import type { JobQueue, RecordsStore } from '@vtt-chat-app/ai';
+import type { JobQueue, RecordsStore, PortraitStore } from '@vtt-chat-app/ai';
 import { ALL_FEATURES } from '@vtt-chat-app/shared';
 import express, { type Express } from 'express';
 
@@ -37,6 +37,7 @@ import type { UsageCounter } from './usage/usageCounter.js';
 import { usageMiddleware } from './usage/usageMiddleware.js';
 import { notificationRoutes, sessionRoutes } from './http/scheduleRoutes.js';
 import { soundLibraryRoutes, soundPlaybackRoutes } from './http/soundRoutes.js';
+import { portraitRoutes } from './http/portraitRoutes.js';
 import { recordsRoutes } from './http/recordsRoutes.js';
 import type { MediaStorage } from './media/mediaStorage.js';
 import { ScheduleService } from './schedule/scheduleService.js';
@@ -81,6 +82,8 @@ export interface AppDeps {
   /** Server dev mode: a DM may delete a session of any length (with the app's dev builds on too). */
   devMode?: boolean;
   store: Store;
+  /** Character portraits (needs a database outside tests). */
+  portraits?: PortraitStore;
   /** Lore Import's tables. The routes are mounted only with this and `features.ai`. */
   lore?: LoreStore;
   /** Queues Lore Import's work for the worker: a build, or reading uploaded files. */
@@ -201,6 +204,7 @@ export function createApp({
   onNotified,
   onVoiceEffect,
   devMode,
+  portraits,
 }: AppDeps): Express {
   const accounts = new AccountService({ store });
   const devices = new DeviceFlow({ store, accounts });
@@ -435,9 +439,16 @@ export function createApp({
         ...(jobs ? { jobs } : {}),
         ...(onVoiceEffect ? { onVoiceEffect } : {}),
         ...(devMode ? { devMode } : {}),
+        ...(portraits ? { portraits } : {}),
       }),
     );
   }
+
+  if (portraits)
+    app.use(
+      '/api/campaigns/:campaignId/characters/:characterId/portrait',
+      portraitRoutes({ accounts, store, portraits }),
+    );
 
   if (recall) app.use('/api/campaigns/:campaignId/recall', recallRoutes({ accounts, recall }));
   if (media) app.use('/api/avatars', avatarRoutes({ accounts, media, store }));

@@ -17,3 +17,22 @@ export function withState(
   const on = summaries.some((s) => s.kind === 'dm-only') ? 'dm-only' : 'notes';
   return summaries.map((s) => (s.kind === on ? { ...s, text: s.text + section } : s));
 }
+
+/**
+ * The characters' hooks, and a nudge about a thin one, on the Game Master's brief as it is read. Like the state, never
+ * stored: hooks are the secrets themselves.
+ */
+export function withHooks(
+  summaries: StoredSummary[],
+  hooks: readonly { name: string; hooks: readonly string[] }[],
+  nudge?: string,
+): StoredSummary[] {
+  const lines = hooks.flatMap((c) => c.hooks.map((h) => `${c.name}: ${h.replace(/\s+/g, ' ')}`));
+  if (nudge)
+    lines.push(
+      `${nudge} has little written on their sheet: a line or two from their player would help the bard.`,
+    );
+  if (lines.length === 0) return summaries;
+  const section = `\n\n## Character hooks\n${lines.map((l) => `- ${l}`).join('\n')}`;
+  return summaries.map((s) => (s.kind === 'dm-only' ? { ...s, text: s.text + section } : s));
+}
