@@ -5,6 +5,7 @@ export { fetchCharacter, portraitAllowed, type FetchOutcome } from './lib/fetchC
 export { parseCharacter } from './lib/parseCharacter.js';
 export { parseSheet } from './lib/parseSheet.js';
 export { parseState } from './lib/parseState.js';
+export { parseStory } from './lib/parseStory.js';
 export { PORTRAIT_HOSTS } from './consts/index.js';
 export type {
   DdbCharacter,
@@ -13,5 +14,6 @@ export type {
   DdbSenseKind,
   DdbSheet,
   DdbState,
+  DdbStory,
   FetchLike,
 } from './types/index.js';

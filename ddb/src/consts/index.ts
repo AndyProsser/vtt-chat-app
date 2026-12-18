@@ -26,8 +26,8 @@ export const CONDITIONS: Record<number, string> = {
   15: 'unconscious',
 };
 
-/** Longest feature name and appearance entry kept from a sheet. */
-export const STATE_TEXT_MAX = { name: 60, appearance: 80 } as const;
+/** Longest feature name, appearance entry and story field kept from a sheet. */
+export const STATE_TEXT_MAX = { name: 60, appearance: 80, story: 6000 } as const;
 
 /** Portraits are only fetched from these hosts (and their subdomains). */
 export const PORTRAIT_HOSTS = ['dndbeyond.com', 'cursecdn.com'];

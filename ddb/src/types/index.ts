@@ -40,6 +40,21 @@ export interface DdbState {
   appearance: { gender?: string; height?: string; hair?: string; eyes?: string; skin?: string };
 }
 
+/** The player's own writing on the sheet; `''` where nothing is written. */
+export interface DdbStory {
+  backstory: string;
+  allies: string;
+  organisations: string;
+  enemies: string;
+  otherNotes: string;
+  personality: string;
+  ideals: string;
+  bonds: string;
+  flaws: string;
+  appearance: string;
+  background: string;
+}
+
 /** What a sync brings back. */
 export interface DdbCharacter {
   name: string;
@@ -51,6 +66,7 @@ export interface DdbCharacter {
   /** Ability scores, max HP, AC and passive perception; null when the reply has no ability scores. */
   sheet: DdbSheet | null;
   state: DdbState | null;
+  story: DdbStory;
 }
 
 export type FetchLike = (

@@ -50,6 +50,7 @@ describe('parseCharacter', () => {
       portraitUrl: 'https://www.dndbeyond.com/avatars/1/2/abc.jpeg',
       sheet: null,
       state: null,
+      story: expect.objectContaining({ backstory: '' }),
     });
   });
   it('uses a single class name plainly and tolerates missing fields', () => {
@@ -64,6 +65,7 @@ describe('parseCharacter', () => {
       portraitUrl: null,
       sheet: null,
       state: null,
+      story: expect.objectContaining({ backstory: '' }),
     });
   });
   it('drops non-https portraits and refuses a reply with no name', () => {

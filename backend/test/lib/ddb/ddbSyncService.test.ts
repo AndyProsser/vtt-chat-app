@@ -58,6 +58,7 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
       level: 5,
       portraitUrl: 'https://www.dndbeyond.com/a.png',
       sheet: null,
+      story: NO_STORY,
       state: null,
     },
   };
@@ -99,6 +100,20 @@ async function setup(opts: { enabled?: boolean; image?: () => Promise<Buffer | u
   };
 }
 
+const NO_STORY = {
+  backstory: '',
+  allies: '',
+  organisations: '',
+  enemies: '',
+  otherNotes: '',
+  personality: '',
+  ideals: '',
+  bonds: '',
+  flaws: '',
+  appearance: '',
+  background: '',
+};
+
 const URL1 = 'https://www.dndbeyond.com/characters/123';
 
 const SHEET = {
@@ -122,6 +137,7 @@ describe('DdbSyncService', () => {
         level: 5,
         portraitUrl: null,
         sheet: SHEET,
+        story: NO_STORY,
       },
     });
     const linked = await t.service.link(t.user, t.campaign.id, t.character.id, URL1);
@@ -135,6 +151,7 @@ describe('DdbSyncService', () => {
         level: 5,
         portraitUrl: null,
         sheet: null,
+        story: NO_STORY,
       },
     });
     t.tick(5_000);
@@ -200,6 +217,7 @@ describe('DdbSyncService', () => {
         level: 6,
         portraitUrl: 'https://www.dndbeyond.com/a.png',
         sheet: null,
+        story: NO_STORY,
       },
     });
     const after = await t.service.syncNow(t.user, t.campaign.id, t.character.id);
@@ -214,6 +232,7 @@ describe('DdbSyncService', () => {
         level: 6,
         portraitUrl: 'https://www.dndbeyond.com/b.png',
         sheet: null,
+        story: NO_STORY,
       },
     });
     const next = await t.service.syncNow(t.user, t.campaign.id, t.character.id);
@@ -284,6 +303,7 @@ describe('DdbSyncService', () => {
           level: null,
           portraitUrl: 'https://www.dndbeyond.com/x.svg',
           sheet: null,
+          story: NO_STORY,
         },
       }),
       fetchImage: async () => Buffer.from('<svg onload=alert(1)>'),
@@ -314,6 +334,7 @@ describe('DdbSyncService', () => {
         level: 5,
         portraitUrl: null,
         sheet: SHEET,
+        story: NO_STORY,
       },
     });
     const made = await t.service.createLinked(t.user, t.campaign.id, URL1);
@@ -354,6 +375,7 @@ describe('DdbSyncService.snapshot', () => {
       level: 5,
       portraitUrl: null,
       sheet: null,
+      story: NO_STORY,
       ...over,
     },
   });
