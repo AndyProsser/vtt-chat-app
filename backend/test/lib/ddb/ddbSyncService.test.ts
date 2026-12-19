@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import sharp from 'sharp';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { MemoryPortraitStore } from '@vtt-chat-app/ai';
 import type { FetchOutcome } from '@vtt-chat-app/ddb';
 
@@ -9,7 +9,7 @@ import { CampaignService } from '../../../src/lib/campaigns/campaignService.js';
 import { MemoryStore } from '../../../src/lib/store/memoryStore.js';
 import { AccountService } from '../../../src/lib/auth/accountService.js';
 import { DdbSyncService } from '../../../src/lib/ddb/ddbSyncService.js';
-import { readOpenRecordings } from '../../../src/lib/ddb/readOpenRecordings.js';
+import { readOpenRecordings, startSheetReadings } from '../../../src/lib/ddb/readOpenRecordings.js';
 import type { MediaStorage } from '../../../src/lib/media/mediaStorage.js';
 
 let PNG: Buffer;
@@ -531,5 +531,38 @@ describe('DdbSyncService and the portrait', () => {
     await expect(
       t.service.link(t.user, t.campaign.id, t.character.id, URL1),
     ).resolves.toMatchObject({ name: 'Thessaly' });
+  });
+});
+
+describe('startSheetReadings', () => {
+  const recordings = {
+    open: () => [['camp', {}]] as never,
+    current: () => ({ recordingId: 'rec', status: 'IN-PROGRESS' as const, startedAt: 0 }),
+  };
+  const fiveMinutes = 5 * 60_000;
+
+  it('reads once every five minutes, and never while the last pass is still going', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    let finish = () => {};
+    const snapshot = () => {
+      calls += 1;
+      return new Promise<number>((resolve) => (finish = () => resolve(1)));
+    };
+    const timer = startSheetReadings(recordings, { snapshot }, () => {});
+    try {
+      await vi.advanceTimersByTimeAsync(fiveMinutes - 1);
+      expect(calls).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(calls).toBe(1);
+      await vi.advanceTimersByTimeAsync(fiveMinutes);
+      expect(calls).toBe(1);
+      finish();
+      await vi.advanceTimersByTimeAsync(fiveMinutes);
+      expect(calls).toBe(2);
+    } finally {
+      clearInterval(timer);
+      vi.useRealTimers();
+    }
   });
 });

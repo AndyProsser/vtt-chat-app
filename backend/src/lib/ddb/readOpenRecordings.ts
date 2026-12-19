@@ -1,3 +1,4 @@
+import { CHARACTER_READING_INTERVAL_MS } from '../../consts/index.js';
 import type { RecordingState } from '../recording/recordingState.js';
 import type { DdbSyncService } from './ddbSyncService.js';
 
@@ -12,4 +13,23 @@ export async function readOpenRecordings(
       if (current) await ddb.snapshot(campaignId, current.recordingId, 'during');
     }),
   );
+}
+
+/**
+ * Reads the open recordings' sheets on a timer. A pass still running when the next is due is left to finish, so a slow
+ * D&D Beyond is never asked twice over.
+ */
+export function startSheetReadings(
+  recordings: Pick<RecordingState, 'open' | 'current'>,
+  ddb: Pick<DdbSyncService, 'snapshot'>,
+  onError: (error: unknown) => void,
+): NodeJS.Timeout {
+  let reading = false;
+  return setInterval(() => {
+    if (reading) return;
+    reading = true;
+    void readOpenRecordings(recordings, ddb)
+      .catch(onError)
+      .finally(() => (reading = false));
+  }, CHARACTER_READING_INTERVAL_MS).unref();
 }

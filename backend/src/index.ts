@@ -60,13 +60,12 @@ import {
   type StatusProbe,
   CampaignService,
   DdbSyncService,
-  readOpenRecordings,
+  startSheetReadings,
   MemoryTableStore,
   PostgresSoundStore,
   PostgresTableStore,
   RowPruner,
 } from './lib/index.js';
-import { CHARACTER_READING_INTERVAL_MS } from './consts/index.js';
 import { countUnreadHandouts } from './lib/table/handoutUnread.js';
 import { logValkeyOutages } from './lib/valkeyLog.js';
 import {
@@ -482,7 +481,7 @@ if (isEntryPoint) {
     if (capture) {
       const snapshotFailed = failureLog('character snapshot');
       // A rest or a level-up before the stop wipes the sheet, so it is also read while recording.
-      setInterval(() => void readOpenRecordings(hub.recording, ddb).catch(snapshotFailed)).unref();
+      startSheetReadings(hub.recording, ddb, snapshotFailed);
       snapshotParty = ({ campaignId, recordingId, event }) => {
         if (event !== 'STARTED' && event !== 'STOPPED') return;
         const phase = event === 'STARTED' ? 'start' : 'end';
