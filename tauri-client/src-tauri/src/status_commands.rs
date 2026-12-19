@@ -106,12 +106,22 @@ fn restore() -> std::sync::MutexGuard<'static, Restore> {
 
 /// Call after voice has given up and the player has been put Offline, with the status they had before.
 pub fn voice_lost(app: &AppHandle, before: Status) {
-    restore().voice_lost(before, crate::session::server_up(app));
+    restore().voice_lost(
+        before,
+        crate::session::server_up(app),
+        std::time::SystemTime::now(),
+    );
+}
+
+/// A new or ended session: a status remembered at one table must never open the microphone at another.
+pub fn forget_restore() {
+    restore().chose();
 }
 
 /// The server is back: rejoin if the outage was what took the player out.
 pub fn server_back(app: &AppHandle) {
-    if let Some(status) = restore().server_back() {
+    let status = restore().server_back(std::time::SystemTime::now());
+    if let Some(status) = status {
         apply_from_menu(app, status);
     }
 }
@@ -225,6 +235,7 @@ pub async fn on_activity(app: &AppHandle) {
 
 /// Signed out or session ended: voice is already gone, so the status is simply Offline again.
 pub fn reset(app: &AppHandle) {
+    forget_restore();
     *app.state::<StatusState>()
         .0
         .lock()

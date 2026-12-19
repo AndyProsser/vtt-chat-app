@@ -144,9 +144,12 @@ impl StatusModel {
     }
 }
 
+/// Past this, nobody can be assumed to be at the table still, and rejoining would open a microphone unattended.
+const RESTORE_WITHIN: Duration = Duration::from_secs(10 * 60);
+
 /// The status to go back to after the server has been away long enough for voice to give up.
 #[derive(Debug, Default)]
-pub struct Restore(Option<Status>);
+pub struct Restore(Option<(Status, SystemTime)>);
 
 impl Restore {
     pub const fn new() -> Self {
@@ -155,19 +158,22 @@ impl Restore {
 
     /// Voice gave up while the player had `status`. Only an outage of the server is made good: a voice problem of the
     /// player's own leaves them to decide.
-    pub fn voice_lost(&mut self, status: Status, server_up: bool) {
+    pub fn voice_lost(&mut self, status: Status, server_up: bool, now: SystemTime) {
         if !server_up && status != Status::Offline {
-            self.0 = Some(status);
+            self.0 = Some((status, now));
         }
     }
 
-    /// The player (or an automatic rule) chose a status: that stands.
+    /// Forget it: a status was chosen since, or the table it belonged to was left.
     pub fn chose(&mut self) {
         self.0 = None;
     }
 
-    pub fn server_back(&mut self) -> Option<Status> {
-        self.0.take()
+    pub fn server_back(&mut self, now: SystemTime) -> Option<Status> {
+        let (status, lost) = self.0.take()?;
+        now.duration_since(lost)
+            .is_ok_and(|gone| gone <= RESTORE_WITHIN)
+            .then_some(status)
     }
 }
 

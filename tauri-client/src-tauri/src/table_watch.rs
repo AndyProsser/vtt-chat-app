@@ -217,7 +217,7 @@ pub fn network_lost(app: &AppHandle) {
     let why = if crate::session::server_up(app) {
         "Voice lost its connection and could not get back, so you are offline. Go online to rejoin."
     } else {
-        "The server can't be reached, so voice has stopped. You will be put back when it returns."
+        "The server can't be reached, so voice has stopped. If it is back within 10 minutes you will be put back."
     };
     let app = app.clone();
     tauri::async_runtime::spawn(async move {

@@ -20,7 +20,8 @@ and player list, and a power cut took up to 90 seconds to notice.
 - After **10 s** without the server: a "Can't reach the server" banner, the status reads OFFLINE and cannot be changed,
   the player list is greyed, and sending and starting a recording are disabled. Typed text is kept. Mute still works.
 - When the server returns everything comes back by itself. If voice gave up during the outage, the player goes back to
-  the status they had, unless they chose another in the meantime.
+  the status they had, unless they chose another in the meantime, left that table or signed out, or the server was away
+  for more than **10 minutes** (a microphone must not open unattended).
 - Desktop: a dead link is noticed after **45 s** of silence (the server pings every 30 s).
 - Phone web app: the same banner. A browser cannot see server pings, so while the page is visible it asks the server
   every 30 s and drops a connection that does not answer.

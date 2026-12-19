@@ -129,23 +129,34 @@ fn back_from_a_short_automatic_away_the_mic_reopens_but_not_from_a_long_one() {
 #[test]
 fn a_voice_lost_to_a_server_outage_is_restored_once() {
     let mut r = Restore::default();
-    r.voice_lost(Status::Away, false);
-    assert_eq!(r.server_back(), Some(Status::Away));
-    assert_eq!(r.server_back(), None);
+    r.voice_lost(Status::Away, false, at(0));
+    assert_eq!(r.server_back(at(60)), Some(Status::Away));
+    assert_eq!(r.server_back(at(60)), None);
 }
 
 #[test]
 fn nothing_is_restored_when_only_voice_failed_or_the_player_was_not_in() {
     let mut r = Restore::default();
-    r.voice_lost(Status::Online, true);
-    r.voice_lost(Status::Offline, false);
-    assert_eq!(r.server_back(), None);
+    r.voice_lost(Status::Online, true, at(0));
+    r.voice_lost(Status::Offline, false, at(0));
+    assert_eq!(r.server_back(at(60)), None);
 }
 
 #[test]
 fn choosing_a_status_during_the_outage_wins() {
     let mut r = Restore::default();
-    r.voice_lost(Status::Online, false);
+    r.voice_lost(Status::Online, false, at(0));
     r.chose();
-    assert_eq!(r.server_back(), None);
+    assert_eq!(r.server_back(at(60)), None);
+}
+
+#[test]
+fn a_long_outage_does_not_open_the_microphone_on_its_own() {
+    let mut r = Restore::default();
+    r.voice_lost(Status::Online, false, at(0));
+    assert_eq!(r.server_back(at(601)), None);
+}
+
+fn at(seconds: u64) -> std::time::SystemTime {
+    std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(seconds)
 }

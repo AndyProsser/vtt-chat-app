@@ -410,7 +410,7 @@ you to ask whoever runs your server. **Quit** is always available.
 
 ## When something is wrong
 
-**“Can’t reach the server”:** the server, or your network, is down. You don't need to do anything: the app keeps trying, and puts you back in voice if you were in it. What you see behind the message is how things were when the connection went. Anything you were typing is kept.
+**“Can’t reach the server”:** the server, or your network, is down. You don't need to do anything: the app keeps trying, and puts you back in voice if you were in it and the server returns within 10 minutes; after longer, choose **Online** yourself. What you see behind the message is how things were when the connection went. Anything you were typing is kept.
 
 | Problem                                    | Try                                                                                                             |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |

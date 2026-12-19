@@ -247,6 +247,7 @@ pub async fn start_session(
 
     app.state::<crate::bridge::PanelFeed>().clear();
     crate::table_watch::reset(&app);
+    crate::status_commands::forget_restore();
     let slot: ClientSlot = Arc::new(Mutex::new(None));
     let platform = Arc::new(TauriPlatform {
         app: app.clone(),
@@ -332,6 +333,7 @@ pub async fn end_session(app: AppHandle, state: &SessionState) -> Result<(), Str
     app.state::<crate::bridge::PanelFeed>().clear();
     app.state::<MicGate>().set_gate(false);
     crate::table_watch::reset(&app);
+    crate::status_commands::forget_restore();
     {
         let model = app.state::<Mutex<TrayModel>>();
         let mut m = model.lock().unwrap_or_else(|e| e.into_inner());
