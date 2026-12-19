@@ -28,3 +28,4 @@ export * from './loreNotes.js';
 export * from './loreReview.js';
 export * from './loreTemplate.js';
 export * from './characterState.js';
+export * from './linkWatch.js';

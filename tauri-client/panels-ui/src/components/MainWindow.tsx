@@ -8,6 +8,7 @@ import { useAccount } from '../hooks/useAccount.js';
 import { usePanelBridge } from '../hooks/usePanelBridge.js';
 import { useActivityFeed } from '../hooks/useActivityFeed.js';
 import { useMarkRead } from '../hooks/useMarkRead.js';
+import { useServerLink } from '../hooks/useServerLink.js';
 import { useCampaignUpdates } from '../hooks/useCampaignUpdates.js';
 import { useJoinFeed } from '../hooks/useJoinFeed.js';
 import { useTableFeed } from '../hooks/useTableFeed.js';
@@ -26,6 +27,7 @@ import { SignInGate } from './SignInGate.js';
 import { TableNoticeBanners } from './TableNoticeBanners.js';
 import { TopBar } from './TopBar.js';
 import { JoinNotice } from './JoinNotice.js';
+import { ServerDownBanner } from './ServerDownBanner.js';
 import { UpdateBanner } from './UpdateBanner.js';
 import { UpdateRequiredModal } from './UpdateRequiredModal.js';
 
@@ -50,6 +52,7 @@ const NO_TABLES: never[] = [];
 
 function Table({ selfId }: { selfId: string | null }) {
   usePanelBridge();
+  useServerLink();
   useTableFeed();
   useJoinFeed();
   useCampaignUpdates();
@@ -69,6 +72,7 @@ function Table({ selfId }: { selfId: string | null }) {
   return (
     <div className="vtt-main">
       <TopBar dm={dm} effectsOpen={drawer} onToggleEffects={() => setDrawer(!drawer)} />
+      <ServerDownBanner />
       <UpdateBanner />
       <JoinNotice />
       <div className="vtt-body">

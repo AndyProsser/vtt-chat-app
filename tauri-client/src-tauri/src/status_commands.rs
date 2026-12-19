@@ -7,7 +7,7 @@ use rust_livekit::SharedClient;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::mic_gate::MicGate;
-use crate::status::{Context, Effect, Status, StatusModel};
+use crate::status::{Context, Effect, Restore, Status, StatusModel};
 
 /// Panels listen to this for the current status (`"online" | "away" | "offline"`).
 pub const STATUS_EVENT: &str = "status:changed";
@@ -98,6 +98,24 @@ pub fn connecting() -> bool {
     CONNECTING.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+static RESTORE: std::sync::Mutex<Restore> = std::sync::Mutex::new(Restore::new());
+
+fn restore() -> std::sync::MutexGuard<'static, Restore> {
+    RESTORE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Call after voice has given up and the player has been put Offline, with the status they had before.
+pub fn voice_lost(app: &AppHandle, before: Status) {
+    restore().voice_lost(before, crate::session::server_up(app));
+}
+
+/// The server is back: rejoin if the outage was what took the player out.
+pub fn server_back(app: &AppHandle) {
+    if let Some(status) = restore().server_back() {
+        apply_from_menu(app, status);
+    }
+}
+
 fn announce(app: &AppHandle) {
     let _ = app.emit(STATUS_EVENT, current(app));
     // The icon shows the status, and so does `--status`. This also rebuilds the menu.
@@ -109,6 +127,7 @@ fn announce(app: &AppHandle) {
 /// Changes status and makes voice and the microphone follow. `automatic` marks an Away chosen by the
 /// idle timer or the screen lock. A failed voice join puts the status back to Offline.
 pub async fn apply_status(app: &AppHandle, target: Status, automatic: bool) -> Result<(), String> {
+    restore().chose();
     let effects = {
         let ctx = context(app);
         app.state::<StatusState>()

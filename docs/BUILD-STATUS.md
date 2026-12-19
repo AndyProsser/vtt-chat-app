@@ -15,6 +15,14 @@ Built on `feat/character-portraits` (stacked on `feat/character-state`); unit an
   look-alike letters from other alphabets are not folded; a player with two characters of the same name may see the
   other one's portrait in the popup.
 
+## 0.9.3: showing that the server is down (2026-12-19)
+
+Unit tests only ([design](superpowers/specs/2026-12-19-server-offline-state-design.md)).
+
+- **Not verified:** a real outage on either app, the look in light and dark, the return to voice afterwards, and
+  starting the desktop app while the server is down.
+- Other server actions (handouts, loot, history) are not disabled; they fail with their own error.
+
 ## 0.9.3: character state at start and stop (2026-12-18)
 
 Built on `feat/character-state`; readings every 5 minutes during a recording added 2026-12-19. Unit and Postgres tests only.

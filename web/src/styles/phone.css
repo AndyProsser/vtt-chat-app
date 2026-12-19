@@ -1938,3 +1938,15 @@ button.phone-picture-button {
 .phone-whisper-card-gone {
   opacity: 0.75;
 }
+
+/* The server is out of reach: say so, and show what is on screen as last seen. */
+.phone-server-down {
+  padding: 8px 16px;
+  background: var(--red-a3);
+  color: var(--red-12);
+  font-size: var(--font-size-2);
+}
+.phone-main-stale {
+  filter: grayscale(1);
+  opacity: 0.6;
+}

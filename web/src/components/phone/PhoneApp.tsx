@@ -29,6 +29,7 @@ import { TableSwitcher } from './TableSwitcher.js';
 import { DecisionBanner } from './DecisionBanner.js';
 import { CharactersScreen } from './CharactersScreen.js';
 import { activityText, totalShown } from '@vtt-chat-app/shared';
+import { useServerDown } from '../../hooks/useServerDown.js';
 import { ChatTab } from './ChatTab.js';
 import { NotificationsScreen } from './NotificationsScreen.js';
 import { InstallHint } from './InstallHint.js';
@@ -239,6 +240,7 @@ function Shell({
     if (isDm) void serverHasAi().then(setAi);
   }, [isDm]);
   const pending = usePhoneStore((s) => s.joinPending.length);
+  const serverDown = useServerDown();
   const [screen, setScreen] = useState<'switch' | 'notifications' | MenuScreen>();
   const activity = usePhoneStore((s) => s.activity);
   const level = usePhoneStore((s) => s.level);
@@ -414,7 +416,12 @@ function Shell({
         </header>
         <InstallHint />
         <DecisionBanner />
-        <main className="phone-main">
+        {serverDown && (
+          <div className="phone-server-down" role="alert">
+            <b>Can’t reach the server.</b> Reconnecting by itself.
+          </div>
+        )}
+        <main className={serverDown ? 'phone-main phone-main-stale' : 'phone-main'}>
           {screen === 'switch' && (
             <SubScreen title="Tables" onBack={() => setScreen(undefined)}>
               <TableSwitcher

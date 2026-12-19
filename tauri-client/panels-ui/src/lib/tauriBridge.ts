@@ -53,6 +53,11 @@ export const statusVoiceProblem = () => invoke<string | null>('status_voice_prob
 export const statusVoiceProblemDismiss = () => invoke<void>('status_voice_problem_dismiss');
 export const onVoiceProblem = (handler: (problem: string | null) => void): Promise<UnlistenFn> =>
   listen<string | null>('status:voice-problem', (event) => handler(event.payload));
+/** The app's own connection to the server (not voice). */
+export const syncConnected = () => invoke<boolean>('sync_connected');
+export function onSyncConnection(handler: (connected: boolean) => void): Promise<UnlistenFn> {
+  return listen<boolean>('sync:connection', (event) => handler(event.payload));
+}
 export const statusSet = (status: Status) => invoke<void>('status_set', { status });
 export const awayMinutesGet = () => invoke<number>('away_minutes_get');
 export const awayMinutesSet = (minutes: number) => invoke<void>('away_minutes_set', { minutes });

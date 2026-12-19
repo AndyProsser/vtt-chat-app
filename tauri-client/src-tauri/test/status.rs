@@ -125,3 +125,27 @@ fn back_from_a_short_automatic_away_the_mic_reopens_but_not_from_a_long_one() {
         assert_eq!(m.status(), Status::Online);
     }
 }
+
+#[test]
+fn a_voice_lost_to_a_server_outage_is_restored_once() {
+    let mut r = Restore::default();
+    r.voice_lost(Status::Away, false);
+    assert_eq!(r.server_back(), Some(Status::Away));
+    assert_eq!(r.server_back(), None);
+}
+
+#[test]
+fn nothing_is_restored_when_only_voice_failed_or_the_player_was_not_in() {
+    let mut r = Restore::default();
+    r.voice_lost(Status::Online, true);
+    r.voice_lost(Status::Offline, false);
+    assert_eq!(r.server_back(), None);
+}
+
+#[test]
+fn choosing_a_status_during_the_outage_wins() {
+    let mut r = Restore::default();
+    r.voice_lost(Status::Online, false);
+    r.chose();
+    assert_eq!(r.server_back(), None);
+}

@@ -29,6 +29,19 @@ pub struct TrayModel {
     indicator: Option<Indicator>,
 }
 
+/// Whether the app's own connection to the server is up.
+pub fn server_up(app: &AppHandle) -> bool {
+    app.state::<Mutex<TrayModel>>()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .connected
+}
+
+#[tauri::command]
+pub fn sync_connected(app: AppHandle) -> bool {
+    server_up(&app)
+}
+
 impl TrayModel {
     pub fn connected(&self) -> bool {
         self.connected
@@ -140,6 +153,10 @@ impl Platform for TauriPlatform {
             crate::soundboard::stop_all(&self.app);
         }
         refresh_tray(&self.app);
+        if connected {
+            crate::status_commands::server_back(&self.app);
+            crate::account_commands::refresh_campaigns(&self.app);
+        }
     }
 
     fn signed_out(&self, reason: SignedOut) {

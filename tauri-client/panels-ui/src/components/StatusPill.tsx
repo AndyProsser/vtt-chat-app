@@ -1,5 +1,6 @@
 import { DropdownMenu } from '@radix-ui/themes';
 
+import { useServerDown } from '../hooks/useServerDown.js';
 import { useStatus } from '../hooks/useStatus.js';
 import { STATUS_HINTS, STATUS_LABELS, STATUSES } from '../lib/status.js';
 import type { Status } from '../lib/statusStore.js';
@@ -12,18 +13,22 @@ import { StatusDot } from './StatusMenu.js';
  */
 export function StatusPill() {
   const { status, busy, error, change } = useStatus();
+  const down = useServerDown();
+  // Nothing can be joined or changed with the server gone, whatever was chosen before.
+  const shown = down ? 'offline' : status;
+  const label = down ? 'Status: offline, the server can’t be reached' : undefined;
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger>
         <button
           type="button"
           className="vtt-pill-status"
-          data-status={status}
-          disabled={busy}
-          title={error ?? `Status: ${STATUS_LABELS[status]}. Click to change it`}
-          aria-label={error ?? `Status: ${STATUS_LABELS[status]}. Change it`}
+          data-status={shown}
+          disabled={busy || down}
+          title={label ?? error ?? `Status: ${STATUS_LABELS[status]}. Click to change it`}
+          aria-label={label ?? error ?? `Status: ${STATUS_LABELS[status]}. Change it`}
         >
-          {STATUS_LABELS[status].toUpperCase()}
+          {STATUS_LABELS[shown].toUpperCase()}
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Content size="1" side="top" align="start">

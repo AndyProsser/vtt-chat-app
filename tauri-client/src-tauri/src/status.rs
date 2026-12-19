@@ -144,6 +144,33 @@ impl StatusModel {
     }
 }
 
+/// The status to go back to after the server has been away long enough for voice to give up.
+#[derive(Debug, Default)]
+pub struct Restore(Option<Status>);
+
+impl Restore {
+    pub const fn new() -> Self {
+        Self(None)
+    }
+
+    /// Voice gave up while the player had `status`. Only an outage of the server is made good: a voice problem of the
+    /// player's own leaves them to decide.
+    pub fn voice_lost(&mut self, status: Status, server_up: bool) {
+        if !server_up && status != Status::Offline {
+            self.0 = Some(status);
+        }
+    }
+
+    /// The player (or an automatic rule) chose a status: that stands.
+    pub fn chose(&mut self) {
+        self.0 = None;
+    }
+
+    pub fn server_back(&mut self) -> Option<Status> {
+        self.0.take()
+    }
+}
+
 #[cfg(test)]
 #[path = "../test/status.rs"]
 mod tests;

@@ -207,13 +207,33 @@ pub fn slept(app: &AppHandle) {
     );
 }
 
-/// The voice client gave up: the network stayed down too long to keep rejoining. A short notice, gone by itself.
+/// The voice client gave up: the network stayed down too long to keep rejoining. A short notice, gone by itself. When
+/// the server itself is what went, the player is put back once it returns.
 pub fn network_lost(app: &AppHandle) {
-    go_offline(
-        app,
-        "Voice lost its connection and could not get back, so you are offline. Go online to rejoin.",
-        Some(std::time::Duration::from_secs(20)),
-    );
+    let before = crate::status_commands::current(app);
+    if before == Status::Offline {
+        return;
+    }
+    let why = if crate::session::server_up(app) {
+        "Voice lost its connection and could not get back, so you are offline. Go online to rejoin."
+    } else {
+        "The server can't be reached, so voice has stopped. You will be put back when it returns."
+    };
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(err) = crate::status_commands::apply_status(&app, Status::Offline, false).await {
+            eprintln!("[src-tauri] could not go offline: {err}");
+            return;
+        }
+        crate::status_commands::voice_lost(&app, before);
+        notify(&app, "VTT Chat", why);
+        crate::status_commands::show_voice_problem(
+            &app,
+            why.to_string(),
+            Some(std::time::Duration::from_secs(20)),
+        );
+        feed(&app, |_, _| {});
+    });
 }
 
 fn speaking_changed(app: &AppHandle, change: impl FnOnce(&mut Inner)) {

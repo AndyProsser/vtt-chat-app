@@ -27,6 +27,11 @@ export interface LiveSocketOptions {
    * point retrying; anything else (including a rejection) means "unknown", and the normal retry follows.
    */
   sessionAlive?: () => Promise<boolean>;
+  /**
+   * Whether the server still answers. A browser cannot see the server's pings, so after a power cut a socket looks
+   * open for minutes; `check` asks this and drops the connection when the answer is no.
+   */
+  reachable?: () => Promise<boolean>;
   open?: (url: string) => SocketLike;
   /** Waits before a reconnect; tests pass their own. */
   schedule?: (fn: () => void, ms: number) => unknown;
@@ -59,6 +64,7 @@ export class LiveSocket {
   private timer: unknown;
   private stopped = false;
   private nextId = 0;
+  private drop: (() => void) | undefined;
 
   constructor(private readonly o: LiveSocketOptions) {}
 
@@ -92,6 +98,16 @@ export class LiveSocket {
       ...(o.lang === undefined ? {} : { lang: o.lang }),
       ...(o.speaker === undefined ? {} : { speaker: o.speaker }),
     });
+  }
+
+  /** Drops a connection that looks open to a server that no longer answers; the usual retry follows. */
+  async check(): Promise<void> {
+    const socket = this.socket;
+    if (!socket || socket.readyState !== OPEN || !this.o.reachable) return;
+    if ((await this.o.reachable()) || this.socket !== socket) return;
+    socket.onclose = null;
+    socket.close();
+    this.drop?.();
   }
 
   private send(t: string, d: unknown): boolean {
@@ -166,6 +182,7 @@ export class LiveSocket {
         () => !this.stopped && retryLater(),
       );
     };
+    this.drop = () => lost();
     socket.onclose = lost;
     socket.onerror = () => undefined; // a failed connect is followed by close, which retries
   }

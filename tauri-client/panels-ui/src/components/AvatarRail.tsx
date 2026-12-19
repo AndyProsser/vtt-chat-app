@@ -1,6 +1,7 @@
 import { DropdownMenu, Tooltip } from '@radix-ui/themes';
 import { UsersRound } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
+import { useServerDown } from '../hooks/useServerDown.js';
 import { createPortal } from 'react-dom';
 
 import { useGroupDrag } from '../hooks/useGroupDrag.js';
@@ -32,8 +33,12 @@ export function AvatarRail({ dm, selfId = null }: { dm: boolean; selfId?: string
   const { drag, error, send, begin, moveTo } = useGroupDrag();
   // Keyboard: Enter or Space on a focused person opens a menu of groups to move them to.
   const [menuFor, setMenuFor] = useState<string>();
+  const down = useServerDown();
   return (
-    <nav className="vtt-rail" aria-label="People at the table">
+    <nav
+      className={down ? 'vtt-rail vtt-rail-stale' : 'vtt-rail'}
+      aria-label={down ? 'People at the table (as last seen)' : 'People at the table'}
+    >
       {host && (
         <div className="vtt-rail-item">
           <RailAvatar

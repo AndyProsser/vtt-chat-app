@@ -1,6 +1,7 @@
 import { CloudUpload, Circle, Pause, Play, Square } from 'lucide-react';
 import { useState } from 'react';
 
+import { useServerDown } from '../hooks/useServerDown.js';
 import { useConnected } from '../hooks/useConnected.js';
 import { useDmAwaySince } from '../hooks/useDmAwaySince.js';
 import { useNow } from '../hooks/useNow.js';
@@ -26,6 +27,7 @@ const CONTROL: Record<RecordingAction, { label: string; icon: typeof Pause }> = 
 export function RecordingIndicator({ dm }: { dm: boolean }) {
   const recording = useTableStore((s) => s.recording);
   const connected = useConnected();
+  const down = useServerDown();
   const [asking, setAsking] = useState(false);
   const now = useNow(recording !== null);
   const awaySince = useDmAwaySince();
@@ -63,6 +65,7 @@ export function RecordingIndicator({ dm }: { dm: boolean }) {
             key={action}
             label={label}
             danger={action === 'start'}
+            disabled={down}
             {...(action === 'start' && !connected
               ? {
                   label: 'Start recording (connect to voice first)',

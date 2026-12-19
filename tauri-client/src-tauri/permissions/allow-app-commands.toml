@@ -8,6 +8,7 @@ commands.allow = [
   "livekit_disconnect",
   "voice_connect",
   "livekit_snapshot",
+  "sync_connected",
   "voice_effect_set",
   "voice_effect_get",
   "hotkey_action",

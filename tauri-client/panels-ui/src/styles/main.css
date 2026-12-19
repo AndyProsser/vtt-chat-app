@@ -4756,3 +4756,15 @@ html.vtt-popout #root {
   max-height: 12em;
   overflow-y: auto;
 }
+
+/* The server is out of reach: say so plainly, and show the people as last seen rather than as they are. */
+.vtt-server-down {
+  padding: 8px 12px;
+  background: var(--red-a3);
+  color: var(--red-12);
+  font-size: var(--font-size-2);
+}
+.vtt-rail-stale {
+  opacity: 0.45;
+  filter: grayscale(1);
+}

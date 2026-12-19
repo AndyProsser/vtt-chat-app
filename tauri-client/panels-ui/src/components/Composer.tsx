@@ -11,6 +11,8 @@ import {
 import { X } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 
+import { SERVER_DOWN_TEXT } from '../consts/server.js';
+import { useServerStore } from '../lib/serverStore.js';
 import { nextUpcoming, planSend } from '../lib/chatSend.js';
 import { showPanel } from '../lib/panelHost.js';
 import { requestInventoryTab } from '../lib/inventoryRequest.js';
@@ -220,6 +222,7 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
     if (line.trim() === '') return;
     setError(undefined);
     setNote(undefined);
+    if (useServerStore.getState().down && !isLocal(line)) return setError(SERVER_DOWN_TEXT.send);
     try {
       if (isLocal(line)) {
         const parsed = parseCommand(line, { role, selfId, selfName, members, voices });

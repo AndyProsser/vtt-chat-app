@@ -28,7 +28,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-function setup(sessionAlive?: () => Promise<boolean>) {
+function setup(sessionAlive?: () => Promise<boolean>, reachable?: () => Promise<boolean>) {
   const sockets: FakeSocket[] = [];
   const waits: { fn: () => void; ms: number }[] = [];
   const events: [string, unknown][] = [];
@@ -41,6 +41,7 @@ function setup(sessionAlive?: () => Promise<boolean>) {
     onState: (s) => states.push(s),
     onRevoked: () => (revoked += 1),
     ...(sessionAlive ? { sessionAlive } : {}),
+    ...(reachable ? { reachable } : {}),
     open: () => {
       const s = new FakeSocket();
       sockets.push(s);
@@ -192,5 +193,30 @@ describe('a character’s line (/npc) over the socket', () => {
     });
     t.live.say('plain');
     expect((s.sent.at(-1) as { d: object }).d).not.toHaveProperty('speaker');
+  });
+});
+
+describe('checking that the server still answers', () => {
+  const connected = (answer: boolean) => {
+    const t = setup(undefined, async () => answer);
+    t.live.start();
+    t.sockets[0]!.open();
+    t.sockets[0]!.say('auth.ok');
+    return t;
+  };
+
+  it('drops a connection to a server that no longer answers, and retries', async () => {
+    const t = connected(false);
+    await t.live.check();
+    expect(t.states.at(-1)).toBe('offline');
+    expect(t.sockets[0]!.readyState).toBe(3);
+    expect(t.waits).toHaveLength(1);
+  });
+
+  it('leaves a connection alone while the server answers', async () => {
+    const t = connected(true);
+    await t.live.check();
+    expect(t.states.at(-1)).toBe('live');
+    expect(t.waits).toHaveLength(0);
   });
 });

@@ -198,6 +198,7 @@ pub fn run() {
             voice_test_commands::voice_test_status,
             status_commands::status_get,
             status_commands::status_set,
+            session::sync_connected,
             status_commands::status_voice_problem,
             status_commands::status_voice_problem_dismiss,
             away_watch::away_minutes_get,

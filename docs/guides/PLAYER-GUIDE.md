@@ -410,6 +410,8 @@ you to ask whoever runs your server. **Quit** is always available.
 
 ## When something is wrong
 
+**“Can’t reach the server”:** the server, or your network, is down. You don't need to do anything: the app keeps trying, and puts you back in voice if you were in it. What you see behind the message is how things were when the connection went. Anything you were typing is kept.
+
 | Problem                                    | Try                                                                                                             |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | I cannot hear anyone / they cannot hear me | Check your status is **Online** and you are not muted; choose the right devices in Settings → Audio             |

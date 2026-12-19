@@ -240,3 +240,12 @@ fn garbage_frames_are_dropped_quietly() {
     assert!(s.on_text("{not json").is_empty());
     assert!(s.is_authenticated());
 }
+
+#[test]
+fn a_dead_server_is_noticed_soon_after_one_missed_ping() {
+    // The server pings every 30 s; a power cut closes nothing, so silence is the only sign.
+    let idle = crate::client::SyncConfig::default().idle_timeout;
+    assert!(
+        idle > std::time::Duration::from_secs(30) && idle <= std::time::Duration::from_secs(45)
+    );
+}

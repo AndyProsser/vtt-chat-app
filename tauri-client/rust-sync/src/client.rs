@@ -27,7 +27,7 @@ pub type ConnectInfoProvider = Arc<dyn Fn() -> ConnectInfoFuture + Send + Sync>;
 #[derive(Debug, Clone)]
 pub struct SyncConfig {
     /// Reconnect if nothing at all (not even a server ping) arrives for this long. The server pings
-    /// every 30 s, so 90 s means three missed pings: a half-open connection after sleep or a NAT drop.
+    /// every 30 s, so 45 s is one missed ping and some slack: a power cut closes nothing, so silence is the only sign.
     pub idle_timeout: Duration,
     pub backoff_base: Duration,
     pub backoff_cap: Duration,
@@ -38,7 +38,7 @@ pub struct SyncConfig {
 impl Default for SyncConfig {
     fn default() -> Self {
         Self {
-            idle_timeout: Duration::from_secs(90),
+            idle_timeout: Duration::from_secs(45),
             backoff_base: Duration::from_secs(1),
             backoff_cap: Duration::from_secs(30),
             app_protocol: None,

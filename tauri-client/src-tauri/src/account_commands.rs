@@ -655,6 +655,30 @@ pub fn on_revoked(app: &AppHandle) {
     });
 }
 
+/// Fills in the table list if the app was started with the server down.
+pub fn refresh_campaigns(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<AccountState>();
+        let mut inner = state.0.lock().await;
+        if !inner.campaigns.is_empty() {
+            return;
+        }
+        let (Some(server), Some(token)) = (
+            inner.saved.server.clone(),
+            inner.saved.session_token.clone(),
+        ) else {
+            return;
+        };
+        if let Ok(list) = AccountClient::new(&server).campaigns(&token).await {
+            inner.creation_refused = !list.can_create;
+            inner.campaigns = list.items;
+            drop(inner);
+            notify_changed(&app);
+        }
+    });
+}
+
 /// On launch: read what was saved and, if there is a session and a campaign, go live with no window
 /// open. An expired token is dropped so the panel shows the sign-in form instead of a dead session.
 pub fn resume(app: &AppHandle) {
