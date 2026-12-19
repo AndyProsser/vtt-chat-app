@@ -17,12 +17,15 @@ Built on `feat/character-portraits` (stacked on `feat/character-state`); unit an
 
 ## 0.9.3: character state at start and stop (2026-12-18)
 
-Built on `feat/character-state`; unit and Postgres tests only.
+Built on `feat/character-state`; readings every 5 minutes during a recording added 2026-12-19. Unit and Postgres tests only.
 
 - **Not verified:** a real recording with a real linked sheet, and a read of a tale that had the hint.
-- **Unconfirmed:** condition ids other than 1, 3, 6 and 15; the pact-slot maximum for a Warlock (no Warlock sheet
-  tried); two spell-casting classes report slots used with no maximum.
-- A server restart mid-session leaves no end reading, so that session gets no end-of-session lines.
+- **Unconfirmed:** condition ids other than 1, 3, 6 and 15; two spell-casting classes report slots used with no maximum.
+- Checked on a real Warlock sheet (2026-12-19): the pact-slot maximum at level 5 is read correctly. A spent count
+  above zero has not been seen from a real sheet.
+- The 5-minute timer has not run against a real recording.
+- If no reading is made at the stop (a server restart, an unreachable sheet), the last one taken during the
+  recording stands in.
 
 ## 0.9.2 release (2026-12-18)
 

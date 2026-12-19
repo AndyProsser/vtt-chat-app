@@ -199,3 +199,66 @@ describe('two things with one name', () => {
     ]);
   });
 });
+
+describe('readings taken during the recording', () => {
+  const pact = (used: number) => [{ level: 'pact' as const, used, max: 2 }];
+  const silk = (over: Partial<CharacterState> = {}) =>
+    state({ hp: { current: 28, max: 28, temp: 0 }, limited: [], slots: pact(0), ...over });
+  const at = (current: number) => ({ current, max: 28, temp: 0 });
+
+  it('keeps the low point and what was spent when a rest and level-up wipe the sheet', () => {
+    const h = thrain({
+      start: silk({ level: 4 }),
+      during: [silk({ level: 4, hp: at(1), slots: pact(2) })],
+      end: silk(),
+    });
+    expect(exactStateLines(h)).toEqual([
+      'Thrain: level 4 to 5, down to 1/28 HP, spent 2 pact slots, ran out, recovered since',
+    ]);
+    expect(storyStateLine(h)).toBe(
+      'Thrain: was barely standing at one point, had nothing left to give at one point, ' +
+        'seems more capable than when last seen',
+    );
+  });
+
+  it('counts a slot spent again after a short rest', () => {
+    const h = thrain({
+      start: silk(),
+      during: [silk({ slots: pact(2) }), silk(), silk({ slots: pact(1) })],
+      end: silk({ slots: pact(2) }),
+    });
+    expect(exactStateLines(h)).toEqual([
+      'Thrain: spent 4 pact slots, recovered along the way, none left',
+    ]);
+    expect(storyStateLine(h)).toBe('Thrain: has nothing left to give');
+  });
+
+  it('remembers a condition and a fall that had passed by the end', () => {
+    const h = thrain({
+      start: silk(),
+      during: [silk({ hp: at(0), conditions: ['poisoned'] })],
+      end: silk({ hp: at(20) }),
+    });
+    expect(exactStateLines(h)).toEqual(['Thrain: down to 0/28 HP, was poisoned, 20/28 HP']);
+    expect(storyStateLine(h)).toBe(
+      'Thrain: hurt, was down at one point, was sick with poison for a time',
+    );
+  });
+
+  it('keeps hit dice a long rest gave back', () => {
+    const h = thrain({ start: silk(), during: [silk({ hitDiceUsed: 2 })], end: silk() });
+    expect(exactStateLines(h)).toEqual(['Thrain: 2 hit dice spent']);
+  });
+
+  it('says nothing more when the readings add nothing', () => {
+    const end = silk({ hp: at(4) });
+    const h = thrain({ start: silk(), during: [silk({ hp: at(20) }), end], end });
+    expect(exactStateLines(h)).toEqual(['Thrain: 4/28 HP']);
+    expect(storyStateLine(h)).toBe('Thrain: barely standing');
+  });
+
+  it('uses the last reading when the sheet could not be read at the stop', () => {
+    const h = thrain({ start: silk(), during: [silk({ hp: at(4) })] });
+    expect(exactStateLines(h)).toEqual(['Thrain: 4/28 HP']);
+  });
+});

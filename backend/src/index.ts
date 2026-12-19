@@ -60,11 +60,13 @@ import {
   type StatusProbe,
   CampaignService,
   DdbSyncService,
+  readOpenRecordings,
   MemoryTableStore,
   PostgresSoundStore,
   PostgresTableStore,
   RowPruner,
 } from './lib/index.js';
+import { CHARACTER_READING_INTERVAL_MS } from './consts/index.js';
 import { countUnreadHandouts } from './lib/table/handoutUnread.js';
 import { logValkeyOutages } from './lib/valkeyLog.js';
 import {
@@ -210,7 +212,8 @@ if (isEntryPoint) {
     log: (line) => console.warn(`[recording] ${line}`),
   });
   let capture: RecordingCapture | undefined;
-  /** Set below once D&D Beyond sync exists: it reads the party's sheets as a recording starts and stops. */
+  /** Set below once D&D Beyond sync exists: it reads the party's sheets as a recording starts and stops
+   * (and, on a timer of its own, while it runs). */
   let snapshotParty: ((change: RecordingChange) => void) | undefined;
   // Voice groups: enforced through LiveKit when it is reachable (the same server the recorder uses).
   const hubRef: { current?: Hub } = {};
@@ -478,6 +481,8 @@ if (isEntryPoint) {
     // Only where recordings are saved: a snapshot belongs to one. Never awaited, so it cannot delay a start or stop.
     if (capture) {
       const snapshotFailed = failureLog('character snapshot');
+      // A rest or a level-up before the stop wipes the sheet, so it is also read while recording.
+      setInterval(() => void readOpenRecordings(hub.recording, ddb).catch(snapshotFailed)).unref();
       snapshotParty = ({ campaignId, recordingId, event }) => {
         if (event !== 'STARTED' && event !== 'STOPPED') return;
         const phase = event === 'STARTED' ? 'start' : 'end';

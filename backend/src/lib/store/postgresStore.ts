@@ -743,10 +743,17 @@ export class PostgresStore implements Store {
 
   async putCharacterSnapshot(s: CharacterSnapshot): Promise<void> {
     await this.db.query(
-      `INSERT INTO character_snapshots (recording_id, character_id, phase, state, taken_at)
-       VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (recording_id, character_id, phase) DO UPDATE SET state = $4, taken_at = $5`,
-      [s.recordingId, s.characterId, s.phase, JSON.stringify(s.state), s.takenAt],
+      `INSERT INTO character_snapshots (recording_id, character_id, phase, state, taken_at, reading)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (recording_id, character_id, phase, reading) DO UPDATE SET state = $4, taken_at = $5`,
+      [
+        s.recordingId,
+        s.characterId,
+        s.phase,
+        JSON.stringify(s.state),
+        s.takenAt,
+        s.phase === 'during' ? s.takenAt : 0,
+      ],
     );
   }
 

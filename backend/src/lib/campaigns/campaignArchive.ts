@@ -151,11 +151,11 @@ export const TABLES: readonly TableSpec[] = [
     refs: ['recording_id'],
     userText: ['user_id'],
   },
-  // How each linked character read at a recording's start and stop (0.9.3): a reprocess words the same state.
+  // How each linked character read at a recording's start, stop and in between (0.9.3): a reprocess words the same state.
   {
     name: 'character_snapshots',
     where: IN_CAMPAIGN_RECORDINGS,
-    order: 'recording_id, character_id, phase',
+    order: 'recording_id, character_id, phase, reading',
     refs: ['recording_id', 'character_id'],
   },
   // Character portraits (0.9.3): the sheet's writing and DM hooks, the lines, and where play traits were seen.

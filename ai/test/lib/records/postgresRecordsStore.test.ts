@@ -782,6 +782,13 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
       await snap(now, 'start', 3);
       await snap(now, 'end', 4);
       await snap(later, 'end', 5);
+      // Read while it ran, saved out of order: they come back oldest first.
+      for (const at of [200, 100])
+        await db.pool.query(
+          `INSERT INTO character_snapshots (recording_id, character_id, phase, state, taken_at, reading)
+         VALUES ($1, $2, 'during', $3, $4, $4)`,
+          [now, characterId, JSON.stringify({ level: at }), at],
+        );
 
       expect(await store.characterStates(now)).toEqual([
         {
@@ -790,6 +797,7 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
           name: 'Thrain',
           previous: { level: 2 },
           start: { level: 3 },
+          during: [{ level: 100 }, { level: 200 }],
           end: { level: 4 },
         },
       ]);

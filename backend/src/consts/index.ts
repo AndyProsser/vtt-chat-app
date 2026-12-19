@@ -86,6 +86,9 @@ export const MIN_PASSWORD_LENGTH = 10;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const MINUTE_MS = 60 * 1000;
 
+/** How often linked sheets are read while a recording runs: often enough to catch a low point before a rest. */
+export const CHARACTER_READING_INTERVAL_MS = 5 * MINUTE_MS;
+
 /**
  * The updater public key the desktop app trusts (the `pubkey` in `tauri-client/src-tauri/tauri.conf.json`; a test
  * keeps the two equal). The server checks mirrored installers against it before storing them. Override with

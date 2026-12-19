@@ -336,7 +336,7 @@ export class PostgresRecordsStore implements RecordsStore {
     const { rows } = await this.pool.query<Row>(
       `SELECT c.id, c.user_id, c.name, s.phase, s.state
          FROM character_snapshots s JOIN characters c ON c.id = s.character_id
-        WHERE s.recording_id = $1 ORDER BY c.name, c.id`,
+        WHERE s.recording_id = $1 ORDER BY c.name, c.id, s.taken_at`,
       [recordingId],
     );
     if (rows.length === 0) return [];
@@ -348,7 +348,9 @@ export class PostgresRecordsStore implements RecordsStore {
         userId: r.user_id as string,
         name: r.name as string,
       };
-      history[r.phase as 'start' | 'end'] = r.state as CharacterState;
+      const state = r.state as CharacterState;
+      if (r.phase === 'during') (history.during ??= []).push(state);
+      else history[r.phase as 'start' | 'end'] = state;
       found.set(id, history);
     }
     const earlier = await this.pool.query<Row>(

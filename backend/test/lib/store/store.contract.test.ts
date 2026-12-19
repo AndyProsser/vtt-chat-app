@@ -581,7 +581,7 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('migrate', () => {
       `INSERT INTO recordings (id, campaign_id, started_at, status) VALUES ($1, $2, 1, 'recording')`,
       [recordingId, c.id],
     );
-    const snapshot = (phase: 'start' | 'end', level: number) => ({
+    const snapshot = (phase: 'start' | 'during' | 'end', level: number) => ({
       recordingId,
       characterId: character.id,
       phase,
@@ -611,6 +611,10 @@ describe.skipIf(TEST_DATABASE_URL === undefined)('migrate', () => {
     await store.putCharacterSnapshot(snapshot('start', 4));
     await store.putCharacterSnapshot(snapshot('end', 5));
     expect((await kept()).sort()).toEqual(['end 5', 'start 4']);
+    // every reading taken during the recording is kept
+    await store.putCharacterSnapshot(snapshot('during', 6));
+    await store.putCharacterSnapshot(snapshot('during', 7));
+    expect((await kept()).sort()).toEqual(['during 6', 'during 7', 'end 5', 'start 4']);
 
     await store.deleteCharacter(character.id);
     expect(await kept()).toEqual([]);

@@ -127,3 +127,15 @@ Table and migration shape, HP band thresholds, the exact phrases, and how the no
 - The DM's exact lines are joined onto the brief only (the notes when there is no brief): both show in one Notes tab,
   so appending to each showed the section twice.
 - The session tale is offered only the characters whose player spoke or typed; the DM still sees every linked one.
+
+## Amendment: readings during the recording (2026-12-19)
+
+After a real session: players can rest or level up before the recording is stopped, and a Warlock recovers slots on a
+short rest, so two readings can lose or skew the story. The sheet is now also read every 5 minutes while a recording is
+open. Longer would be acceptable; the data is flavour.
+
+- Stored as `during` rows in `character_snapshots` (all kept; `start` and `end` stay one each).
+- Lowest hit points, passed conditions and hit dice come from the whole series. Spending is the sum of every increase
+  in "used" between readings, so a rest does not undo it. "Recovered since" is said when "used" went down.
+- Considered and not taken: keeping one rolling summary row per character (smaller, but a change to the wording rules
+  could not be reapplied on a reprocess). At 5 players and 4 hours this is about 250 small rows a session.

@@ -22,7 +22,7 @@ import {
 import type { CampaignService } from '../campaigns/campaignService.js';
 import { DomainError } from '../errors.js';
 import { detectMedia, type MediaStorage } from '../media/mediaStorage.js';
-import type { Store } from '../store/store.js';
+import type { CharacterSnapshot, Store } from '../store/store.js';
 import type { Character, User } from '../../types/index.js';
 
 export interface DdbSyncDeps {
@@ -160,11 +160,15 @@ export class DdbSyncService {
   }
 
   /**
-   * Keeps how each player's linked character reads as a recording starts or stops, and brings the roster up to date
+   * Keeps how each player's linked character reads as a recording starts, runs or stops, and brings the roster up to date
    * from the same reading. Returns how many were kept. A sheet that cannot be read is simply missing: nothing here
    * holds up the recording, which the caller does not wait for.
    */
-  async snapshot(campaignId: string, recordingId: string, phase: 'start' | 'end'): Promise<number> {
+  async snapshot(
+    campaignId: string,
+    recordingId: string,
+    phase: CharacterSnapshot['phase'],
+  ): Promise<number> {
     if (!this.deps.enabled) return 0;
     const { store } = this.deps;
     const takenAt = this.now();

@@ -22,7 +22,7 @@ import type {
 export interface CharacterSnapshot {
   recordingId: string;
   characterId: string;
-  phase: 'start' | 'end';
+  phase: 'start' | 'during' | 'end';
   state: CharacterState;
   takenAt: number;
 }
@@ -151,7 +151,8 @@ export interface Store {
   listLinkedCharacters(): Promise<Character[]>;
 
   /**
-   * How a linked character's sheet read at a recording's start or stop; a second one for the same moment replaces it.
+   * How a linked character's sheet read at a recording's start or stop (a second one replaces it) or while it ran (all
+   * are kept).
    * The records worker reads these (`RecordsStore.characterStates`).
    */
   putCharacterSnapshot(snapshot: CharacterSnapshot): Promise<void>;

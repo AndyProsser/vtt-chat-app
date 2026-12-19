@@ -9,6 +9,7 @@ import { CampaignService } from '../../../src/lib/campaigns/campaignService.js';
 import { MemoryStore } from '../../../src/lib/store/memoryStore.js';
 import { AccountService } from '../../../src/lib/auth/accountService.js';
 import { DdbSyncService } from '../../../src/lib/ddb/ddbSyncService.js';
+import { readOpenRecordings } from '../../../src/lib/ddb/readOpenRecordings.js';
 import type { MediaStorage } from '../../../src/lib/media/mediaStorage.js';
 
 let PNG: Buffer;
@@ -454,6 +455,23 @@ describe('DdbSyncService.snapshot', () => {
     t.byId.set('1', new Error('boom'));
     expect(await t.service.snapshot(t.campaign.id, 'rec', 'end')).toBe(1);
     expect(kept(t)).toEqual([[b, 'end', state.hp]]);
+  });
+
+  it('keeps every reading taken during a recording, for each one that is open', async () => {
+    const t = await setup();
+    t.setSheet(read());
+    const a = await player(t, 1);
+    const open = {
+      open: () => [[t.campaign.id, {}]] as never,
+      current: () => ({ recordingId: 'rec', status: 'IN-PROGRESS' as const, startedAt: 0 }),
+    };
+    await readOpenRecordings(open, t.service);
+    t.tick(1_000);
+    await readOpenRecordings(open, t.service);
+    expect(kept(t)).toEqual([
+      [a, 'during', state.hp],
+      [a, 'during', state.hp],
+    ]);
   });
 
   it('does not undo an unlink made while the sheet was being read', async () => {

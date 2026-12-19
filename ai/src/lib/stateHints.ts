@@ -4,7 +4,8 @@ import type { SummaryContext } from '../types/index.js';
 
 /** The newest reading of how they look, on one line: what the player wrote, with any line breaks closed up. */
 function appearanceLine(h: StateHistory): string | null {
-  const look: CharacterState['appearance'] = (h.end ?? h.start)?.appearance ?? {};
+  const look: CharacterState['appearance'] =
+    (h.end ?? h.during?.at(-1) ?? h.start)?.appearance ?? {};
   const said = Object.entries(look).map(([k, v]) => `${k} ${v.replace(/\s+/g, ' ')}`);
   return said.length ? `${h.name}: ${said.join('; ')}` : null;
 }

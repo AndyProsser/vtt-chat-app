@@ -346,10 +346,14 @@ export class MemoryStore implements Store {
       .filter((c) => c.sourceUrl !== null)
       .map(copy)
       .sort((a, b) => (a.syncedAt ?? 0) - (b.syncedAt ?? 0) || a.id.localeCompare(b.id));
-  /** By recording, character and phase. */
+  /** By recording, character and phase, and by time for those read in between. */
   characterSnapshots = new Map<string, CharacterSnapshot>();
   putCharacterSnapshot = async (s: CharacterSnapshot): Promise<void> => {
-    this.characterSnapshots.set(`${s.recordingId} ${s.characterId} ${s.phase}`, structuredClone(s));
+    const reading = s.phase === 'during' ? s.takenAt : 0;
+    this.characterSnapshots.set(
+      `${s.recordingId} ${s.characterId} ${s.phase} ${reading}`,
+      structuredClone(s),
+    );
   };
 
   putCharacter = async (character: Character): Promise<void> => {

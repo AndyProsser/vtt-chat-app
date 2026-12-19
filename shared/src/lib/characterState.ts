@@ -24,6 +24,8 @@ export interface StateHistory {
   /** End of the campaign's last earlier recording. */
   previous?: CharacterState;
   start?: CharacterState;
+  /** Read every few minutes while recording, oldest first: a rest or a level-up before the stop wipes the sheet. */
+  during?: CharacterState[];
   end?: CharacterState;
 }
 
@@ -72,13 +74,49 @@ function resources(s: CharacterState): Resource[] {
 
 const isEmpty = (r: Resource): boolean => r.max !== null && r.used >= r.max;
 
-/** Each resource at the end beside how much of it was used at the start; one seen only once is left out. */
-function spending(start: CharacterState, end: CharacterState): (Resource & { before: number })[] {
-  const before = new Map(resources(start).map((r) => [r.key, r.used]));
-  return resources(end).flatMap((r) => {
-    const used = before.get(r.key);
-    return used === undefined ? [] : [{ ...r, before: used }];
+interface Spending extends Resource {
+  /** How much was spent across the readings, counting what a rest gave back and was spent again. */
+  spent: number;
+  recovered: boolean;
+  ranOut: boolean;
+}
+
+/** Each resource at the end with how it moved over the readings; one seen only once is left out. */
+function spending(readings: CharacterState[]): Spending[] {
+  const listings = readings.map((s) => new Map(resources(s).map((r) => [r.key, r])));
+  return [...listings.at(-1)!.values()].flatMap((last) => {
+    const seen = listings.flatMap((l) => l.get(last.key) ?? []);
+    if (seen.length < 2) return [];
+    let spent = 0;
+    let recovered = false;
+    for (let i = 1; i < seen.length; i += 1) {
+      const step = seen[i]!.used - seen[i - 1]!.used;
+      if (step > 0) spent += step;
+      if (step < 0) recovered = true;
+    }
+    return [{ ...last, spent, recovered, ranOut: seen.some(isEmpty) }];
   });
+}
+
+/** The reading with the fewest hit points, if that was worse than how they started and ended. */
+function lowPoint(
+  start: CharacterState | undefined,
+  during: CharacterState[],
+  end: CharacterState,
+): CharacterState | null {
+  const low = during.reduce((worst, s) => (s.hp.current < worst.hp.current ? s : worst), end);
+  if (low === end || low.hp.current >= low.hp.max) return null;
+  return !start || low.hp.current < start.hp.current ? low : null;
+}
+
+/** Conditions that came and went between the start and the stop. */
+function passedConditions(
+  start: CharacterState | undefined,
+  during: CharacterState[],
+  end: CharacterState,
+): string[] {
+  const kept = new Set([...(start?.conditions ?? []), ...end.conditions]);
+  return [...new Set(during.flatMap((s) => s.conditions))].filter((c) => !kept.has(c));
 }
 
 /** What is different between two snapshots that the later one's values do not already show. */
@@ -102,27 +140,38 @@ function endValues(end: CharacterState): string[] {
   return out;
 }
 
-function spentValues(start: CharacterState, end: CharacterState): string[] {
-  return spending(start, end).flatMap((r) => {
-    if (r.used > r.before)
-      return [`used ${r.max === null ? r.used : `${r.used}/${r.max}`} ${r.label}`];
+function spentValues(readings: CharacterState[]): string[] {
+  return spending(readings).flatMap((r) => {
+    if (r.recovered) {
+      if (r.spent === 0) return [];
+      const since = isEmpty(r)
+        ? 'recovered along the way, none left'
+        : `${r.ranOut ? 'ran out, ' : ''}recovered since`;
+      return [`spent ${r.spent} ${r.label}, ${since}`];
+    }
+    if (r.spent > 0) return [`used ${r.max === null ? r.used : `${r.used}/${r.max}`} ${r.label}`];
     return isEmpty(r) ? [`no ${r.label} left`] : [];
   });
 }
 
 export function exactStateLines(h: StateHistory): string[] {
   const lines: string[] = [];
-  const { previous, start, end } = h;
+  const { previous, start, during = [] } = h;
   if (previous && start) {
     const between = changes(previous, start);
     if (between.length) lines.push(`${h.name} since last session: ${between.join(', ')}`);
   }
+  const end = h.end ?? during.at(-1);
   if (!end) return lines;
+  const low = lowPoint(start, during, end);
+  const hitDice = Math.max(end.hitDiceUsed, ...during.map((s) => s.hitDiceUsed));
   const now = [
     ...(start ? changes(start, end) : []),
+    ...(low ? [`down to ${low.hp.current}/${low.hp.max} HP`] : []),
+    ...passedConditions(start, during, end).map((c) => `was ${c}`),
     ...endValues(end),
-    ...(start ? spentValues(start, end) : []),
-    ...(end.hitDiceUsed > 0 ? [`${end.hitDiceUsed} hit dice spent`] : []),
+    ...spentValues([...(start ? [start] : []), ...during, end]),
+    ...(hitDice > 0 ? [`${hitDice} hit dice spent`] : []),
     ...(end.inspiration ? ['has inspiration'] : []),
   ];
   if (now.length) lines.push(`${h.name}: ${now.join(', ')}`);
@@ -159,23 +208,41 @@ function hurtPhrase(end: CharacterState): string | null {
   return share > 0.25 ? 'battered' : 'barely standing';
 }
 
-function spentPhrase(start: CharacterState, end: CharacterState): string | null {
-  const spent = spending(start, end);
-  if (!spent.some((r) => r.used > r.before)) return null;
-  return spent.every(isEmpty) ? 'has nothing left to give' : 'has drawn on their reserves';
+function spentPhrase(readings: CharacterState[]): string | null {
+  const spent = spending(readings).filter((r) => r.spent > 0);
+  if (spent.length === 0) return null;
+  if (spent.every(isEmpty)) return 'has nothing left to give';
+  return spent.every((r) => r.ranOut)
+    ? 'had nothing left to give at one point'
+    : 'has drawn on their reserves';
+}
+
+/** How hurt they were at their worst, when the ending does not already say so. */
+function worstPhrase(low: CharacterState | null, now: string | null): string | null {
+  if (!low) return null;
+  const worst = low.hp.current <= 0 ? 'down' : hurtPhrase(low);
+  return worst && worst !== now ? `was ${worst} at one point` : null;
 }
 
 export function storyStateLine(h: StateHistory): string | null {
-  const { previous, start, end } = h;
+  const { previous, start, during = [] } = h;
+  const end = h.end ?? during.at(-1);
   if (!end) return null;
   const earlier = previous ?? start;
   const down = end.hp.current <= 0;
+  const hurt = hurtPhrase(end);
+  const low = lowPoint(start, during, end);
+  const wasDown = down || low?.hp.current === 0;
+  const worded = (conditions: string[]) =>
+    conditions
+      .filter((c) => !(wasDown && c === 'unconscious'))
+      .flatMap((c) => CONDITION_PHRASES[c] ?? []);
   const phrases = [
-    hurtPhrase(end),
-    ...end.conditions
-      .filter((c) => !(down && c === 'unconscious'))
-      .map((c) => CONDITION_PHRASES[c] ?? null),
-    start ? spentPhrase(start, end) : null,
+    hurt,
+    worstPhrase(low, hurt),
+    ...worded(end.conditions),
+    ...worded(passedConditions(start, during, end)).map((p) => `was ${p} for a time`),
+    spentPhrase([...(start ? [start] : []), ...during, end]),
     earlier && end.level > earlier.level ? 'seems more capable than when last seen' : null,
   ].filter((p): p is string => p !== null);
   return phrases.length ? `${h.name}: ${phrases.join(', ')}` : null;
