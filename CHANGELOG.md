@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-20
+
+Characters get portraits, the session records notice how the party came out of a fight, and both apps say when the
+server is down. Protocol 7, as 0.9.0 to 0.9.2. **A server must be on 0.9.2 before updating** (see Changed).
+
 ### Added
 
 - **The app says when the server is down.** After 10 seconds without it, the desktop app and the phone app show “Can’t reach the server”, grey what is on screen as last seen, and on desktop show your status as Offline, holding back chat messages (your text is kept) and recording controls. Both reconnect by themselves, and if voice gave up during the outage and the server is back within 10 minutes, the desktop app puts you back as you were (after longer you click Online yourself, so a microphone never opens in an empty room). A server that loses power is now noticed in under a minute.
@@ -22,6 +27,20 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **The AppImage install on the download page reads as two steps**: download the file, then run the quick-install command.
 - **The server can only be updated to this version from 0.9.2.** The 80 database migrations up to 0.9.2 are now one. A server, or a restored backup, from before 0.9.2 stops at start with a message and changes nothing: run 0.9.2 once, then update.
+
+### Security
+
+- **Valkey 9.1.5**, which fixes several memory-safety bugs announced on 2026-12-09. In a Docker install Valkey listens
+  only on the server itself. Take the new `compose.yml` to get it.
+
+### Known limits
+
+- Character state and portraits have been tested by automated tests and against public character sheets, not yet
+  through a real game. Read the DM's brief and the tale after your first session.
+- The server-down screen has not been tried against a real outage. When the server is down, handouts, loot and history
+  are not greyed out; they fail with their own message.
+- Hit points and spent resources are only as current as what players update on D&D Beyond.
+- LiveKit stays on 1.13.11; its 1.14 security release is planned next, after testing with recording.
 
 ## [0.9.2] - 2026-12-18
 

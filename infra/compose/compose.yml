@@ -64,10 +64,10 @@ services:
   valkey:
     <<: *hardened
     cap_add: *drops-to-user
-    # An exact patch, not a floating tag: a floating tag only updates when someone pulls. 9.1.4 since 0.7.0 (8.1.12 before);
+    # An exact patch, not a floating tag: a floating tag only updates when someone pulls. 9.1.5 since 0.9.3 (9.1.4 before);
     # Valkey holds only ephemeral state (chat replay, LiveKit rooms), so there is nothing to migrate
     # (docs/architecture/DEPENDENCY-VERSIONS.md).
-    image: valkey/valkey:9.1.4-alpine
+    image: valkey/valkey:9.1.5-alpine
     logging: *logging
     restart: unless-stopped
     # LiveKit runs on the host network (below) and reaches Valkey through this loopback-only port.
