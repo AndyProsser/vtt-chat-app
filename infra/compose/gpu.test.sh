@@ -6,11 +6,15 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 cp "$here/gpu.sh" "$here/gpu-profile.sh" "$tmp/"
-# NAME=value arguments become the environment, --options go to the script. PATH has no docker, so no image is "published".
+# A stand-in docker that finds no image (the real one would ask GitHub, and the answer changed once the image was
+# published). NAME=value arguments become the environment, --options go to the script.
+mkdir -p "$tmp/no-image"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/no-image/docker"
+chmod +x "$tmp/no-image/docker"
 run() {
   local envs=() args=() a
   for a in "$@"; do if [[ $a == --* ]]; then args+=("$a"); else envs+=("$a"); fi; done
-  (cd "$tmp" && env PATH=/usr/bin:/bin "${envs[@]}" ./gpu.sh "${args[@]}" 2>&1)
+  (cd "$tmp" && env PATH="$tmp/no-image:/usr/bin:/bin" "${envs[@]}" ./gpu.sh "${args[@]}" 2>&1)
 }
 val() { sed -n "s/^$1=//p" "$tmp/.env" | tail -1; }
 fresh() { printf 'VTT_VERSION=0.9\nDOMAIN=example.test\nCOMPOSE_PROFILES=records\n' > "$tmp/.env"; rm -f "$tmp/.env.bak"; }

@@ -8,12 +8,17 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 mkdir -p "$tmp/remote-ai"
 cp "$here/setup.sh" "$tmp/remote-ai/"
 cp "$here/../gpu-profile.sh" "$tmp/"
-# No docker: the "is the image published" answer is no, so the build path is shown and the test needs no network.
+# A stand-in docker that finds no image, so the build path is shown and the test needs no network. (The real docker on
+# PATH would ask GitHub, and the answer changed once the image was published.) The `has-image` one is the other answer, for the pull path.
+mkdir -p "$tmp/no-image" "$tmp/has-image"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/no-image/docker"
+printf '#!/bin/sh\nexit 0\n' > "$tmp/has-image/docker"
+chmod +x "$tmp/no-image/docker" "$tmp/has-image/docker"
 # NAME=value arguments become the environment, --options go to the script.
 run() {
   local envs=() args=() a
   for a in "$@"; do if [[ $a == --* ]]; then args+=("$a"); else envs+=("$a"); fi; done
-  (cd "$tmp/remote-ai" && env VTT_LAN_IP=192.168.1.50 PATH=/usr/bin:/bin "${envs[@]}" ./setup.sh "${args[@]}" 2>&1)
+  (cd "$tmp/remote-ai" && env VTT_LAN_IP=192.168.1.50 PATH="$tmp/no-image:/usr/bin:/bin" "${envs[@]}" ./setup.sh "${args[@]}" 2>&1)
 }
 val() { sed -n "s/^$1=//p" "$tmp/remote-ai/.env"; }
 clean() { rm -f "$tmp/remote-ai/.env" "$tmp/remote-ai/.env.bak"; }
@@ -48,6 +53,9 @@ grep -q "vtt-admin settings set ai.llm.model qwen3:8b" <<<"$out" || fail "server
 grep -q "ai.llm.context 8192" <<<"$out" || fail "server window command"
 grep -q "docker compose up -d --build" <<<"$out" || fail "build path when the image is not published"
 grep -q "Measured on a GTX 1080" <<<"$out" || fail "the measured tier says so"
+out=$(run PATH="$tmp/has-image:/usr/bin:/bin" VTT_GPU_NAME="GTX 1080" VTT_GPU_MB=8192 VTT_GPU_CC=6.1 --dry-run)
+grep -q "docker compose pull && docker compose up -d" <<<"$out" || fail "pull path when the image is published"
+! grep -q "up -d --build" <<<"$out" || fail "no build when the image is published"
 out=$(run VTT_GPU_NAME=Fake VTT_GPU_MB=12288 VTT_GPU_CC=8.6 --dry-run)
 grep -q "Estimate" <<<"$out" || fail "an unmeasured tier says it is an estimate"
 
