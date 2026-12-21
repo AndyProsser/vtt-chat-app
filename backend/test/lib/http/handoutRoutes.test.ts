@@ -730,7 +730,7 @@ describe('previews of handout pictures', () => {
     expect([...media.files.keys()].filter((k) => k.endsWith('-480'))).toHaveLength(1);
     expect(
       (await call('DELETE', `/api/campaigns/${campaign}/handouts/${id}`, dm.token)).status,
-    ).toBe(200);
+    ).toBe(204);
     expect(media.files.size).toBe(0);
   });
 });
