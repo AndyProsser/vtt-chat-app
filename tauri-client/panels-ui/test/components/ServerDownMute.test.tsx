@@ -11,6 +11,7 @@ vi.mock('../../src/lib/tauriBridge.js', () => ({
 vi.mock('../../src/components/ConnectPrompt.js', () => ({ ConnectPrompt: () => null }));
 
 import { MuteIcon } from '../../src/components/MuteIcon.js';
+import { useMicrophoneStore } from '../../src/lib/microphoneStore.js';
 import { useServerStore } from '../../src/lib/serverStore.js';
 import { useLiveKitStore } from '../../src/lib/store.js';
 
@@ -21,6 +22,7 @@ let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   useLiveKitStore.setState({ connected: true });
+  useMicrophoneStore.setState({ muted: true });
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -44,10 +46,17 @@ const render = async (down: boolean) => {
 };
 
 describe('the mute button when the server is down', () => {
-  it('is turned off, and says why', async () => {
+  it('is turned off while the mic is closed (it would open it), and says why', async () => {
     const button = await render(true);
     expect(button.disabled).toBe(true);
     expect(button.getAttribute('aria-label')).toContain('server');
+  });
+
+  it('can still mute a live microphone, so one that is open can always be closed', async () => {
+    useLiveKitStore.setState({ connected: true });
+    useMicrophoneStore.setState({ muted: false });
+    const button = await render(true);
+    expect(button.disabled).toBe(false);
   });
 
   it('works while the server is up', async () => {

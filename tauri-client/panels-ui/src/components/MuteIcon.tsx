@@ -17,7 +17,8 @@ export const MuteIcon = memo(function MuteIcon() {
   const connected = useConnected();
   const muted = useMicrophoneMuted();
   // Voice runs through the server, so with it gone there is nothing to mute or join.
-  const down = useServerDown();
+  // Muting is still allowed, so a mic that is live can always be closed; opening it waits for the server.
+  const down = useServerDown() && (muted || !connected);
   const [asking, setAsking] = useState(false);
 
   // The unmute hotkey pressed while not in voice asks the same question.

@@ -76,16 +76,16 @@ fn open_recall_is_a_named_action() {
 }
 
 #[test]
-fn only_toggling_the_panel_works_without_the_server() {
+fn without_the_server_nothing_can_open_the_microphone_but_everything_can_close_it() {
     use HotkeyAction::*;
-    for action in [
-        PushToTalkPressed,
-        PushToTalkReleased,
-        ToggleMute,
-        EndAside,
-        OpenRecall,
-    ] {
-        assert!(action.needs_server(), "{action:?}");
-    }
-    assert!(!TogglePanel.needs_server());
+    // Opening, or needing the server.
+    assert!(blocked_while_down(PushToTalkPressed, false));
+    assert!(blocked_while_down(ToggleMute, true), "an unmute");
+    assert!(blocked_while_down(EndAside, false));
+    assert!(blocked_while_down(OpenRecall, false));
+    // Closing the mic must always work, or a drop mid-talk leaves it open.
+    assert!(!blocked_while_down(PushToTalkReleased, false));
+    assert!(!blocked_while_down(ToggleMute, false), "a mute");
+    // Local.
+    assert!(!blocked_while_down(TogglePanel, false));
 }

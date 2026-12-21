@@ -25,12 +25,6 @@ pub enum HotkeyAction {
 }
 
 impl HotkeyAction {
-    /// Whether the key does anything the server is part of: the microphone, the aside and Recall. Opening a panel is
-    /// local, so it keeps working.
-    pub fn needs_server(self) -> bool {
-        self != Self::TogglePanel
-    }
-
     /// Parses the action name sent by a panel page's key handler. Returns `None` for anything
     /// unrecognized rather than defaulting, so a typo can't silently unmute the microphone.
     pub fn from_name(name: &str) -> Option<Self> {
@@ -122,6 +116,17 @@ pub fn push_mute_to_client(app: &AppHandle, effective_muted: bool) {
     );
 }
 
+/// Whether the server being out of reach stops a key. Anything that would open the microphone, or that needs the
+/// server (the aside, Recall), waits; anything that closes the microphone never does, or a drop in the middle of
+/// talking would leave it open. Opening a panel is local.
+pub fn blocked_while_down(action: HotkeyAction, user_muted: bool) -> bool {
+    match action {
+        HotkeyAction::PushToTalkPressed | HotkeyAction::EndAside | HotkeyAction::OpenRecall => true,
+        HotkeyAction::ToggleMute => user_muted,
+        HotkeyAction::PushToTalkReleased | HotkeyAction::TogglePanel => false,
+    }
+}
+
 /// Applies an action. A no-op for microphone actions when not connected — hotkeys are live
 /// before any room is joined, and pressing PTT then shouldn't be an error.
 pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
@@ -130,8 +135,8 @@ pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
         return;
     }
 
-    // With the server out of reach there is nothing to mute, talk into or search: the keys wait, as the buttons do.
-    if action.needs_server() && crate::session::server_down(app) {
+    let down = crate::session::server_down(app);
+    if down && !matches!(action, HotkeyAction::ToggleMute) && blocked_while_down(action, false) {
         return;
     }
 
@@ -156,7 +161,7 @@ pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
         };
         if guard.is_none() {
             // Not in voice: an unmute asks whether to join instead of doing nothing.
-            if action == HotkeyAction::ToggleMute {
+            if action == HotkeyAction::ToggleMute && !down {
                 drop(guard);
                 let _ = crate::windows::open_main(app);
                 let _ = app.emit(crate::status_commands::OFFER_CONNECT_EVENT, ());
@@ -167,6 +172,11 @@ pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
         // closed, "toggle" must still flip what the *player* asked for.
         app.state::<MicGate>().user_muted()
     };
+
+    // The keys wait for the server, as the buttons do, except those that close the microphone.
+    if down && blocked_while_down(action, currently_muted) {
+        return;
+    }
 
     let Some(muted) = mute_state_for(action, currently_muted) else {
         return;

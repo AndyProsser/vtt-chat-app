@@ -425,7 +425,8 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         app,
         MENU_TOGGLE_MUTE,
         spec.mute_label,
-        item_usable(MENU_TOGGLE_MUTE, down),
+        // Closing the microphone always works; opening it waits for the server (as for the hotkey).
+        !down || !app.state::<crate::mic_gate::MicGate>().user_muted(),
         image(Some(mute_icon(
             app.state::<crate::mic_gate::MicGate>().user_muted(),
         ))),

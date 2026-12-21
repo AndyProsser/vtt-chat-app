@@ -27,7 +27,7 @@ Unit tests only ([design](superpowers/specs/2026-12-19-server-offline-state-desi
 
 - **Verified by Andy, 2026-12-20, on the desktop app against a real outage:** the message appears and recovery
   works. Afterwards the banner got an icon and two lines, and the top bar, mute button and status pill are switched
-  off while it shows, and the tray menu keeps only Show and Quit, and the mute, push-to-talk, aside and Recall keys do nothing (unit tests only).
+  off while it shows, and the tray menu keeps only Show and Quit, and the push-to-talk, unmute, aside and Recall keys do nothing. Muting always works, from the button, the tray and the key (unit tests only).
 - **Not verified:** the phone app in a real outage, the look in light and dark, the return to voice afterwards, and
   starting the desktop app while the server is down. The Stream Deck actions are not switched off.
 - Other server actions (handouts, loot, history) are not disabled; they fail with their own error.
