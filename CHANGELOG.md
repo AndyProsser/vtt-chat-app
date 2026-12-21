@@ -10,6 +10,12 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Changed
+
+- **The server-down message is clearer, and everything that needs the server is switched off.** The banner has an icon and
+  says what happened on one line and what to expect on the next. The top bar's sound, handouts, inventory, history and
+  campaign buttons, the mute button and the status pill are greyed out until the server is back; Settings still works.
+
 ## [0.9.3] - 2026-12-20
 
 Characters get portraits, the session records notice how the party came out of a fight, and both apps say when the

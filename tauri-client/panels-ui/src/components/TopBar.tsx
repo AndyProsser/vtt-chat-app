@@ -1,5 +1,6 @@
 import { AudioLines, Backpack, BookMarked, FileText, ScrollText } from 'lucide-react';
 
+import { useServerDown } from '../hooks/useServerDown.js';
 import { useSoundActivity } from '../hooks/useSoundActivity.js';
 import { pendingCount } from '../lib/joinRequests.js';
 import { useJoinStore } from '../lib/joinStore.js';
@@ -32,6 +33,8 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
   const waiting = useJoinStore((s) => (dm ? pendingCount(s.inbox) : 0));
   // What is sounding on the deck, shown while the drawer is closed (open, each type's own button says so).
   const playing = useSoundActivity().total;
+  // Everything but Settings needs the server, so the buttons wait for it rather than open screens that cannot fill.
+  const down = useServerDown();
   return (
     <header className="vtt-top">
       <CampaignSwitcher />
@@ -47,6 +50,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
               : 'Sound effects and voices'
           }
           pressed={effectsOpen}
+          disabled={down}
           badge={effectsOpen ? 0 : playing}
           onClick={onToggleEffects}
         >
@@ -61,6 +65,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
           <ToolButton
             label={unreadHandouts > 0 ? `Handouts: ${unreadHandouts} unread` : 'Handouts'}
             badge={unreadHandouts}
+            disabled={down}
           >
             <FileText size={15} />
           </ToolButton>
@@ -80,6 +85,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
                 : 'Party inventory'
             }
             badge={toConfirm}
+            disabled={down}
           >
             <Backpack size={15} />
           </ToolButton>
@@ -97,6 +103,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
               unreadSessions > 0 ? `Session history: ${unreadSessions} unread` : 'Session history'
             }
             badge={unreadSessions}
+            disabled={down}
           >
             <ScrollText size={15} />
           </ToolButton>
@@ -116,6 +123,7 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
                 : 'Campaign'
             }
             className="vtt-cog"
+            disabled={down}
           >
             <BookMarked size={15} />
             {waiting > 0 && <span className="vtt-cog-dot" aria-hidden />}

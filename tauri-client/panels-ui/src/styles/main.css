@@ -4759,10 +4759,24 @@ html.vtt-popout #root {
 
 /* The server is out of reach: say so plainly, and show the people as last seen rather than as they are. */
 .vtt-server-down {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 12px;
   background: var(--red-a3);
   color: var(--red-12);
   font-size: var(--font-size-2);
+}
+.vtt-server-down svg {
+  flex: none;
+}
+.vtt-server-down-title,
+.vtt-server-down-detail {
+  display: block;
+  text-wrap: balance;
+}
+.vtt-server-down-detail {
+  opacity: 0.85;
 }
 .vtt-rail-stale {
   opacity: 0.45;

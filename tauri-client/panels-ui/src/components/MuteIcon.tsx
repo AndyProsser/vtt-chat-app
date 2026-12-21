@@ -3,6 +3,7 @@ import { Mic, MicOff } from 'lucide-react';
 import { memo, useCallback, useEffect, useState } from 'react';
 
 import { useConnected } from '../hooks/useConnected.js';
+import { useServerDown } from '../hooks/useServerDown.js';
 import { useMicrophoneMuted } from '../hooks/useMicrophoneMuted.js';
 import { onOfferConnect, setMicrophoneMuted } from '../lib/tauriBridge.js';
 import { ConnectPrompt } from './ConnectPrompt.js';
@@ -15,6 +16,8 @@ import { ConnectPrompt } from './ConnectPrompt.js';
 export const MuteIcon = memo(function MuteIcon() {
   const connected = useConnected();
   const muted = useMicrophoneMuted();
+  // Voice runs through the server, so with it gone there is nothing to mute or join.
+  const down = useServerDown();
   const [asking, setAsking] = useState(false);
 
   // The unmute hotkey pressed while not in voice asks the same question.
@@ -33,11 +36,13 @@ export const MuteIcon = memo(function MuteIcon() {
     });
   }, [connected, muted]);
 
-  const label = !connected
-    ? 'Not in voice: click to join'
-    : muted
-      ? 'Mic muted — hold Left Ctrl to talk'
-      : 'Mic live';
+  const label = down
+    ? 'Mic unavailable: the server can’t be reached'
+    : !connected
+      ? 'Not in voice: click to join'
+      : muted
+        ? 'Mic muted — hold Left Ctrl to talk'
+        : 'Mic live';
 
   return (
     <>
@@ -49,6 +54,7 @@ export const MuteIcon = memo(function MuteIcon() {
           color={muted || !connected ? 'gray' : 'green'}
           className={connected ? 'vtt-mute-icon' : 'vtt-mute-icon vtt-mute-icon-disconnected'}
           onClick={handleClick}
+          disabled={down}
           aria-label={label}
         >
           {connected && muted ? (
