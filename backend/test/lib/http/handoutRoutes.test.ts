@@ -2,6 +2,7 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import sharp from 'sharp';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { MAX_CAMPAIGN_HANDOUT_BYTES, MAX_HANDOUT_BYTES } from '../../../src/consts/index.js';
@@ -13,6 +14,7 @@ import {
   detectMedia,
 } from '../../../src/lib/media/mediaStorage.js';
 import { openTestBackend } from '../../../src/lib/store/testing.js';
+import { previewId } from '../../../src/lib/media/handoutPreview.js';
 import { HandoutMediaSweeper } from '../../../src/lib/media/handoutMediaSweeper.js';
 import { MemoryTableStore } from '../../../src/lib/table/memoryTableStore.js';
 import { PostgresTableStore } from '../../../src/lib/table/postgresTableStore.js';
@@ -634,4 +636,101 @@ describe('when a whole campaign is deleted', () => {
       expect(media.files.size).toBe(0);
     },
   );
+});
+
+describe('previews of handout pictures', () => {
+  const url = (id: string, index = 0) => `/api/campaigns/${campaign}/handouts/${id}/files/${index}`;
+  const bigPicture = () =>
+    sharp({ create: { width: 2000, height: 1000, channels: 3, background: '#486' } })
+      .png()
+      .toBuffer();
+  const share = (id: string) =>
+    call('POST', `/api/campaigns/${campaign}/handouts/${id}/show`, dm.token, { to: 'all' });
+  /** A picture handout as an old one is: saved before previews, so with no preview stored. */
+  async function oldPicture(file?: Buffer) {
+    const id = (
+      await upload(
+        dm.token,
+        campaign,
+        'title=Map&kind=map&name=m.png',
+        file ?? (await bigPicture()),
+      )
+    ).body.handout.id as string;
+    for (const key of [...media.files.keys()]) if (key.endsWith('-480')) media.files.delete(key);
+    return id;
+  }
+  const mediaIdOf = async (id: string) => (await table.getHandout(id))!.mediaIds[0]!;
+
+  it('gives a DM and a member a WebP no wider than 480 px, with the original headers', async () => {
+    const id = await oldPicture();
+    await share(id);
+    for (const p of [dm, alice]) {
+      const got = await call('GET', `${url(id)}/preview`, p.token);
+      expect(got.status).toBe(200);
+      expect(got.headers.get('content-type')).toBe('image/webp');
+      expect(got.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(got.headers.get('content-security-policy')).toContain("default-src 'none'");
+      expect((await sharp(got.bytes).metadata()).width).toBe(480);
+    }
+  });
+
+  it('is as private as the picture: not for a player before it is shown, nor for a stranger', async () => {
+    const id = await oldPicture();
+    const original = (await call('GET', url(id), alice.token)).status;
+    expect(original).toBe(404);
+    expect((await call('GET', `${url(id)}/preview`, alice.token)).status).toBe(original);
+    await share(id);
+    const strangers = (await call('GET', url(id), outsider.token)).status;
+    expect((await call('GET', `${url(id)}/preview`, outsider.token)).status).toBe(strangers);
+    expect(strangers).toBeGreaterThanOrEqual(400);
+    expect((await call('GET', `${url(id)}/preview`, undefined)).status).toBe(401);
+  });
+
+  it('has no preview for a PDF', async () => {
+    const id = (await upload(dm.token, campaign, 'title=Rules&kind=pdf&name=r.pdf', PDF)).body
+      .handout.id as string;
+    expect((await call('GET', `${url(id)}/preview`, dm.token)).status).toBe(404);
+  });
+
+  it('makes the preview of an old picture on the first request, keeps it, and serves it after', async () => {
+    const id = await oldPicture();
+    const key = previewId(await mediaIdOf(id));
+    expect(media.files.has(key)).toBe(false);
+    expect((await call('GET', `${url(id)}/preview`, dm.token)).status).toBe(200);
+    expect(media.files.has(key)).toBe(true);
+    // Whatever is stored is what is served: a later request does not make it again.
+    media.files.set(key, Buffer.from('stored once'));
+    expect((await call('GET', `${url(id)}/preview`, dm.token)).bytes.toString()).toBe(
+      'stored once',
+    );
+  });
+
+  it('serves the original, and does not keep trying, when the picture cannot be read', async () => {
+    const id = await oldPicture(PNG);
+    for (let i = 0; i < 2; i += 1) {
+      const got = await call('GET', `${url(id)}/preview`, dm.token);
+      expect(got.status).toBe(200);
+      expect(got.bytes.equals(PNG)).toBe(true);
+    }
+    expect(media.files.has(previewId(await mediaIdOf(id)))).toBe(false);
+  });
+
+  it('leaves no preview behind when a picture is removed or the handout is deleted', async () => {
+    const id = await oldPicture();
+    await call(
+      'POST',
+      `/api/campaigns/${campaign}/handouts/${id}/images?name=b.png`,
+      dm.token,
+      undefined,
+      await bigPicture(),
+    );
+    for (const i of [0, 1]) await call('GET', `${url(id, i)}/preview`, dm.token);
+    expect([...media.files.keys()].filter((k) => k.endsWith('-480'))).toHaveLength(2);
+    expect((await call('DELETE', url(id, 0), dm.token)).status).toBe(200);
+    expect([...media.files.keys()].filter((k) => k.endsWith('-480'))).toHaveLength(1);
+    expect(
+      (await call('DELETE', `/api/campaigns/${campaign}/handouts/${id}`, dm.token)).status,
+    ).toBe(200);
+    expect(media.files.size).toBe(0);
+  });
 });

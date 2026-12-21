@@ -161,8 +161,10 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
     campaignId: string,
     handoutId: string,
     index: number,
+    preview = false,
   ) => {
-    const { media, body } = await handouts.readFile(authOf(res).user, campaignId, handoutId, index);
+    const read = preview ? handouts.readPreview.bind(handouts) : handouts.readFile.bind(handouts);
+    const { media, body } = await read(authOf(res).user, campaignId, handoutId, index);
     res.setHeader('Content-Type', media.mime);
     // Whatever the file is, a browser must treat it as inert data: no sniffing, no scripts, no framing.
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -180,6 +182,14 @@ export function handoutRoutes(deps: HandoutRouteDeps): Router {
     if (!Number.isInteger(index) || index < 0 || index >= MAX_HANDOUT_IMAGES)
       throw new DomainError('not_found');
     return sendFile(res, campaign(req), param(req.params.handoutId), index);
+  });
+
+  // A small WebP of a picture, for lists and phones (0.9.4); the original stays at `.../files/:index`.
+  router.get('/:handoutId/files/:index/preview', (req, res) => {
+    const index = Number(req.params.index);
+    if (!Number.isInteger(index) || index < 0 || index >= MAX_HANDOUT_IMAGES)
+      throw new DomainError('not_found');
+    return sendFile(res, campaign(req), param(req.params.handoutId), index, true);
   });
 
   router.delete('/:handoutId/files/:index', async (req, res) => {

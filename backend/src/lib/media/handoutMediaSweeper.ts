@@ -1,4 +1,5 @@
 import type { TableStore } from '../table/tableStore.js';
+import { deleteWithPreview } from './handoutPreview.js';
 import type { MediaStorage } from './mediaStorage.js';
 
 /** A new upload has a day to become a handout before it counts as abandoned. */
@@ -20,7 +21,7 @@ export class HandoutMediaSweeper {
   async sweep(graceMs: number = HANDOUT_MEDIA_GRACE_MS): Promise<number> {
     const ids = await this.table.listUnusedHandoutMedia(this.now() - graceMs);
     for (const id of ids) {
-      await this.media.delete(id);
+      await deleteWithPreview(this.media, id);
       await this.table.deleteMedia(id);
     }
     return ids.length;

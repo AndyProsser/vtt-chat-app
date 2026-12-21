@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
 
 import {
   MAX_CAMPAIGN_HANDOUT_BYTES,
@@ -7,6 +8,7 @@ import {
   MAX_TEXT_HANDOUT_CHARS,
 } from '../../consts/index.js';
 import { DomainError } from '../errors.js';
+import { deleteWithPreview, makePreview, previewId } from '../media/handoutPreview.js';
 import {
   detectMedia,
   openMedia,
@@ -211,7 +213,7 @@ export class HandoutService {
     const next: Handout = { ...current, mediaIds: current.mediaIds.filter((_, i) => i !== index) };
     await this.save(next);
     await this.deps.table.deleteMedia(mediaId);
-    await this.deps.media?.delete(mediaId);
+    if (this.deps.media) await deleteWithPreview(this.deps.media, mediaId);
     return next;
   }
 
@@ -322,7 +324,7 @@ export class HandoutService {
   }
 
   private async discard(mediaId: string): Promise<void> {
-    await this.deps.media?.delete(mediaId).catch(() => undefined);
+    if (this.deps.media) await deleteWithPreview(this.deps.media, mediaId).catch(() => undefined);
     await this.deps.table.deleteMedia(mediaId).catch(() => undefined);
   }
 
@@ -500,6 +502,47 @@ export class HandoutService {
     return { media, body };
   }
 
+  /** Pictures whose preview could not be made: served as they are, and not tried again until the server restarts. */
+  private readonly unreadable = new Set<string>();
+
+  /**
+   * A picture's preview (0.9.4), under exactly the access `readFile` checks. A picture saved before previews existed
+   * gets its preview the first time it is asked for, and keeps it. One that cannot be read is served as it is.
+   */
+  async readPreview(
+    user: User,
+    campaignId: string,
+    handoutId: string,
+    index = 0,
+  ): Promise<{ media: { mime: string }; body: MediaBody }> {
+    const original = await this.readFile(user, campaignId, handoutId, index);
+    if (original.media.kind !== 'image') {
+      throw new DomainError('not_found');
+    }
+    const storage = this.deps.media!;
+    const mediaId = original.media.id;
+    const stored = await openMedia(storage, previewId(mediaId));
+    if (stored) {
+      return { media: { mime: 'image/webp' }, body: stored };
+    }
+    if (!this.unreadable.has(mediaId)) {
+      try {
+        const bytes = await storage.get(mediaId);
+        if (bytes) {
+          const preview = await makePreview(bytes);
+          await storage.put(previewId(mediaId), preview);
+          return {
+            media: { mime: 'image/webp' },
+            body: { size: preview.length, stream: () => Readable.from([preview]) },
+          };
+        }
+      } catch {
+        this.unreadable.add(mediaId);
+      }
+    }
+    return original;
+  }
+
   async delete(user: User, campaignId: string, handoutId: string): Promise<void> {
     await this.requireDm(user, campaignId);
     const handout = await this.own(campaignId, handoutId);
@@ -507,7 +550,7 @@ export class HandoutService {
     void this.deps.liveIndex?.handoutDeleted(campaignId, handout.id);
     for (const mediaId of handout.mediaIds) {
       await this.deps.table.deleteMedia(mediaId);
-      await this.deps.media?.delete(mediaId);
+      if (this.deps.media) await deleteWithPreview(this.deps.media, mediaId);
     }
   }
 

@@ -49,6 +49,8 @@ describe('HandoutMediaSweeper', () => {
       delete: async (id) => void files.delete(id),
     };
 
+    // A preview goes with its picture.
+    files.set('orphan-image-480', Buffer.from('p'));
     expect(await new HandoutMediaSweeper(table, media, () => now).sweep()).toBe(2);
     expect([...files.keys()].sort()).toEqual(['a-sound', 'fresh-orphan', 'used']);
     // The operator's sweep after deleting a campaign has no grace: even a fresh orphan goes.
