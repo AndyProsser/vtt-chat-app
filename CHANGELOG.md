@@ -10,6 +10,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Security
+
+- **LiveKit 1.14.1**, the voice server's security release: tokens, tracks and requests are checked more strictly. The apps
+  need no change. Take the new `compose.yml` (or run the installer) and restart to get it.
+
 ### Changed
 
 - **The server-down message is clearer, and everything that needs the server is switched off.** The banner has an icon and

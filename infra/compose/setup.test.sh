@@ -66,6 +66,8 @@ awk '/AS worker/,/^CMD/' "$src/backend.Dockerfile" | grep -q 'poppler-utils' || 
 grep -q 'poppler-utils' "$src/../install.sh" || fail "the native install needs poppler-utils with records"
 grep -q 'postgres18-data:/var/lib/postgresql\]' "$src/compose.yml" || fail "Postgres 18 needs its own volume mounted at /var/lib/postgresql (not .../data)"
 grep -q 'valkey/valkey:9.1.5-alpine' "$src/compose.yml" || fail "compose.yml must pin valkey/valkey:9.1.5-alpine"
+grep -q 'livekit/livekit-server:${LIVEKIT_VERSION:-v1.14.1}' "$src/compose.yml" || fail "compose.yml must pin livekit-server v1.14.1"
+grep -q '^LIVEKIT_VERSION="${LIVEKIT_VERSION:-1.14.1}"' "$src/../install.sh" || fail "install.sh must default LIVEKIT_VERSION to 1.14.1"
 [[ -x $src/upgrade-postgres-18.sh ]] || fail "upgrade-postgres-18.sh must exist and be executable"
 grep -q "the dump is empty or has no schema" "$src/upgrade-postgres-18.sh" || fail "the upgrade must refuse an empty dump"
 grep -q 'docker volume rm' "$src/upgrade-postgres-18.sh" && ! grep -q 'docker volume rm "' "$src/upgrade-postgres-18.sh" || fail "the upgrade may only tell people how to remove the old volume, never do it"

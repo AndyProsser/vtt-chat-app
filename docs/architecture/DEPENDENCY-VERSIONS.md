@@ -6,20 +6,20 @@ A review of the third-party services the Docker Compose stack runs (Postgres, Va
 
 ## Check before 0.9.3, 2026-12-20
 
-| Service        | We pin    | Latest     | 0.9.3                                                                                  |
-| -------------- | --------- | ---------- | -------------------------------------------------------------------------------------- |
-| Valkey         | 9.1.4     | 9.1.5      | **Bumped to 9.1.5** (security fixes, 2026-12-09; Andy, 2026-12-20). 9.2.2 also exists  |
-| LiveKit server | 1.13.11   | **1.14.1** | **Not bumped: do next.** 1.14.0 fixes security issues and LiveKit recommends upgrading |
-| Ollama         | 0.40.22   | 0.40.25    | No security note in the releases; bump later                                           |
-| whisper.cpp    | 1.9.5     | 1.9.6      | No security note; bump later                                                           |
-| cloudflared    | 2026.11.1 | 2026.12.2  | No security note; bump later                                                           |
+| Service        | We pin    | Latest     | 0.9.3                                                                                                           |
+| -------------- | --------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
+| Valkey         | 9.1.4     | 9.1.5      | **Bumped to 9.1.5** (security fixes, 2026-12-09; Andy, 2026-12-20). 9.2.2 also exists                           |
+| LiveKit server | 1.13.11   | **1.14.1** | **Bumped to 1.14.1 in 0.9.4** (Andy, 2026-12-21): 1.14.0 fixes security issues and LiveKit recommends upgrading |
+| Ollama         | 0.40.22   | 0.40.25    | No security note in the releases; bump later                                                                    |
+| whisper.cpp    | 1.9.5     | 1.9.6      | No security note; bump later                                                                                    |
+| cloudflared    | 2026.11.1 | 2026.12.2  | No security note; bump later                                                                                    |
 
 Egress (1.15.0) and Caddy (2.11.9) are current. `npm audit` of what ships found nothing. Rust crates were not audited
 (`cargo-audit` is not installed), and GitHub's Dependabot alerts are off for this repository.
 
 LiveKit 1.14 is a minor release with tighter limits on tokens and tracks (no `publish=` on `/rtc`, a new grant to store
 data blobs, the track source must match its kind, hidden participants are no longer counted), so it needs a run with
-recording before it ships.
+recording before it ships (0.9.4 release verification).
 
 ## Decided by Andy, 2026-11-21
 
