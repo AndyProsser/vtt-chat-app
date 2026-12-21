@@ -8,7 +8,7 @@ import {
   MAX_TEXT_HANDOUT_CHARS,
 } from '../../consts/index.js';
 import { DomainError } from '../errors.js';
-import { deleteWithPreview, makePreview, previewId } from '../media/handoutPreview.js';
+import { capOriginal, deleteWithPreview, makePreview, previewId } from '../media/handoutPreview.js';
 import {
   detectMedia,
   openMedia,
@@ -265,8 +265,14 @@ export class HandoutService {
         `that is not a supported ${wanted === 'pdf' ? 'PDF' : 'image (PNG, JPEG, GIF or WebP)'}`,
       );
     }
+    // A picture beyond 4096 px on its longest side is reduced (0.9.4); within it, the very same bytes are kept.
+    // One that cannot be read is kept as it is: the upload is not refused for it.
+    const bytes =
+      detected.kind === 'image'
+        ? await capOriginal(input.bytes, detected.mime).catch(() => input.bytes)
+        : input.bytes;
     const used = await this.deps.table.campaignHandoutBytes(campaignId);
-    if (used + input.bytes.length > MAX_CAMPAIGN_HANDOUT_BYTES) {
+    if (used + bytes.length > MAX_CAMPAIGN_HANDOUT_BYTES) {
       throw new DomainError('too_large', 'this campaign has used up its file storage');
     }
     const media: MediaFile = {
@@ -274,17 +280,24 @@ export class HandoutService {
       ownerId: user.id,
       kind: detected.kind,
       mime: detected.mime,
-      bytes: input.bytes.length,
-      sha256: createHash('sha256').update(input.bytes).digest('hex'),
+      bytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
       originalName: input.originalName.slice(0, 200),
       createdAt: this.now(),
     };
-    await this.deps.media.put(media.id, input.bytes);
+    await this.deps.media.put(media.id, bytes);
     try {
       await this.deps.table.putMedia(media);
     } catch (error) {
       await this.discard(media.id);
       throw error;
+    }
+    // The preview a list or a phone will ask for, made now. Best effort: a picture that cannot be shrunk is
+    // served as it is, and the upload has already succeeded.
+    if (detected.kind === 'image') {
+      await makePreview(bytes)
+        .then((preview) => this.deps.media?.put(previewId(media.id), preview))
+        .catch(() => undefined);
     }
     return media;
   }

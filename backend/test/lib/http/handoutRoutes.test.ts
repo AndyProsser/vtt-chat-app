@@ -734,3 +734,58 @@ describe('previews of handout pictures', () => {
     expect(media.files.size).toBe(0);
   });
 });
+
+describe('saving a picture (0.9.4)', () => {
+  const png = (width: number, height: number) =>
+    sharp({ create: { width, height, channels: 3, background: '#486' } })
+      .png()
+      .toBuffer();
+  const previews = () => [...media.files.keys()].filter((k) => k.endsWith('-480'));
+  const original = async (id: string, index = 0) =>
+    (await call('GET', `/api/campaigns/${campaign}/handouts/${id}/files/${index}`, dm.token)).bytes;
+  const save = async (file: Buffer) =>
+    (await upload(dm.token, campaign, 'title=Map&kind=map&name=m.png', file)).body.handout
+      .id as string;
+
+  it('keeps a map within 4096 px exactly as uploaded, and makes its preview at once', async () => {
+    const map = await png(3000, 2000);
+    const id = await save(map);
+    expect((await original(id)).equals(map)).toBe(true);
+    expect(previews()).toHaveLength(1);
+    const preview = media.files.get(previews()[0]!)!;
+    expect((await sharp(preview).metadata()).width).toBe(480);
+  });
+
+  it('reduces a picture whose longest side is beyond 4096 px, and the record describes what was stored', async () => {
+    const id = await save(await png(6000, 1000));
+    const stored = await original(id);
+    const meta = await sharp(stored).metadata();
+    expect(meta.format).toBe('png');
+    expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBe(4096);
+    const record = await table.getMedia((await table.getHandout(id))!.mediaIds[0]!);
+    expect(record?.bytes).toBe(stored.length);
+  });
+
+  it('saves a picture that cannot be read as it is, with no preview, and does not fail', async () => {
+    const id = await save(PNG);
+    expect((await original(id)).equals(PNG)).toBe(true);
+    expect(previews()).toHaveLength(0);
+  });
+
+  it('makes no preview of a PDF', async () => {
+    await upload(dm.token, campaign, 'title=Rules&kind=pdf&name=r.pdf', PDF);
+    expect(previews()).toHaveLength(0);
+  });
+
+  it('gives another picture added to a handout its preview too', async () => {
+    const id = await save(await png(1000, 800));
+    await call(
+      'POST',
+      `/api/campaigns/${campaign}/handouts/${id}/images?name=b.png`,
+      dm.token,
+      undefined,
+      await png(900, 900),
+    );
+    expect(previews()).toHaveLength(2);
+  });
+});
