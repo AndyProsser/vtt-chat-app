@@ -45,6 +45,14 @@ pub fn server_up(app: &AppHandle) -> bool {
         .connected
 }
 
+/// Whether the server has been out of reach for longer than the grace (what the banner and the tray also go by).
+pub fn server_down(app: &AppHandle) -> bool {
+    app.state::<Mutex<TrayModel>>()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .down()
+}
+
 #[tauri::command]
 pub fn sync_connected(app: AppHandle) -> bool {
     server_up(&app)

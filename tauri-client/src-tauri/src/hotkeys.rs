@@ -25,6 +25,12 @@ pub enum HotkeyAction {
 }
 
 impl HotkeyAction {
+    /// Whether the key does anything the server is part of: the microphone, the aside and Recall. Opening a panel is
+    /// local, so it keeps working.
+    pub fn needs_server(self) -> bool {
+        self != Self::TogglePanel
+    }
+
     /// Parses the action name sent by a panel page's key handler. Returns `None` for anything
     /// unrecognized rather than defaulting, so a typo can't silently unmute the microphone.
     pub fn from_name(name: &str) -> Option<Self> {
@@ -121,6 +127,11 @@ pub fn push_mute_to_client(app: &AppHandle, effective_muted: bool) {
 pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
     if action == HotkeyAction::TogglePanel {
         let _ = app.emit(PANEL_TOGGLE_EVENT, ());
+        return;
+    }
+
+    // With the server out of reach there is nothing to mute, talk into or search: the keys wait, as the buttons do.
+    if action.needs_server() && crate::session::server_down(app) {
         return;
     }
 

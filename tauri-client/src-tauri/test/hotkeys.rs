@@ -74,3 +74,18 @@ fn open_recall_is_a_named_action() {
         Some(HotkeyAction::OpenRecall)
     );
 }
+
+#[test]
+fn only_toggling_the_panel_works_without_the_server() {
+    use HotkeyAction::*;
+    for action in [
+        PushToTalkPressed,
+        PushToTalkReleased,
+        ToggleMute,
+        EndAside,
+        OpenRecall,
+    ] {
+        assert!(action.needs_server(), "{action:?}");
+    }
+    assert!(!TogglePanel.needs_server());
+}
