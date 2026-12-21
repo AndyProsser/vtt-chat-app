@@ -237,6 +237,12 @@ pub fn menu_spec_with_recall(
     }
 }
 
+/// Whether a menu item answers. With the server out of reach only "Show VTT Chat" and "Quit" do: everything else
+/// (status, mute, recording, Recall) needs the server or the voice call that runs through it.
+pub fn item_usable(id: &str, server_down: bool) -> bool {
+    !server_down || id == MENU_SHOW || id == MENU_QUIT
+}
+
 /// One tray entry for recording or hanging up.
 #[derive(Debug, PartialEq, Eq)]
 pub struct MenuEntry {
@@ -364,8 +370,20 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         app.state::<crate::recall::RecallAvailable>().get(),
     );
     let image = |png: Option<&[u8]>| png.and_then(|b| tauri::image::Image::from_bytes(b).ok());
+    let down = app
+        .state::<std::sync::Mutex<crate::session::TrayModel>>()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .down();
     let plain = |id: &str, label: &str, enabled: bool| {
-        IconMenuItem::with_id(app, id, label, enabled, image(menu_icon(id)), None::<&str>)
+        IconMenuItem::with_id(
+            app,
+            id,
+            label,
+            enabled && item_usable(id, down),
+            image(menu_icon(id)),
+            None::<&str>,
+        )
     };
     let show = plain(MENU_SHOW, "Show VTT Chat", true)?;
     let choice = |id: &str, label: &str, mine: Status| {
@@ -373,7 +391,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
             app,
             id,
             label,
-            true,
+            item_usable(id, down),
             image(Some(status_icon(mine, status == mine))),
             None::<&str>,
         )
@@ -394,7 +412,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
     let status_menu = Submenu::new_with_icon(
         app,
         label,
-        true,
+        item_usable(MENU_ONLINE, down),
         image(Some(status_icon(
             if joining { Status::Away } else { status },
             true,
@@ -407,7 +425,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         app,
         MENU_TOGGLE_MUTE,
         spec.mute_label,
-        true,
+        item_usable(MENU_TOGGLE_MUTE, down),
         image(Some(mute_icon(
             app.state::<crate::mic_gate::MicGate>().user_muted(),
         ))),
@@ -451,7 +469,7 @@ fn build_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::
         let recording = Submenu::new_with_icon(
             app,
             recording_label(indicator),
-            true,
+            item_usable(MENU_REC_START, down),
             image(Some(recording_icon(indicator))),
         )?;
         for entry in entries {

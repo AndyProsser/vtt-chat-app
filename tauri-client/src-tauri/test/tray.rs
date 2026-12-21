@@ -351,3 +351,27 @@ fn every_tray_item_has_an_image() {
         assert_eq!(&status_icon(status, true)[1..4], b"PNG");
     }
 }
+
+#[test]
+fn with_the_server_down_only_show_and_quit_still_answer() {
+    for id in [MENU_SHOW, MENU_QUIT] {
+        assert!(item_usable(id, true), "{id}");
+    }
+    for id in [
+        MENU_TOGGLE_MUTE,
+        MENU_RECALL,
+        MENU_ONLINE,
+        MENU_AWAY,
+        MENU_OFFLINE,
+        MENU_STAY,
+        MENU_REC_START,
+        MENU_REC_PAUSE,
+        MENU_REC_RESUME,
+        MENU_REC_STOP,
+        MENU_HANG_UP,
+        MENU_END_SESSION,
+    ] {
+        assert!(!item_usable(id, true), "{id}");
+        assert!(item_usable(id, false), "{id}");
+    }
+}

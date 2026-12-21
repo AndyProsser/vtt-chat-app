@@ -27,7 +27,15 @@ pub const RECORDING_INDICATOR_EVENT: &str = "recording:indicator";
 pub struct TrayModel {
     connected: bool,
     indicator: Option<Indicator>,
+    /// The server has been out of reach for longer than the grace (the apps' banner shows at the same moment).
+    down: bool,
+    /// Counts every change of the link, so a grace timer started for an earlier outage cannot act on a later one.
+    link_changes: u64,
 }
+
+/// How long the server may be gone before the apps say so. The panels use the same figure
+/// (`SERVER_DOWN_GRACE_MS` in `shared`), so the banner and the tray change together.
+pub const SERVER_DOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// Whether the app's own connection to the server is up.
 pub fn server_up(app: &AppHandle) -> bool {
@@ -45,6 +53,40 @@ pub fn sync_connected(app: AppHandle) -> bool {
 impl TrayModel {
     pub fn connected(&self) -> bool {
         self.connected
+    }
+
+    pub fn down(&self) -> bool {
+        self.down
+    }
+
+    /// The link dropped. Returns a ticket for the grace timer.
+    pub fn link_lost(&mut self) -> u64 {
+        self.connected = false;
+        self.link_changes += 1;
+        self.link_changes
+    }
+
+    pub fn link_back(&mut self) {
+        self.connected = true;
+        self.down = false;
+        self.link_changes += 1;
+    }
+
+    /// The grace ran out: true when the server is still gone, so the menu should change.
+    pub fn grace_over(&mut self, ticket: u64) -> bool {
+        if self.connected || self.link_changes != ticket {
+            return false;
+        }
+        self.down = true;
+        true
+    }
+
+    /// Signed out or the session ended: there is no server to be missing.
+    pub fn session_ended(&mut self) {
+        self.connected = false;
+        self.indicator = None;
+        self.down = false;
+        self.link_changes += 1;
     }
 
     pub fn indicator(&self) -> Indicator {
@@ -141,11 +183,31 @@ impl Platform for TauriPlatform {
     }
 
     fn connection_changed(&self, connected: bool) {
-        self.app
-            .state::<Mutex<TrayModel>>()
-            .lock()
-            .unwrap()
-            .connected = connected;
+        let ticket = {
+            let model = self.app.state::<Mutex<TrayModel>>();
+            let mut m = model.lock().unwrap_or_else(|e| e.into_inner());
+            if connected {
+                m.link_back();
+                None
+            } else {
+                Some(m.link_lost())
+            }
+        };
+        if let Some(ticket) = ticket {
+            // Greyed out only once the server has stayed gone, so a blip does not flicker the menu.
+            let app = self.app.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(SERVER_DOWN_GRACE).await;
+                let changed = app
+                    .state::<Mutex<TrayModel>>()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .grace_over(ticket);
+                if changed {
+                    tray::refresh_menu(&app);
+                }
+            });
+        }
         let _ = self.app.emit(SYNC_CONNECTION_EVENT, connected);
         // Effects are heard through the call, so with the link down there is nothing to hear them: stop them
         // here too, rather than let a scene run on silently until the link comes back.
@@ -336,9 +398,10 @@ pub async fn end_session(app: AppHandle, state: &SessionState) -> Result<(), Str
     crate::status_commands::forget_restore();
     {
         let model = app.state::<Mutex<TrayModel>>();
-        let mut m = model.lock().unwrap_or_else(|e| e.into_inner());
-        m.connected = false;
-        m.indicator = None;
+        model
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .session_ended();
     }
     refresh_tray(&app);
     Ok(())

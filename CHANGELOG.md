@@ -15,6 +15,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **The server-down message is clearer, and everything that needs the server is switched off.** The banner has an icon and
   says what happened on one line and what to expect on the next. The top bar's sound, handouts, inventory, history and
   campaign buttons, the mute button and the status pill are greyed out until the server is back; Settings still works.
+  The tray menu does the same: only Show VTT Chat and Quit still answer.
 
 ## [0.9.3] - 2026-12-20
 

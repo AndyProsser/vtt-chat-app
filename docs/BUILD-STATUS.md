@@ -27,9 +27,9 @@ Unit tests only ([design](superpowers/specs/2026-12-19-server-offline-state-desi
 
 - **Verified by Andy, 2026-12-20, on the desktop app against a real outage:** the message appears and recovery
   works. Afterwards the banner got an icon and two lines, and the top bar, mute button and status pill are switched
-  off while it shows (unit tests only).
+  off while it shows, and the tray menu keeps only Show and Quit (unit tests only).
 - **Not verified:** the phone app in a real outage, the look in light and dark, the return to voice afterwards, and
-  starting the desktop app while the server is down. The tray menu and hotkeys are not switched off.
+  starting the desktop app while the server is down. The global hotkeys (such as mute) are not switched off.
 - Other server actions (handouts, loot, history) are not disabled; they fail with their own error.
 
 ## 0.9.3: character state at start and stop (2026-12-18)
