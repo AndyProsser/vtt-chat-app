@@ -37,9 +37,22 @@ export function handoutPicture(
 }
 
 /**
- * A handout's first picture made small (at most {@link HANDOUT_THUMB_PX} wide) for the handouts list (second review,
- * 2026-12-12). The full file is fetched once and shrunk here; only the small copy is kept, outside the full-picture
- * cache, so a list of maps holds a few KB per map instead of whole files, and opening one in the viewer is unaffected.
+ * Whether the server makes handout previews (0.9.4). Assumed until a picture is found that the server has no preview
+ * for: an older server answers 404 for the route, and then the whole session goes straight to the old way instead of
+ * asking for every handout twice. A PDF has no preview either, so only a missing preview of a *picture* counts.
+ */
+let previewsSupported = true;
+
+/** Forget what was learned about the server's previews (tests, and a change of server). */
+export function resetPreviewSupport(): void {
+  previewsSupported = true;
+}
+
+/**
+ * A handout's first picture made small (at most {@link HANDOUT_THUMB_PX} wide) for the handouts list. A server from
+ * 0.9.4 makes the small copy itself, so only that travels. An older one gets the 0.8.4 way (second review, 2026-12-12):
+ * the full file is fetched once and shrunk here. Only the small copy is kept, outside the full-picture cache, so a list
+ * of maps holds a few KB per map instead of whole files, and opening one in the viewer is unaffected.
  * Anything that is not a picture, or that cannot be shrunk, is passed on as it came.
  */
 export function handoutThumbnail(
@@ -53,13 +66,27 @@ export function handoutThumbnail(
     thumbs.set(id, found);
     return found;
   }
-  found = fetchFile(`handouts/${id}/files/0`).then((full) =>
-    full.startsWith('data:image/') ? shrink(full).catch(() => full) : full,
-  );
+  found = thumbnailFrom(id, fetchFile, shrink);
   thumbs.set(id, found);
   found.catch(() => thumbs.delete(id));
   while (thumbs.size > HANDOUT_THUMB_CACHE) thumbs.delete(thumbs.keys().next().value as string);
   return found;
+}
+
+async function thumbnailFrom(
+  id: string,
+  fetchFile: (path: string) => Promise<string>,
+  shrink: (dataUrl: string) => Promise<string>,
+): Promise<string> {
+  if (previewsSupported) {
+    const preview = await fetchFile(`handouts/${id}/files/0/preview`).catch(() => undefined);
+    if (preview?.startsWith('data:image/')) return preview;
+  }
+  const full = await fetchFile(`handouts/${id}/files/0`);
+  if (!full.startsWith('data:image/')) return full;
+  // A picture the server made no preview for: an older server. Do not ask it again this session.
+  previewsSupported = false;
+  return shrink(full).catch(() => full);
 }
 
 /** Shrinks a picture (a data URL) to at most {@link HANDOUT_THUMB_PX} wide, as a JPEG data URL. */

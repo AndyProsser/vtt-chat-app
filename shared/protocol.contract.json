@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "a13b6f80291bb7a1add387d536a2f2748a5de57a0a8fa3bbd4548827f42e4098",
+  "hash": "868090f81c60c2faa45e463f8b1c596953e7ef68cb52349f44b35c3c39d2db66",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -156,6 +156,7 @@
       "http/handoutRoutes.ts GET /:handoutId",
       "http/handoutRoutes.ts GET /:handoutId/file",
       "http/handoutRoutes.ts GET /:handoutId/files/:index",
+      "http/handoutRoutes.ts GET /:handoutId/files/:index/preview",
       "http/handoutRoutes.ts PATCH /:handoutId",
       "http/handoutRoutes.ts POST /",
       "http/handoutRoutes.ts POST /:handoutId/hide",
