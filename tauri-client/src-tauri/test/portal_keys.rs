@@ -37,3 +37,16 @@ fn a_refusal_is_explained() {
     assert!(why("Portal request cancelled").contains("dialog was closed"));
     assert!(why("anything else").contains("anything else"));
 }
+
+/// The desktop repeats "pressed" about thirty times a second while a key is held. Passed on, a held mute key would
+/// flip the microphone that often and could leave it open.
+#[test]
+fn a_held_key_is_pressed_once() {
+    let mut down = Down::default();
+    assert!(down.passes("toggle-mute", true));
+    assert!(!down.passes("toggle-mute", true));
+    assert!(!down.passes("toggle-mute", true));
+    assert!(down.passes("open-recall", true), "another key is its own");
+    assert!(down.passes("toggle-mute", false), "a release always passes");
+    assert!(down.passes("toggle-mute", true), "the next press counts");
+}

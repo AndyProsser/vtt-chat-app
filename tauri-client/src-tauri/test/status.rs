@@ -160,3 +160,26 @@ fn a_long_outage_does_not_open_the_microphone_on_its_own() {
 fn at(seconds: u64) -> std::time::SystemTime {
     std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(seconds)
 }
+
+/// A muted player holding push-to-talk has an open mic. Going Away must not remember that as "was open", or coming
+/// back would open the mic with no key held.
+#[test]
+fn going_away_during_push_to_talk_does_not_reopen_the_mic_later() {
+    let ptt = crate::ptt::Ptt::default();
+    let gate = crate::mic_gate::MicGate::default();
+    let mut status = StatusModel::default();
+    let ctx = |gate: &crate::mic_gate::MicGate| Context {
+        user_muted: gate.user_muted(),
+        in_voice: true,
+    };
+    status.set(Status::Online, ctx(&gate), false);
+    gate.set_user_muted(ptt.press(true).unwrap());
+
+    if releases_talk(Status::Away) {
+        gate.set_user_muted(ptt.release().unwrap());
+    }
+    status.set(Status::Away, ctx(&gate), true);
+    let back = status.set(Status::Online, ctx(&gate), false);
+
+    assert!(!back.contains(&Effect::SetMuted(false)), "{back:?}");
+}

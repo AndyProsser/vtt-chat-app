@@ -3,6 +3,7 @@
 //! The desktop owns the keys: the app asks for the ones in its bindings, shows what it was given, and hears them go
 //! down and up. Everything is signal driven; nothing polls.
 
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 use ashpd::desktop::global_shortcuts::{
@@ -24,6 +25,22 @@ pub fn why(error: &str) -> String {
             .to_string()
     } else {
         format!("Global keys are unavailable on this desktop ({error}).")
+    }
+}
+
+/// The shortcuts that are down. The desktop repeats "pressed" for as long as a key is held; only the first may act.
+#[derive(Default)]
+struct Down(HashSet<String>);
+
+impl Down {
+    /// Whether this signal is news.
+    fn passes(&mut self, id: &str, pressed: bool) -> bool {
+        if pressed {
+            self.0.insert(id.to_string())
+        } else {
+            self.0.remove(id);
+            true
+        }
     }
 }
 
@@ -124,7 +141,11 @@ fn deliver(app: &AppHandle, id: &str, pressed: bool) {
 async fn listen(app: &AppHandle) -> Result<(), ashpd::Error> {
     name_ourselves(app);
     // Must come before any other portal call, or the desktop guesses our name from how we were launched.
-    ashpd::register_host_app(desktop_id::APP_ID.parse()?).await?;
+    // An older desktop has no registry but still has shortcuts, so a failure here is not the end: one that does
+    // need our name refuses at the bind, and says so there.
+    if let Err(err) = ashpd::register_host_app(desktop_id::APP_ID.parse()?).await {
+        eprintln!("[src-tauri] could not register with the desktop's portal: {err}");
+    }
     let portal = GlobalShortcuts::new().await?;
     let mut signals = portal.receive_all_signals().await?;
     let session = portal.create_session(Default::default()).await?;
@@ -147,11 +168,21 @@ async fn listen(app: &AppHandle) -> Result<(), ashpd::Error> {
         .response()?;
     store(app, bound.shortcuts());
 
+    let mut held = Down::default();
     loop {
         tokio::select! {
             Some(message) = signals.next() => match heard(&message) {
-                Some(Heard::Key(id, pressed)) => deliver(app, &id, pressed),
-                Some(Heard::Changed(shortcuts)) => store(app, &shortcuts),
+                Some(Heard::Key(id, pressed)) => {
+                    if held.passes(&id, pressed) {
+                        deliver(app, &id, pressed);
+                    }
+                }
+                Some(Heard::Changed(shortcuts)) => {
+                    // The key that was held may be bound no more, and then its release never comes.
+                    let target = app.clone();
+                    let _ = app.run_on_main_thread(move || release_push_to_talk(&target));
+                    store(app, &shortcuts);
+                }
                 None => {}
             },
             _ = closed.next() => return Ok(()),

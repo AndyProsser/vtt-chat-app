@@ -138,6 +138,9 @@ fn announce(app: &AppHandle) {
 /// idle timer or the screen lock. A failed voice join puts the status back to Offline.
 pub async fn apply_status(app: &AppHandle, target: Status, automatic: bool) -> Result<(), String> {
     restore().chose();
+    if crate::status::releases_talk(target) {
+        crate::hotkeys::release_push_to_talk(app);
+    }
     let effects = {
         let ctx = context(app);
         app.state::<StatusState>()

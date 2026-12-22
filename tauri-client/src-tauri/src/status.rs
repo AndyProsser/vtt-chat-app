@@ -144,6 +144,12 @@ impl StatusModel {
     }
 }
 
+/// Whether a push-to-talk hold must be let go **before** this change reads the mute. Going Away remembers
+/// whether the mic was open, and one opened only by a held key must not count: it would reopen on return.
+pub fn releases_talk(target: Status) -> bool {
+    target == Status::Away
+}
+
 /// Past this, nobody can be assumed to be at the table still, and rejoining would open a microphone unattended.
 const RESTORE_WITHIN: Duration = Duration::from_secs(10 * 60);
 

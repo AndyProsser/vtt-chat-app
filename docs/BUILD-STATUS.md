@@ -9,7 +9,7 @@ Where the build actually stands, so the next session (or the next machine) can p
 
 - **Built and unit-tested:** bindings saved in `hotkeys.json`, push-to-talk that restores the mute it found, registration from the bindings, the Wayland portal (`ashpd` 0.13) with its own desktop entry, the Hotkeys tab. Press and release are read from one ordered signal stream.
 - **Verified with a throwaway program on GNOME 50.1:** the portal binds, reports press and release, and remembers the keys.
-- **Not verified:** the feature in the running app; Windows and macOS (release events in particular); KDE; a locked screen while holding the key; the away-on-lock watcher beside the portal.
+- **Not verified:** the feature in the running app; on Wayland, letting go of Ctrl or Alt before V, and locking the screen while holding the key (push-to-talk depends on the release arriving); Windows and macOS (release events in particular); KDE; a locked screen while holding the key; the away-on-lock watcher beside the portal.
 
 ## 0.9.4: LiveKit 1.14.1 and smaller pictures (2026-12-21)
 
