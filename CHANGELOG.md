@@ -10,6 +10,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-22
+
 ### Security
 
 - **LiveKit 1.14.1**, the voice server's security release: tokens, tracks and requests are checked more strictly. The apps
@@ -28,10 +30,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
-- **The logs can use your time zone.** The installer (`setup.sh`) now writes `VTT_TZ` into `.env` from the machine's own
-  zone (or from `VTT_TZ` if you set it before running it). You can change it in `.env` later (for example
-  `Australia/Perth`), and the logs of Caddy,
-  LiveKit, Egress, Valkey, Whisper, Ollama and cloudflared use it; the default stays UTC. Postgres, the backend and the
+- **The logs can use your time zone.** A new install takes it from the machine's own zone (or from `VTT_TZ` if you set
+  it before running `setup.sh`). On an existing server, take the new `compose.yml`, then run
+  `vtt-admin config set VTT_TZ Australia/Perth` (your own zone) and `docker compose up -d`. It applies to the logs of
+  Caddy, LiveKit, Egress, Valkey, Whisper, Ollama and cloudflared; the default stays UTC. Postgres, the backend and the
   worker stay on UTC on purpose.
 - **Avatars are resized when saved,** to a 256 px square, whatever app sent them.
 - **The server-down message is clearer, and everything that needs the server is switched off.** The banner has an icon and
@@ -43,6 +45,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - A GIF's preview is a still (its first frame); the full picture still animates.
 - Old pictures keep their original size on disk; nothing is converted when you update.
+- Pictures brought in by campaign import or Lore Import are not reduced to 4096 px; their preview is made the first
+  time it is asked for.
 
 ## [0.9.3] - 2026-12-20
 

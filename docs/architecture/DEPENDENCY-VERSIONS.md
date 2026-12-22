@@ -18,8 +18,8 @@ Egress (1.15.0) and Caddy (2.11.9) are current. `npm audit` of what ships found 
 (`cargo-audit` is not installed), and GitHub's Dependabot alerts are off for this repository.
 
 LiveKit 1.14 is a minor release with tighter limits on tokens and tracks (no `publish=` on `/rtc`, a new grant to store
-data blobs, the track source must match its kind, hidden participants are no longer counted), so it needs a run with
-recording before it ships (0.9.4 release verification).
+data blobs, the track source must match its kind, hidden participants are no longer counted), so it needed a run with
+recording before it shipped (done on 2026-12-22).
 
 ## Decided by Andy, 2026-11-21
 
