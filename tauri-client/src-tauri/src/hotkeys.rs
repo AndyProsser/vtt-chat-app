@@ -226,9 +226,12 @@ pub fn start(app: &AppHandle) {
         .map(|dir| keys::load(&dir))
         .unwrap_or_else(|_| Bindings::defaults());
     // On Wayland the plugin's thread is X11-only (tauri-apps/tao#543): registration *succeeds* and then
-    // silently never fires, so say so.
+    // silently never fires. There the desktop's portal takes the keys instead.
+    #[cfg(target_os = "linux")]
     if is_wayland() {
-        eprintln!("[src-tauri] Wayland session detected: global shortcuts will not fire yet");
+        crate::key_commands::state(app).bindings = bindings;
+        crate::portal_keys::start(app.clone());
+        return;
     }
     let problems = register(app, &bindings);
     let mut state = crate::key_commands::state(app);
@@ -268,6 +271,7 @@ pub fn register(app: &AppHandle, bindings: &Bindings) -> HashMap<KeyAction, Stri
     problems
 }
 
+#[cfg(target_os = "linux")]
 fn is_wayland() -> bool {
     std::env::var("XDG_SESSION_TYPE")
         .map(|value| value.eq_ignore_ascii_case("wayland"))

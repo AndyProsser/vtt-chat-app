@@ -1,0 +1,133 @@
+//! Global shortcuts on Wayland, through the desktop's portal.
+//!
+//! The desktop owns the keys: the app asks for the ones in its bindings, shows what it was given, and hears them go
+//! down and up. Everything is signal driven; nothing polls.
+
+use std::path::PathBuf;
+
+use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut, Shortcut};
+use futures_util::StreamExt;
+use tauri::{AppHandle, Manager};
+
+use crate::desktop_id;
+use crate::hotkeys::{action_for, dispatch, release_push_to_talk};
+use crate::key_commands::{announce, state, DesktopKeys};
+use crate::keys::KeyAction;
+
+/// Why there are no global keys, in words for the Hotkeys tab.
+pub fn why(error: &str) -> String {
+    if error.to_ascii_lowercase().contains("cancel") {
+        "Global keys are off: the desktop's dialog was closed. Restart VTT Chat to be asked again."
+            .to_string()
+    } else {
+        format!("Global keys are unavailable on this desktop ({error}).")
+    }
+}
+
+/// Asks the desktop for the keys and listens until the session ends.
+pub fn start(app: AppHandle) {
+    // From the start: on Wayland the tab never offers to change keys, even before the desktop has answered.
+    state(&app).desktop = Some(DesktopKeys::new());
+    tauri::async_runtime::spawn(async move {
+        let error = match listen(&app).await {
+            Ok(()) => "the desktop ended the session".to_string(),
+            Err(error) => error.to_string(),
+        };
+        eprintln!("[src-tauri] global shortcuts stopped: {error}");
+        // A key that is down can no longer come up.
+        let held = app.clone();
+        let _ = app.run_on_main_thread(move || release_push_to_talk(&held));
+        {
+            let mut state = state(&app);
+            state.desktop = Some(DesktopKeys::new());
+            state.unavailable = Some(why(&error));
+        }
+        announce(&app);
+    });
+}
+
+fn data_dir(app: &AppHandle) -> Option<PathBuf> {
+    std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| app.path().home_dir().ok().map(|h| h.join(".local/share")))
+}
+
+/// Writes the desktop file the portal needs before it will talk to us.
+fn name_ourselves(app: &AppHandle) {
+    let exec = std::env::var("APPIMAGE").ok().or_else(|| {
+        std::env::current_exe()
+            .ok()
+            .map(|p| p.to_string_lossy().into_owned())
+    });
+    let (Some(dir), Some(exec)) = (data_dir(app), exec) else {
+        return;
+    };
+    if let Err(err) = desktop_id::write(&dir, &exec) {
+        eprintln!("[src-tauri] could not write the desktop entry: {err}");
+    }
+}
+
+fn store(app: &AppHandle, shortcuts: &[Shortcut]) {
+    let given = shortcuts
+        .iter()
+        .filter(|s| !s.trigger_description().is_empty())
+        .filter_map(|s| {
+            KeyAction::from_id(s.id()).map(|a| (a, s.trigger_description().to_string()))
+        })
+        .collect();
+    state(app).desktop = Some(given);
+    announce(app);
+}
+
+/// Acts where the plugin's handlers act, so both deliveries behave the same.
+fn deliver(app: &AppHandle, id: &str, pressed: bool) {
+    let Some(hotkey) = KeyAction::from_id(id).and_then(|a| action_for(a, pressed)) else {
+        return;
+    };
+    let target = app.clone();
+    let _ = app.run_on_main_thread(move || dispatch(&target, hotkey));
+}
+
+async fn listen(app: &AppHandle) -> Result<(), ashpd::Error> {
+    name_ourselves(app);
+    // Must come before any other portal call, or the desktop guesses our name from how we were launched.
+    ashpd::register_host_app(desktop_id::APP_ID.parse()?).await?;
+    let portal = GlobalShortcuts::new().await?;
+    let mut down = portal.receive_activated().await?;
+    let mut up = portal.receive_deactivated().await?;
+    let mut changed = portal.receive_shortcuts_changed().await?;
+    let session = portal.create_session(Default::default()).await?;
+    let mut closed = session.receive_closed().await?;
+
+    let bindings = state(app).bindings.clone();
+    let wanted: Vec<NewShortcut> = KeyAction::ALL
+        .into_iter()
+        .filter_map(|action| {
+            let trigger = bindings.get(action)?.portal_trigger();
+            Some(
+                NewShortcut::new(action.id(), action.description())
+                    .preferred_trigger(trigger.as_str()),
+            )
+        })
+        .collect();
+    let bound = portal
+        .bind_shortcuts(&session, &wanted, None, Default::default())
+        .await?
+        .response()?;
+    store(app, bound.shortcuts());
+
+    loop {
+        tokio::select! {
+            Some(e) = down.next() => deliver(app, e.shortcut_id(), true),
+            Some(e) = up.next() => deliver(app, e.shortcut_id(), false),
+            Some(e) = changed.next() => store(app, e.shortcuts()),
+            _ = closed.next() => return Ok(()),
+            else => return Ok(()),
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "../test/portal_keys.rs"]
+mod tests;

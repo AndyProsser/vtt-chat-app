@@ -12,6 +12,8 @@ mod consts;
 pub mod control;
 mod deck;
 mod deeplink;
+#[cfg(target_os = "linux")]
+mod desktop_id;
 mod help;
 mod hotkeys;
 mod idle_rules;
@@ -23,6 +25,8 @@ mod narration_commands;
 mod notify_prefs;
 mod package_update;
 mod platform;
+#[cfg(target_os = "linux")]
+mod portal_keys;
 mod ptt;
 mod recall;
 mod recording;
