@@ -5,7 +5,10 @@
 
 use std::path::PathBuf;
 
-use ashpd::desktop::global_shortcuts::{GlobalShortcuts, NewShortcut, Shortcut};
+use ashpd::desktop::global_shortcuts::{
+    Activated, Deactivated, GlobalShortcuts, NewShortcut, Shortcut, ShortcutsChanged,
+};
+use ashpd::zbus::Message;
 use futures_util::StreamExt;
 use tauri::{AppHandle, Manager};
 
@@ -21,6 +24,35 @@ pub fn why(error: &str) -> String {
             .to_string()
     } else {
         format!("Global keys are unavailable on this desktop ({error}).")
+    }
+}
+
+/// What a signal from the portal says.
+enum Heard {
+    /// A shortcut's id, and whether its key went down.
+    Key(String, bool),
+    Changed(Vec<Shortcut>),
+}
+
+/// Reads one signal. All of them come off **one** stream so that they are handled in the order they happened: with a
+/// stream each, a quick tap could be handled release-first and leave the microphone open.
+fn heard(message: &Message) -> Option<Heard> {
+    let header = message.header();
+    let body = message.body();
+    match header.member()?.as_str() {
+        "Activated" => {
+            let e: Activated = body.deserialize().ok()?;
+            Some(Heard::Key(e.shortcut_id().to_string(), true))
+        }
+        "Deactivated" => {
+            let e: Deactivated = body.deserialize().ok()?;
+            Some(Heard::Key(e.shortcut_id().to_string(), false))
+        }
+        "ShortcutsChanged" => {
+            let e: ShortcutsChanged = body.deserialize().ok()?;
+            Some(Heard::Changed(e.shortcuts().to_vec()))
+        }
+        _ => None,
     }
 }
 
@@ -94,9 +126,7 @@ async fn listen(app: &AppHandle) -> Result<(), ashpd::Error> {
     // Must come before any other portal call, or the desktop guesses our name from how we were launched.
     ashpd::register_host_app(desktop_id::APP_ID.parse()?).await?;
     let portal = GlobalShortcuts::new().await?;
-    let mut down = portal.receive_activated().await?;
-    let mut up = portal.receive_deactivated().await?;
-    let mut changed = portal.receive_shortcuts_changed().await?;
+    let mut signals = portal.receive_all_signals().await?;
     let session = portal.create_session(Default::default()).await?;
     let mut closed = session.receive_closed().await?;
 
@@ -119,9 +149,11 @@ async fn listen(app: &AppHandle) -> Result<(), ashpd::Error> {
 
     loop {
         tokio::select! {
-            Some(e) = down.next() => deliver(app, e.shortcut_id(), true),
-            Some(e) = up.next() => deliver(app, e.shortcut_id(), false),
-            Some(e) = changed.next() => store(app, e.shortcuts()),
+            Some(message) = signals.next() => match heard(&message) {
+                Some(Heard::Key(id, pressed)) => deliver(app, &id, pressed),
+                Some(Heard::Changed(shortcuts)) => store(app, &shortcuts),
+                None => {}
+            },
             _ = closed.next() => return Ok(()),
             else => return Ok(()),
         }
