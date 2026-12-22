@@ -8,7 +8,10 @@ Where the build actually stands, so the next session (or the next machine) can p
 ## 0.9.4: LiveKit 1.14.1 and smaller pictures (2026-12-21)
 
 - **Built and unit-tested:** the preview and size-cap tools (`backend/src/lib/media/handoutPreview.ts`), the preview route with the original's access rules, previews made on save and lazily for old pictures, cleanup of previews on every delete and in the orphan sweeper, avatars resized to 256 px, the desktop list and the phone app using previews with a fall-back, and the LiveKit 1.14.1 pins (compose and native installer). Backend tests pass on the in-memory store and on Postgres.
-- **Not verified:** LiveKit 1.14.1 with a real client and a recording (its image was not started locally, so a config key it rejects would first show on the dev server); previews on a real phone over mobile data; a real map opened at full size from the phone; the desktop app against a server with and without previews; an older picture's preview appearing on first view.
+- **Built after `v0.9.4-dev.2`:** a log time zone. `setup.sh` writes `VTT_TZ` into `.env`, and Compose passes it, with the host's zone data, to Valkey, LiveKit, Egress, Whisper, Ollama, Caddy and cloudflared. Postgres, the backend and the worker stay on UTC. Compose script tests pass.
+- **Verified on the dev server (2026-12-22):** `v0.9.4-dev.2` starts and is healthy; Andy made a real call on LiveKit 1.14.1 and the recording worked (one speaker track, checked). With the new `compose.yml` copied over, the six running services log in the set time zone.
+- **Not verified:** a recording with two speakers; previews on a real phone over mobile data; a real map opened at full size from the phone; an older picture's preview appearing on first view; a new avatar; the desktop app against a server with and without previews; cloudflared (not running on the dev server); the CUDA, no-AVX and native Whisper 1.9.6 builds; Ollama 0.40.25 doing real work (transcription and summaries there run on a separate AI machine that had not been updated).
+- **Known limits:** pictures that arrive by campaign import or Lore Import are not capped at 4096 px when saved, and get their preview on first view. The desktop app tries a preview and falls back to the full picture, where the design said it would check the server's version first.
 
 ## 0.9.3 release (2026-12-20)
 
