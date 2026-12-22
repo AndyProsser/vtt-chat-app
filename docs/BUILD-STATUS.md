@@ -5,6 +5,11 @@ Where the build actually stands, so the next session (or the next machine) can p
 - **As of:** 2026-12-18 · **Latest release:** 0.9.2 (protocol 7), prepared 2026-12-18 and a draft until published (0.9.0 was tagged 2026-12-16; the `.deb` self-update was tried on Ubuntu (dev.4 to dev.5), the `.rpm` one has never run) · **Next:** 0.9.3, character state in session records · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
+## 0.9.4: LiveKit 1.14.1 and smaller pictures (2026-12-21)
+
+- **Built and unit-tested:** the preview and size-cap tools (`backend/src/lib/media/handoutPreview.ts`), the preview route with the original's access rules, previews made on save and lazily for old pictures, cleanup of previews on every delete and in the orphan sweeper, avatars resized to 256 px, the desktop list and the phone app using previews with a fall-back, and the LiveKit 1.14.1 pins (compose and native installer). Backend tests pass on the in-memory store and on Postgres.
+- **Not verified:** LiveKit 1.14.1 with a real client and a recording (its image was not started locally, so a config key it rejects would first show on the dev server); previews on a real phone over mobile data; a real map opened at full size from the phone; the desktop app against a server with and without previews; an older picture's preview appearing on first view.
+
 ## 0.9.3 release (2026-12-20)
 
 Full check passed locally on the release commit: build, tests (with Postgres), lint, typecheck, format, Rust tests,

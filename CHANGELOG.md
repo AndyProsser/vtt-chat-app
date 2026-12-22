@@ -15,12 +15,27 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - **LiveKit 1.14.1**, the voice server's security release: tokens, tracks and requests are checked more strictly. The apps
   need no change. Take the new `compose.yml` (or run the installer) and restart to get it.
 
+### Added
+
+- **Small previews of handout pictures.** The server makes a 480 px preview of each handout picture when it is saved, and
+  the handouts list and the phone app load that instead of the whole file, so a list of maps opens quickly and uses far
+  less data. Opening a picture still loads the whole thing, so a map zooms sharply. A picture saved before 0.9.4 gets its
+  preview the first time it is asked for. An app on an older server keeps working the old way.
+- **A picture's longest side is kept to 4096 px.** A bigger one is reduced when it is saved; one within the limit is
+  stored exactly as uploaded.
+
 ### Changed
 
+- **Avatars are resized when saved,** to a 256 px square, whatever app sent them.
 - **The server-down message is clearer, and everything that needs the server is switched off.** The banner has an icon and
   says what happened on one line and what to expect on the next. The top bar's sound, handouts, inventory, history and
   campaign buttons, the mute button and the status pill are greyed out until the server is back; Settings still works.
   The tray menu does the same (only Show VTT Chat and Quit still answer), and so do the global keys for push to talk, unmuting, ending an aside and Recall. Muting always works, so a microphone that is open when the server drops can still be closed; the panel key works too.
+
+### Known limits
+
+- A GIF's preview is a still (its first frame); the full picture still animates.
+- Old pictures keep their original size on disk; nothing is converted when you update.
 
 ## [0.9.3] - 2026-12-20
 
