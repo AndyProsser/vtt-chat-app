@@ -95,7 +95,8 @@ the tray menu (**Recall…**), press the Recall button at the top of the **Campa
 - Mid-session it finds everything up to the last session, plus tonight's chat and your notes; what is said tonight is
   findable once the session has been processed. While a campaign is first being indexed (after an update, for example)
   Recall says it is **still learning** and searches by words only.
-- On Linux with Wayland global shortcuts do not work; use the tray menu.
+- On Linux with Wayland the desktop holds the hotkeys: allow them when it asks, and change them in its settings
+  (see the Player Guide, Hotkeys).
 
 ## Start and end a session
 

@@ -4,6 +4,11 @@ A review of the third-party services the Docker Compose stack runs (Postgres, Va
 
 **Nothing was changed by this review.** The recommendations are for Andy to choose from; each bump is tested with the demo campaign ([QUALITY-VALIDATION.md](QUALITY-VALIDATION.md)) before it ships.
 
+## Desktop app: the Wayland portal library (0.9.5, 2026-12-23)
+
+`ashpd` is pinned to **0.13** (latest 0.14.3). 0.13 uses the `zbus` 5 the app already has; 0.14 would add `zbus` 6
+beside it. Move when the app moves to `zbus` 6.
+
 ## Check before 0.9.3, 2026-12-20
 
 | Service        | We pin    | Latest     | 0.9.3                                                                                                             |

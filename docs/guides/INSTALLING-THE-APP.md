@@ -65,7 +65,8 @@ The app is called **VTT Chat** and has its icon in the application menu, the tas
 - **KDE Plasma:** the tray icon appears in the system tray by itself. The app is filed under Internet.
 - **GNOME:** the tray icon needs the **AppIndicator** extension (Ubuntu ships it on; on Fedora install
   `gnome-shell-extension-appindicator` and enable it). Without it the app still runs and opens from the menu.
-- On Wayland, global hotkeys may not work; the app tells you when that is the case.
+- On Wayland the desktop asks once to allow the app's global keys. Where the desktop has no support for them,
+  **Settings → Hotkeys** says so, and the tray menu still works.
 
 ### AppImage: menu entry and icon
 

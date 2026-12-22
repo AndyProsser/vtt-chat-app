@@ -5,6 +5,12 @@ Where the build actually stands, so the next session (or the next machine) can p
 - **As of:** 2026-12-18 · **Latest release:** 0.9.2 (protocol 7), prepared 2026-12-18 and a draft until published (0.9.0 was tagged 2026-12-16; the `.deb` self-update was tried on Ubuntu (dev.4 to dev.5), the `.rpm` one has never run) · **Next:** 0.9.3, character state in session records · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
+## 0.9.5: hotkeys and Wayland (2026-12-23)
+
+- **Built and unit-tested:** bindings saved in `hotkeys.json`, push-to-talk that restores the mute it found, registration from the bindings, the Wayland portal (`ashpd` 0.13) with its own desktop entry, the Hotkeys tab. Press and release are read from one ordered signal stream.
+- **Verified with a throwaway program on GNOME 50.1:** the portal binds, reports press and release, and remembers the keys.
+- **Not verified:** the feature in the running app; Windows and macOS (release events in particular); KDE; a locked screen while holding the key; the away-on-lock watcher beside the portal.
+
 ## 0.9.4: LiveKit 1.14.1 and smaller pictures (2026-12-21)
 
 - **Built and unit-tested:** the preview and size-cap tools (`backend/src/lib/media/handoutPreview.ts`), the preview route with the original's access rules, previews made on save and lazily for old pictures, cleanup of previews on every delete and in the orphan sweeper, avatars resized to 256 px, the desktop list and the phone app using previews with a fall-back, and the LiveKit 1.14.1 pins (compose and native installer). Backend tests pass on the in-memory store and on Postgres.

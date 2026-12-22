@@ -115,8 +115,8 @@ The DM can also **End Session**. The banner then shows **Stay** with a one-minut
 
 <img src="../images/screens/desktop-settings-audio.png" alt="Settings, Audio: microphone, speaker, compatibility audio, background noise, automatic volume and microphone volume" width="420">
 
-- **Mute and unmute**: click the microphone button, or press **Ctrl+Shift+M**. While muted, **hold Left
-  Ctrl to talk** (push to talk). The tray icon and the button show whether your microphone is live. Muting also lets go of your microphone, so your computer's "microphone in use" light goes out.
+- **Mute and unmute**: click the microphone button, or press **Ctrl+Shift+M**. While muted, **hold
+  Ctrl+Alt+V to talk** (push to talk): it works from any window, and letting go mutes you again. If your microphone is already open, the key changes nothing. The tray icon and the button show whether your microphone is live. Muting also lets go of your microphone, so your computer's "microphone in use" light goes out.
 - **If the DM asks you to mute**: your microphone closes and a notice says who asked, with an **Unmute** button for when you are back (a pop-up says so too if the app is hidden). It is only a request: you can unmute at once, and the DM can never unmute you.
 - **If the DM takes you aside**: a banner says you are in a private talk with the DM and how long it has run. Only the two of you hear each other, and it is never recorded. **End** in the banner, or **Ctrl+Shift+E**, ends it whenever you like.
 - **Meter**: green is normal talking, amber is loud, red is too loud. It shows what the table hears after
@@ -143,11 +143,20 @@ The DM can also **End Session**. The banner then shows **Stay** with a one-minut
 - **Each table is its own voice room.** If you switch tables, you leave one room; choose Online to join
   the next.
 
+## Hotkeys
+
+**Settings → Hotkeys** lists your keys: push to talk (**Ctrl+Alt+V**), mute (**Ctrl+Shift+M**), the panel
+(**Ctrl+Shift+P**), ending an aside (**Ctrl+Shift+E**) and Recall (**Ctrl+Shift+R**). They work from any window. On
+Windows and macOS you can change or clear each one there: press **Change**, then the new combination.
+
+On Linux with Wayland your desktop holds the keys. The first time the app starts, the desktop asks you to allow them;
+after that the tab shows what they are, and you change them in the desktop's own settings. If another program already
+uses one of the keys, nothing tells you: pick a different one there.
+
 ## A Stream Deck, or your own shortcuts
 
 The desktop app can be driven from the command line, so anything that can run a command can be a button for it: a
-Stream Deck key, or a custom shortcut in your desktop's keyboard settings (on Linux with Wayland, that is the way to get
-a mute key that works while another app has focus). The app has to be running already.
+Stream Deck key, or a custom shortcut in your desktop's keyboard settings. The app has to be running already.
 
 | Command                             | What it does                                                        |
 | ----------------------------------- | ------------------------------------------------------------------- |
