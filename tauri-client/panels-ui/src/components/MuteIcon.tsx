@@ -3,6 +3,7 @@ import { Mic, MicOff } from 'lucide-react';
 import { memo, useCallback, useEffect, useState } from 'react';
 
 import { useConnected } from '../hooks/useConnected.js';
+import { useKeys } from '../hooks/useKeys.js';
 import { useServerDown } from '../hooks/useServerDown.js';
 import { useMicrophoneMuted } from '../hooks/useMicrophoneMuted.js';
 import { onOfferConnect, setMicrophoneMuted } from '../lib/tauriBridge.js';
@@ -20,6 +21,7 @@ export const MuteIcon = memo(function MuteIcon() {
   // Muting is still allowed, so a mic that is live can always be closed; opening it waits for the server.
   const down = useServerDown() && (muted || !connected);
   const [asking, setAsking] = useState(false);
+  const talkKey = useKeys()?.actions.find((a) => a.id === 'push-to-talk')?.key;
 
   // The unmute hotkey pressed while not in voice asks the same question.
   useEffect(() => {
@@ -42,7 +44,9 @@ export const MuteIcon = memo(function MuteIcon() {
     : !connected
       ? 'Not in voice: click to join'
       : muted
-        ? 'Mic muted — hold Left Ctrl to talk'
+        ? talkKey
+          ? `Mic muted — hold ${talkKey} to talk`
+          : 'Mic muted'
         : 'Mic live';
 
   return (

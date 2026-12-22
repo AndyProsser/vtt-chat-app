@@ -14,6 +14,7 @@ import { AccountSection } from './settings/AccountSection.js';
 import { AppearanceSection } from './settings/AppearanceSection.js';
 import { AppSection } from './settings/AppSection.js';
 import { AudioSection } from './settings/AudioSection.js';
+import { HotkeysSection } from './settings/HotkeysSection.js';
 import { NotificationsSection } from './settings/NotificationsSection.js';
 import { StatusSetting } from './settings/StatusSetting.js';
 
@@ -74,6 +75,11 @@ export function SettingsContent({ initialTab }: { initialTab?: string }) {
         <Tabs.Content value="audio">
           <div className="vtt-settings-page">
             <AudioSection />
+          </div>
+        </Tabs.Content>
+        <Tabs.Content value="hotkeys">
+          <div className="vtt-settings-page">
+            <HotkeysSection />
           </div>
         </Tabs.Content>
         <Tabs.Content value="notifications">

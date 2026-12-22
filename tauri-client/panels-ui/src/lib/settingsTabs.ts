@@ -3,6 +3,7 @@ export const SETTINGS_TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'appearance', label: 'Appearance' },
   { id: 'audio', label: 'Audio' },
+  { id: 'hotkeys', label: 'Hotkeys' },
   { id: 'notifications', label: 'Notifications' },
   { id: 'players', label: 'Players' },
 ] as const;

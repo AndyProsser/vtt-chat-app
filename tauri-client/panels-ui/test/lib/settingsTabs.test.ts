@@ -7,11 +7,12 @@ import {
 } from '../../src/lib/settingsTabs.js';
 
 describe('settings tabs', () => {
-  it('lists Profile, Appearance, Audio, Notifications, Players in order', () => {
+  it('lists Profile, Appearance, Audio, Hotkeys, Notifications, Players in order', () => {
     expect(SETTINGS_TABS.map((t) => t.id)).toEqual([
       'profile',
       'appearance',
       'audio',
+      'hotkeys',
       'notifications',
       'players',
     ]);
