@@ -1,18 +1,17 @@
+use std::collections::HashMap;
+
 use rust_livekit::SharedClient;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::consts::{MICROPHONE_STATE_EVENT, PANEL_TOGGLE_EVENT};
+use crate::keys::{self, Bindings, KeyAction};
 use crate::mic_gate::MicGate;
 use crate::ptt::Ptt;
 
-/// The three bindings from the Stage 2 spec §1, decoupled from *how* the key was delivered.
-///
-/// Two independent paths produce these (spec Amendment A): the global-shortcut plugin, which
-/// works on Windows/macOS/X11 and silently no-ops on Wayland, and a panel-page key
-/// handler, which is app-focused-only but works everywhere. Both call `dispatch`, and both must
-/// be safe to fire for the same physical keypress — see `mute_state_for`'s idempotence.
+/// What a key does, decoupled from *how* it was delivered: the global-shortcut plugin (Windows, macOS, X11),
+/// the desktop's portal (Wayland), the tray or `--action`. Which key does it is [`crate::keys`]' business.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HotkeyAction {
     PushToTalkPressed,
@@ -200,85 +199,73 @@ pub fn release_push_to_talk(app: &AppHandle) {
     }
 }
 
-fn toggle_mute_shortcut() -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyM)
+/// What a key going down or up means. Only push-to-talk acts on the way up.
+pub fn action_for(action: KeyAction, pressed: bool) -> Option<HotkeyAction> {
+    let on_press = match action {
+        KeyAction::PushToTalk => {
+            return Some(if pressed {
+                HotkeyAction::PushToTalkPressed
+            } else {
+                HotkeyAction::PushToTalkReleased
+            });
+        }
+        KeyAction::ToggleMute => HotkeyAction::ToggleMute,
+        KeyAction::TogglePanel => HotkeyAction::TogglePanel,
+        KeyAction::EndAside => HotkeyAction::EndAside,
+        KeyAction::OpenRecall => HotkeyAction::OpenRecall,
+    };
+    pressed.then_some(on_press)
 }
 
-fn end_aside_shortcut() -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyE)
-}
-
-fn open_recall_shortcut() -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyR)
-}
-
-fn toggle_panel_shortcut() -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyP)
-}
-
-/// Registers the OS-level shortcuts. Failures are logged and swallowed — a shortcut already
-/// claimed by another app degrades the experience but must not block startup.
-///
-/// Two deliberate absences here, both confirmed by running the app rather than inferred:
-///
-/// - **Push-to-talk is not registered globally, on any platform.** `global-hotkey` has no
-///   scancode mapping for bare modifier keys — confirmed live with Right Ctrl, which failed
-///   with "Unknown scancode for key: ControlRight" everywhere, not just on Wayland. PTT was
-///   rebound to Left Ctrl 2026-08-14 (easier to hold with a mouse in the right hand); the same
-///   bare-modifier limitation is expected to apply equally, not separately re-confirmed. PTT is
-///   therefore app-focused only, delivered by a panel page's key handler, which reads
-///   `event.code === 'ControlLeft'` fine. Attempting the OS-level registration anyway would
-///   only print an error on every launch.
-/// - **On Wayland nothing registered here ever fires.** The underlying `global-hotkey`/`tao`
-///   shortcut thread is X11-specific and disabled on Wayland (tauri-apps/tao#543), so
-///   registration *succeeds* and then silently does nothing. That is why the panel-page
-///   handler exists as a second path; see the Stage 2 spec, Amendment A.
-pub fn register_global_shortcuts(app: &AppHandle) {
+/// Loads the player's keys and registers them. A key that cannot be registered degrades the experience and is
+/// shown in the Hotkeys tab; it never blocks startup.
+pub fn start(app: &AppHandle) {
+    let bindings = app
+        .path()
+        .app_config_dir()
+        .map(|dir| keys::load(&dir))
+        .unwrap_or_else(|_| Bindings::defaults());
+    // On Wayland the plugin's thread is X11-only (tauri-apps/tao#543): registration *succeeds* and then
+    // silently never fires, so say so.
     if is_wayland() {
-        eprintln!(
-            "[src-tauri] Wayland session detected: OS-level global shortcuts are unavailable \
-             (global-hotkey is X11-only). Mute and panel toggle will work only while a panel \
-             has focus, via its own key handler."
-        );
+        eprintln!("[src-tauri] Wayland session detected: global shortcuts will not fire yet");
     }
-
-    // Registered one at a time, not as a batch. `on_shortcuts` is all-or-nothing: one
-    // unregisterable binding aborts the whole call, which is how push-to-talk's failure
-    // silently cost mute *and* panel toggle their global paths.
-    register_one(app, toggle_mute_shortcut(), |state| {
-        // Key-down only; acting on both edges would toggle twice per press.
-        (state == ShortcutState::Pressed).then_some(HotkeyAction::ToggleMute)
-    });
-    register_one(app, toggle_panel_shortcut(), |state| {
-        (state == ShortcutState::Pressed).then_some(HotkeyAction::TogglePanel)
-    });
-    register_one(app, end_aside_shortcut(), |state| {
-        (state == ShortcutState::Pressed).then_some(HotkeyAction::EndAside)
-    });
-    register_one(app, open_recall_shortcut(), |state| {
-        (state == ShortcutState::Pressed).then_some(HotkeyAction::OpenRecall)
-    });
+    let problems = register(app, &bindings);
+    let mut state = crate::key_commands::state(app);
+    state.bindings = bindings;
+    state.problems = problems;
 }
 
-fn register_one(
-    app: &AppHandle,
-    shortcut: Shortcut,
-    to_action: impl Fn(ShortcutState) -> Option<HotkeyAction> + Send + Sync + 'static,
-) {
-    let result = app
-        .global_shortcut()
-        .on_shortcut(shortcut, move |app, _shortcut, event| {
-            if let Some(action) = to_action(event.state()) {
-                dispatch(app, action);
-            }
-        });
-
-    if let Err(err) = result {
-        eprintln!(
-            "[src-tauri] could not register global shortcut {shortcut:?} ({err}); \
-             a panel-page key handler still covers the app-focused case"
-        );
+/// Replaces whatever is registered with `bindings`, one key at a time so that one refusal costs only that key.
+pub fn register(app: &AppHandle, bindings: &Bindings) -> HashMap<KeyAction, String> {
+    if let Err(err) = app.global_shortcut().unregister_all() {
+        eprintln!("[src-tauri] could not clear the global shortcuts: {err}");
     }
+    let mut problems = HashMap::new();
+    for action in KeyAction::ALL {
+        let Some(chord) = bindings.get(action) else {
+            continue;
+        };
+        let registered = chord
+            .to_string()
+            .parse::<Shortcut>()
+            .map_err(|e| e.to_string())
+            .and_then(|shortcut| {
+                app.global_shortcut()
+                    .on_shortcut(shortcut, move |app, _shortcut, event| {
+                        let pressed = event.state() == ShortcutState::Pressed;
+                        if let Some(hotkey) = action_for(action, pressed) {
+                            dispatch(app, hotkey);
+                        }
+                    })
+                    .map_err(|e| e.to_string())
+            });
+        if let Err(err) = registered {
+            eprintln!("[src-tauri] could not register {chord} ({err})");
+            problems.insert(action, "Another program may be using this key.".to_string());
+        }
+    }
+    problems
 }
 
 fn is_wayland() -> bool {

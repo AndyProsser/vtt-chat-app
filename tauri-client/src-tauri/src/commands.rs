@@ -290,19 +290,6 @@ pub async fn voice_connect(
     connect_voice(&app, &url, &voice_token).await
 }
 
-/// Delivery path 2 for hotkeys: a panel page's key handler calls this when it sees one of the
-/// bindings. Needed because the OS-level global-shortcut plugin silently does nothing on Wayland.
-///
-/// This is the one place panel script reaches the hotkey system, so the action name is
-/// parsed against a closed set — an unrecognized name is an error, never a default.
-#[tauri::command]
-pub fn hotkey_action(app: AppHandle, action: String) -> Result<(), String> {
-    let parsed = crate::hotkeys::HotkeyAction::from_name(&action)
-        .ok_or_else(|| format!("unknown hotkey action: {action}"))?;
-    crate::hotkeys::dispatch(&app, parsed);
-    Ok(())
-}
-
 /// Delivery path for a panel's mute button — shares
 /// `hotkeys::apply_microphone_mute` with the hotkey path so a click and a keypress can't
 /// leave a panel showing stale mic state.

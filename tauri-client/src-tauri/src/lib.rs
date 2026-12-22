@@ -15,6 +15,7 @@ mod deeplink;
 mod help;
 mod hotkeys;
 mod idle_rules;
+mod key_commands;
 mod keys;
 mod main_layout;
 mod mic_gate;
@@ -129,6 +130,7 @@ pub fn run() {
         .manage(rust_livekit::engine::narration::Narrator::default())
         .manage(mic_gate::MicGate::default())
         .manage(ptt::Ptt::default())
+        .manage(std::sync::Mutex::new(key_commands::KeysState::default()))
         .manage(recall::RecallAvailable::default())
         .manage(aside::InAside::default())
         .manage(status_commands::StatusState::default())
@@ -150,7 +152,9 @@ pub fn run() {
             commands::livekit_snapshot,
             commands::voice_effect_set,
             commands::voice_effect_get,
-            commands::hotkey_action,
+            key_commands::keys_get,
+            key_commands::keys_set,
+            key_commands::keys_reset,
             commands::set_microphone_muted,
             commands::panel_hydrate,
             commands::sync_command,
@@ -259,7 +263,7 @@ pub fn run() {
         ])
         .setup(|app| {
             control::start(app.handle());
-            hotkeys::register_global_shortcuts(app.handle());
+            hotkeys::start(app.handle());
             if let Err(err) = tray::install(app.handle()) {
                 // No tray (e.g. GNOME without the AppIndicator extension): say so, keep running.
                 eprintln!("[src-tauri] could not create the tray icon: {err}");

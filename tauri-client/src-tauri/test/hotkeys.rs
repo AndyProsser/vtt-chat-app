@@ -63,3 +63,17 @@ fn without_the_server_nothing_can_open_the_microphone_but_everything_can_close_i
     // Local.
     assert!(!blocked_while_down(TogglePanel, false));
 }
+
+#[test]
+fn only_push_to_talk_acts_on_release() {
+    use crate::keys::KeyAction;
+    assert_eq!(
+        action_for(KeyAction::PushToTalk, false),
+        Some(HotkeyAction::PushToTalkReleased)
+    );
+    assert_eq!(action_for(KeyAction::ToggleMute, false), None);
+    assert_eq!(
+        action_for(KeyAction::ToggleMute, true),
+        Some(HotkeyAction::ToggleMute)
+    );
+}

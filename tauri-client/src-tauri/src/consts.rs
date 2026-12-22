@@ -3,6 +3,8 @@
 //! step by hand.
 
 pub const PANEL_TOGGLE_EVENT: &str = "panel:toggle";
+/// The Hotkeys tab's view of the keys, whenever it changes.
+pub const KEYS_CHANGED_EVENT: &str = "keys:changed";
 pub const MICROPHONE_STATE_EVENT: &str = "livekit:microphone";
 pub const SPEAKERS_STATE_EVENT: &str = "livekit:speakers";
 
