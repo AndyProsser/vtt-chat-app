@@ -20,6 +20,13 @@ git -C "$tmp" init -q && git -C "$tmp" -c user.name=t -c user.email=t@t commit -
 git -C "$tmp" tag v0.7.3; run; [[ $(val VTT_VERSION) == 0.7 ]] || fail "release tag, got $(val VTT_VERSION)"
 git -C "$tmp" -c user.name=t -c user.email=t@t commit -q --allow-empty -m y; git -C "$tmp" tag v0.8.0-dev.5
 run; [[ $(val VTT_VERSION) == 0.8.0-dev.5 ]] || fail "dev tag, got $(val VTT_VERSION)"
+# the log time zone: the environment wins, a bad name falls back to UTC, and the machine's own zone is the default
+run VTT_TZ=Australia/Perth; [[ $(val VTT_TZ) == Australia/Perth ]] || fail "VTT_TZ override, got $(val VTT_TZ)"
+run VTT_TZ=Not/AZone; [[ $(val VTT_TZ) == UTC ]] || fail "a bad zone must become UTC, got $(val VTT_TZ)"
+mkdir -p "$tmp/bin"; printf '#!/bin/sh\necho Europe/Paris\n' > "$tmp/bin/timedatectl"; chmod +x "$tmp/bin/timedatectl"
+if [[ -f /usr/share/zoneinfo/Europe/Paris ]]; then
+  run PATH="$tmp/bin:$PATH"; [[ $(val VTT_TZ) == Europe/Paris ]] || fail "the machine's zone, got $(val VTT_TZ)"
+fi
 # a busy port moves the loopback ports up
 if command -v ss >/dev/null && command -v python3 >/dev/null; then
   python3 -m http.server 38000 --bind 127.0.0.1 >/dev/null 2>&1 & listener=$!
@@ -66,6 +73,8 @@ awk '/AS worker/,/^CMD/' "$src/backend.Dockerfile" | grep -q 'poppler-utils' || 
 grep -q 'poppler-utils' "$src/../install.sh" || fail "the native install needs poppler-utils with records"
 grep -q 'postgres18-data:/var/lib/postgresql\]' "$src/compose.yml" || fail "Postgres 18 needs its own volume mounted at /var/lib/postgresql (not .../data)"
 grep -q 'valkey/valkey:9.1.5-alpine' "$src/compose.yml" || fail "compose.yml must pin valkey/valkey:9.1.5-alpine"
+[[ $(grep -c 'TZ: ${VTT_TZ:-UTC}' "$src/compose.yml") -eq 7 ]] || fail "the seven log-only services must take their log time zone from VTT_TZ"
+awk '/^  (postgres|backend|worker):/,/^  [a-z]+:$/' "$src/compose.yml" | grep -q 'VTT_TZ' && fail "postgres, the backend and the worker must stay on UTC"
 grep -q 'livekit/livekit-server:${LIVEKIT_VERSION:-v1.14.1}' "$src/compose.yml" || fail "compose.yml must pin livekit-server v1.14.1"
 grep -q '^LIVEKIT_VERSION="${LIVEKIT_VERSION:-1.14.1}"' "$src/../install.sh" || fail "install.sh must default LIVEKIT_VERSION to 1.14.1"
 [[ -x $src/upgrade-postgres-18.sh ]] || fail "upgrade-postgres-18.sh must exist and be executable"

@@ -40,6 +40,9 @@ x-drops-to-user: &drops-to-user [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
 # and recording come before processing. `cpu_shares` is a relative weight (default 1024) that only matters under
 # contention: LiveKit, Egress and the backend 2048; the worker 512; Whisper and Ollama 256. Idle, it costs nothing.
 # For a stronger guarantee turn on `vtt-admin settings set ai.pause-while-recording true`.
+# Log time zone: VTT_TZ (an IANA name such as Australia/Perth, default UTC) sets the clock in the logs of the services that
+# only log (Caddy, LiveKit, Egress, Valkey, Whisper, Ollama, cloudflared). Postgres, the backend and the worker stay on UTC
+# on purpose: a time zone there could change how stored times are read.
 services:
   postgres:
     <<: *hardened
@@ -73,6 +76,8 @@ services:
     # LiveKit runs on the host network (below) and reaches Valkey through this loopback-only port.
     ports: ['127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379']
     volumes: [valkey-data:/data]
+    environment:
+      TZ: ${VTT_TZ:-UTC}
     healthcheck:
       <<: *healthcheck
       test: ['CMD', 'valkey-cli', 'ping']
@@ -182,6 +187,8 @@ services:
     restart: unless-stopped
     network_mode: host
     command: ['--config', '/etc/livekit.yaml']
+    environment:
+      TZ: ${VTT_TZ:-UTC}
     volumes: ['./livekit.yaml:/etc/livekit.yaml:ro']
     depends_on:
       valkey: { condition: service_healthy }
@@ -201,6 +208,7 @@ services:
     # Config comes from the environment, not a file: the container runs as uid 1001 and a
     # mode-600 file written by setup.sh would be unreadable to it.
     environment:
+      TZ: ${VTT_TZ:-UTC}
       EGRESS_CONFIG_BODY: |
         log_level: info
         api_key: ${LIVEKIT_API_KEY}
@@ -260,6 +268,7 @@ services:
       - -l
       - en
     environment:
+      TZ: ${VTT_TZ:-UTC}
       # A ggml file name from huggingface.co/ggerganov/whisper.cpp.
       WHISPER_MODEL_FILE: ${WHISPER_MODEL_FILE:-ggml-small.en-q5_1.bin}
       # Threads for transcription; empty is every core (whisper-start.sh). Runs at low CPU priority either way.
@@ -283,6 +292,7 @@ services:
     restart: unless-stopped
     volumes: [ollama-data:/root/.ollama]
     environment:
+      TZ: ${VTT_TZ:-UTC}
       # Unload the model this long after the last request, so an idle server holds no (V)RAM for it.
       # A job's summaries run back to back, so the model stays loaded for the whole job.
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-2m}
@@ -380,6 +390,7 @@ services:
     # LiveKit is on the host network; reach it by the host-gateway alias.
     extra_hosts: ['host.docker.internal:host-gateway']
     environment:
+      TZ: ${VTT_TZ:-UTC}
       SITE_ADDRESS: ${SITE_ADDRESS}
       CADDY_SITE: ${CADDY_SITE:-${SITE_ADDRESS}}
       # Only set when the site is behind Cloudflare's proxy (the installer does it): see Caddyfile.
@@ -405,6 +416,7 @@ services:
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
+      TZ: ${VTT_TZ:-UTC}
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on: [caddy]
 

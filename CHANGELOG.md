@@ -28,6 +28,11 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Changed
 
+- **The logs can use your time zone.** The installer (`setup.sh`) now writes `VTT_TZ` into `.env` from the machine's own
+  zone (or from `VTT_TZ` if you set it before running it). You can change it in `.env` later (for example
+  `Australia/Perth`), and the logs of Caddy,
+  LiveKit, Egress, Valkey, Whisper, Ollama and cloudflared use it; the default stays UTC. Postgres, the backend and the
+  worker stay on UTC on purpose.
 - **Avatars are resized when saved,** to a 256 px square, whatever app sent them.
 - **The server-down message is clearer, and everything that needs the server is switched off.** The banner has an icon and
   says what happened on one line and what to expect on the next. The top bar's sound, handouts, inventory, history and

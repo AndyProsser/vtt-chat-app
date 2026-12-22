@@ -7,6 +7,7 @@
 #     site-address  the hostname players will use, e.g. vtt.example.com (or "localhost" to try it out)
 #     VALKEY_HOST_PORT (env) loopback port LiveKit uses for Valkey, default 6379 (or the next free one)
 #     BACKEND_PORT (env)     loopback port the backend is published on for local probes, default 3000 (or the next free one)
+#     VTT_TZ (env) the time zone for the logs, e.g. Australia/Perth; default: this machine's own zone
 #     VTT_VERSION (env) the image version to pin, e.g. 0.4.0-dev.5; default: see "Which images" below
 #     voice-address set when LiveKit must advertise a specific address for voice media: an IP, or a DNS name (resolved now),
 #                   or "auto" (LiveKit asks a STUN server). Behind NAT, or when the web name goes through Cloudflare's proxy,
@@ -48,6 +49,16 @@ if [[ -z $version ]] && tag=$(git describe --tags --abbrev=0 2>/dev/null); then
 fi
 [[ -n $version ]] || version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\)\.[0-9]*.*"/\1/p' ../../tauri-client/Cargo.toml | head -1)
 
+# The log time zone (VTT_TZ in compose.yml): VTT_TZ from the environment wins, else this machine's own zone, else UTC.
+# A name that is not a real zone (no file under zoneinfo) falls back to UTC rather than putting a bad value in .env.
+tz="${VTT_TZ:-}"
+if [[ -z $tz ]]; then
+  tz=$(timedatectl show -p Timezone --value 2>/dev/null || true)
+  [[ -n $tz ]] || tz=$(cat /etc/timezone 2>/dev/null || true)
+  [[ -n $tz ]] || tz=$(readlink /etc/localtime 2>/dev/null | sed 's|.*/zoneinfo/||' || true)
+fi
+[[ $tz =~ ^[A-Za-z0-9_+/-]+$ && -f /usr/share/zoneinfo/$tz ]] || tz=UTC
+
 umask 077
 lk_key="API$(rand 6)"
 lk_secret="$(rand 32)"
@@ -59,6 +70,7 @@ lk_secret="$(rand 32)"
   echo "VALKEY_HOST_PORT=$valkey_port"
   echo "BACKEND_PORT=$backend_port"
   echo "VTT_VERSION=$version"
+  echo "VTT_TZ=$tz"
   [[ -n $public_ip ]] && echo "VOICE_ADDRESS=$public_ip"
 } > .env
 
