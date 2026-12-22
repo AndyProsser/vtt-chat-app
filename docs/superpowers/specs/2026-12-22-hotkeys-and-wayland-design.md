@@ -1,6 +1,6 @@
 # 0.9.5: hotkeys you can change, and global shortcuts on Wayland
 
-**Designed with Andy, 2026-12-22; awaiting approval.** Points marked **(my call)** were not discussed. Client only, no
+**Designed with Andy, 2026-12-22; approved by Andy 2026-12-22.** Points marked **(my call)** were not discussed. Client only, no
 wire change, so it is a patch.
 
 ## Why
@@ -28,12 +28,14 @@ Player Guide still promise it.
 
 | Choice                   | What it trades                                                           | Picked         |
 | ------------------------ | ------------------------------------------------------------------------ | -------------- |
-| `ashpd` for the portal   | One new dependency; typed requests and signals over the `zbus` we have   | **Yes** (Andy) |
+| `ashpd` for the portal   | One new dependency; typed requests and signals                           | **Yes** (Andy) |
 | Plain `zbus`             | No new dependency; we own the request and signal handling                | No             |
 | Desktop custom shortcuts | No code, but no key release, so no push-to-talk                          | No             |
 | Reading `evdev`          | Works anywhere, but needs extra permissions and behaves like a keylogger | No             |
 
-## What the spike showed (GNOME 50.1, Wayland, portal version 1, `ashpd` 0.14.3)
+`ashpd` is pinned to **0.13**, which uses the `zbus` 5 the app already has. 0.14 would add a second `zbus` (6).
+
+## What the spike showed (GNOME 50.1, Wayland, portal version 1, `ashpd` 0.14.3, the basics repeated with 0.13.13)
 
 - A program with no app id is refused. Registering an id needs a desktop file named `<id>.desktop`, here
   `app.vttchat.desktop.desktop`.
