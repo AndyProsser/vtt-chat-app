@@ -21,6 +21,7 @@ import { blobToDataUrl } from '../../lib/phone/dataUrl.js';
 import {
   deleteHandout,
   handoutFile,
+  handoutPreview,
   handouts,
   hideHandout,
   markHandout,
@@ -375,11 +376,37 @@ function Pictures({ item, campaignId }: { item: HandoutItem; campaignId: string 
   const [urls, setUrls] = useState<(string | undefined)[]>([]);
   const [error, setError] = useState<string>();
   const [viewing, setViewing] = useState<number>();
+  // The whole pictures, fetched only when one is opened, so a map still zooms sharply.
+  const [fulls, setFulls] = useState<string[]>();
+  const [opening, setOpening] = useState(false);
+  const count = Math.max(1, item.fileCount);
+  async function open(index: number) {
+    if (opening) return;
+    setOpening(true);
+    setError(undefined);
+    try {
+      const all =
+        fulls ??
+        (await Promise.all(
+          Array.from({ length: count }, (_, i) =>
+            handoutFile(campaignId, item.id, i).then(blobToDataUrl),
+          ),
+        ));
+      setFulls(all);
+      setViewing(index);
+    } catch {
+      setError('Could not open that picture.');
+    } finally {
+      setOpening(false);
+    }
+  }
   useEffect(() => {
     let current = true;
     setUrls([]);
+    setFulls(undefined);
+    setViewing(undefined);
     for (let i = 0; i < Math.max(1, item.fileCount); i += 1) {
-      handoutFile(campaignId, item.id, i)
+      handoutPreview(campaignId, item.id, i)
         .then(blobToDataUrl)
         .then((url) => {
           if (current) setUrls((all) => Object.assign([...all], { [i]: url }));
@@ -390,7 +417,6 @@ function Pictures({ item, campaignId }: { item: HandoutItem; campaignId: string 
       current = false;
     };
   }, [item.id, item.fileCount, campaignId]);
-  const ready = urls.filter((u): u is string => u !== undefined);
   return (
     <Flex direction="column" gap="3">
       {Array.from({ length: Math.max(1, item.fileCount) }, (_, i) =>
@@ -400,7 +426,8 @@ function Pictures({ item, campaignId }: { item: HandoutItem; campaignId: string 
             type="button"
             className="phone-picture-button"
             aria-label={`Open picture ${i + 1} full screen`}
-            onClick={() => setViewing(i)}
+            aria-busy={opening}
+            onClick={() => void open(i)}
           >
             <img src={urls[i]} alt={`${item.title}, picture ${i + 1}`} className="phone-picture" />
           </button>
@@ -413,9 +440,9 @@ function Pictures({ item, campaignId }: { item: HandoutItem; campaignId: string 
           {error}
         </Text>
       )}
-      {viewing !== undefined && ready.length === Math.max(1, item.fileCount) && (
+      {viewing !== undefined && fulls && (
         <PictureViewer
-          urls={ready}
+          urls={fulls}
           title={item.title}
           start={viewing}
           onClose={() => setViewing(undefined)}

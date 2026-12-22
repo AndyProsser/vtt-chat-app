@@ -378,6 +378,28 @@ export async function handoutFile(
 }
 
 /**
+ * A handout picture made small (0.9.4), for showing in a list or inline: a few tens of KB instead of a whole map.
+ * A server without previews (404), a picture it could not shrink, or a failed request gets the original instead,
+ * so the picture still shows.
+ */
+export async function handoutPreview(
+  campaignId: string,
+  handoutId: string,
+  index: number,
+): Promise<Blob> {
+  try {
+    const response = await fetch(
+      `/api/campaigns/${campaignId}/handouts/${handoutId}/files/${index}/preview`,
+      { credentials: 'same-origin' },
+    );
+    if (response.ok) return await response.blob();
+  } catch {
+    // fall through to the original
+  }
+  return handoutFile(campaignId, handoutId, index);
+}
+
+/**
  * Searches the campaign's tales and summaries. The server also gives a DM the lines of the transcript; the
  * phone has no transcript view (that is the desktop app's, in dev mode), so they are left out here.
  */
