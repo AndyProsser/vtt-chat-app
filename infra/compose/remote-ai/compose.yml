@@ -84,7 +84,7 @@ services:
   ollama:
     <<: *hardened
     profiles: [ollama]
-    image: ollama/ollama:${OLLAMA_VERSION:-0.40.22}
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.25}
     restart: unless-stopped
     devices: ['nvidia.com/gpu=all']
     environment:

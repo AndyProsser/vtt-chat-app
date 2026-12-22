@@ -14,6 +14,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **LiveKit 1.14.1**, the voice server's security release: tokens, tracks and requests are checked more strictly. The apps
   need no change. Take the new `compose.yml` (or run the installer) and restart to get it.
+- **Ollama 0.40.25, whisper.cpp 1.9.6 and cloudflared 2026.12.2**, the current releases of the smaller services (none lists a
+  security fix). The CPU Whisper image keeps its pinned build; the CUDA, no-AVX and native Whisper builds use 1.9.6.
 
 ### Added
 

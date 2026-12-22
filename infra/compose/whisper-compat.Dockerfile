@@ -13,7 +13,7 @@
 #
 # (compose.compat.yml builds and runs it for you.) The compile takes a few minutes once.
 FROM ubuntu:24.04 AS build
-ARG WHISPER_REF=v1.9.5
+ARG WHISPER_REF=v1.9.6
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates libopenblas-dev pkg-config \
     && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 --branch ${WHISPER_REF} https://github.com/ggml-org/whisper.cpp /src

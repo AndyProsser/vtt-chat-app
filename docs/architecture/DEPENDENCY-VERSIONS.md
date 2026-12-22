@@ -6,13 +6,13 @@ A review of the third-party services the Docker Compose stack runs (Postgres, Va
 
 ## Check before 0.9.3, 2026-12-20
 
-| Service        | We pin    | Latest     | 0.9.3                                                                                                           |
-| -------------- | --------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
-| Valkey         | 9.1.4     | 9.1.5      | **Bumped to 9.1.5** (security fixes, 2026-12-09; Andy, 2026-12-20). 9.2.2 also exists                           |
-| LiveKit server | 1.13.11   | **1.14.1** | **Bumped to 1.14.1 in 0.9.4** (Andy, 2026-12-21): 1.14.0 fixes security issues and LiveKit recommends upgrading |
-| Ollama         | 0.40.22   | 0.40.25    | No security note in the releases; bump later                                                                    |
-| whisper.cpp    | 1.9.5     | 1.9.6      | No security note; bump later                                                                                    |
-| cloudflared    | 2026.11.1 | 2026.12.2  | No security note; bump later                                                                                    |
+| Service        | We pin    | Latest     | 0.9.3                                                                                                             |
+| -------------- | --------- | ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| Valkey         | 9.1.4     | 9.1.5      | **Bumped to 9.1.5** (security fixes, 2026-12-09; Andy, 2026-12-20). 9.2.2 also exists                             |
+| LiveKit server | 1.13.11   | **1.14.1** | **Bumped to 1.14.1 in 0.9.4** (Andy, 2026-12-21): 1.14.0 fixes security issues and LiveKit recommends upgrading   |
+| Ollama         | 0.40.22   | 0.40.25    | **Bumped to 0.40.25 in 0.9.4** (Andy, 2026-12-22). No security note; new model support and fixes                  |
+| whisper.cpp    | 1.9.5     | 1.9.6      | **Bumped to 1.9.6 in 0.9.4** for the builds from source (CUDA, no-AVX, native). The CPU image stays on its digest |
+| cloudflared    | 2026.11.1 | 2026.12.2  | **Bumped to 2026.12.2 in 0.9.4** (Andy, 2026-12-22). No security note                                             |
 
 Egress (1.15.0) and Caddy (2.11.9) are current. `npm audit` of what ships found nothing. Rust crates were not audited
 (`cargo-audit` is not installed), and GitHub's Dependabot alerts are off for this repository.

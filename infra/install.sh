@@ -16,7 +16,7 @@ set -euo pipefail
 # --- Pinned versions (bump deliberately; the checksums are fetched from the release itself) -------
 NODE_VERSION="${NODE_VERSION:-26.13.1}"           # Node 26 "Lithium" LTS
 LIVEKIT_VERSION="${LIVEKIT_VERSION:-1.14.1}"     # the version the Compose bundle was tested with
-WHISPER_REF="${WHISPER_REF:-v1.9.5}"
+WHISPER_REF="${WHISPER_REF:-v1.9.6}"
 WHISPER_MODEL_FILE="${WHISPER_MODEL_FILE:-ggml-small.en-q5_1.bin}"
 OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3.5:4b}"
 OLLAMA_FALLBACK_MODELS="${OLLAMA_FALLBACK_MODELS:-llama3.2:3b}"

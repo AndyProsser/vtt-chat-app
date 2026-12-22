@@ -278,7 +278,7 @@ services:
     cpu_shares: 256
     profiles: [records, ai]
     # A fixed version, the one this release was tested with: `latest` meant every update could bring a different Ollama.
-    image: ollama/ollama:${OLLAMA_VERSION:-0.40.22}
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.25}
     logging: *logging
     restart: unless-stopped
     volumes: [ollama-data:/root/.ollama]
@@ -400,7 +400,7 @@ services:
   cloudflared:
     <<: *hardened
     profiles: [tunnel]
-    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-2026.11.1}
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-2026.12.2}
     logging: *logging
     restart: unless-stopped
     command: tunnel --no-autoupdate run

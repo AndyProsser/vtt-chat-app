@@ -16,7 +16,7 @@
 ARG CUDA_VERSION=12.4.1
 FROM nvidia/cuda:${CUDA_VERSION}-devel-ubuntu22.04 AS build
 # A release tag, not `master` (which silently differs from one build to the next); the no-AVX image builds the same tag.
-ARG WHISPER_REF=v1.9.5
+ARG WHISPER_REF=v1.9.6
 ARG CUDA_ARCHS="61;75;86;89"
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates \
     && rm -rf /var/lib/apt/lists/*
