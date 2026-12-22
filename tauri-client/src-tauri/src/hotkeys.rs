@@ -5,6 +5,7 @@ use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut,
 
 use crate::consts::{MICROPHONE_STATE_EVENT, PANEL_TOGGLE_EVENT};
 use crate::mic_gate::MicGate;
+use crate::ptt::Ptt;
 
 /// The three bindings from the Stage 2 spec §1, decoupled from *how* the key was delivered.
 ///
@@ -29,8 +30,6 @@ impl HotkeyAction {
     /// unrecognized rather than defaulting, so a typo can't silently unmute the microphone.
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
-            "push_to_talk_pressed" => Some(Self::PushToTalkPressed),
-            "push_to_talk_released" => Some(Self::PushToTalkReleased),
             "toggle_mute" => Some(Self::ToggleMute),
             "toggle_panel" => Some(Self::TogglePanel),
             "end_aside" => Some(Self::EndAside),
@@ -40,19 +39,10 @@ impl HotkeyAction {
     }
 }
 
-/// The pure half: given an action and the current mute state, what should the state become?
-/// `None` means this action doesn't affect the microphone.
-///
-/// Push-to-talk is written as an absolute target (`false` on press, `true` on release) rather
-/// than a toggle precisely so that both delivery paths firing for one keypress is harmless —
-/// two presses in a row still leave the mic open, two releases still leave it muted.
+/// The pure half of a mute toggle: given an action and the current mute, what should it become?
+/// `None` means this action doesn't decide that. Push-to-talk has its own rules, in [`crate::ptt`].
 pub fn mute_state_for(action: HotkeyAction, currently_muted: bool) -> Option<bool> {
-    match action {
-        HotkeyAction::PushToTalkPressed => Some(false),
-        HotkeyAction::PushToTalkReleased => Some(true),
-        HotkeyAction::ToggleMute => Some(!currently_muted),
-        HotkeyAction::TogglePanel | HotkeyAction::EndAside | HotkeyAction::OpenRecall => None,
-    }
+    (action == HotkeyAction::ToggleMute).then_some(!currently_muted)
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -80,6 +70,12 @@ pub fn mute_on_request(app: &AppHandle) {
 }
 
 pub fn apply_microphone_mute(app: &AppHandle, muted: bool) {
+    app.state::<Ptt>().overridden();
+    set_mute(app, muted);
+}
+
+/// The same, for push-to-talk itself, which must not count as someone else changing the mute.
+fn set_mute(app: &AppHandle, muted: bool) {
     if !muted {
         // Unmuting while Away means the player is back.
         crate::status_commands::on_unmute(app);
@@ -150,6 +146,11 @@ pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
         return;
     }
 
+    if action == HotkeyAction::PushToTalkReleased {
+        release_push_to_talk(app);
+        return;
+    }
+
     let currently_muted = {
         let state = app.state::<SharedClient>();
         let guard = match state.lock() {
@@ -178,11 +179,25 @@ pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
         return;
     }
 
+    if action == HotkeyAction::PushToTalkPressed {
+        if let Some(muted) = app.state::<Ptt>().press(currently_muted) {
+            set_mute(app, muted);
+        }
+        return;
+    }
+
     let Some(muted) = mute_state_for(action, currently_muted) else {
         return;
     };
 
     apply_microphone_mute(app, muted);
+}
+
+/// Puts the mute back as the key found it. Waits for neither the server nor voice: it only ever closes the mic.
+pub fn release_push_to_talk(app: &AppHandle) {
+    if let Some(muted) = app.state::<Ptt>().release() {
+        set_mute(app, muted);
+    }
 }
 
 fn toggle_mute_shortcut() -> Shortcut {

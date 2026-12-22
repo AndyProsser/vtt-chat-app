@@ -22,6 +22,7 @@ mod narration_commands;
 mod notify_prefs;
 mod package_update;
 mod platform;
+mod ptt;
 mod recall;
 mod recording;
 mod session;
@@ -127,6 +128,7 @@ pub fn run() {
         .manage(rust_livekit::engine::voice_test::VoiceTest::default())
         .manage(rust_livekit::engine::narration::Narrator::default())
         .manage(mic_gate::MicGate::default())
+        .manage(ptt::Ptt::default())
         .manage(recall::RecallAvailable::default())
         .manage(aside::InAside::default())
         .manage(status_commands::StatusState::default())
