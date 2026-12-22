@@ -15,6 +15,7 @@ mod deeplink;
 mod help;
 mod hotkeys;
 mod idle_rules;
+mod keys;
 mod main_layout;
 mod mic_gate;
 mod narration_commands;
