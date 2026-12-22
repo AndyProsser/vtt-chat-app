@@ -74,6 +74,7 @@ grep -q 'poppler-utils' "$src/../install.sh" || fail "the native install needs p
 grep -q 'postgres18-data:/var/lib/postgresql\]' "$src/compose.yml" || fail "Postgres 18 needs its own volume mounted at /var/lib/postgresql (not .../data)"
 grep -q 'valkey/valkey:9.1.5-alpine' "$src/compose.yml" || fail "compose.yml must pin valkey/valkey:9.1.5-alpine"
 [[ $(grep -c 'TZ: ${VTT_TZ:-UTC}' "$src/compose.yml") -eq 7 ]] || fail "the seven log-only services must take their log time zone from VTT_TZ"
+[[ $(grep -c '/usr/share/zoneinfo:/usr/share/zoneinfo:ro' "$src/compose.yml") -eq 7 ]] || fail "each log-only service needs the host's zone data mounted"
 awk '/^  (postgres|backend|worker):/,/^  [a-z]+:$/' "$src/compose.yml" | grep -q 'VTT_TZ' && fail "postgres, the backend and the worker must stay on UTC"
 grep -q 'livekit/livekit-server:${LIVEKIT_VERSION:-v1.14.1}' "$src/compose.yml" || fail "compose.yml must pin livekit-server v1.14.1"
 grep -q '^LIVEKIT_VERSION="${LIVEKIT_VERSION:-1.14.1}"' "$src/../install.sh" || fail "install.sh must default LIVEKIT_VERSION to 1.14.1"

@@ -42,7 +42,8 @@ x-drops-to-user: &drops-to-user [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
 # For a stronger guarantee turn on `vtt-admin settings set ai.pause-while-recording true`.
 # Log time zone: VTT_TZ (an IANA name such as Australia/Perth, default UTC) sets the clock in the logs of the services that
 # only log (Caddy, LiveKit, Egress, Valkey, Whisper, Ollama, cloudflared). Postgres, the backend and the worker stay on UTC
-# on purpose: a time zone there could change how stored times are read.
+# on purpose: a time zone there could change how stored times are read. The images carry no zone data of their own, so
+# the host's /usr/share/zoneinfo is mounted read-only into the same services.
 services:
   postgres:
     <<: *hardened
@@ -75,7 +76,7 @@ services:
     restart: unless-stopped
     # LiveKit runs on the host network (below) and reaches Valkey through this loopback-only port.
     ports: ['127.0.0.1:${VALKEY_HOST_PORT:-6379}:6379']
-    volumes: [valkey-data:/data]
+    volumes: [valkey-data:/data, /usr/share/zoneinfo:/usr/share/zoneinfo:ro]
     environment:
       TZ: ${VTT_TZ:-UTC}
     healthcheck:
@@ -189,7 +190,7 @@ services:
     command: ['--config', '/etc/livekit.yaml']
     environment:
       TZ: ${VTT_TZ:-UTC}
-    volumes: ['./livekit.yaml:/etc/livekit.yaml:ro']
+    volumes: ['./livekit.yaml:/etc/livekit.yaml:ro', '/usr/share/zoneinfo:/usr/share/zoneinfo:ro']
     depends_on:
       valkey: { condition: service_healthy }
 
@@ -226,6 +227,7 @@ services:
           track_cpu_cost: 0.1
     volumes:
       - recordings:/out
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
     healthcheck:
       <<: *healthcheck
       test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:18180/']
@@ -276,6 +278,7 @@ services:
     volumes:
       - whisper-models:/models
       - ./whisper-start.sh:/whisper-start.sh:ro
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
     healthcheck:
       <<: *healthcheck
       # Passes while the model is downloading (the container is doing its job); fails if a download attempt failed.
@@ -290,7 +293,7 @@ services:
     image: ollama/ollama:${OLLAMA_VERSION:-0.40.25}
     logging: *logging
     restart: unless-stopped
-    volumes: [ollama-data:/root/.ollama]
+    volumes: [ollama-data:/root/.ollama, /usr/share/zoneinfo:/usr/share/zoneinfo:ro]
     environment:
       TZ: ${VTT_TZ:-UTC}
       # Unload the model this long after the last request, so an idle server holds no (V)RAM for it.
@@ -403,6 +406,7 @@ services:
       - ./tls.d:/etc/caddy/tls.d:ro
       - caddy-data:/data
       - caddy-config:/config
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
 
   # Optional (profile "tunnel"): a Cloudflare Tunnel, for a server whose line blocks inbound 80/443 (most home connections) or
   # that should not expose them. Create the tunnel in Cloudflare (Zero Trust > Networks > Tunnels), give it a public hostname
@@ -418,6 +422,7 @@ services:
     environment:
       TZ: ${VTT_TZ:-UTC}
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    volumes: [/usr/share/zoneinfo:/usr/share/zoneinfo:ro]
     depends_on: [caddy]
 
 volumes:
