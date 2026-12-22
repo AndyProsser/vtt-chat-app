@@ -2,6 +2,7 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import sharp from 'sharp';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createApp } from '../../../src/lib/app.js';
@@ -25,10 +26,10 @@ const CONFIG: BackendConfig = {
   webDir: undefined,
   clientDownloads: {},
 };
-const PNG = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  Buffer.alloc(64, 7),
-]);
+/** A real 100x100 PNG: an avatar is resized when saved, so it must be a picture that can be read. */
+const PNG = await sharp({ create: { width: 100, height: 100, channels: 3, background: '#486' } })
+  .png()
+  .toBuffer();
 
 let server: Server;
 let base: string;
@@ -82,9 +83,27 @@ describe('avatars', () => {
     const id = up.body.id as string;
     const got = await call('GET', `/api/avatars/${id}`, token);
     expect(got.status).toBe(200);
-    expect(got.headers.get('content-type')).toBe('image/png');
+    expect(got.headers.get('content-type')).toBe('image/webp');
     expect(got.headers.get('x-content-type-options')).toBe('nosniff');
-    expect(got.buf.equals(PNG)).toBe(true);
+    expect(got.headers.get('content-security-policy')).toContain("default-src 'none'");
+  });
+
+  it('saves every picture as a 256 px square WebP, whatever it was sent as', async () => {
+    const wide = await sharp({
+      create: { width: 1200, height: 800, channels: 3, background: '#a42' },
+    })
+      .jpeg()
+      .toBuffer();
+    for (const sent of [wide, PNG]) {
+      const id = (await call('POST', '/api/avatars/upload', token, sent)).body.id;
+      const meta = await sharp((await call('GET', `/api/avatars/${id}`, token)).buf).metadata();
+      expect([meta.format, meta.width, meta.height]).toEqual(['webp', 256, 256]);
+    }
+  });
+
+  it('refuses a body that looks like a picture but cannot be read as one', async () => {
+    const fake = Buffer.concat([PNG.subarray(0, 8), Buffer.alloc(64, 7)]);
+    expect((await call('POST', '/api/avatars/upload', token, fake)).status).toBe(415);
   });
 
   it('needs a signed-in person for both', async () => {

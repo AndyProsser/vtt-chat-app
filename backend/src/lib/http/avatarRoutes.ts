@@ -5,6 +5,7 @@ import express, { Router } from 'express';
 import { MAX_AVATAR_BYTES } from '../../consts/index.js';
 import type { AccountService } from '../auth/accountService.js';
 import { DomainError } from '../errors.js';
+import { normaliseAvatar } from '../media/avatarImage.js';
 import { detectMedia, type MediaStorage } from '../media/mediaStorage.js';
 import type { Store } from '../store/store.js';
 import { authOf, requireAuth } from './middleware.js';
@@ -39,8 +40,13 @@ export function avatarRoutes({ accounts, media, store, now = Date.now }: AvatarR
         throw new DomainError('too_large', 'that picture is too large');
       if (detectMedia(bytes)?.kind !== 'image')
         throw new DomainError('unsupported_media', 'that is not a PNG, JPEG, GIF or WebP picture');
+      // Kept as a 256 px square WebP whatever was sent; only that is stored. A body with a picture's signature
+      // that cannot be read as one is refused like any other non-picture.
+      const small = await normaliseAvatar(bytes).catch(() => {
+        throw new DomainError('unsupported_media', 'that is not a PNG, JPEG, GIF or WebP picture');
+      });
       const id = randomUUID();
-      await media.put(id, bytes);
+      await media.put(id, small);
       await store.recordAvatarFile(id, user.id, now());
       res.status(201).json({ id });
     },
