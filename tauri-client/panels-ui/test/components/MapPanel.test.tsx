@@ -135,6 +135,8 @@ describe('MapPanel', () => {
     expect(host.textContent).toContain('Session 2 of 3');
     await act(async () => vi.advanceTimersByTime(900));
     expect(host.textContent).toContain('Session 3 of 3');
+    // Long enough for the layout to settle too: after that neither play nor drawing has anything waiting.
+    await act(async () => vi.advanceTimersByTime(20_000));
     expect(vi.getTimerCount()).toBe(0);
     expect(byLabel('Play the timeline')).not.toBeNull();
   });
