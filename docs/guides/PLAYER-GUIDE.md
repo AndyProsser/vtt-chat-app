@@ -145,8 +145,8 @@ The DM can also **End Session**. The banner then shows **Stay** with a one-minut
 
 ## Hotkeys
 
-**Settings → Hotkeys** lists your keys: push to talk (**Ctrl+Alt+V**), mute (**Ctrl+Shift+M**), the panel
-(**Ctrl+Shift+P**), ending an aside (**Ctrl+Shift+E**) and Recall (**Ctrl+Shift+R**). They work from any window. On
+**Settings → Hotkeys** lists your keys: push to talk (**Ctrl+Alt+V**), mute (**Ctrl+Shift+M**), showing or hiding
+the window (**Ctrl+Shift+P**), ending an aside (**Ctrl+Shift+E**) and Recall (**Ctrl+Shift+R**). They work from any window. On
 Windows and macOS you can change or clear each one there: press **Change**, then the new combination.
 
 On Linux with Wayland your desktop holds the keys. The first time the app starts, the desktop asks you to allow them;

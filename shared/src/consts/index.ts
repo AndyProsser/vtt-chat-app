@@ -13,7 +13,6 @@ export * from './limits.js';
 export const LIVEKIT_STATE_EVENT = 'livekit:state';
 export const LIVEKIT_MICROPHONE_EVENT = 'livekit:microphone';
 export const LIVEKIT_SPEAKERS_EVENT = 'livekit:speakers';
-export const PANEL_TOGGLE_EVENT = 'panel:toggle';
 
 /**
  * The wire-protocol version between the server and the desktop app (REST and WebSocket contracts, token and

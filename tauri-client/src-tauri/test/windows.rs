@@ -50,3 +50,13 @@ fn secondary_panels_are_exactly_the_closed_set() {
         assert!(PANELS[i + 1..].iter().all(|b| b.name != a.name));
     }
 }
+
+/// The show-or-hide key hides the window only when the player is looking at it. Anywhere else (closed, minimised,
+/// behind another window) the same press brings it forward.
+#[test]
+fn the_window_key_hides_only_a_window_in_front() {
+    assert!(toggle_hides(true, false, true));
+    assert!(!toggle_hides(false, false, false), "not open");
+    assert!(!toggle_hides(true, true, true), "minimised");
+    assert!(!toggle_hides(true, false, false), "behind another window");
+}

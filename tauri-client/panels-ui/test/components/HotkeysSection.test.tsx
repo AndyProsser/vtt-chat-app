@@ -22,7 +22,7 @@ const view = (over: Partial<KeysView> = {}): KeysView => ({
   actions: [
     { id: 'push-to-talk', label: 'Push to talk (hold)', key: 'Ctrl+Alt+V', problem: null },
     { id: 'toggle-mute', label: 'Mute or unmute', key: 'Ctrl+Shift+M', problem: null },
-    { id: 'toggle-panel', label: 'Show or hide the panel', key: null, problem: null },
+    { id: 'toggle-panel', label: 'Show or hide the window', key: null, problem: null },
     { id: 'end-aside', label: 'End an aside', key: 'Ctrl+Shift+E', problem: null },
     { id: 'open-recall', label: 'Open Recall', key: 'Ctrl+Shift+R', problem: null },
   ],

@@ -12,8 +12,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
-- **Your own hotkeys.** A new **Settings → Hotkeys** tab shows the keys for push to talk, mute, the panel, ending an
-  aside and Recall, and lets you change or clear them.
+- **Your own hotkeys.** A new **Settings → Hotkeys** tab shows the keys for push to talk, mute, showing or hiding the
+  window, ending an aside and Recall, and lets you change or clear them.
 - **Push to talk from any window.** Hold **Ctrl+Alt+V** while muted to talk; letting go mutes you again.
 - **Global keys on Linux with Wayland,** through the desktop's own shortcuts service. The desktop asks you once to
   allow them.
@@ -22,6 +22,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **Push to talk works again.** Holding Left Ctrl had stopped doing anything in an earlier release, while the app still
   said to use it. The key is now Ctrl+Alt+V.
+- **Ctrl+Shift+P works.** It had done nothing for some time; it now shows or hides the main window.
 
 ### Known limits
 

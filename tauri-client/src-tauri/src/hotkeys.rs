@@ -5,7 +5,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-use crate::consts::{MICROPHONE_STATE_EVENT, PANEL_TOGGLE_EVENT};
+use crate::consts::MICROPHONE_STATE_EVENT;
 use crate::keys::{self, Bindings, KeyAction};
 use crate::mic_gate::MicGate;
 use crate::ptt::Ptt;
@@ -113,7 +113,7 @@ pub fn push_mute_to_client(app: &AppHandle, effective_muted: bool) {
 
 /// Whether the server being out of reach stops a key. Anything that would open the microphone, or that needs the
 /// server (the aside, Recall), waits; anything that closes the microphone never does, or a drop in the middle of
-/// talking would leave it open. Opening a panel is local.
+/// talking would leave it open. Showing the window is local.
 pub fn blocked_while_down(action: HotkeyAction, user_muted: bool) -> bool {
     match action {
         HotkeyAction::PushToTalkPressed | HotkeyAction::EndAside | HotkeyAction::OpenRecall => true,
@@ -126,7 +126,13 @@ pub fn blocked_while_down(action: HotkeyAction, user_muted: bool) -> bool {
 /// before any room is joined, and pressing PTT then shouldn't be an error.
 pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
     if action == HotkeyAction::TogglePanel {
-        let _ = app.emit(PANEL_TOGGLE_EVENT, ());
+        // Off the event loop: building a webview window inside a handler can deadlock on Windows.
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(err) = crate::windows::toggle_main(&app) {
+                eprintln!("[src-tauri] could not show or hide the window: {err}");
+            }
+        });
         return;
     }
 

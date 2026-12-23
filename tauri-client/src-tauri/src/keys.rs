@@ -48,7 +48,7 @@ impl KeyAction {
         match self {
             Self::PushToTalk => "Push to talk (hold)",
             Self::ToggleMute => "Mute or unmute",
-            Self::TogglePanel => "Show or hide the panel",
+            Self::TogglePanel => "Show or hide the window",
             Self::EndAside => "End an aside",
             Self::OpenRecall => "Open Recall",
         }

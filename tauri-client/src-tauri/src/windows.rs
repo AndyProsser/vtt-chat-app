@@ -93,6 +93,27 @@ pub fn open_main(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the show-or-hide key should hide the window rather than bring it forward: only when it is in front.
+fn toggle_hides(visible: bool, minimised: bool, focused: bool) -> bool {
+    visible && !minimised && focused
+}
+
+/// The show-or-hide key. Hiding closes the window, as its close button does; the app stays in the tray.
+pub fn toggle_main(app: &AppHandle) -> Result<(), String> {
+    match app.get_webview_window(MAIN_LABEL) {
+        Some(window)
+            if toggle_hides(
+                window.is_visible().unwrap_or(false),
+                window.is_minimized().unwrap_or(false),
+                window.is_focused().unwrap_or(false),
+            ) =>
+        {
+            window.close().map_err(|e| e.to_string())
+        }
+        _ => open_main(app),
+    }
+}
+
 /// What the main window has to fit into: the monitor's usable area and its scale.
 struct Screen {
     area: crate::main_layout::Rect,
