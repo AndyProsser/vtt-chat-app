@@ -68,7 +68,11 @@ export function MapPanel() {
           }}
         />
       </div>
-      {glossary.error && <span className="vtt-composer-error">{glossary.error}</span>}
+      {glossary.error && (
+        <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
+          {glossary.error}
+        </div>
+      )}
       {!glossary.data && !glossary.error && <span className="vtt-muted">Loading…</span>}
       {glossary.data && graph.nodes.length === 0 && (
         <span className="vtt-muted">

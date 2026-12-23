@@ -4855,5 +4855,5 @@ html.vtt-popout #root {
 }
 .vtt-map-timeline input {
   flex: 1;
-  accent-color: var(--vtt-accent);
+  accent-color: var(--vtt-gold);
 }

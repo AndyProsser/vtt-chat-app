@@ -99,7 +99,10 @@ describe('MapPanel', () => {
   it('shows why the glossary could not be read', async () => {
     bridge.campaignApi.mockRejectedValue(new Error('Only the DM can do that.'));
     await open();
-    expect(host.textContent).toContain('Only the DM can do that.');
+    const error = host.querySelector<HTMLElement>('[role="alert"]')!;
+    expect(error.textContent).toBe('Only the DM can do that.');
+    // The class is made for the message box, which floats it above its parent: here that is off the window.
+    expect(error.style.position).toBe('static');
   });
 
   it('shows the card of what Enter finds', async () => {

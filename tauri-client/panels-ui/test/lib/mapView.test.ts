@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildGraph } from '../../src/lib/mapModel.js';
-import { fitView, hitTest, toWorld, zoomAt } from '../../src/lib/mapView.js';
+import { fitView, hitTest, toWorld, wheelFactor, zoomAt } from '../../src/lib/mapView.js';
 import { entry } from '../fixtures/mapEntries.js';
 
 describe('the map view', () => {
@@ -37,13 +37,34 @@ describe('the map view', () => {
     expect(fitView([], 600, 400)).toEqual({ x: 0, y: 0, scale: 1 });
   });
 
-  it('hits the topmost dot, and nothing on empty space', () => {
+  it('zooms by how far the wheel moved, and not at all sideways', () => {
+    expect(wheelFactor(0, 0)).toBe(1);
+    // A trackpad sends many tiny moves: ten of them are a small zoom.
+    expect(wheelFactor(-4, 0) ** 10).toBeCloseTo(1.06, 2);
+    expect(wheelFactor(-100, 0)).toBeCloseTo(1.16, 2);
+    expect(wheelFactor(100, 0)).toBeCloseTo(1 / 1.16, 2);
+    // One event is never a leap, and a wheel counted in lines is turned into pixels.
+    expect(wheelFactor(-5000, 0)).toBe(wheelFactor(-100, 0));
+    expect(wheelFactor(-3, 1)).toBe(wheelFactor(-99, 0));
+  });
+
+  it('can still hit a dot that is tiny on screen', () => {
+    const { nodes } = buildGraph([entry('a')]);
+    const at = new Map([['a', { x: 0, y: 0 }]]);
+    expect(hitTest(nodes, at, 40, 0, 0.2)).toBe('a');
+    expect(hitTest(nodes, at, 60, 0, 0.2)).toBeUndefined();
+    expect(hitTest(nodes, at, 40, 0, 1)).toBeUndefined();
+  });
+
+  it('hits the nearest dot, the topmost of two as near, and nothing on empty space', () => {
     const { nodes } = buildGraph([entry('under'), entry('over')]);
     const at = new Map([
       ['under', { x: 0, y: 0 }],
       ['over', { x: 3, y: 0 }],
     ]);
-    expect(hitTest(nodes, at, 1, 0)).toBe('over');
+    expect(hitTest(nodes, at, 1, 0)).toBe('under');
+    expect(hitTest(nodes, at, 2.5, 0)).toBe('over');
+    expect(hitTest(nodes, at, 1.5, 0)).toBe('over');
     expect(hitTest(nodes, at, 80, 80)).toBeUndefined();
   });
 });

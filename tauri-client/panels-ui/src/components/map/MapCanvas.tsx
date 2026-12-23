@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 
 import { createMapLayout, type MapLayout } from '../../lib/mapLayout.js';
-import { drawMap, type MapColours } from '../../lib/mapDraw.js';
-import { fitView, hitTest, toWorld, zoomAt } from '../../lib/mapView.js';
+import { mapColours } from '../../lib/mapColours.js';
+import { drawMap } from '../../lib/mapDraw.js';
+import { fitView, hitTest, toWorld, wheelFactor, zoomAt } from '../../lib/mapView.js';
 import { isPageVisible, watchPageVisibility } from '../../lib/pageVisibility.js';
 import { useThemeStore } from '../../lib/themeStore.js';
 import type { MapGraph, View } from '../../types/map.js';
@@ -11,18 +12,6 @@ import type { MapGraph, View } from '../../types/map.js';
 const TICKS_PER_FRAME = 3;
 /** A press that moves further than this is a drag, not a click. */
 const DRAG_PX = 3;
-const WHEEL_ZOOM = 1.15;
-
-function colours(el: Element): MapColours {
-  const style = getComputedStyle(el);
-  const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
-  return {
-    text: read('--vtt-ink', '#222'),
-    muted: read('--vtt-muted', '#777'),
-    line: read('--vtt-edge', '#bbb'),
-    surface: read('--vtt-bg', '#fff'),
-  };
-}
 
 /**
  * The drawn map. Frames are asked for only while the layout is still moving or something changed, and never while the
@@ -66,6 +55,7 @@ export function MapCanvas({
       if (el.width !== Math.round(width * ratio)) el.width = Math.round(width * ratio);
       if (el.height !== Math.round(height * ratio)) el.height = Math.round(height * ratio);
       if (!moved.current) view.current = fitView([...positions.values()], width, height);
+      const style = getComputedStyle(el);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       drawMap(ctx, {
         ...scene.current,
@@ -73,7 +63,7 @@ export function MapCanvas({
         view: view.current,
         width,
         height,
-        colours: colours(el),
+        colours: mapColours((name) => style.getPropertyValue(name)),
       });
       if (!settled) redraw.current();
     });
@@ -117,8 +107,9 @@ export function MapCanvas({
     // Added by hand: React's wheel listener cannot stop the page from scrolling.
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      const factor = wheelFactor(e.deltaY, e.deltaMode);
+      if (factor === 1) return;
       moved.current = true;
-      const factor = e.deltaY < 0 ? WHEEL_ZOOM : 1 / WHEEL_ZOOM;
       view.current = zoomAt(view.current, e.offsetX, e.offsetY, factor);
       draw();
     };
@@ -159,7 +150,9 @@ export function MapCanvas({
         press.current = null;
         if (!p || p.dragged) return;
         const at = toWorld(view.current, e.nativeEvent.offsetX, e.nativeEvent.offsetY);
-        onPick(hitTest(scene.current.graph.nodes, layout.current!.positions(), at.x, at.y));
+        const { graph: drawn } = scene.current;
+        const places = layout.current!.positions();
+        onPick(hitTest(drawn.nodes, places, at.x, at.y, view.current.scale));
       }}
       onPointerCancel={() => {
         press.current = null;
