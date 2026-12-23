@@ -17,6 +17,7 @@ describe('panelFromHash', () => {
       'inventory',
       'campaign',
       'soundboard',
+      'map',
     ]) {
       expect(panelFromHash(`#${name}`)).toBe(name);
     }

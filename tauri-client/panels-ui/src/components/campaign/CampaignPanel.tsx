@@ -23,6 +23,7 @@ import { SessionsSection } from '../settings/SessionsSection.js';
 import { GeneralSection } from './GeneralSection.js';
 import { LeaveSection } from './LeaveSection.js';
 import { ManageTab } from './ManageTab.js';
+import { MapButton } from './MapButton.js';
 import { RecallButton } from './RecallButton.js';
 
 function NotesTab() {
@@ -70,6 +71,7 @@ export function CampaignPanel({ embedded = false }: { embedded?: boolean }) {
           <HeaderActions>
             <LoreButton />
             <RecallButton />
+            <MapButton />
           </HeaderActions>
         </div>
       )}

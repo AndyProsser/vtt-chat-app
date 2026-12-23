@@ -10,7 +10,10 @@ export type Parsed =
   | { kind: 'loot'; command: LootCommand }
   /** A form that is not for this person: swallowed, nothing sent and nothing shown. */
   | { kind: 'none' }
-  | { kind: 'open'; target: 'inventory' | 'help' | 'handouts' | 'history' | 'sounds' | 'campaign' }
+  | {
+      kind: 'open';
+      target: 'inventory' | 'help' | 'handouts' | 'history' | 'sounds' | 'campaign' | 'map';
+    }
   | { kind: 'recall'; query: string }
   /** Start the named scene, or stop the one playing (`null`). */
   | { kind: 'scene'; name: string | null }
@@ -65,7 +68,12 @@ export const COMMANDS: readonly CommandInfo[] = [
     help: 'Search the campaign’s memory',
     roles: ['dm'],
   },
-  { name: '/campaign', usage: '/campaign', help: 'Open your notes and glossary', roles: ['dm'] },
+  {
+    name: '/campaign',
+    usage: '/campaign',
+    help: 'Open your notes and glossary (/campaign map for the map)',
+    roles: ['dm'],
+  },
   { name: '/help', usage: '/help', help: 'Open the help guide', roles: ['dm', 'player'] },
   { name: '/loot', usage: '/loot', help: 'Open the party inventory', roles: ['dm', 'player'] },
   {
@@ -152,6 +160,8 @@ export function parseCommand(input: string, ctx: CommandContext): Parsed {
       if (ctx.role !== 'dm') return { kind: 'none' };
       if (command.toLowerCase() === '/sounds' && body.toLowerCase() === 'stop')
         return { kind: 'sounds-stop' };
+      if (command.toLowerCase() === '/campaign' && body.toLowerCase() === 'map')
+        return { kind: 'open', target: 'map' };
       if (body) return err(`Only ${command} by itself works for now.`);
       return { kind: 'open', target: command.toLowerCase() === '/sounds' ? 'sounds' : 'campaign' };
     }

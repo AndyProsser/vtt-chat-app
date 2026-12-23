@@ -64,6 +64,12 @@ pub const PANELS: &[Panel] = &[
         title: "Lore Import — VTT Chat",
         size: (560.0, 820.0),
     },
+    // The memory map (0.9.5): the DM's campaign as a graph. Wide, and often on a second screen.
+    Panel {
+        name: "map",
+        title: "Memory map — VTT Chat",
+        size: (900.0, 720.0),
+    },
 ];
 
 pub const MAIN_LABEL: &str = "main";

@@ -125,8 +125,16 @@ describe('for the DM', () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('Recall');
   });
 
-  it('a form that is not built yet is explained and not sent', async () => {
+  it('/campaign map opens the map in its own window', async () => {
     await type('/campaign map');
+    await enter();
+    expect(windows).toEqual(['map']);
+    expect(shown).toEqual([]);
+    expect(sent).toEqual([]);
+  });
+
+  it('a form that is not built yet is explained and not sent', async () => {
+    await type('/campaign atlas');
     await enter();
     expect(shown).toEqual([]);
     expect(sent).toEqual([]);

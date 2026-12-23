@@ -118,6 +118,15 @@ describe('parseCommand', () => {
     expect(parseCommand('/scene tavern', player)).toEqual({ kind: 'none' });
   });
 
+  it('opens the memory map with /campaign map, for the DM alone', () => {
+    expect(parseCommand('/campaign map', dm)).toEqual({ kind: 'open', target: 'map' });
+    expect(parseCommand('/campaign Map', dm)).toEqual({ kind: 'open', target: 'map' });
+    expect(parseCommand('/campaign map', player)).toEqual({ kind: 'none' });
+    expect(parseCommand('/campaign', dm)).toEqual({ kind: 'open', target: 'campaign' });
+    expect(parseCommand('/campaign atlas', dm)).toMatchObject({ kind: 'error' });
+    expect(parseCommand('/sounds map', dm)).toMatchObject({ kind: 'error' });
+  });
+
   it('stops everything with /sounds stop, for the DM alone', () => {
     expect(parseCommand('/sounds stop', dm)).toEqual({ kind: 'sounds-stop' });
     expect(parseCommand('/sounds', dm)).toEqual({ kind: 'open', target: 'sounds' });

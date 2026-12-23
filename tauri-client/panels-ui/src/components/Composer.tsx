@@ -244,6 +244,7 @@ export function Composer({ selfId, role }: { selfId: string | null; role: Role }
         // Help is always its own window; the inventory drops down (or pops out, by preference).
         if (parsed.kind === 'open') {
           if (parsed.target === 'help') void panelOpen('help').catch(console.error);
+          else if (parsed.target === 'map') await panelOpen('map');
           else if (parsed.target === 'sounds') usePanelHost.getState().setEffectsOpen(true);
           else {
             // `/campaign` is for the DM's notes and glossary, so the screen opens on Notes.
