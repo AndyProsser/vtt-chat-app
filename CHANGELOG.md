@@ -22,6 +22,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **Push to talk works again.** Holding Left Ctrl had stopped doing anything in an earlier release, while the app still
   said to use it. The key is now Ctrl+Alt+V.
+- **Enter connects** in the "Connect to Voice Channel?" box.
 - **Ctrl+Shift+P works.** It had done nothing for some time; it now shows or hides the main window.
 
 ### Known limits

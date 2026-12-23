@@ -1,5 +1,5 @@
 import { AlertDialog, Button, Flex } from '@radix-ui/themes';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { accountErrorMessage, setMicrophoneMuted, statusSet } from '../lib/tauriBridge.js';
 
@@ -15,6 +15,7 @@ export function ConnectPrompt({
   reason?: string;
 }) {
   const [error, setError] = useState<string>();
+  const connect = useRef<HTMLButtonElement>(null);
   async function join() {
     setError(undefined);
     try {
@@ -27,7 +28,14 @@ export function ConnectPrompt({
   }
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
-      <AlertDialog.Content maxWidth="360px">
+      <AlertDialog.Content
+        maxWidth="360px"
+        // The dialog would focus "Not now". The player asked to talk, so Enter connects.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          connect.current?.focus();
+        }}
+      >
         <AlertDialog.Title>Connect to Voice Channel?</AlertDialog.Title>
         <AlertDialog.Description size="2">
           {reason} Going Online joins the voice channel with your microphone on.
@@ -43,7 +51,9 @@ export function ConnectPrompt({
               Not now
             </Button>
           </AlertDialog.Cancel>
-          <Button onClick={() => void join()}>Connect</Button>
+          <Button ref={connect} onClick={() => void join()}>
+            Connect
+          </Button>
         </Flex>
       </AlertDialog.Content>
     </AlertDialog.Root>
