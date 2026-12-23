@@ -617,6 +617,10 @@ body,
 .vtt-page-head .vtt-section-head {
   margin-bottom: 0;
 }
+/* Where a card follows the header straight away, rather than after the column's own gap. */
+.vtt-page-head-spaced {
+  margin-bottom: 12px;
+}
 .vtt-page-head-actions {
   display: flex;
   gap: 6px;

@@ -62,7 +62,7 @@ export function HotkeysSection() {
   const ours = view.source === 'app';
   return (
     <Flex direction="column" className="vtt-settings-section">
-      <div className="vtt-page-head">
+      <div className="vtt-page-head vtt-page-head-spaced">
         <SectionHeading
           title="Hotkeys"
           hint={
