@@ -29,6 +29,20 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
   Players never see either tab, and the server refuses them if they ask.
 - The notes and attachments are part of a campaign's export. The server's operator sets how large one attachment may be.
 
+## The memory map
+
+The **Map** button in the Campaign window's header, or `/campaign map`, opens your campaign's memory as a map in its own
+window. It is yours alone, on the desktop app, and it changes nothing.
+
+- Each dot is a Glossary entry, coloured by kind and larger the more it has come up. A line is a link the sessions taught.
+  A dashed ring marks an entry only you can see. Suggested terms you have not approved are not shown.
+- **Click a dot** to fade everything but its neighbours, read the links, and see its card with **Open in Recall**.
+- **Find** a name or nickname and press **Enter** to focus it. The kind buttons hide and show each kind.
+- **Drag** to move around and use the **wheel** to zoom. Names disappear when you are zoomed far out.
+- The **slider** shows what the campaign knew at each session, and **Play** walks through them. Terms you typed that
+  have never been said are there from the start. A link appears once both of its ends have.
+- The Glossary list is the way to the same entries with a keyboard or screen reader.
+
 ## Lore Import: bring in what you already have
 
 On a server with the AI switched on, the **Campaign** window has a **Lore Import** button in its header, beside Recall. It opens Lore Import in a window of its own, so Notes stays just your notes.

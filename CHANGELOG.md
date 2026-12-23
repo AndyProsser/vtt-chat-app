@@ -12,6 +12,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **A memory map for the DM.** The **Map** button in the Campaign window, or `/campaign map`, draws the Glossary's
+  people, places and things and the links between them, with find, kind filters and a session-by-session timeline that
+  plays. Desktop only, and read-only. It works with the server you already run.
 - **Two new keys.** **Ctrl+Shift+H** opens Help. **Ctrl+Shift+Q** hangs up, sets you Offline and closes the windows.
 - **Your own hotkeys.** A new **Settings → Hotkeys** tab shows the keys for push to talk, mute, showing or hiding the
   window, ending an aside, Recall, Help and Hang Up, and lets you change or clear them.
@@ -31,6 +34,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - On Wayland the keys are changed in your desktop's settings, not in the app. On GNOME the Hotkeys tab has an
   **Open settings** button; other desktops have no button.
 - A key that another program already uses may be accepted and never arrive, with no warning.
+- The memory map cannot yet zoom by region, city and district, and entries cannot be merged, flagged or moved on it.
 - Wayland keys have been tried on GNOME only, not KDE. Push to talk has not yet been tried on Windows or macOS.
 
 ## [0.9.4] - 2026-12-22
