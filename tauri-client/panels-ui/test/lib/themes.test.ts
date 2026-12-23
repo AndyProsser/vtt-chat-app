@@ -25,6 +25,8 @@ describe('themes', () => {
           expect(contrastRatio(p.ink, surface)).toBeGreaterThanOrEqual(4.5);
         }
         expect(contrastRatio(p.gold, p.bar)).toBeGreaterThanOrEqual(3);
+        // The private-talk lock: the background colour drawn on a whisper-edge dot.
+        expect(contrastRatio(p.bg, p.whisperEdge)).toBeGreaterThanOrEqual(3);
       });
     }
   }

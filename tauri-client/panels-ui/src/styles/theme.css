@@ -2,3 +2,10 @@
 .vtt-mute-icon-disconnected {
   opacity: 0.4;
 }
+
+/* Colours every theme shares. --vtt-muted follows each theme's ink and background, light or dark. */
+:root {
+  --vtt-muted: color-mix(in srgb, var(--vtt-ink) 75%, var(--vtt-bg));
+  --vtt-warn: #d9a441;
+  --vtt-danger: #e5484d;
+}

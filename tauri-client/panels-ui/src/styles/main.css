@@ -1105,7 +1105,7 @@ body,
   border-radius: 50%;
   background: var(--vtt-chat);
   border: 1px solid var(--vtt-edge);
-  color: var(--vtt-muted, inherit);
+  color: var(--vtt-muted);
 }
 .vtt-table[data-role='dm'] .vtt-table-role {
   color: var(--vtt-gold);
@@ -1140,7 +1140,7 @@ body,
   align-items: center;
   gap: 3px;
   font-size: 12px;
-  color: var(--vtt-muted, inherit);
+  color: var(--vtt-muted);
 }
 .vtt-table-dm {
   display: inline-flex;
@@ -1148,7 +1148,7 @@ body,
   gap: 5px;
   min-width: 0;
   font-size: 12px;
-  color: var(--vtt-muted, inherit);
+  color: var(--vtt-muted);
 }
 .vtt-table-dm span:last-child {
   overflow: hidden;
@@ -1164,7 +1164,7 @@ body,
   padding: 5px 10px 6px 54px;
   border-top: 1px dashed var(--vtt-edge);
   font-size: 11px;
-  color: var(--vtt-muted, inherit);
+  color: var(--vtt-muted);
 }
 .vtt-table[data-current='true'] .vtt-table-session {
   border-top-color: var(--vtt-gold);
@@ -1957,10 +1957,10 @@ body,
   background: var(--vtt-bubble);
 }
 .vtt-hit:hover {
-  border-color: var(--vtt-accent);
+  border-color: var(--vtt-gold);
 }
 .vtt-hit mark {
-  background: color-mix(in srgb, var(--vtt-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--vtt-gold) 35%, transparent);
   color: inherit;
   border-radius: 2px;
 }
@@ -1973,7 +1973,7 @@ body,
 }
 .vtt-transcript .vtt-transcript-at {
   border-radius: 4px;
-  background: color-mix(in srgb, var(--vtt-accent) 22%, transparent);
+  background: color-mix(in srgb, var(--vtt-gold) 22%, transparent);
 }
 .vtt-transcript p {
   margin: 0;
@@ -2613,13 +2613,13 @@ body,
   text-align: center;
 }
 
-/* A private talk between the DM and one player: a strip for the whole table, a violet ring and a lock on the two. */
+/* A private talk between the DM and one player: a strip for the whole table, a ring in the whisper colour and a lock on the two. */
 .vtt-aside {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  background: color-mix(in srgb, var(--vtt-accent, #7c5cff) 22%, var(--vtt-bar));
+  background: color-mix(in srgb, var(--vtt-whisper-edge) 22%, var(--vtt-bar));
   border-bottom: 1px solid var(--vtt-edge);
   font-size: 12px;
 }
@@ -2642,8 +2642,8 @@ body,
   flex-basis: 12rem;
 }
 .vtt-av-aside {
-  border-color: var(--vtt-accent, #7c5cff);
-  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--vtt-accent, #7c5cff) 70%, transparent);
+  border-color: var(--vtt-whisper-edge);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--vtt-whisper-edge) 70%, transparent);
 }
 .vtt-av-lock {
   position: absolute;
@@ -2652,8 +2652,8 @@ body,
   display: inline-flex;
   padding: 2px;
   border-radius: 50%;
-  background: var(--vtt-accent, #7c5cff);
-  color: #fff;
+  background: var(--vtt-whisper-edge);
+  color: var(--vtt-bg);
 }
 /* A line in the chat about the table itself ("Mira joined Cellar"). */
 .vtt-notice {
@@ -2768,7 +2768,7 @@ body,
   cursor: pointer;
 }
 .vtt-menu-back:hover {
-  background: color-mix(in srgb, var(--vtt-accent, #7c5cff) 22%, transparent);
+  background: color-mix(in srgb, var(--vtt-gold) 22%, transparent);
 }
 
 /* The first section of a Settings tab starts at the page padding, with no extra gap above its title. */
@@ -2945,7 +2945,7 @@ body,
   background: none;
   border: none;
   padding: 0;
-  color: var(--vtt-accent);
+  color: var(--vtt-gold);
   text-decoration: underline;
   font: inherit;
   cursor: pointer;
@@ -4129,10 +4129,10 @@ html.vtt-popout #root {
 
 /* Muted at the DM's request, and the DM's "did it land" line: the same strip as the private talk, quieter. */
 .vtt-muted-by {
-  background: color-mix(in srgb, var(--vtt-warn, #d9a441) 22%, var(--vtt-bar));
+  background: color-mix(in srgb, var(--vtt-warn) 22%, var(--vtt-bar));
 }
 .vtt-ask[data-result='unconfirmed'] {
-  background: color-mix(in srgb, var(--vtt-warn, #d9a441) 22%, var(--vtt-bar));
+  background: color-mix(in srgb, var(--vtt-warn) 22%, var(--vtt-bar));
 }
 
 /* "Update needed": it fills the window, covers the app and has no way out but updating or quitting. */
@@ -4177,14 +4177,14 @@ html.vtt-popout #root {
   border-radius: 8px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  background: color-mix(in srgb, var(--vtt-accent, #7c5cff) 28%, transparent);
+  background: color-mix(in srgb, var(--vtt-gold) 28%, transparent);
   color: inherit;
 }
 .vtt-table-live {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--vtt-danger, #e5484d);
+  background: var(--vtt-danger);
   flex: none;
 }
 
@@ -4204,7 +4204,7 @@ html.vtt-popout #root {
   opacity: 0.75;
 }
 .vtt-card-audience-private {
-  color: var(--vtt-warn, #d9a441);
+  color: var(--vtt-warn);
   opacity: 1;
 }
 
@@ -4225,7 +4225,7 @@ html.vtt-popout #root {
 .vtt-sheet-link:hover,
 .vtt-sheet-link:focus-visible {
   opacity: 1;
-  background: color-mix(in srgb, var(--vtt-accent, #7c5cff) 22%, transparent);
+  background: color-mix(in srgb, var(--vtt-gold) 22%, transparent);
 }
 .vtt-sheet-link-card {
   top: 4px;
@@ -4277,7 +4277,7 @@ html.vtt-popout #root {
 .vtt-palette-forget:hover,
 .vtt-palette-forget:focus-visible {
   opacity: 1;
-  background: color-mix(in srgb, var(--vtt-danger, #e5484d) 28%, transparent);
+  background: color-mix(in srgb, var(--vtt-danger) 28%, transparent);
 }
 
 /* Settings → Audio: the voice test's rows, shown by the icon before Voice tone. The wrapper adds no box of its own, so the
@@ -4309,8 +4309,8 @@ html.vtt-popout #root {
   gap: 2px;
   padding: 8px 10px;
   border-radius: var(--radius-3);
-  background: color-mix(in srgb, var(--vtt-accent) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--vtt-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--vtt-gold) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vtt-gold) 35%, transparent);
 }
 .vtt-recall-card-head {
   display: flex;
@@ -4350,7 +4350,7 @@ html.vtt-popout #root {
   padding: 0;
   font: inherit;
   font-size: 12px;
-  color: var(--vtt-accent);
+  color: var(--vtt-gold);
   background: none;
   border: none;
   cursor: pointer;
@@ -4361,7 +4361,7 @@ html.vtt-popout #root {
 .vtt-recall-context {
   margin: 6px 0 4px 6px;
   padding: 2px 4px 2px 12px;
-  border-left: 2px solid var(--vtt-accent);
+  border-left: 2px solid var(--vtt-gold);
 }
 
 /* The welcome handout: a small label beside its title, and the handout card inside a whisper. */
@@ -4390,7 +4390,7 @@ html.vtt-popout #root {
 .vtt-prepared {
   margin-top: 14px;
   padding-top: 8px;
-  border-top: 1px dashed var(--vtt-line, var(--gray-6));
+  border-top: 1px dashed var(--gray-6);
 }
 .vtt-prepared h3 {
   margin: 0 0 6px;

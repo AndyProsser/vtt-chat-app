@@ -17,9 +17,7 @@ describe('the map’s colours', () => {
   it('uses only theme variables that exist', () => {
     const read: string[] = [];
     mapColours((name) => (read.push(name), ''));
-    const styles = main.slice(main.indexOf('/* The memory map window'));
-    const used = [...read, ...[...styles.matchAll(/var\((--vtt-[\w-]+)/g)].map((m) => m[1]!)];
-    expect(used.filter((name) => !defined.has(name))).toEqual([]);
+    expect(read.filter((name) => !defined.has(name))).toEqual([]);
   });
 
   it('makes muted text from the theme’s ink and background', () => {

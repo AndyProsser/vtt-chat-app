@@ -30,7 +30,11 @@ function NotesTab() {
   const notes = useCampaignQuery<GmNotesData>('gm/notes', ['lore.state']);
   return (
     <div className="vtt-settings-page vtt-notes-page">
-      {notes.error && <span className="vtt-composer-error">{notes.error}</span>}
+      {notes.error && (
+        <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
+          {notes.error}
+        </div>
+      )}
       {!notes.data && !notes.error && <span className="vtt-muted">Loading…</span>}
       {notes.data && <NotesPage data={notes.data} reload={notes.reload} />}
     </div>
@@ -41,7 +45,11 @@ function GlossaryPane() {
   const glossary = useCampaignQuery<{ terms: GlossaryTerm[] }>('gm/glossary', []);
   return (
     <div className="vtt-settings-page">
-      {glossary.error && <span className="vtt-composer-error">{glossary.error}</span>}
+      {glossary.error && (
+        <div className="vtt-composer-error" role="alert" style={{ position: 'static' }}>
+          {glossary.error}
+        </div>
+      )}
       {!glossary.data && !glossary.error && <span className="vtt-muted">Loading…</span>}
       {glossary.data && <GlossaryTab terms={glossary.data.terms} reload={glossary.reload} />}
     </div>

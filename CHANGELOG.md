@@ -28,6 +28,9 @@ the GitHub release notes and refuses to build a release without one. How to writ
   said to use it. The key is now Ctrl+Alt+V.
 - **Enter connects** in the "Connect to Voice Channel?" box.
 - **Ctrl+Shift+P works.** It had done nothing for some time; it now shows or hides the main window.
+- **Colours follow the theme everywhere.** Search matches, links, Recall results, muted labels and the private-talk
+  marks asked for colours no theme had; they now use each theme's own, in light and dark.
+- **The Campaign window shows why Notes or the Glossary failed to load.** The message was drawn out of sight.
 
 ### Known limits
 
