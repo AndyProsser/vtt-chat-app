@@ -150,8 +150,8 @@ the window (**Ctrl+Shift+P**), ending an aside (**Ctrl+Shift+E**) and Recall (**
 Windows and macOS you can change or clear each one there: press **Change**, then the new combination.
 
 On Linux with Wayland your desktop holds the keys. The first time the app starts, the desktop asks you to allow them;
-after that the tab shows what they are, and you change them in the desktop's own settings. On GNOME, **Open
-settings** on the tab takes you there: click **Global Shortcuts** on the page it opens. If another program already
+after that the tab shows what they are, and you change them in the desktop's own settings. On GNOME, the **Open
+settings** icon at the top right of the tab takes you there: click **Global Shortcuts** on the page it opens. If another program already
 uses one of the keys, nothing tells you: pick a different one there.
 
 ## A Stream Deck, or your own shortcuts

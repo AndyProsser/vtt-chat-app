@@ -1,17 +1,38 @@
-import { Button, Callout, Flex, Kbd, Text } from '@radix-ui/themes';
+import { Button, Callout, Flex, Kbd, Spinner, Text } from '@radix-ui/themes';
+import { ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useKeys } from '../../hooks/useKeys.js';
 import { chordFromEvent } from '../../lib/keyCapture.js';
 import { keysOpenSettings, keysReset, keysSet } from '../../lib/keysBridge.js';
+import { ToolButton } from '../ToolButton.js';
 import { SectionHeading } from './SectionHeading.js';
 import { SettingRow } from './SettingRow.js';
+
+/** The desktop gives no sign when its page is up, so the button stays busy for about as long as that takes. */
+const OPENING_MS = 5000;
 
 /** The hotkeys: changed here, or only shown where the desktop holds them (Wayland). */
 export function HotkeysSection() {
   const view = useKeys();
   const [capturing, setCapturing] = useState<string>();
   const [error, setError] = useState<string>();
+  const [opening, setOpening] = useState(false);
+
+  useEffect(() => {
+    if (!opening) return;
+    const done = window.setTimeout(() => setOpening(false), OPENING_MS);
+    return () => window.clearTimeout(done);
+  }, [opening]);
+
+  const openSettings = () => {
+    setError(undefined);
+    setOpening(true);
+    keysOpenSettings().catch((reason: unknown) => {
+      setOpening(false);
+      setError(String(reason));
+    });
+  };
 
   const apply = (change: Promise<unknown>) => {
     setError(undefined);
@@ -41,14 +62,23 @@ export function HotkeysSection() {
   const ours = view.source === 'app';
   return (
     <Flex direction="column" className="vtt-settings-section">
-      <SectionHeading
-        title="Hotkeys"
-        hint={
-          ours
-            ? 'These work from any window. Hold push to talk to speak while muted.'
-            : 'Your desktop holds these keys: change them in the desktop’s settings. If another program already uses one, you won’t be told.'
-        }
-      />
+      <div className="vtt-page-head">
+        <SectionHeading
+          title="Hotkeys"
+          hint={
+            ours
+              ? 'These work from any window. Hold push to talk to speak while muted.'
+              : 'Your desktop holds these keys: change them in the desktop’s settings. If another program already uses one, you won’t be told.'
+          }
+        />
+        {view.canOpenSettings && (
+          <div className="vtt-page-head-actions">
+            <ToolButton label="Open settings" disabled={opening} onClick={openSettings}>
+              {opening ? <Spinner size="1" /> : <ExternalLink size={14} />}
+            </ToolButton>
+          </div>
+        )}
+      </div>
       {view.unavailable && (
         <Callout.Root color="amber" size="1" role="alert">
           <Callout.Text>{view.unavailable}</Callout.Text>
@@ -98,13 +128,6 @@ export function HotkeysSection() {
           </SettingRow>
         ))}
       </div>
-      {view.canOpenSettings && (
-        <Flex justify="end">
-          <Button size="1" variant="soft" onClick={() => apply(keysOpenSettings())}>
-            Open settings
-          </Button>
-        </Flex>
-      )}
       {ours && (
         <Flex justify="end">
           <Button size="1" variant="soft" color="gray" onClick={() => apply(keysReset())}>

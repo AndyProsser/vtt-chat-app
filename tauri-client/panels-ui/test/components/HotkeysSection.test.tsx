@@ -116,6 +116,22 @@ describe('HotkeysSection', () => {
     expect(bridge.keysOpenSettings).toHaveBeenCalled();
   });
 
+  it('spins for a few seconds after opening, since the page is slow to appear', async () => {
+    bridge.keysGet.mockResolvedValue(view({ source: 'desktop', canOpenSettings: true }));
+    await draw();
+    vi.useFakeTimers();
+    try {
+      await click('Open settings');
+      expect(button('Open settings')!.disabled).toBe(true);
+      expect(host.querySelector('.rt-Spinner')).not.toBeNull();
+      await act(async () => void vi.advanceTimersByTime(5000));
+      expect(button('Open settings')!.disabled).toBe(false);
+      expect(host.querySelector('.rt-Spinner')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('says why there are no global keys', async () => {
     bridge.keysGet.mockResolvedValue(
       view({ source: 'desktop', unavailable: 'Global keys are off: the dialog was closed.' }),
