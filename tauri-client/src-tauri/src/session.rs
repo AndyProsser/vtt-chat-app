@@ -241,6 +241,20 @@ impl Platform for TauriPlatform {
     }
 }
 
+/// Whether Hang Up is refused: the DM with a recording open, who stops it first.
+pub fn recording_holds_call(app: &AppHandle) -> bool {
+    let (connected, indicator) = {
+        let model = app.state::<Mutex<TrayModel>>();
+        let m = model.lock().unwrap_or_else(|e| e.into_inner());
+        (m.connected, m.indicator.unwrap_or(Indicator::None))
+    };
+    let dm = connected && crate::soundboard::is_dm(app);
+    // The tray's own rule, so the key and the menu item never disagree.
+    tray::voice_entries(indicator, true, dm)
+        .iter()
+        .any(|entry| !entry.enabled)
+}
+
 /// Recomputes the tray icon and tooltip from the one state the audio path also uses.
 pub fn refresh_tray(app: &AppHandle) {
     let model = app.state::<Mutex<TrayModel>>();

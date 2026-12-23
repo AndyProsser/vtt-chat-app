@@ -14,7 +14,9 @@ fn the_defaults_are_the_documented_ones() {
             "Ctrl+Shift+M",
             "Ctrl+Shift+P",
             "Ctrl+Shift+E",
-            "Ctrl+Shift+R"
+            "Ctrl+Shift+R",
+            "Ctrl+Shift+H",
+            "Ctrl+Shift+Q"
         ]
     );
 }

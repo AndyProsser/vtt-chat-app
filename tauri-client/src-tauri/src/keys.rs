@@ -17,16 +17,20 @@ pub enum KeyAction {
     TogglePanel,
     EndAside,
     OpenRecall,
+    OpenHelp,
+    HangUp,
 }
 
 impl KeyAction {
     /// In the order the Settings tab lists them, and in which a clash in the file is settled.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::PushToTalk,
         Self::ToggleMute,
         Self::TogglePanel,
         Self::EndAside,
         Self::OpenRecall,
+        Self::OpenHelp,
+        Self::HangUp,
     ];
 
     /// The name in the file, in the panels and as the portal's shortcut id.
@@ -37,6 +41,8 @@ impl KeyAction {
             Self::TogglePanel => "toggle-panel",
             Self::EndAside => "end-aside",
             Self::OpenRecall => "open-recall",
+            Self::OpenHelp => "open-help",
+            Self::HangUp => "hang-up",
         }
     }
 
@@ -51,6 +57,8 @@ impl KeyAction {
             Self::TogglePanel => "Show or hide the window",
             Self::EndAside => "End an aside",
             Self::OpenRecall => "Open Recall",
+            Self::OpenHelp => "Open Help",
+            Self::HangUp => "Hang Up and close the window",
         }
     }
 
@@ -61,6 +69,8 @@ impl KeyAction {
             Self::TogglePanel => (false, true, "P"),
             Self::EndAside => (false, true, "E"),
             Self::OpenRecall => (false, true, "R"),
+            Self::OpenHelp => (false, true, "H"),
+            Self::HangUp => (false, true, "Q"),
         };
         Chord {
             ctrl: true,
@@ -217,7 +227,7 @@ pub fn pretty_trigger(trigger: &str) -> String {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Bindings([Option<Chord>; 5]);
+pub struct Bindings([Option<Chord>; KeyAction::ALL.len()]);
 
 impl Bindings {
     pub fn defaults() -> Self {

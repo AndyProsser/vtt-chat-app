@@ -412,6 +412,14 @@ pub fn close_all(app: &AppHandle) {
     }
 }
 
+/// Closes the panels and the main window.
+pub fn close_every(app: &AppHandle) {
+    close_all(app);
+    if let Some(window) = app.get_webview_window(MAIN_LABEL) {
+        let _ = window.close();
+    }
+}
+
 /// Closes every open panel window (see `close_all`).
 #[tauri::command]
 pub async fn panel_close_all(app: AppHandle) -> Result<(), String> {

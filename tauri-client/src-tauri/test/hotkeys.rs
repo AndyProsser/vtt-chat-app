@@ -77,3 +77,14 @@ fn only_push_to_talk_acts_on_release() {
         Some(HotkeyAction::ToggleMute)
     );
 }
+
+/// Hang Up closes the microphone and Help is a local page: neither waits for the server.
+#[test]
+fn hang_up_and_help_work_while_the_server_is_down() {
+    use HotkeyAction::{HangUp, OpenHelp};
+    assert!(!blocked_while_down(HangUp, false));
+    assert!(!blocked_while_down(OpenHelp, false));
+    assert_eq!(action_for(KeyAction::HangUp, true), Some(HangUp));
+    assert_eq!(action_for(KeyAction::OpenHelp, true), Some(OpenHelp));
+    assert_eq!(action_for(KeyAction::HangUp, false), None);
+}

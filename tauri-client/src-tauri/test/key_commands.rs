@@ -12,7 +12,7 @@ fn the_view_lists_every_action_with_its_key() {
         .collect();
     assert_eq!(got[0], ("push-to-talk", "Ctrl+Alt+V".to_string()));
     assert_eq!(got[4], ("open-recall", "Ctrl+Shift+R".to_string()));
-    assert_eq!(got.len(), 5);
+    assert_eq!(got.len(), 7);
 }
 
 #[test]

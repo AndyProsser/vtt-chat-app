@@ -22,6 +22,8 @@ pub enum HotkeyAction {
     EndAside,
     /// Opens Recall (0.8.0), when this is the DM of a table that offers it.
     OpenRecall,
+    OpenHelp,
+    HangUp,
 }
 
 impl HotkeyAction {
@@ -118,8 +120,27 @@ pub fn blocked_while_down(action: HotkeyAction, user_muted: bool) -> bool {
     match action {
         HotkeyAction::PushToTalkPressed | HotkeyAction::EndAside | HotkeyAction::OpenRecall => true,
         HotkeyAction::ToggleMute => user_muted,
-        HotkeyAction::PushToTalkReleased | HotkeyAction::TogglePanel => false,
+        HotkeyAction::PushToTalkReleased
+        | HotkeyAction::TogglePanel
+        | HotkeyAction::OpenHelp
+        | HotkeyAction::HangUp => false,
     }
+}
+
+/// Leaves voice, goes Offline and closes every window; the app stays in the tray. A DM with a recording open is
+/// shown the window instead: as with the tray's Hang Up, they stop the recording first.
+fn hang_up(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if crate::session::recording_holds_call(&app) {
+            if let Err(err) = crate::windows::open_main(&app) {
+                eprintln!("[src-tauri] could not open the main window: {err}");
+            }
+            return;
+        }
+        crate::status_commands::apply_from_menu(&app, crate::status::Status::Offline);
+        crate::windows::close_every(&app);
+    });
 }
 
 /// Applies an action. A no-op for microphone actions when not connected — hotkeys are live
@@ -133,6 +154,22 @@ pub fn dispatch(app: &AppHandle, action: HotkeyAction) {
                 eprintln!("[src-tauri] could not show or hide the window: {err}");
             }
         });
+        return;
+    }
+
+    if action == HotkeyAction::OpenHelp {
+        // Off the event loop, as above.
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(err) = crate::windows::open(&app, "help") {
+                eprintln!("[src-tauri] could not open Help: {err}");
+            }
+        });
+        return;
+    }
+
+    if action == HotkeyAction::HangUp {
+        hang_up(app);
         return;
     }
 
@@ -219,6 +256,8 @@ pub fn action_for(action: KeyAction, pressed: bool) -> Option<HotkeyAction> {
         KeyAction::TogglePanel => HotkeyAction::TogglePanel,
         KeyAction::EndAside => HotkeyAction::EndAside,
         KeyAction::OpenRecall => HotkeyAction::OpenRecall,
+        KeyAction::OpenHelp => HotkeyAction::OpenHelp,
+        KeyAction::HangUp => HotkeyAction::HangUp,
     };
     pressed.then_some(on_press)
 }
