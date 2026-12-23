@@ -26,7 +26,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Known limits
 
-- On Wayland the keys are changed in your desktop's settings, not in the app.
+- On Wayland the keys are changed in your desktop's settings, not in the app. On GNOME the Hotkeys tab has an
+  **Open settings** button; other desktops have no button.
 - A key that another program already uses may be accepted and never arrive, with no warning.
 - Wayland keys have been tried on GNOME only, not KDE. Push to talk has not yet been tried on Windows or macOS.
 

@@ -159,6 +159,7 @@ pub fn run() {
             key_commands::keys_get,
             key_commands::keys_set,
             key_commands::keys_reset,
+            key_commands::keys_open_settings,
             commands::set_microphone_muted,
             commands::panel_hydrate,
             commands::sync_command,

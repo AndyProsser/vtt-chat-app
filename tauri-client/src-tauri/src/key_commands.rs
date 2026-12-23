@@ -24,6 +24,8 @@ pub struct KeysState {
     pub problems: HashMap<KeyAction, String>,
     /// Why there are no global keys at all.
     pub unavailable: Option<String>,
+    /// Whether the desktop's page for the keys can be opened from here.
+    pub openable: bool,
 }
 
 impl Default for KeysState {
@@ -33,6 +35,7 @@ impl Default for KeysState {
             desktop: None,
             problems: HashMap::new(),
             unavailable: None,
+            openable: false,
         }
     }
 }
@@ -43,6 +46,8 @@ pub struct KeysView {
     /// `app`: changed here. `desktop`: changed in the desktop's settings.
     pub source: &'static str,
     pub unavailable: Option<String>,
+    /// The desktop holds the keys and has given them to us, on a desktop whose page we can open.
+    pub can_open_settings: bool,
     pub actions: Vec<ActionView>,
 }
 
@@ -75,6 +80,9 @@ pub fn view(state: &KeysState) -> KeysView {
             "app"
         },
         unavailable: state.unavailable.clone(),
+        can_open_settings: state.openable
+            && state.unavailable.is_none()
+            && state.desktop.as_ref().is_some_and(|keys| !keys.is_empty()),
         actions,
     }
 }
@@ -114,6 +122,16 @@ pub fn keys_set(app: AppHandle, action: String, key: Option<String>) -> Result<K
 pub fn keys_reset(app: AppHandle) -> Result<KeysView, String> {
     editable(&app)?;
     change(&app, Bindings::defaults(), None)
+}
+
+#[tauri::command]
+pub fn keys_open_settings(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if state(&app).openable {
+        return crate::portal_keys::open_settings(&app);
+    }
+    let _ = app;
+    Err("This desktop's settings can't be opened from here.".to_string())
 }
 
 /// The current bindings, when this app is the one that changes them.

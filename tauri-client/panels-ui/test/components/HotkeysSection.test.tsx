@@ -10,6 +10,7 @@ const bridge = vi.hoisted(() => ({
   keysGet: vi.fn(),
   keysSet: vi.fn(),
   keysReset: vi.fn(),
+  keysOpenSettings: vi.fn(async () => undefined),
   onKeysChanged: vi.fn(async () => () => undefined),
 }));
 vi.mock('../../src/lib/keysBridge.js', () => bridge);
@@ -19,6 +20,7 @@ import { HotkeysSection } from '../../src/components/settings/HotkeysSection.js'
 const view = (over: Partial<KeysView> = {}): KeysView => ({
   source: 'app',
   unavailable: null,
+  canOpenSettings: false,
   actions: [
     { id: 'push-to-talk', label: 'Push to talk (hold)', key: 'Ctrl+Alt+V', problem: null },
     { id: 'toggle-mute', label: 'Mute or unmute', key: 'Ctrl+Shift+M', problem: null },
@@ -105,6 +107,13 @@ describe('HotkeysSection', () => {
     expect(host.textContent).toContain('desktop’s settings');
     expect(host.textContent).toContain('another program');
     expect(host.textContent).toContain('Ctrl+Alt+V');
+  });
+
+  it('opens the desktop’s page for the keys where it can', async () => {
+    bridge.keysGet.mockResolvedValue(view({ source: 'desktop', canOpenSettings: true }));
+    await draw();
+    await click('Open settings');
+    expect(bridge.keysOpenSettings).toHaveBeenCalled();
   });
 
   it('says why there are no global keys', async () => {

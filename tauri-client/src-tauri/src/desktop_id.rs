@@ -28,9 +28,17 @@ pub fn entry(exec: &str) -> String {
 
 /// Writes the file under `data_dir` (`~/.local/share`), leaving an unchanged one alone.
 pub fn write(data_dir: &Path, exec: &str) -> io::Result<()> {
+    put(data_dir, entry(exec))
+}
+
+/// The same entry, listed like any app: GNOME Settings only offers to change the keys of an app it lists.
+pub fn write_shown(data_dir: &Path, exec: &str) -> io::Result<()> {
+    put(data_dir, entry(exec).replace("NoDisplay=true\n", ""))
+}
+
+fn put(data_dir: &Path, text: String) -> io::Result<()> {
     let dir = data_dir.join("applications");
     let path = dir.join(format!("{APP_ID}.desktop"));
-    let text = entry(exec);
     if std::fs::read_to_string(&path).is_ok_and(|old| old == text) {
         return Ok(());
     }

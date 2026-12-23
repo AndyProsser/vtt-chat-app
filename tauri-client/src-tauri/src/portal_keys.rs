@@ -5,6 +5,8 @@
 
 use std::collections::HashSet;
 use std::path::PathBuf;
+use std::process::Command;
+use std::time::Duration;
 
 use ashpd::desktop::global_shortcuts::{
     Activated, Deactivated, GlobalShortcuts, NewShortcut, Shortcut, ShortcutsChanged,
@@ -73,10 +75,60 @@ fn heard(message: &Message) -> Option<Heard> {
     }
 }
 
+/// Whether the desktop (`XDG_CURRENT_DESKTOP`) is one whose page for the keys we can open.
+pub fn is_gnome(current_desktop: &str) -> bool {
+    current_desktop.split(':').any(|name| name == "GNOME")
+}
+
+/// How long GNOME gets to notice the entry is listed, and then to draw the page, before it is hidden again.
+const NOTICE: Duration = Duration::from_secs(2);
+const DRAW: Duration = Duration::from_secs(5);
+
+/// Opens GNOME's page for this app, where the keys are changed. The entry is listed only for as long as that takes,
+/// so there is no second "VTT Chat" among the apps; the page stays usable after it is hidden.
+pub fn open_settings(app: &AppHandle) -> Result<(), String> {
+    let (Some(data), Some(exec)) = (data_dir(app), program()) else {
+        return Err("Could not find the app's desktop entry.".to_string());
+    };
+    desktop_id::write_shown(&data, &exec).map_err(|e| e.to_string())?;
+    std::thread::spawn(move || {
+        std::thread::sleep(NOTICE);
+        let mut settings = Command::new("gnome-control-center");
+        settings.args(["applications", &format!("{}.desktop", desktop_id::APP_ID)]);
+        // An AppImage points these at its own libraries, which would break a system program.
+        if std::env::var_os("APPIMAGE").is_some() {
+            for name in APPIMAGE_ONLY {
+                settings.env_remove(name);
+            }
+        }
+        let child = settings.spawn();
+        std::thread::sleep(DRAW);
+        if let Err(err) = desktop_id::write(&data, &exec) {
+            eprintln!("[src-tauri] could not hide the desktop entry again: {err}");
+        }
+        match child {
+            // Reaped here: when Settings was not already open, this is Settings itself.
+            Ok(mut child) => drop(child.wait()),
+            Err(err) => eprintln!("[src-tauri] could not open the desktop's settings: {err}"),
+        }
+    });
+    Ok(())
+}
+
+const APPIMAGE_ONLY: [&str; 6] = [
+    "LD_LIBRARY_PATH",
+    "GIO_MODULE_DIR",
+    "GTK_PATH",
+    "GTK_DATA_PREFIX",
+    "GSETTINGS_SCHEMA_DIR",
+    "GDK_PIXBUF_MODULE_FILE",
+];
+
 /// Asks the desktop for the keys and listens until the session ends.
 pub fn start(app: AppHandle) {
     // From the start: on Wayland the tab never offers to change keys, even before the desktop has answered.
     state(&app).desktop = Some(DesktopKeys::new());
+    state(&app).openable = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| is_gnome(&d));
     tauri::async_runtime::spawn(async move {
         let error = match listen(&app).await {
             Ok(()) => "the desktop ended the session".to_string(),
@@ -102,14 +154,18 @@ fn data_dir(app: &AppHandle) -> Option<PathBuf> {
         .or_else(|| app.path().home_dir().ok().map(|h| h.join(".local/share")))
 }
 
-/// Writes the desktop file the portal needs before it will talk to us.
-fn name_ourselves(app: &AppHandle) {
-    let exec = std::env::var("APPIMAGE").ok().or_else(|| {
+/// The program a desktop entry should start: the AppImage itself, not the copy it unpacked to.
+fn program() -> Option<String> {
+    std::env::var("APPIMAGE").ok().or_else(|| {
         std::env::current_exe()
             .ok()
             .map(|p| p.to_string_lossy().into_owned())
-    });
-    let (Some(dir), Some(exec)) = (data_dir(app), exec) else {
+    })
+}
+
+/// Writes the desktop file the portal needs before it will talk to us.
+fn name_ourselves(app: &AppHandle) {
+    let (Some(dir), Some(exec)) = (data_dir(app), program()) else {
         return;
     };
     if let Err(err) = desktop_id::write(&dir, &exec) {

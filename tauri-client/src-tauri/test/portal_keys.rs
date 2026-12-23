@@ -50,3 +50,12 @@ fn a_held_key_is_pressed_once() {
     assert!(down.passes("toggle-mute", false), "a release always passes");
     assert!(down.passes("toggle-mute", true), "the next press counts");
 }
+
+/// Only GNOME's page is known to work.
+#[test]
+fn only_gnome_has_a_page_to_open() {
+    assert!(is_gnome("GNOME"));
+    assert!(is_gnome("ubuntu:GNOME"));
+    assert!(!is_gnome("KDE"));
+    assert!(!is_gnome(""));
+}

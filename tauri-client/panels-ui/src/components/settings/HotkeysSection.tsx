@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { useKeys } from '../../hooks/useKeys.js';
 import { chordFromEvent } from '../../lib/keyCapture.js';
-import { keysReset, keysSet } from '../../lib/keysBridge.js';
+import { keysOpenSettings, keysReset, keysSet } from '../../lib/keysBridge.js';
 import { SectionHeading } from './SectionHeading.js';
 import { SettingRow } from './SettingRow.js';
 
@@ -98,6 +98,13 @@ export function HotkeysSection() {
           </SettingRow>
         ))}
       </div>
+      {view.canOpenSettings && (
+        <Flex justify="end">
+          <Button size="1" variant="soft" onClick={() => apply(keysOpenSettings())}>
+            Open settings
+          </Button>
+        </Flex>
+      )}
       {ours && (
         <Flex justify="end">
           <Button size="1" variant="soft" color="gray" onClick={() => apply(keysReset())}>

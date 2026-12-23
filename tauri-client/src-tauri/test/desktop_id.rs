@@ -28,3 +28,19 @@ fn writing_twice_leaves_one_file() {
             .unwrap();
     assert_eq!(text, entry("/opt/vtt"));
 }
+
+/// GNOME Settings leaves hidden entries out, and with them the row that changes the keys. So the entry is shown
+/// while that page is opened, then hidden again.
+#[test]
+fn the_entry_can_be_shown_and_hidden_again() {
+    let data = tempfile::tempdir().unwrap();
+    let path = data.path().join("applications/app.vttchat.desktop.desktop");
+    write_shown(data.path(), "/opt/vtt").unwrap();
+    assert!(!std::fs::read_to_string(&path)
+        .unwrap()
+        .contains("NoDisplay"));
+    write(data.path(), "/opt/vtt").unwrap();
+    assert!(std::fs::read_to_string(&path)
+        .unwrap()
+        .contains("NoDisplay=true\n"));
+}

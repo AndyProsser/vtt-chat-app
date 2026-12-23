@@ -14,6 +14,7 @@ commands.allow = [
   "keys_get",
   "keys_set",
   "keys_reset",
+  "keys_open_settings",
   "set_microphone_muted",
   "panel_hydrate",
   "sync_command",
