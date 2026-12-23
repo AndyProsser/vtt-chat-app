@@ -14,7 +14,7 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 - **Two new keys.** **Ctrl+Shift+H** opens Help. **Ctrl+Shift+Q** hangs up, sets you Offline and closes the windows.
 - **Your own hotkeys.** A new **Settings → Hotkeys** tab shows the keys for push to talk, mute, showing or hiding the
-  window, ending an aside and Recall, and lets you change or clear them.
+  window, ending an aside, Recall, Help and Hang Up, and lets you change or clear them.
 - **Push to talk from any window.** Hold **Ctrl+Alt+V** while muted to talk; letting go mutes you again.
 - **Global keys on Linux with Wayland,** through the desktop's own shortcuts service. The desktop asks you once to
   allow them.
