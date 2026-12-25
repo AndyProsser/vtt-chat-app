@@ -11,10 +11,17 @@ const env = vi.hoisted(() => ({
   started: null as unknown,
   refusal: null as string | null,
   posts: 0,
+  down: false,
+  gets: 0,
 }));
 vi.mock('../../src/lib/tauriBridge.js', () => ({
   campaignApi: vi.fn(async (method: string) => {
-    if (method === 'GET') return { run: env.run };
+    if (method === 'GET') {
+      env.gets += 1;
+      // A broken server, but not for ever, so a tight retry loop fails the test instead of hanging it.
+      if (env.down && env.gets < 50) throw new Error('server unreachable');
+      return { run: env.run };
+    }
     env.posts += 1;
     if (env.refusal) throw new Error(env.refusal);
     env.run = env.started;
@@ -50,6 +57,8 @@ beforeEach(() => {
     started: run('queued'),
     refusal: null,
     posts: 0,
+    down: false,
+    gets: 0,
   });
   host = document.createElement('div');
   document.body.append(host);
@@ -112,6 +121,21 @@ describe('Find links', () => {
     await draw();
     await act(async () => button().click());
     expect(host.querySelector('[role="alert"]')?.textContent).toBe('a transmutation is running');
+  });
+
+  it('waits before asking a server that is down again, and picks the run up when it is back', async () => {
+    env.run = run('running', { total: 2 });
+    await draw();
+    env.down = true;
+    env.gets = 0;
+    await later();
+    await later();
+    expect(env.gets).toBe(2);
+    env.down = false;
+    env.run = run('done', { done: 2, total: 2, added: 1 });
+    await later();
+    expect(host.textContent).toContain('Added 1 link');
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('asks nothing more once the panel is closed', async () => {
