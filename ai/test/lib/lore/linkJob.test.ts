@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createLoreLinksHandler } from '../../../src/lib/lore/linkJob.js';
+import { MemoryJobQueue } from '../../../src/lib/jobs/queue.js';
+import { createLoreLinksHandler, queueLinks } from '../../../src/lib/lore/linkJob.js';
 import { MemoryLinkStore } from '../../../src/lib/lore/linkStore.js';
 import { pairKey } from '../../../src/lib/lore/links.js';
 import type { Job } from '../../../src/types/index.js';
@@ -75,5 +76,18 @@ describe('the link run', () => {
     await expect(t.handler.run(job)).rejects.toThrow('model down');
     expect(t.store.run?.status).toBe('failed');
     expect(t.store.askedKeys.size).toBe(0);
+  });
+});
+
+describe('after a build', () => {
+  it('queues the link run as its own job, so it survives a restart and frees the build', async () => {
+    const store = new MemoryLinkStore();
+    const queue = new MemoryJobQueue();
+    await queueLinks(store, queue, 'c1', 5);
+    await queueLinks(store, queue, 'c1', 6);
+    expect([...queue.jobs.values()].map((j) => [j.kind, j.campaignId, j.state])).toEqual([
+      ['lore-links', 'c1', 'queued'],
+    ]);
+    expect(store.run).toEqual({ status: 'queued', done: 0, total: 0, added: 0 });
   });
 });

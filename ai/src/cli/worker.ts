@@ -81,7 +81,7 @@ import { createQuietGate } from '../lib/records/quietGate.js';
 import { createLoreBuildHandler, LORE_BUILD_JOB } from '../lib/lore/buildJob.js';
 import { PostgresLoreBuildStore } from '../lib/lore/postgresStore.js';
 import type { Ask } from '../lib/lore/ask.js';
-import { createLoreLinksHandler, findLinks, LORE_LINKS_JOB } from '../lib/lore/linkJob.js';
+import { createLoreLinksHandler, LORE_LINKS_JOB, queueLinks } from '../lib/lore/linkJob.js';
 import { PostgresLinkStore } from '../lib/lore/linkStore.js';
 import { docxText } from '../lib/lore/docx.js';
 import { decodeNarration } from '../lib/lore/decode.js';
@@ -386,8 +386,7 @@ async function main(): Promise<void> {
     ask: loreAsk,
     gate: loreGate,
     log,
-    afterCommit: async (campaignId, ask) =>
-      void (await findLinks({ store: linkStore, gate: loreGate }, ask, campaignId)),
+    afterCommit: (campaignId) => queueLinks(linkStore, queue, campaignId, Date.now()),
   });
   const loreLinks = createLoreLinksHandler({
     store: linkStore,

@@ -581,6 +581,14 @@ if (isEntryPoint) {
               },
               Date.now(),
             )),
+          loreLinksPending: async (campaignId: string) =>
+            (
+              await pool.query(
+                `SELECT 1 FROM jobs WHERE kind = 'lore-links' AND campaign_id = $1
+                    AND state IN ('queued', 'running') LIMIT 1`,
+                [campaignId],
+              )
+            ).rowCount !== 0,
         }
       : {}),
     config,

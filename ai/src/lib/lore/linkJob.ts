@@ -4,6 +4,7 @@
  * a model that went away costs that piece and nothing else.
  */
 import { chunkLines } from '../chunk.js';
+import type { JobQueue } from '../jobs/queue.js';
 import type { JobHandler } from '../jobs/worker.js';
 import { askTwice, type Ask } from './ask.js';
 import type { LinkStore } from './linkStore.js';
@@ -24,6 +25,21 @@ export interface LoreLinksDeps extends FindLinksDeps {
   /** The model for one job, from the operator's settings at the time it runs. */
   ask: (job: Job) => Promise<Ask>;
   log?: (message: string) => void;
+}
+
+/**
+ * After a build: the link run as a job of its own, so it is retried and survives a restart, and the build's job ends
+ * with the build (a new build would otherwise be taken for the one still running).
+ */
+export async function queueLinks(
+  store: LinkStore,
+  queue: JobQueue,
+  campaignId: string,
+  now: number,
+): Promise<void> {
+  // The job first: a run row with no job behind it reads as failed.
+  await queue.enqueue({ kind: LORE_LINKS_JOB, campaignId, dedupeQueuedOnly: true }, now);
+  await store.setRun(campaignId, { status: 'queued', done: 0, total: 0, added: 0 });
 }
 
 /** Looks for links in every source of the campaign. Returns how many it added. */
@@ -51,7 +67,7 @@ export async function findLinks(
     await deps.gate?.();
     const answer = await askTwice(model, buildLinkPrompt(piece, named));
     const taken = await store.taken(campaignId);
-    for (const link of judgeLinks(answer, piece, named, taken)) {
+    for (const link of judgeLinks(answer, piece, named, taken, entries)) {
       if (taken.has(pairKey(link.fromId, link.toId))) continue;
       if (await store.addLink(campaignId, link)) added += 1;
     }

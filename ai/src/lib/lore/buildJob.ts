@@ -42,8 +42,8 @@ export interface LoreBuildDeps {
   gate?: () => Promise<void>;
   pieceChars?: number;
   log?: (message: string) => void;
-  /** Runs once a build is written (0.9.6: the link run). Its failure never fails the build. */
-  afterCommit?: (campaignId: string, ask: () => Promise<Ask>) => Promise<void>;
+  /** Runs once a build is written (0.9.6: queues the link run). Its failure never fails the build. */
+  afterCommit?: (campaignId: string) => Promise<void>;
 }
 
 /** The same suggestion from the same material has the same fingerprint, which is how skipped stays skipped. */
@@ -431,9 +431,11 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       await store.setBuild(buildId, { status: 'done' });
       if (!written) return;
       try {
-        await deps.afterCommit?.(campaignId, () => deps.ask(job));
+        await deps.afterCommit?.(campaignId);
       } catch (error) {
-        log(`${campaignId}: the build is done, but looking for links failed: ${String(error)}`);
+        log(
+          `${campaignId}: the build is done, but the link run could not be queued: ${String(error)}`,
+        );
       }
     },
     onGiveUp: async (job) => {

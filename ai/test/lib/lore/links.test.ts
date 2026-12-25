@@ -77,6 +77,19 @@ describe('judgeLinks', () => {
     expect(out[0]!.fact).toHaveLength(400);
   });
 
+  it('reads a longer name left off the list as that name, not the shorter one inside it', () => {
+    const long = entry('d', 'Elder Maerin Deadsnow');
+    const text = 'Joran Vex robbed Elder Maerin Deadsnow.';
+    const line = 'LINK | Elder Maerin | Joran Vex | x | Joran Vex robbed Elder Maerin';
+    expect(judgeLinks(line, text, [maerin, joran], new Set(), [maerin, joran, long])).toEqual([]);
+  });
+
+  it('matches curly quotes against straight ones', () => {
+    const text = 'Joran Vex is Elder Maerin’s “nephew”.';
+    const line = 'LINK | Elder Maerin | Joran Vex | x | Joran Vex is Elder Maerin\'s "nephew';
+    expect(judgeLinks(line, text, named, new Set())).toHaveLength(1);
+  });
+
   it('saves nothing from prose or NONE', () => {
     expect(judge('NONE')).toEqual([]);
     expect(judge('Elder Maerin and Joran Vex are connected.')).toEqual([]);

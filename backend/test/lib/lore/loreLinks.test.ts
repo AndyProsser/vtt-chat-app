@@ -10,6 +10,7 @@ function setup(role = 'dm') {
   const lore = new MemoryLoreStore();
   const queued: string[] = [];
   let broken = false;
+  let lost = false;
   const service = new LoreService({
     store: {
       getMembership: async () => ({ role }),
@@ -23,9 +24,11 @@ function setup(role = 'dm') {
       if (broken) throw new Error('no queue');
       queued.push(job);
     },
+    linkJobPending: async () => !lost,
     now: () => clock,
   });
   return {
+    lose: () => void (lost = true),
     lore,
     service,
     queued,
@@ -50,15 +53,21 @@ describe('Find links', () => {
     await expect(t.service.linkRun(user, 'c1')).rejects.toMatchObject({ code: 'forbidden' });
   });
 
-  it('refuses while a run or a build is going, and takes over a run that stopped moving', async () => {
+  it('refuses while a run or a build is going, however long it waits', async () => {
     const t = setup();
     await t.service.startLinks(user, 'c1');
+    t.later(5 * 3_600_000);
     await expect(t.service.startLinks(user, 'c1')).rejects.toMatchObject({ code: 'conflict' });
-    t.later(31 * 60_000);
-    await expect(t.service.startLinks(user, 'c1')).resolves.toMatchObject({ status: 'queued' });
     await t.lore.putBuild('c1', { id: 'b1', status: 'running', done: 0, total: 1 });
-    t.later(31 * 60_000);
     await expect(t.service.startLinks(user, 'c1')).rejects.toMatchObject({ code: 'conflict' });
+  });
+
+  it('reports a run whose job is gone as failed, and lets it start again', async () => {
+    const t = setup();
+    await t.service.startLinks(user, 'c1');
+    t.lose();
+    expect(await t.service.linkRun(user, 'c1')).toMatchObject({ status: 'failed' });
+    await expect(t.service.startLinks(user, 'c1')).resolves.toMatchObject({ status: 'queued' });
   });
 
   it('marks the run failed when it cannot be queued', async () => {

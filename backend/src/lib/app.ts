@@ -88,6 +88,8 @@ export interface AppDeps {
   lore?: LoreStore;
   /** Queues Lore Import's work for the worker: a build, or reading uploaded files. */
   loreEnqueue?: (campaignId: string, job: 'build' | 'read' | 'links') => Promise<void>;
+  /** Whether a campaign's link job is still waiting or running. */
+  loreLinksPending?: (campaignId: string) => Promise<boolean>;
   /** Hands the Lore Import service to whoever runs its daily sweep (index.ts). */
   onLoreService?: (service: LoreService) => void;
   /** D&D Beyond character sync (link, sync now, unlink). Routes answer 'disabled' without it. */
@@ -198,6 +200,7 @@ export function createApp({
   media,
   lore,
   loreEnqueue,
+  loreLinksPending,
   onLoreService,
   sounds,
   schedule,
@@ -489,6 +492,7 @@ export function createApp({
         notes: gm,
         ...(config.loreArchiveDays === undefined ? {} : { archiveDays: config.loreArchiveDays }),
         ...(liveIndex ? { recall: liveIndex } : {}),
+        ...(loreLinksPending ? { linkJobPending: loreLinksPending } : {}),
         ...(loreEnqueue
           ? {
               enqueue: async (id: string, job: 'build' | 'read' | 'links') => {

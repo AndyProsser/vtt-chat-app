@@ -897,6 +897,35 @@ describe('the storyteller and the Game Master’s notes (Stage 12 E and G)', () 
     expect(out.tale).not.toContain('the Tavern Bard');
   });
 
+  it('never gives the drunken tale a link taken from the notes (0.9.6)', async () => {
+    const entry = (id: string, name: string) => ({
+      id,
+      kind: 'npc' as const,
+      name,
+      aliases: [],
+      gist: 'Of the harbour.',
+      firstRecordingId: 'earlier',
+      firstSeen: 1,
+      lastSeen: 1,
+      timesSeen: 2,
+    });
+    // Always named to the tale by the gist below, so the link between them is offered too.
+    records.memory.set('camp-1', [entry('m-gary', 'Gary'), entry('m-mabel', 'Mabel Thrupp')]);
+    records.relations.set(
+      'camp-1',
+      new Map([
+        [
+          'm-gary|m-mabel',
+          { from: 'Gary', to: 'Mabel Thrupp', fact: 'is secretly her brother', fromNotes: true },
+        ],
+      ]),
+    );
+    const out = await run('drunken');
+    expect(out.tale).toContain('Mabel Thrupp');
+    expect(out.tale).not.toContain('secretly her brother');
+    expect(out.brief).toContain('secretly her brother');
+  });
+
   it('falls back to the Tavern Bard when the operator has turned the storyteller off', async () => {
     const out = await run('sarcastic', ['sarcastic']);
     expect(out.tale).toContain('the Tavern Bard');
@@ -1152,6 +1181,19 @@ describe('campaign memory (Stage 12 F)', () => {
       expect(records.suggestions.map((x) => [x.entryId, x.name])).toEqual([
         ['m-garn', 'the treasurer'],
       ]);
+    });
+
+    it('still asks about a pair the DM’s notes linked, so a session can teach it', async () => {
+      records.memory.set('camp-1', [garn, { ...garn, id: 'm-t', name: 'the treasurer' }]);
+      records.relations.set(
+        'camp-1',
+        new Map([
+          ['m-t|m-garn', { from: 'the treasurer', to: 'Garn Ashdown', fact: 'x', fromNotes: true }],
+        ]),
+      );
+      const seen: string[] = [];
+      await connecting('1 | same', seen).run(job());
+      expect(seen.join('\n')).toContain('Garn Ashdown');
     });
 
     it('keeps a link between this session and an older entry', async () => {

@@ -35,6 +35,11 @@ export interface LoreServiceDeps {
    * where nothing could run it.
    */
   enqueue?: (campaignId: string, job: LoreJob) => Promise<void>;
+  /**
+   * Whether a link run's job is still waiting or running. A run can wait hours behind a recording, so its age says
+   * nothing; a job cancelled or abandoned leaves a run that nothing will ever finish.
+   */
+  linkJobPending?: (campaignId: string) => Promise<boolean>;
   /** Days an archived source is kept (`LORE_ARCHIVE_DAYS`, default 30); 0 keeps it until the DM deletes it. */
   archiveDays?: number;
   /** Where Move to Notes puts a picture or a PDF. */
@@ -44,9 +49,6 @@ export interface LoreServiceDeps {
 }
 
 export type LoreJob = 'build' | 'read' | 'links';
-
-/** A link run that has not moved for this long was lost with its worker, and may be started again. */
-const LINK_RUN_STALE_MS = 30 * 60_000;
 
 /** How long an archived source is kept unless the operator says otherwise. */
 const ARCHIVE_DAYS = 30;
@@ -397,12 +399,11 @@ export class LoreService {
     return this.locked(campaignId, async () => {
       const [build, run] = await Promise.all([
         lore.latestBuild(campaignId),
-        lore.getLinkRun(campaignId),
+        this.currentLinkRun(campaignId),
       ]);
       if (build?.status === 'queued' || build?.status === 'running')
         throw new DomainError('conflict', 'a transmutation is running: it looks for links itself');
-      const going = run?.status === 'queued' || run?.status === 'running';
-      if (going && this.now() - run.updatedAt < LINK_RUN_STALE_MS)
+      if (run?.status === 'queued' || run?.status === 'running')
         throw new DomainError('conflict', 'already looking for links');
       const fresh: LoreLinkRun = { status: 'queued', done: 0, total: 0, added: 0 };
       await lore.putLinkRun(campaignId, fresh, this.now());
@@ -418,10 +419,26 @@ export class LoreService {
 
   async linkRun(user: User, campaignId: string): Promise<LoreLinkRun | null> {
     await this.requireDm(user, campaignId);
-    const run = await this.deps.lore.getLinkRun(campaignId);
-    if (!run) return null;
-    const { status, done, total, added } = run;
-    return { status, done, total, added };
+    // Locked, so a run being started is not read between its row and its job.
+    return this.locked(campaignId, () => this.currentLinkRun(campaignId));
+  }
+
+  private async currentLinkRun(campaignId: string): Promise<LoreLinkRun | null> {
+    const { lore, linkJobPending } = this.deps;
+    const read = async (): Promise<LoreLinkRun | null> => {
+      const run = await lore.getLinkRun(campaignId);
+      if (!run) return null;
+      const { status, done, total, added } = run;
+      return { status, done, total, added };
+    };
+    const run = await read();
+    if (run?.status !== 'queued' && run?.status !== 'running') return run;
+    if (!linkJobPending || (await linkJobPending(campaignId))) return run;
+    // Read again: the job may have finished between the two looks.
+    const after = await read();
+    return after?.status === 'queued' || after?.status === 'running'
+      ? { ...after, status: 'failed' }
+      : after;
   }
 
   async addPaste(

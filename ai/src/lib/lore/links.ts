@@ -77,7 +77,14 @@ ${piece}
 
 /** Text as it is compared: without Markdown marks, one space between words, any case. */
 const squash = (s: string): string =>
-  s.replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  s
+    .replace(/[*_`]/g, '')
+    // A word processor's quotes and a model's plain ones are the same quote.
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
 
 /** Each paragraph with the headings it sits under: the places where two names count as being together. */
 function contexts(piece: string): { paragraph: string; context: string }[] {
@@ -112,6 +119,8 @@ export function judgeLinks(
   piece: string,
   named: readonly LinkEntry[],
   taken: ReadonlySet<string>,
+  /** Every entry there is: a longer name that was not listed must still not read as a shorter one inside it. */
+  everyone: readonly LinkEntry[] = named,
 ): FoundLink[] {
   const byName = new Map<string, LinkEntry>();
   for (const e of named) for (const k of namesOf(e)) byName.set(k, e);
@@ -134,7 +143,7 @@ export function judgeLinks(
     const together = paragraphs.some(
       (p) =>
         p.paragraph.includes(quote) &&
-        namedIn(p.context, named).filter((e) => e === from || e === to).length === 2,
+        namedIn(p.context, everyone).filter((e) => e.id === from.id || e.id === to.id).length === 2,
     );
     if (!together) continue;
     used.add(pairKey(from.id, to.id));

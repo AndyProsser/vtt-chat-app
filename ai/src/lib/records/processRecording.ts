@@ -319,8 +319,9 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       const mayKnow = wantsNotes ? known : known.filter((e) => e.visibility !== 'dm');
       const remembered = buildMemoryPackage({
         entries: mayKnow,
-        // The same rule for links the DM's notes gave: between two entries the table knows, they may still be secret.
-        relations: wantsNotes ? knownRelations : knownRelations.filter((r) => !r.fromNotes),
+        // Links the DM's notes gave may be secret even between two entries the table knows: the brief only, never a
+        // tale, the Tipsy Minstrel's included.
+        relations: kind === 'dm-only' ? knownRelations : knownRelations.filter((r) => !r.fromNotes),
         notes: notes.join('\n'),
         role: kind === 'dm-only' ? 'brief' : 'tale',
         excludeFirstRecording: recording.id,
@@ -384,7 +385,10 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       all: readonly MemoryEntry[],
     ): Promise<ConnectionsAnswer> => {
       const none: ConnectionsAnswer = { same: [], related: [] };
-      const linked = new Set(knownRelations.map((r) => `${r.fromId}|${r.toId}`));
+      // A link from the DM's notes is not one the table has learned: the step may still find it, and so teach it.
+      const linked = new Set(
+        knownRelations.filter((r) => !r.fromNotes).map((r) => `${r.fromId}|${r.toId}`),
+      );
       const pairs = pickConnectionPairs(touched, all, linked);
       if (pairs.length === 0) return none;
       const prompt = buildConnectionsPrompt(pairs);
