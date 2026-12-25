@@ -10,6 +10,10 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-25
+
+A desktop app release: a memory map for the DM, and hotkeys you can change. No protocol change.
+
 ### Added
 
 - **A memory map for the DM.** The **Map** button in the Campaign window, or `/campaign map`, draws the Glossary's
@@ -37,6 +41,8 @@ the GitHub release notes and refuses to build a release without one. How to writ
 - On Wayland the keys are changed in your desktop's settings, not in the app. On GNOME the Hotkeys tab has an
   **Open settings** button; other desktops have no button.
 - A key that another program already uses may be accepted and never arrive, with no warning.
+- Lines on the memory map come from recorded sessions only. A campaign built with Lore Import shows its entries
+  without lines until a session teaches them.
 - The memory map cannot yet zoom by region, city and district, and entries cannot be merged, flagged or moved on it.
 - Wayland keys have been tried on GNOME only, not KDE. Push to talk has not yet been tried on Windows or macOS.
 
