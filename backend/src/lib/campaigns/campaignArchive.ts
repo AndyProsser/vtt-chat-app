@@ -208,6 +208,13 @@ export const TABLES: readonly TableSpec[] = [
     ids: ['id'],
     refs: ['campaign_id', 'from_id', 'to_id', 'first_recording_id', 'last_recording_id'],
   },
+  // Links the DM deleted (0.9.6), after both ends.
+  {
+    name: 'lore_link_removed',
+    where: 'campaign_id = $1',
+    ids: ['id'],
+    refs: ['campaign_id', 'from_id', 'to_id'],
+  },
   {
     name: 'glossary_suggestions',
     where: 'campaign_id = $1',
@@ -231,6 +238,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   jobs: 'the worker queue',
   lore_builds: 'how far the last Lore Import build got: a new server builds again',
   lore_chunks: 'scratch, so a retry does not reread the pieces of a source already read',
+  lore_link_asked: 'scratch, so a link run does not ask about a piece twice',
+  lore_link_runs: 'how far the last link run got: a new server runs again',
   chapter_notes_cache: 'scratch, so a retry does not redo an already-finished chapter',
   notes_chunk_cache: 'scratch, so a retry does not reread the pieces of transcript already noted',
   connection_log:

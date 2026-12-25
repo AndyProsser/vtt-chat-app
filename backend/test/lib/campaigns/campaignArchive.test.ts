@@ -406,9 +406,15 @@ describe.runIf(run)('campaign export and import', () => {
         `INSERT INTO glossary_relations (id, campaign_id, from_id, to_id, fact) VALUES ($1, $2, $3, $4, 'ferried him')`,
         [randomUUID(), s.campaign, a, b],
       );
+      await q(
+        `INSERT INTO lore_link_removed (id, campaign_id, from_id, to_id) VALUES ($1, $2, $3, $4)`,
+        [randomUUID(), s.campaign, a, b],
+      );
       const exported = await exportCampaign(backend.pool!, s.campaign);
       const { bytes } = await pack(exported, memoryMedia());
       const source = readArchive(bytes);
+      // A link the DM deleted stays deleted on the new server.
+      expect(source.rows('lore_link_removed')).toHaveLength(1);
       expect(source.manifest.version).toBe(2);
       expect(source.rows('glossary_terms').find((r) => r.term === 'Mabel')).toMatchObject({
         gist: 'ferrywoman',

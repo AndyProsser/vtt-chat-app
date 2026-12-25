@@ -26,6 +26,14 @@ export interface LoreBuild {
   total: number;
 }
 
+/** How the latest "Find links" run is going (0.9.6): `added` counts the links it has written. */
+export interface LoreLinkRun {
+  status: 'queued' | 'running' | 'done' | 'failed';
+  done: number;
+  total: number;
+  added: number;
+}
+
 /** A source that has been built and reviewed, kept for a while (0.9.1). Only the archive route returns it. */
 export interface LoreArchivedSource {
   id: string;
