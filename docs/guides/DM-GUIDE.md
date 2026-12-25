@@ -34,7 +34,7 @@ _Top: the sound drawer (voices, stingers, scenes) and the voice groups, which li
 The **Memory map** button in the toolbar (also in the Campaign window's header), or `/campaign map`, opens your campaign's memory as a map in its own
 window. It is yours alone, on the desktop app, and it changes nothing.
 
-- Each dot is a Glossary entry, coloured by kind and larger the more it has come up. A line is a link the sessions taught.
+- Each dot is a Glossary entry, coloured by kind and larger the more it has come up. A line is a link from your sessions or your notes.
   A dashed ring marks an entry only you can see. Suggested terms you have not approved are not shown.
 - **Click a dot** to fade everything but its neighbours and see its card, with what each link says and
   **Open in Recall**.
@@ -88,6 +88,12 @@ files: **Restore** one, **Move to Notes** (a map or a PDF becomes a Notes attach
 archived files 30 days after they were archived (its operator can change that). **Cancel** a transmutation that is running, or
 **Delete** one that has finished, and the suggestions still waiting from it are removed with it (anything you already
 accepted stays) while its files go back to the Transmute screen. Nothing you accepted depends on its source.
+
+**Links.** After each transmutation the AI reads your files again for how your people, places and things are connected,
+and adds those links to the Glossary and the memory map. **Find links** does the same for files you imported before,
+archived ones included. A link from your notes is yours alone until a session brings the same connection up: nothing
+taken from your notes reaches what players read. The AI can get one wrong, so look through them. Delete a link from its
+entry in the Glossary and it stays deleted. Only approved entries are linked.
 
 ## Recall: find any memory mid-session
 

@@ -5,6 +5,14 @@ Where the build actually stands, so the next session (or the next machine) can p
 - **As of:** 2026-12-18 · **Latest release:** 0.9.2 (protocol 7), prepared 2026-12-18 and a draft until published (0.9.0 was tagged 2026-12-16; the `.deb` self-update was tried on Ubuntu (dev.4 to dev.5), the `.rpm` one has never run) · **Next:** 0.9.3, character state in session records · **Branch:** `main`
 - **The sections below are a dated log, newest first.** Each says what was built and what has really run. The one-page summary is the [stocktake](#stocktake-2026-11-21-what-is-built-and-what-is-not-yet-proven) straight after this section; the work that closes its gaps is [quality validation (0.6)](tracker/0.6-QUALITY-VALIDATION.md). Older sections still describe 2026-11-10 and earlier, when the build was on a Windows machine away from the dev box and much was marked **UNVERIFIED**; where a later section says it was verified, that wins.
 
+## 0.9.6: links from your notes (2026-12-25)
+
+- **Built and tested with stand-in models:** a link pass after each Lore Import build and from **Find links**; a link is
+  kept only if the words the model quotes are in the material and both names are there; a link with no session on it
+  stays out of player-facing writing; a deleted link is remembered. Design and plan in `docs/superpowers/`.
+- **Not verified:** how many links a real local model finds on real notes, and how many are wrong; how long a large
+  import takes on the server; the button seen running in the app.
+
 ## 0.9.5: the memory map (2026-12-23)
 
 - **Built and unit-tested:** the graph from `GET gm/glossary`, the `d3-force` layout, view and canvas drawing, the panel with find, kind filters, focus card and timeline, and the `map` window with its button and `/campaign map`.

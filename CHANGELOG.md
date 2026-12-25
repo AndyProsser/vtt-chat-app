@@ -12,12 +12,22 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ### Added
 
+- **Links from your notes.** Lore Import now works out how your people, places and things are connected, after each
+  Transmute and from a new **Find links** button for what you imported before. The links appear in the Glossary and on
+  the memory map. They are yours alone until a session brings the same connection up: nothing taken from your notes
+  reaches what players read.
+- **A link you delete stays deleted.**
 - **A Memory map button in the toolbar,** beside Campaign, for the DM.
 
 ### Fixed
 
 - **The memory map is readable with something selected.** The sentences printed on the lines, which the card already
   lists, are gone, and only the selected entry and its neighbours are named.
+
+### Known limits
+
+- Finding links asks the AI about your notes piece by piece, so a large import takes a while on a small server. It can
+  miss connections, and it can get one wrong: check them, and delete what is not so.
 
 ## [0.9.5] - 2026-12-25
 
