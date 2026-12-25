@@ -506,6 +506,11 @@ describe('glossary entries carry memory (protocol 6, row 4)', () => {
       (await call('DELETE', `${gm()}/glossary/${mabel}/relations/${relationId}`, dm.token)).status,
     ).toBe(204);
     expect((await call('GET', `${gm()}/glossary`, dm.token)).body.terms[0].relations).toEqual([]);
+    // Deleted by the DM stays deleted: the link pass is told not to add the pair again.
+    if (backend.kind === 'postgres') {
+      const { rows } = await backend.pool!.query('SELECT from_id, to_id FROM lore_link_removed');
+      expect(rows.map((r) => [r.from_id, r.to_id].sort())).toEqual([[mabel, osric].sort()]);
+    } else expect((table as MemoryTableStore).removedLinks.size).toBe(1);
   });
 
   it('refuses players on the new routes, and an unknown kind', async () => {

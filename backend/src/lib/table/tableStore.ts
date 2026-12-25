@@ -219,6 +219,8 @@ export interface TableStore {
   putGlossaryRelation(relation: GlossaryRelation): Promise<void>;
   /** Whether it was there (in this campaign) to delete. */
   deleteGlossaryRelation(campaignId: string, id: string): Promise<boolean>;
+  /** A link the DM deleted: the link pass does not add that pair again, either way round. */
+  rememberRemovedLink(campaignId: string, fromId: string, toId: string): Promise<void>;
 
   /** The open near-miss spellings of a campaign's entries. */
   listGlossarySuggestions(campaignId: string): Promise<GlossarySuggestion[]>;

@@ -571,13 +571,13 @@ if (isEntryPoint) {
     },
     ...(pool
       ? {
-          loreEnqueue: async (campaignId: string, job: 'build' | 'read') =>
+          loreEnqueue: async (campaignId: string, job: 'build' | 'read' | 'links') =>
             void (await new PostgresJobQueue(pool).enqueue(
               // A read job takes every file waiting when it runs, so one queued behind another is enough.
               {
                 kind: `lore-${job}`,
                 campaignId,
-                ...(job === 'read' ? { dedupeQueuedOnly: true } : {}),
+                ...(job === 'build' ? {} : { dedupeQueuedOnly: true }),
               },
               Date.now(),
             )),

@@ -128,6 +128,14 @@ export function loreRoutes(deps: LoreRouteDeps): Router {
     res.status(202).json({ build: await lore.startBuild(authOf(res).user, campaign(req)) });
   });
 
+  router.get('/links', async (req, res) => {
+    res.json({ run: await lore.linkRun(authOf(res).user, campaign(req)) });
+  });
+
+  router.post('/links', async (req, res) => {
+    res.status(202).json({ run: await lore.startLinks(authOf(res).user, campaign(req)) });
+  });
+
   router.get('/review', async (req, res) => {
     res.json({ items: await deps.review.list(authOf(res).user, campaign(req)) });
   });

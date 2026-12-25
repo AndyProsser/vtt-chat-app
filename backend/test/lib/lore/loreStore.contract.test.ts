@@ -194,3 +194,20 @@ describe(`LoreStore (${backend.kind})`, () => {
     expect(await store.getBuild('not-an-id')).toBeUndefined();
   });
 });
+
+describe(`LoreStore link runs (${backend.kind})`, () => {
+  it('keeps the latest run of each campaign', async () => {
+    const { store, campaignId, other } = await fresh();
+    expect(await store.getLinkRun(campaignId)).toBeNull();
+    await store.putLinkRun(campaignId, { status: 'queued', done: 0, total: 0, added: 0 }, 5);
+    await store.putLinkRun(campaignId, { status: 'done', done: 3, total: 3, added: 2 }, 9);
+    expect(await store.getLinkRun(campaignId)).toEqual({
+      status: 'done',
+      done: 3,
+      total: 3,
+      added: 2,
+      updatedAt: 9,
+    });
+    expect(await store.getLinkRun(other)).toBeNull();
+  });
+});

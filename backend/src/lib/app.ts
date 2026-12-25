@@ -87,7 +87,7 @@ export interface AppDeps {
   /** Lore Import's tables. The routes are mounted only with this and `features.ai`. */
   lore?: LoreStore;
   /** Queues Lore Import's work for the worker: a build, or reading uploaded files. */
-  loreEnqueue?: (campaignId: string, job: 'build' | 'read') => Promise<void>;
+  loreEnqueue?: (campaignId: string, job: 'build' | 'read' | 'links') => Promise<void>;
   /** Hands the Lore Import service to whoever runs its daily sweep (index.ts). */
   onLoreService?: (service: LoreService) => void;
   /** D&D Beyond character sync (link, sync now, unlink). Routes answer 'disabled' without it. */
@@ -491,7 +491,7 @@ export function createApp({
         ...(liveIndex ? { recall: liveIndex } : {}),
         ...(loreEnqueue
           ? {
-              enqueue: async (id: string, job: 'build' | 'read') => {
+              enqueue: async (id: string, job: 'build' | 'read' | 'links') => {
                 await loreEnqueue(id, job);
                 realtime?.watchLore?.(id);
               },

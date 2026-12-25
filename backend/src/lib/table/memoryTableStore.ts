@@ -101,6 +101,9 @@ export class MemoryTableStore implements TableStore {
     if (this.relations.get(id)?.campaignId !== campaignId) return false;
     return this.relations.delete(id);
   };
+  readonly removedLinks = new Set<string>();
+  rememberRemovedLink = async (campaignId: string, fromId: string, toId: string) =>
+    void this.removedLinks.add(`${campaignId}|${[fromId, toId].sort().join('|')}`);
   readonly suggestions = new Map<string, GlossarySuggestion & { status: string }>();
   listGlossarySuggestions = async (campaignId: string) =>
     [...this.suggestions.values()]

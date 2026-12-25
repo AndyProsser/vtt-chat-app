@@ -6,6 +6,7 @@ import {
   type LoreArchive,
   type LoreArchivedSource,
   type LoreBuild,
+  type LoreLinkRun,
   type LoreBuildEntry,
   type LoreOverview,
   type LoreSource,
@@ -42,7 +43,10 @@ export interface LoreServiceDeps {
   newId?: () => string;
 }
 
-export type LoreJob = 'build' | 'read';
+export type LoreJob = 'build' | 'read' | 'links';
+
+/** A link run that has not moved for this long was lost with its worker, and may be started again. */
+const LINK_RUN_STALE_MS = 30 * 60_000;
 
 /** How long an archived source is kept unless the operator says otherwise. */
 const ARCHIVE_DAYS = 30;
@@ -383,6 +387,41 @@ export class LoreService {
       }
       return build;
     });
+  }
+
+  /** "Find links" (0.9.6): a pass over the sources for how the approved entries are connected. */
+  async startLinks(user: User, campaignId: string): Promise<LoreLinkRun> {
+    await this.requireDm(user, campaignId);
+    const { enqueue, lore } = this.deps;
+    if (!enqueue) throw new DomainError('conflict', 'this server cannot look for links');
+    return this.locked(campaignId, async () => {
+      const [build, run] = await Promise.all([
+        lore.latestBuild(campaignId),
+        lore.getLinkRun(campaignId),
+      ]);
+      if (build?.status === 'queued' || build?.status === 'running')
+        throw new DomainError('conflict', 'a transmutation is running: it looks for links itself');
+      const going = run?.status === 'queued' || run?.status === 'running';
+      if (going && this.now() - run.updatedAt < LINK_RUN_STALE_MS)
+        throw new DomainError('conflict', 'already looking for links');
+      const fresh: LoreLinkRun = { status: 'queued', done: 0, total: 0, added: 0 };
+      await lore.putLinkRun(campaignId, fresh, this.now());
+      try {
+        await enqueue(campaignId, 'links');
+      } catch (error) {
+        await lore.putLinkRun(campaignId, { ...fresh, status: 'failed' }, this.now());
+        throw error;
+      }
+      return fresh;
+    });
+  }
+
+  async linkRun(user: User, campaignId: string): Promise<LoreLinkRun | null> {
+    await this.requireDm(user, campaignId);
+    const run = await this.deps.lore.getLinkRun(campaignId);
+    if (!run) return null;
+    const { status, done, total, added } = run;
+    return { status, done, total, added };
   }
 
   async addPaste(

@@ -91,8 +91,8 @@ async function start(ai = true) {
     table,
     lore,
     media: new MemoryMediaStorage(),
-    loreEnqueue: async (campaignId: string, job: 'build' | 'read') =>
-      void (job === 'build' ? queued : reads).push(campaignId),
+    loreEnqueue: async (campaignId: string, job: 'build' | 'read' | 'links') =>
+      void (job === 'read' ? reads : queued).push(campaignId),
   });
   await new Promise<void>((resolve) => {
     server = app.listen(0, '127.0.0.1', resolve);
@@ -493,6 +493,22 @@ describe(`Lore Import sources (${backend.kind})`, () => {
       ['POST', '/review/00000000-0000-4000-8000-000000000000', { answer: 'skip' }],
     ])('refuses a player %s %s', async (method, path, body) => {
       expect((await call(method, `${root()}${path}`, alice.token, body)).status).toBe(403);
+    });
+  });
+
+  describe('finding links', () => {
+    beforeEach(() => start());
+
+    it('starts a run for the DM, shows it, refuses a second, and no player', async () => {
+      const url = `/api/campaigns/${campaign}/lore/links`;
+      expect((await call('GET', url, dm.token)).body).toEqual({ run: null });
+      expect((await call('POST', url, alice.token)).status).toBe(403);
+      const started = await call('POST', url, dm.token);
+      expect(started.status).toBe(202);
+      expect(started.body).toEqual({ run: { status: 'queued', done: 0, total: 0, added: 0 } });
+      expect((await call('GET', url, dm.token)).body).toEqual(started.body);
+      expect((await call('POST', url, dm.token)).status).toBe(409);
+      expect(queued).toEqual([campaign]);
     });
   });
 

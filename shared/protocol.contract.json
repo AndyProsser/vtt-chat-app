@@ -1,6 +1,6 @@
 {
   "protocolVersion": 7,
-  "hash": "868090f81c60c2faa45e463f8b1c596953e7ef68cb52349f44b35c3c39d2db66",
+  "hash": "d3d3bee638d3a7e1ec931ebf5bcb6ba7ddceb2f0bb385f5b2dee6dcd703a5823",
   "framesHash": "9e5f3e3bb28016189e631d37739de0da25014b6a7878e04c62746b80dd4f89af",
   "summary": {
     "clientFrames": [
@@ -197,10 +197,12 @@
       "http/loreRoutes.ts DELETE /sources/:sourceId",
       "http/loreRoutes.ts GET /",
       "http/loreRoutes.ts GET /archive",
+      "http/loreRoutes.ts GET /links",
       "http/loreRoutes.ts GET /review",
       "http/loreRoutes.ts GET /sources/:sourceId",
       "http/loreRoutes.ts PATCH /sources/:sourceId",
       "http/loreRoutes.ts POST /build",
+      "http/loreRoutes.ts POST /links",
       "http/loreRoutes.ts POST /review/:itemId",
       "http/loreRoutes.ts POST /sources",
       "http/loreRoutes.ts POST /sources/:sourceId/read",

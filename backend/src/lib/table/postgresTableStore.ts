@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import type {
   GlossaryKind,
   GlossarySource,
@@ -325,6 +327,17 @@ export class PostgresTableStore implements TableStore {
       if ((error as { code?: string }).code === BAD_UUID) return false;
       throw error;
     }
+  }
+
+  async rememberRemovedLink(campaignId: string, fromId: string, toId: string): Promise<void> {
+    const [first, second] = [fromId, toId].sort();
+    // From a SELECT, so an entry deleted a moment ago is nothing to write and not a broken foreign key.
+    await this.pool.query(
+      `INSERT INTO lore_link_removed (id, campaign_id, from_id, to_id)
+       SELECT $1, $2, f.id, t.id FROM glossary_terms f, glossary_terms t WHERE f.id = $3 AND t.id = $4
+       ON CONFLICT DO NOTHING`,
+      [randomUUID(), campaignId, first, second],
+    );
   }
 
   async listGlossarySuggestions(campaignId: string): Promise<GlossarySuggestion[]> {

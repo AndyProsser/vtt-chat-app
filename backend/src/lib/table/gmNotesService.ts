@@ -424,8 +424,11 @@ export class GmNotesService {
   /** Deletes a wrong relation (read-only otherwise in 0.8). */
   async removeRelation(user: User, campaignId: string, relationId: string): Promise<void> {
     await this.requireDm(user, campaignId);
-    if (!(await this.deps.table.deleteGlossaryRelation(campaignId, relationId)))
+    const { table } = this.deps;
+    const gone = (await table.listGlossaryRelations(campaignId)).find((r) => r.id === relationId);
+    if (!gone || !(await table.deleteGlossaryRelation(campaignId, relationId)))
       throw new DomainError('not_found');
+    await table.rememberRemovedLink(campaignId, gone.fromId, gone.toId);
   }
 
   /** What the routes serve (row 4): each term with its memory fields, relations and session numbers. */

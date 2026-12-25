@@ -1,4 +1,4 @@
-import type { LoreBuild, LoreItemBody, LoreSource } from '@vtt-chat-app/shared';
+import type { LoreBuild, LoreItemBody, LoreLinkRun, LoreSource } from '@vtt-chat-app/shared';
 import type pg from 'pg';
 
 /** A source as stored: the wire's `LoreSource` plus what only the server keeps. */
@@ -30,6 +30,9 @@ export interface LoreItemRecord {
   state: 'waiting' | 'accepted' | 'skipped';
   createdAt: number;
 }
+
+/** The latest "Find links" run, and when it last moved. */
+export type LoreLinkRunRecord = LoreLinkRun & { updatedAt: number };
 
 /** A build that has ended and has not been announced to the DM yet. */
 export interface FinishedBuild {
@@ -71,6 +74,8 @@ export interface LoreStore {
   getBuild(id: string): Promise<(LoreBuildRecord & { campaignId: string }) | undefined>;
   /** Removes a build and the suggestions it made that are still waiting (answered ones stay). Undefined if none. */
   deleteBuild(id: string): Promise<LoreBuildRecord | undefined>;
+  getLinkRun(campaignId: string): Promise<LoreLinkRunRecord | null>;
+  putLinkRun(campaignId: string, run: LoreLinkRun, updatedAt: number): Promise<void>;
   getItem(id: string): Promise<LoreItemRecord | undefined>;
   listItems(campaignId: string, state: LoreItemRecord['state']): Promise<LoreItemRecord[]>;
   /** An item whose (campaign, fingerprint) already exists is left as it is, so skipped stays skipped. */
@@ -83,6 +88,10 @@ export interface LoreStore {
 
 /** In memory, for tests and a server with no database. */
 export class MemoryLoreStore implements LoreStore {
+  private readonly linkRuns = new Map<string, LoreLinkRunRecord>();
+  getLinkRun = async (campaignId: string) => structuredClone(this.linkRuns.get(campaignId) ?? null);
+  putLinkRun = async (campaignId: string, run: LoreLinkRun, updatedAt: number) =>
+    void this.linkRuns.set(campaignId, { ...run, updatedAt });
   private readonly sources = new Map<string, LoreSourceRecord>();
   private readonly items = new Map<string, LoreItemRecord>();
   private readonly builds = new Map<string, LoreBuildRecord[]>();
@@ -279,6 +288,26 @@ const orUndefined = async <T>(work: () => Promise<T>): Promise<T | undefined> =>
 
 export class PostgresLoreStore implements LoreStore {
   constructor(private readonly pool: pg.Pool) {}
+
+  async getLinkRun(campaignId: string): Promise<LoreLinkRunRecord | null> {
+    const { rows } = await this.pool.query<LoreLinkRunRecord & { updated_at: string }>(
+      'SELECT status, done, total, added, updated_at FROM lore_link_runs WHERE campaign_id = $1',
+      [campaignId],
+    );
+    const r = rows[0];
+    if (!r) return null;
+    const { status, done, total, added } = r;
+    return { status, done, total, added, updatedAt: Number(r.updated_at) };
+  }
+
+  async putLinkRun(campaignId: string, run: LoreLinkRun, updatedAt: number): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO lore_link_runs (campaign_id, status, done, total, added, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (campaign_id) DO UPDATE SET status = $2, done = $3, total = $4, added = $5, updated_at = $6`,
+      [campaignId, run.status, run.done, run.total, run.added, updatedAt],
+    );
+  }
 
   async putSource(r: LoreSourceRecord): Promise<void> {
     await this.pool.query(

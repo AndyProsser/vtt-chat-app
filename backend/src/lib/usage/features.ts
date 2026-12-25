@@ -63,6 +63,7 @@ export const FEATURE_ENTRIES: Entry[] = [
   },
   { file: 'loreRoutes.ts', method: 'POST', path: '/sources', feature: 'lore.add' },
   { file: 'loreRoutes.ts', method: 'POST', path: '/build', feature: 'lore.build' },
+  { file: 'loreRoutes.ts', method: 'POST', path: '/links', feature: 'lore.links' },
   { file: 'loreRoutes.ts', method: 'POST', path: '/sources/:sourceId/read', feature: 'lore.add' },
   { file: 'loreRoutes.ts', method: 'POST', path: '/review/:itemId', feature: 'lore.answer' },
   { file: 'scheduleRoutes.ts', method: 'POST', path: '/', feature: 'schedule.create' },
