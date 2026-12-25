@@ -8,6 +8,7 @@ import { accountErrorMessage, campaignApi } from '../../lib/tauriBridge.js';
 import { BuildsList } from './BuildsList.js';
 import { AddSource } from './AddSource.js';
 import { BuildButton } from './BuildButton.js';
+import { FindLinks } from './FindLinks.js';
 import { Narrate } from './Narrate.js';
 import { ReviewList } from './ReviewList.js';
 import { SourceRow } from './SourceRow.js';
@@ -77,6 +78,7 @@ function Tray({ onNotesChanged, maxFileBytes }: Required<Props>) {
         {overview && overview.sources.length > 0 && (
           <BuildButton overview={overview} onBuild={() => void build()} />
         )}
+        {overview && <FindLinks />}
       </div>
     </aside>
   );
