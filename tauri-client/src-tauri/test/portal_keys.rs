@@ -59,3 +59,15 @@ fn only_gnome_has_a_page_to_open() {
     assert!(!is_gnome("KDE"));
     assert!(!is_gnome(""));
 }
+
+/// The keychain (Secret Service) is read and written through zbus's blocking calls, from async commands. A
+/// dependency that turns zbus's `tokio` feature on makes every one of them panic: a campaign switch, sign-in
+/// and sign-out all hit it (0.9.5-dev.1 and dev.2).
+#[test]
+fn blocking_bus_calls_still_work_inside_the_async_runtime() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let answer = runtime.block_on(async { zbus::block_on(async { 1 }) });
+    assert_eq!(answer, 1);
+}

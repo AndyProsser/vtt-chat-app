@@ -45,8 +45,9 @@ tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = "5"
-# Global shortcuts on Wayland. 0.13, not 0.14: it shares the zbus above.
-ashpd = { version = "0.13", default-features = false, features = ["tokio", "global_shortcuts"] }
+# Global shortcuts on Wayland. 0.13, not 0.14: it shares the zbus above. `async-io`, never `tokio`: that
+# feature reaches every zbus user, and the keychain's blocking calls then panic inside the async runtime.
+ashpd = { version = "0.13", default-features = false, features = ["async-io", "global_shortcuts"] }
 futures-util = "0.3"
 # The same version Tauri/wry already use; only to reach the webview's spell-check switch.
 webkit2gtk = "2.0"

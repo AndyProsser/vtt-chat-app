@@ -17,6 +17,7 @@ Where the build actually stands, so the next session (or the next machine) can p
 - **Verified with a throwaway program on GNOME 50.1:** the portal binds, reports press and release, and remembers the keys.
 - **Tried by Andy on GNOME Wayland (2026-12-23):** the global keys and push-to-talk, all good except the panel key, which nothing listened to; it now shows or hides the main window (retested, works). The Open settings button, its spinner and Enter in the connect box also work. The Help and Hang Up keys, added after, also work (2026-12-23).
 - **Not verified:** Windows and macOS (release events in particular); KDE.
+- **Fixed after `v0.9.5-dev.2`:** on Linux, switching campaign panicked and left the app showing no server, because `ashpd`'s `tokio` feature also switched zbus to tokio and the keychain's blocking calls cannot run that way. `ashpd` now uses `async-io`; a unit test guards it. The switch and the global keys need trying again in the app.
 
 ## 0.9.4: LiveKit 1.14.1 and smaller pictures (2026-12-21)
 
