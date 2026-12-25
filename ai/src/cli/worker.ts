@@ -80,6 +80,9 @@ import { createPortraitReadHandler } from '../lib/portrait/readJob.js';
 import { createQuietGate } from '../lib/records/quietGate.js';
 import { createLoreBuildHandler, LORE_BUILD_JOB } from '../lib/lore/buildJob.js';
 import { PostgresLoreBuildStore } from '../lib/lore/postgresStore.js';
+import type { Ask } from '../lib/lore/ask.js';
+import { createLoreLinksHandler, findLinks, LORE_LINKS_JOB } from '../lib/lore/linkJob.js';
+import { PostgresLinkStore } from '../lib/lore/linkStore.js';
 import { docxText } from '../lib/lore/docx.js';
 import { decodeNarration } from '../lib/lore/decode.js';
 import { createLoreReadHandler, LORE_READ_JOB } from '../lib/lore/readJob.js';
@@ -368,21 +371,28 @@ async function main(): Promise<void> {
     log,
   };
   // Lore Import (0.9.1): the scribe sorts the DM's own material, with the same providers as a session's notes.
+  const loreAsk = async (): Promise<Ask> => {
+    const providers = buildJobProviders(await records.getAiSettings(), {
+      localTranscribe: () => async () => [],
+      localGenerate: holdForModel(ollamaGenerate(ollamaModel, SCRIBE_SAMPLING), modelKeeper, hold),
+      env: process.env,
+    });
+    return (prompt) => providers.generate.call(prompt);
+  };
+  const linkStore = new PostgresLinkStore(pool);
+  const loreGate = createQuietGate({ records, log });
   const loreBuild = createLoreBuildHandler({
     store: new PostgresLoreBuildStore(pool),
-    ask: async () => {
-      const providers = buildJobProviders(await records.getAiSettings(), {
-        localTranscribe: () => async () => [],
-        localGenerate: holdForModel(
-          ollamaGenerate(ollamaModel, SCRIBE_SAMPLING),
-          modelKeeper,
-          hold,
-        ),
-        env: process.env,
-      });
-      return (prompt) => providers.generate.call(prompt);
-    },
-    gate: createQuietGate({ records, log }),
+    ask: loreAsk,
+    gate: loreGate,
+    log,
+    afterCommit: async (campaignId, ask) =>
+      void (await findLinks({ store: linkStore, gate: loreGate }, ask, campaignId)),
+  });
+  const loreLinks = createLoreLinksHandler({
+    store: linkStore,
+    ask: loreAsk,
+    gate: loreGate,
     log,
   });
   const mediaFile = (mediaId: string): string => {
@@ -439,6 +449,7 @@ async function main(): Promise<void> {
       [INDEX_FILES_JOB]: indexPassages,
       [INDEX_TALES_JOB]: indexPassages,
       [LORE_BUILD_JOB]: loreBuild,
+      [LORE_LINKS_JOB]: loreLinks,
       [LORE_READ_JOB]: loreRead,
       [PURGE_RECORDING_JOB]: purge,
       [DELETE_RECORDING_JOB]: removeRecording,

@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { LORE_SECTIONS, readSection, type LoreItemBody } from '@vtt-chat-app/shared';
 
 import { chunkLines } from '../chunk.js';
+import { askTwice, type Ask } from './ask.js';
+import { PIECE_CHARS } from './pieces.js';
 import { findContradictions, type Claim } from './contradictions.js';
 import type { JobHandler } from '../jobs/worker.js';
 import type { Job } from '../../types/index.js';
@@ -27,12 +29,10 @@ import { wholeFences } from './fences.js';
 
 export const LORE_BUILD_JOB = 'lore-build';
 
-/** About 2,000 tokens of material a call: comfortable for a small local model with the prompt and its answer. */
-const PIECE_CHARS = 8000;
 /** A piece shorter than this is too little to ask about twice. */
 const MIN_NOTE_PIECE_CHARS = 600;
 
-export type Ask = (prompt: string) => Promise<string>;
+export type { Ask } from './ask.js';
 
 export interface LoreBuildDeps {
   store: LoreBuildStore;
@@ -42,6 +42,8 @@ export interface LoreBuildDeps {
   gate?: () => Promise<void>;
   pieceChars?: number;
   log?: (message: string) => void;
+  /** Runs once a build is written (0.9.6: the link run). Its failure never fails the build. */
+  afterCommit?: (campaignId: string, ask: () => Promise<Ask>) => Promise<void>;
 }
 
 /** The same suggestion from the same material has the same fingerprint, which is how skipped stays skipped. */
@@ -150,18 +152,6 @@ function headingsAbove(piece: string, at: number): string[] {
     }
   }
   return found;
-}
-
-/**
- * One call, tried twice. A small model now and then loops and Ollama aborts the answer; asked again it usually answers.
- * A model that is really down fails both times, and that is the job queue's to retry later.
- */
-async function askTwice(ask: Ask, prompt: string): Promise<string> {
-  try {
-    return await ask(prompt);
-  } catch {
-    return ask(prompt);
-  }
 }
 
 const squash = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -419,13 +409,17 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
       const buildId = await store.activeBuild(campaignId);
       if (!buildId) return;
       let sources = await store.sourcesToRead(campaignId);
+      let written = false;
       for (let attempt = 0; attempt < 5; attempt++) {
         const outcome = await work(campaignId, buildId, job, sources);
         if (outcome === 'cancelled') {
           log(`${campaignId}: the build was cancelled`);
           return;
         }
-        if (outcome === 'written') break;
+        if (outcome === 'written') {
+          written = true;
+          break;
+        }
         log(
           `${campaignId}: a source changed while it was being read; leaving it for the next build`,
         );
@@ -435,6 +429,12 @@ export function createLoreBuildHandler(deps: LoreBuildDeps): JobHandler {
         sources = sources.filter((s) => now.get(s.id) === s.contentHash);
       }
       await store.setBuild(buildId, { status: 'done' });
+      if (!written) return;
+      try {
+        await deps.afterCommit?.(campaignId, () => deps.ask(job));
+      } catch (error) {
+        log(`${campaignId}: the build is done, but looking for links failed: ${String(error)}`);
+      }
     },
     onGiveUp: async (job) => {
       const buildId = job.campaignId ? await store.activeBuild(job.campaignId) : null;

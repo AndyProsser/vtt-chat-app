@@ -715,3 +715,30 @@ describe('handouts, loot and contradictions', () => {
     expect(t.store.sources.get('s1')?.builtHash).toBeNull();
   });
 });
+
+describe('after the build', () => {
+  const run = async (afterCommit: (campaignId: string) => Promise<void>) => {
+    const store = new MemoryLoreBuildStore();
+    store.build = { status: 'queued', done: 0, total: 0 };
+    const handler = createLoreBuildHandler({
+      store,
+      ask: async () => async () => 'NONE',
+      afterCommit,
+    });
+    await handler.run(job);
+    return store;
+  };
+
+  it('looks for links once the build is written', async () => {
+    const seen: string[] = [];
+    await run(async (campaignId) => void seen.push(campaignId));
+    expect(seen).toEqual(['c1']);
+  });
+
+  it('stays done when looking for links fails', async () => {
+    const store = await run(async () => {
+      throw new Error('no links today');
+    });
+    expect(store.build?.status).toBe('done');
+  });
+});
