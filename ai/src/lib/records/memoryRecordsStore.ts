@@ -289,7 +289,7 @@ export class MemoryRecordsStore implements RecordsStore {
   listMemoryRelations = async (campaignId: string): Promise<StoredRelation[]> =>
     [...(this.relations.get(campaignId)?.entries() ?? [])].map(([pair, r]) => {
       const [fromId, toId] = pair.split('|') as [string, string];
-      return { fromId, toId, fact: r.fact };
+      return { fromId, toId, fact: r.fact, ...(r.fromNotes ? { fromNotes: true } : {}) };
     });
   forgetMemory = async (campaignId: string, name: string): Promise<number> => {
     const key = name.trim().toLowerCase();
@@ -336,7 +336,7 @@ export class MemoryRecordsStore implements RecordsStore {
     status: 'open' | 'dismissed' | 'accepted';
   })[] = [];
   /** Relations by campaign, keyed by the ordered pair of entry ids (test-facing). */
-  relations = new Map<string, Map<string, MemoryRelation>>();
+  relations = new Map<string, Map<string, MemoryRelation & { fromNotes?: boolean }>>();
   memoryApplied = async (recordingId: string) => this.appliedMemory.has(recordingId);
   saveMemory = async (
     campaignId: string,

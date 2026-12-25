@@ -470,7 +470,13 @@ describe.skipIf(TEST_DATABASE_URL === undefined)(
         [campaign],
       );
       const listed = await store.listMemoryRelations(campaign);
-      expect(listed.map((r) => r.fact)).toEqual(['now owes her money']);
+      expect(listed.map((r) => [r.fact, r.fromNotes])).toEqual([['now owes her money', false]]);
+      // With no session on it, a link came from the DM's notes; a session re-teaching it makes it the table's.
+      await db.pool.query(
+        'UPDATE glossary_relations SET last_recording_id = NULL WHERE campaign_id = $1',
+        [campaign],
+      );
+      expect((await store.listMemoryRelations(campaign)).map((r) => r.fromNotes)).toEqual([true]);
       expect(rows).toEqual([
         {
           from: 'Pim Bell',

@@ -319,7 +319,8 @@ export function createProcessRecordingHandler(deps: ProcessRecordingDeps): JobHa
       const mayKnow = wantsNotes ? known : known.filter((e) => e.visibility !== 'dm');
       const remembered = buildMemoryPackage({
         entries: mayKnow,
-        relations: knownRelations,
+        // The same rule for links the DM's notes gave: between two entries the table knows, they may still be secret.
+        relations: wantsNotes ? knownRelations : knownRelations.filter((r) => !r.fromNotes),
         notes: notes.join('\n'),
         role: kind === 'dm-only' ? 'brief' : 'tale',
         excludeFirstRecording: recording.id,

@@ -655,13 +655,15 @@ export class PostgresRecordsStore implements RecordsStore {
 
   async listMemoryRelations(campaignId: string): Promise<StoredRelation[]> {
     const { rows } = await this.pool.query<Row>(
-      'SELECT from_id, to_id, fact FROM glossary_relations WHERE campaign_id = $1',
+      `SELECT from_id, to_id, fact, last_recording_id IS NULL AS from_notes
+         FROM glossary_relations WHERE campaign_id = $1`,
       [campaignId],
     );
     return rows.map((r) => ({
       fromId: r.from_id as string,
       toId: r.to_id as string,
       fact: r.fact as string,
+      fromNotes: r.from_notes as boolean,
     }));
   }
 

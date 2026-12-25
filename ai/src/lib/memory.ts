@@ -66,6 +66,8 @@ export interface StoredRelation {
   fromId: string;
   toId: string;
   fact: string;
+  /** Taken from the DM's notes and not yet taught by a session (0.9.6): for the DM's eyes only. */
+  fromNotes?: boolean;
 }
 
 /** Memory's kinds and the glossary's words for them (0.8.0: memory lives in the glossary). */

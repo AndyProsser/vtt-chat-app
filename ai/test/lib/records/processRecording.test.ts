@@ -1287,6 +1287,30 @@ describe('campaign memory (Stage 12 F)', () => {
     expect(brief).toContain('is her cousin');
   });
 
+  it('keeps a link from the DM’s notes out of the tale, between entries the table knows too', async () => {
+    const mabel = { ...gary, id: 'm-mabel', name: 'Mabel Thrupp', aliases: [], gist: 'Ferries.' };
+    records.memory.set('camp-1', [gary, mabel]);
+    records.relations.set(
+      'camp-1',
+      new Map([
+        [
+          'm-gary|m-mabel',
+          {
+            from: 'Gary the Grumpy Gnome',
+            to: 'Mabel Thrupp',
+            fact: 'is secretly her brother',
+            fromNotes: true,
+          },
+        ],
+      ]),
+    );
+    await handlerWith('NONE').run(job());
+    expect(prompts.find((p) => p.includes('You are the bard'))).not.toContain('secretly');
+    expect(prompts.find((p) => p.includes('You are the Chronicler'))).toContain(
+      'is secretly her brother',
+    );
+  });
+
   it('hands the tale and the brief what earlier sessions learned, and never the scribe', async () => {
     records.memory.set('camp-1', [gary]);
     await handlerWith('NONE').run(job());
