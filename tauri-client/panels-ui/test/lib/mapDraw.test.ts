@@ -34,13 +34,13 @@ describe('drawMap', () => {
     expect(ctx.texts.map((t) => t.text).sort()).toEqual(['Mine', 'Mira', 'Redhill', 'Vane']);
   });
 
-  it('writes the facts of the focused entry only, and fades the rest', () => {
-    const ctx = draw({ focus: 'Mira' });
-    const texts = ctx.texts.map((t) => t.text);
-    expect(texts).toContain('Mira lives in Redhill');
-    expect(texts).not.toContain('Vane guards the mine');
-    const alpha = (name: string) => ctx.texts.find((t) => t.text === name)!.alpha;
-    expect([alpha('Mira'), alpha('Redhill'), alpha('Vane')]).toEqual([1, 1, 0.2]);
+  it('names only the focused entry and its neighbours, and leaves the facts to the card', () => {
+    const texts = draw({ focus: 'Mira' }).texts.map((t) => t.text);
+    expect(texts.sort()).toEqual(['Mira', 'Redhill']);
+  });
+
+  it('names only what was found', () => {
+    expect(draw({ found: ['Vane'] }).texts.map((t) => t.text)).toEqual(['Vane']);
   });
 
   it('rings what only the DM knows with a dashed line', () => {

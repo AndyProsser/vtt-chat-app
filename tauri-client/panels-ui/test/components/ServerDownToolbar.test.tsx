@@ -62,6 +62,7 @@ describe('the top bar when the server is down', () => {
       'Party inventory',
       'Session history',
       'Campaign',
+      'Memory map',
     ]) {
       expect(button(label).disabled, label).toBe(true);
     }
@@ -73,6 +74,23 @@ describe('the top bar when the server is down', () => {
     for (const label of ['Sound effects and voices', 'Handouts', 'Settings']) {
       expect(button(label).disabled, label).toBe(false);
     }
+  });
+});
+
+describe('the Memory map button', () => {
+  it('sits right after Campaign, for the DM only', async () => {
+    await render(false);
+    const labels = () =>
+      [...host.querySelectorAll('header button')].map((b) => b.getAttribute('aria-label'));
+    expect(labels()[labels().indexOf('Campaign') + 1]).toBe('Memory map');
+    await act(async () => {
+      root.render(
+        <Theme>
+          <TopBar dm={false} effectsOpen={false} onToggleEffects={() => undefined} />
+        </Theme>,
+      );
+    });
+    expect(labels()).not.toContain('Memory map');
   });
 });
 

@@ -91,17 +91,11 @@ export function drawMap(ctx: CanvasRenderingContext2D, scene: MapScene): void {
   ctx.font = `${px(12)}px sans-serif`;
   for (const node of graph.nodes) {
     const at = positions.get(node.id);
-    if (!at || (view.scale < LABEL_SCALE && !lit?.has(node.id))) continue;
-    ctx.globalAlpha = bright(node.id) ? 1 : FADED;
+    // With something lit, only it is named: faded names and the links' sentences (the card has those) bury it.
+    if (!at || (lit ? !lit.has(node.id) : view.scale < LABEL_SCALE)) continue;
+    ctx.globalAlpha = 1;
     write(node.name, at.x, at.y + node.radius + px(16), colours.text);
   }
 
-  ctx.globalAlpha = 1;
-  ctx.font = `${px(11)}px sans-serif`;
-  for (const link of focused) {
-    const a = positions.get(link.a);
-    const b = positions.get(link.b);
-    if (a && b) write(link.fact, (a.x + b.x) / 2, (a.y + b.y) / 2, colours.muted);
-  }
   ctx.restore();
 }

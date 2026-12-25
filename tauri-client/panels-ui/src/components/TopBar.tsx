@@ -1,9 +1,10 @@
-import { AudioLines, Backpack, BookMarked, FileText, ScrollText } from 'lucide-react';
+import { AudioLines, Backpack, BookMarked, FileText, ScrollText, Waypoints } from 'lucide-react';
 
 import { useServerDown } from '../hooks/useServerDown.js';
 import { useSoundActivity } from '../hooks/useSoundActivity.js';
 import { pendingCount } from '../lib/joinRequests.js';
 import { useJoinStore } from '../lib/joinStore.js';
+import { panelOpen } from '../lib/tauriBridge.js';
 import { useUnconfirmed } from '../hooks/useUnconfirmed.js';
 import { useUnreadHandouts } from '../hooks/useUnreadHandouts.js';
 import { useUnreadSessions } from '../hooks/useUnreadSessions.js';
@@ -132,6 +133,15 @@ export function TopBar({ dm, effectsOpen, onToggleEffects }: Props) {
       >
         <CampaignPanel embedded />
       </PanelPopover>
+      {dm && (
+        <ToolButton
+          label="Memory map"
+          disabled={down}
+          onClick={() => void panelOpen('map').catch(console.error)}
+        >
+          <Waypoints size={15} />
+        </ToolButton>
+      )}
       <SettingsButton />
     </header>
   );

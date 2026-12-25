@@ -10,6 +10,15 @@ the GitHub release notes and refuses to build a release without one. How to writ
 
 ## [Unreleased]
 
+### Added
+
+- **A Memory map button in the toolbar,** beside Campaign, for the DM.
+
+### Fixed
+
+- **The memory map is readable with something selected.** The sentences printed on the lines, which the card already
+  lists, are gone, and only the selected entry and its neighbours are named.
+
 ## [0.9.5] - 2026-12-25
 
 A desktop app release: a memory map for the DM, and hotkeys you can change. No protocol change.
